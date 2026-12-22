@@ -155,8 +155,10 @@ function handleMessage(socket, raw) {
 }
 
 function serveHttp(req, res) {
-  const url = new URL(req.url, 'http://localhost');
-  if (url.pathname === '/healthz') {
+  const queryStart = req.url.indexOf('?');
+  const pathname = queryStart === -1 ? req.url : req.url.slice(0, queryStart);
+  const search = queryStart === -1 ? '' : req.url.slice(queryStart);
+  if (pathname === '/healthz') {
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     res.end('ok');
     return;
@@ -166,8 +168,8 @@ function serveHttp(req, res) {
     res.end();
     return;
   }
-  if (url.pathname !== '/' && url.pathname !== '/index.html') {
-    res.writeHead(302, { Location: '/' + url.search });
+  if (pathname !== '/' && pathname !== '/index.html') {
+    res.writeHead(302, { Location: '/' + search });
     res.end();
     return;
   }
@@ -192,7 +194,14 @@ const wss = new WebSocketServer({ server, path: '/ws', maxPayload: MAX_MESSAGE_B
 wss.on('connection', socket => {
   socket.alive = true;
   socket.on('pong', () => { socket.alive = true; });
-  socket.on('message', raw => handleMessage(socket, raw));
+  socket.on('message', raw => {
+    try {
+      handleMessage(socket, raw);
+    } catch (e) {
+      console.error('dropped bad message:', e.message);
+      socket.terminate();
+    }
+  });
   socket.on('close', () => handleClose(socket));
   socket.on('error', () => {});
 });
