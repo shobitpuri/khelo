@@ -1,5 +1,7 @@
 # Deploying Khelo
 
+**Live at https://khelo.shobitpuri.com since 2026-12-22.** What runs there, and how to update it, is in the homelab repo: `kubernetes/apps/khelo/khelo/README.md`. The `k8s/` folder here is only an example.
+
 This is a short guide for the agent that deploys Khelo to the homelab Kubernetes cluster. HANDOVER.md has the full background.
 
 ## What runs
