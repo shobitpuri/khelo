@@ -53,6 +53,16 @@ The owner is building a polished, friction-free set of family games:
     - **Seep** (Sweep), with 2 players or 2 teams.
 
     They share a card-table kit, so each game file holds only its rules, table drawing, CPU and phone view. Hidden hands mean that on one screen it is always you against the computer. With family, they play in online mode, with hands on phones.
+15. **First live test, then fixes (22 Dec 2026).** The owner played Ludo on khelo.shobitpuri.com on a 32-inch 2K screen and reported:
+    - no clear way out of TV mode (renamed **big picture mode**), and "Close this room" did nothing because an empty game layer covered it;
+    - the lobby claimed "Ludo" before the host had picked anything;
+    - the game didn't scale on a big screen;
+    - the host couldn't choose house rules;
+    - phones had no board or animation, and choosing "Token 1–4" from a list was hard to follow;
+    - a room with everyone gone stayed stuck until storage was cleared;
+    - the separate "Cards and Tambola" section was unwanted.
+
+    All of these are fixed; see section 6. The owner also asked for a **spectate mode** and more **card animations**.
 14. **Quality pass**, as requested: automated rule scenarios, CPU autoplay with reloads, online autoplay from phones, and screenshots of every screen at phone, laptop and TV sizes. Problems found and fixed are listed in section 7.
 
 ## 3. Repository layout
@@ -82,6 +92,8 @@ Dockerfile, k8s/            container and Kubernetes manifests
 tests/engine/               Node tests: chess perft and AI, Chinese Checkers and Word Tiles simulations
 tests/offline/              Playwright tests of the single-file app (menu, navigation, every game, CPUs)
 tests/online/               Playwright tests with a TV page and several phone pages (cards_online.py plays each card game from phones)
+tests/online/bigpicture.py  17 checks: menu entry, lobby, close and confirm, spectator, house rules, phone board, token tap, 2560 scaling, auto-close, phones told on close
+tests/ui/bigscreens.py      screenshots every game on the big screen and the host phone
 tests/rules/card_rules.py   41 rule scenarios for the card games and Tambola (uses the ?test hook)
 tests/ui/                   screens.py screenshots every screen at three sizes; sheet.py makes contact sheets
 tests/offline/cards.py      plays a card game against CPUs on one screen, with a reload part-way
@@ -170,8 +182,8 @@ The same `phoneView` drives the hand panel on one screen and the phone controlle
 
 ### How it plays
 
-1. On the TV or laptop, open the site and choose **"Use this screen as the TV"** (`/#tv`). A big QR code and a four-letter room code appear.
-2. Phones scan the code (it opens `/?room=CODE`) or open the site and choose **"Join with my phone"**, then type a name. The name and an id are remembered on the phone.
+1. On the TV or laptop, open the site and choose **"Start big picture mode"** (`/#big`). A big QR code and a four-letter room code appear.
+2. Phones scan the code (it opens `/?room=CODE`) or open the site and choose **"Join from my phone"**, then type a name. The name and an id are remembered on the phone.
 3. **The first phone in is the host (👑).** If the host leaves, the next connected phone becomes host automatically.
 4. The host picks the game, the number of CPU players and their strength (Chess, Word Tiles and Connect 4 have Easy, Medium and Hard), then taps Start. House rules stay at their defaults online.
 5. People seat in join order, up to the game's maximum. Anyone extra, or anyone who joins late, **watches** and can send reactions; they get a seat in the next game.
@@ -199,6 +211,35 @@ The same `phoneView` drives the hand panel on one screen and the phone controlle
 | Tambola | Your ticket (tap called numbers to mark), the last six numbers, and Claim buttons; won prizes are listed |
 | Seep | The floor (cards and houses); tap a card to see what it can do (capture, build, add, raise, throw); bid buttons for the bidder |
 | Business | The actions for the moment (roll, buy or auction, bids, jail options, pay or give up, end turn), "Your cities" with Build, Sell, Mortgage and Pay off, a **trade builder**, and incoming trade offers to accept or decline |
+
+### Big picture mode (what changed after the first live test)
+
+- **Name and entry.** It is called "big picture mode" everywhere: the menu strip says "Start big picture mode" (`/#big`; the old `/#tv` still works).
+- **Getting out.**
+  - In the lobby, a big "✕ Close the room and exit big picture" button.
+  - During a game, an "✕ Exit big picture" button appears when the mouse moves; Esc does the same.
+  - Both ask for confirmation, tell every phone the room closed, and return to the games.
+- **Empty rooms close themselves.** When every phone has gone for 45 seconds, the big screen closes the room and returns to the games. This also clears a restored room that nobody comes back to.
+- **No game until the host picks one.** The lobby shows "Big picture" and waits for the host to pick.
+- **Scaling.** The game runs inside a same-origin iframe (`/?frame`) laid out at 1600 × 900 or larger, and CSS `zoom` scales it to fill any screen, for example 1.6 on 2560 × 1440. Media queries and vw/vh units inside the game stay consistent because the frame has its own viewport.
+  - The parent mounts games into the frame with `frame.contentWindow.khelo.mount(id, ctx)`.
+  - Sound uses `allow="autoplay"`. Tambola's spoken numbers go through `ctx.online.speak` on the parent page.
+- **House rules.** Each adapter may list `options`: toggles, or choices with `choices: [[label, value]]`. The host sees them in the lobby, and `start(seats, { level, rules })` receives them.
+  - Ludo, Snakes and Business: their setup toggles.
+  - Chess: the clock.
+  - Tambola: calling speed.
+- **The board on every phone (mirror).** Adapters with `snapshot()` and `apply(state)` send the full game state to phones, which run the same game code in a "mirror" instance (`ctx.online.mirror = true`, `me`, `send`).
+  - Interactive mirrors: Ludo (tap the die, tap a glowing token), Snakes (tap the die), Connect 4 (tap a column), Chess (tap or drag; the board is turned for Black) and Chinese Checkers (tap a marble; the star is turned so your home is at the bottom). Input functions (`roll`, `pick`, `drop`, `commit`, `makeMove`) send intents instead of changing the local copy, and only on your own turn.
+  - Watch-only mirror: Business, which keeps its phone buttons.
+  - Moves and dice animate on the phone because every intermediate state is mirrored.
+  - Word Tiles keeps its own phone board, because racks are secret. Card games keep their hand UI.
+- **Spectators.** "Just watch" when joining (or the switch in the lobby). Spectators never get a seat and never become host. They see the board (mirror games) or the table (card games) and can react.
+- **Card animations.** In the kit:
+  - Cards fly from the player who played them to the table.
+  - New cards deal into your hand with a stagger.
+  - A seat pulses when its card count changes, red when it picked up.
+  - The active seat glows.
+  - Phones animate new hand and table cards too.
 
 ### Architecture
 
@@ -292,7 +333,6 @@ The checks below all passed at handover.
 
 - One server replica; a restart ends running rooms (the TV reopens a fresh room by itself).
 - A player who switches to a different phone gets a new identity, so they watch until the next game; the host can hand their old seat to the CPU.
-- Online games use default house rules and no chess clock.
 - The phone's Word Tiles board is 15×15 on a narrow screen; it fits a 360 px wide phone, but the cells are small.
 - Baloo 2 loads from Google Fonts; without it the system font is used.
 

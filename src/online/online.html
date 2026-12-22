@@ -1,5 +1,6 @@
 <section class="ol" id="online" hidden>
   <div class="tv" id="tv" hidden>
+    <button class="tvexit" id="tvExit" type="button">✕ Exit big picture</button>
     <div class="tvlobby" id="tvLobby">
       <div class="tvjoin">
         <div class="tvqr" id="tvQr" aria-hidden="true"></div>
@@ -12,7 +13,7 @@
         <div class="tvgamecard" id="tvGameCard"></div>
         <p class="tvstatus" id="tvStatus"></p>
         <ul class="tvplayers" id="tvPlayers"></ul>
-        <button class="tvclose" id="tvClose" type="button">Close this room</button>
+        <button class="tvclose" id="tvClose" type="button">✕ Close the room and exit big picture</button>
       </div>
     </div>
     <div class="tvgame" id="tvGame"></div>
@@ -23,6 +24,13 @@
     <div class="tvbanner" id="tvBanner" hidden aria-live="assertive"><div class="tvrays"></div><b id="tvBig"></b><span id="tvText"></span></div>
     <div class="tvreacts" id="tvReacts" aria-hidden="true"></div>
     <div class="tvnote" id="tvNote" hidden></div>
+    <div class="tvconfirm" id="tvConfirm" hidden role="dialog" aria-modal="true" aria-labelledby="tvConfirmTitle">
+      <div class="tvconfirmcard">
+        <h2 id="tvConfirmTitle">Close the room?</h2>
+        <p>Everyone's phone leaves the room and this screen goes back to the games.</p>
+        <div class="tvconfirmbtns"><button type="button" id="tvConfirmYes">Close the room</button><button type="button" class="alt" id="tvConfirmNo">Keep playing</button></div>
+      </div>
+    </div>
   </div>
   <div class="ph" id="phone" hidden>
     <div class="phmain" id="phoneMain"></div>

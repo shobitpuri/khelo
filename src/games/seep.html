@@ -20,7 +20,7 @@
 <!-- @kit body.html -->
 <script>
 const online = { active: false, changed() {}, event() {} };
-const STORE_KEY = 'seep-v1' + (online.active ? '-online' : '');
+const STORE_KEY = 'seep-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
 const GAME = {
   title: 'Seep',
   logo: '<svg viewBox="0 0 40 40" width="38" height="38"><rect x="2" y="2" width="36" height="36" rx="9" fill="#1f6b45"/><rect x="7" y="10" width="12" height="17" rx="2" fill="#fffdf7"/><rect x="21" y="13" width="12" height="17" rx="2" fill="#fffdf7"/><path d="M10 34c6-5 14-5 20 0" stroke="#f5b800" stroke-width="3" fill="none" stroke-linecap="round"/></svg>',

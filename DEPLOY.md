@@ -49,7 +49,7 @@ Phones and the TV stay connected for a whole game. The server pings every client
 curl https://khelo.shobitpuri.com/healthz      # prints ok
 ```
 
-Then open `https://khelo.shobitpuri.com/#tv` on a laptop. A four-letter code and a QR code should appear. Scan the QR code with a phone, type a name and join: the name shows up on the laptop. If the code never appears, the WebSocket at `/ws` is blocked: check the ingress class, and the proxy's WebSocket settings.
+Then open `https://khelo.shobitpuri.com/#big` on a laptop. A four-letter code and a QR code should appear. Scan the QR code with a phone, type a name and join: the name shows up on the laptop. If the code never appears, the WebSocket at `/ws` is blocked: check the ingress class, and the proxy's WebSocket settings.
 
 ## Updating
 

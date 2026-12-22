@@ -29,7 +29,12 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 .sdot{width:14px;height:14px;flex:none;border-radius:50%;background:var(--c,#fffaf0);box-shadow:0 0 0 2px rgba(255,250,240,.8)}
 .seats{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 .seat{display:flex;align-items:center;gap:10px;min-width:150px;padding:8px 14px;border-radius:20px;background:rgba(255,248,235,.07);box-shadow:inset 0 0 0 1px rgba(255,248,235,.12);transition:background .25s,box-shadow .25s}
-.seat.on{background:var(--c);color:#fff;box-shadow:0 0 0 3px var(--paper),0 14px 30px -10px var(--c)}
+.seat.on{background:var(--c);color:#fff;box-shadow:0 0 0 3px var(--paper),0 14px 30px -10px var(--c);animation:seatGlow 1.6s ease-in-out infinite}
+@keyframes seatGlow{50%{box-shadow:0 0 0 3px var(--paper),0 0 0 9px color-mix(in srgb,var(--c) 45%,transparent),0 14px 30px -10px var(--c)}}
+.seat.bump{animation:bump .45s cubic-bezier(.3,1.8,.5,1)}
+.seat.gain{animation:gain .7s ease-out}
+@keyframes bump{40%{transform:scale(1.08)}}
+@keyframes gain{0%{transform:scale(1)}30%{transform:scale(1.1);box-shadow:0 0 0 4px #e03a3e}100%{transform:scale(1)}}
 .seat.out{opacity:.5}
 .seat > i{width:26px;height:26px;flex:none;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--paper)}
 .seat b{display:block;font-size:18px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:12em}
@@ -63,6 +68,8 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 .panel .prompt{margin:0;font-size:20px;font-weight:800;text-align:center}
 .panel .prompt.on{color:#a35b00}
 .hand{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;--cw:70px}
+.hand button.fresh{animation:dealIn .45s cubic-bezier(.2,1.2,.4,1) backwards}
+@keyframes dealIn{from{transform:translateY(-60px) rotate(-12deg) scale(.6);opacity:0}}
 .hand button{padding:0;border:0;background:none;border-radius:10px;cursor:pointer;transition:transform .15s}
 .hand button.sel{transform:translateY(-12px)}
 .hand button.sel .crd{box-shadow:0 0 0 3px #2563e0,0 8px 16px rgba(0,0,0,.35)}
@@ -76,19 +83,6 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 .ask h3{margin:0;font-size:19px}
 .ask p{margin:2px 0 8px}
 :host(.online) .center{min-height:min(64vh,860px)}
-@media (min-width:1500px){
-  :root{--cw:84px}
-  .tbl{max-width:1760px;gap:20px}
-  h1{font-size:40px}
-  .status{font-size:22px;min-height:54px;padding:8px 26px}
-  .seat{min-width:220px;padding:12px 20px}
-  .seat b{font-size:24px}
-  .seat small{font-size:17px}
-  .center{min-height:440px;gap:22px}
-  .crd.big{--cw:150px}
-  .label{font-size:20px}
-  .big{font-size:30px}
-  .hand{--cw:92px}
 }
 @media (max-width:640px){
   .hand{--cw:52px;gap:6px}

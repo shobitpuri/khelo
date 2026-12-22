@@ -106,6 +106,14 @@ function handleFromScreen(socket, message) {
     if (player) send(player.socket, { t: 'data', data: message.data });
   } else if (message.t === 'all') {
     for (const player of room.players.values()) send(player.socket, { t: 'data', data: message.data });
+  } else if (message.t === 'close') {
+    for (const player of room.players.values()) {
+      send(player.socket, { t: 'error', reason: 'closed' });
+      if (player.socket) player.socket.close(4003, 'closed');
+    }
+    room.screen = null;
+    rooms.delete(room.code);
+    socket.room = null;
   } else if (message.t === 'kick') {
     const player = room.players.get(message.id);
     if (player) {

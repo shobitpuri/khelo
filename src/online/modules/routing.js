@@ -8,11 +8,35 @@
     showView('');
   }
 
+  function startFrame() {
+    mode = 'frame';
+    document.getElementById('menu').hidden = true;
+    document.documentElement.style.background = 'transparent';
+    document.body.style.background = 'transparent';
+    window.khelo = {
+      mount(id, ctx) {
+        const host = document.createElement('div');
+        host.className = 'gamehost online';
+        host.hidden = true;
+        document.body.appendChild(host);
+        const root = host.attachShadow({ mode: 'open' });
+        root.appendChild(document.getElementById('tpl-' + id).content.cloneNode(true));
+        window.GAME_CODE[id](root, ctx);
+        ctx.boot();
+        return host;
+      }
+    };
+  }
+
   function route() {
     const params = new URLSearchParams(location.search);
+    if (params.has('frame')) {
+      if (mode !== 'frame') startFrame();
+      return true;
+    }
     const room = params.get('room');
-    const hash = location.hash.slice(1);
-    if (hash === 'tv' || room || hash === 'join') {
+    const hash = location.hash.slice(1) === 'tv' ? 'big' : location.hash.slice(1);
+    if (hash === 'big' || room || hash === 'join') {
       checked.then(ok => {
         if (ok) return;
         if (mode === 'tv') stopTv();
@@ -20,7 +44,7 @@
         leave();
       });
     }
-    if (hash === 'tv') {
+    if (hash === 'big') {
       if (mode !== 'tv') startTv();
       return true;
     }

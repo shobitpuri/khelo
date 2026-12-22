@@ -221,7 +221,7 @@ const SEATS = { 2: [0, 3], 3: [0, 2, 4], 4: [1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] 
 const TIPS = [[4, 4, -8], [8, -4, -4], [4, -8, 4], [-4, -4, 8], [-8, 4, 4], [-4, 8, -4]];
 const DIRS = [[1, -1, 0], [1, 0, -1], [0, 1, -1], [-1, 1, 0], [-1, 0, 1], [0, -1, 1]];
 const online = { active: false, changed() {}, event() {} };
-const STORE_KEY = 'checkers-v1' + (online.active ? '-online' : '');
+const STORE_KEY = 'checkers-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, ch => '&#' + ch.charCodeAt(0) + ';');
@@ -439,6 +439,13 @@ function startGame(players) {
 }
 
 async function makeMove(from, to, path) {
+  if (online.mirror) {
+    online.send({ a: 'move', from, to });
+    selected = -1;
+    targets = new Map();
+    render();
+    return;
+  }
   const G = game();
   if (busy || !G || G.over) return;
   busy = true;
@@ -509,6 +516,7 @@ function nextTurn() {
 function select(i) {
   const G = game();
   if (busy || !G || G.over || current().cpu || anyOpen()) return;
+  if (online.mirror && current().id !== online.me) return;
   if (targets.has(i)) {
     const path = targets.get(i);
     wakeAudio();
@@ -607,7 +615,7 @@ function render() {
     if (owner >= 0) {
       const color = G.players[owner].color;
       const ring = i === selected ? `<circle cx="${x}" cy="${y}" r=".86" fill="none" stroke="#2b1d12" stroke-width=".14" stroke-dasharray=".3 .2"/>` : '';
-      const mine = !G.over && owner === G.turn && !current().cpu;
+      const mine = !G.over && owner === G.turn && !current().cpu && (!online.mirror || current().id === online.me);
       parts.push(`${ring}<circle class="marble" data-i="${i}" cx="${x}" cy="${y}" r=".66" fill="url(#g-${color})" stroke="${mine ? '#2b1d12' : META[color].d}" stroke-width="${mine ? '.1' : '.06'}"/>`);
     }
   });
@@ -889,6 +897,17 @@ online.adapter = {
     const path = destinations(G.board, action.from).get(action.to);
     if (path) makeMove(action.from, action.to, path);
   }
+};
+
+online.adapter.snapshot = () => S;
+online.adapter.apply = state => {
+  S = { ...state, sound: false };
+  selected = -1;
+  targets = new Map();
+  closeAll();
+  render();
+  const me = S.game ? S.game.players.find(p => p.id === online.me) : null;
+  $('star').style.transform = me ? `rotate(${onlineRotation(me.start)}deg)` : '';
 };
 
 /* ---------- boot ---------- */

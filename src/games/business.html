@@ -459,7 +459,7 @@ const FINE = 500;
 const CLUB_FEE = 200;
 const JAIL = 9;
 const online = { active: false, changed() {}, event() {} };
-const STORE_KEY = 'business-v1' + (online.active ? '-online' : '');
+const STORE_KEY = 'business-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
 const FACE = { 1: [0, 0], 2: [0, -90], 3: [-90, 0], 4: [90, 0], 5: [0, 90], 6: [0, 180] };
 const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
 const SPOTS = [[-0.22, -0.2], [0.22, -0.2], [-0.22, 0.2], [0.22, 0.2]];
@@ -2217,8 +2217,9 @@ function onlineTradeOffer(pi) {
 }
 
 online.adapter = {
-  start(seats) {
+  start(seats, options) {
     const colors = ONLINE_COLORS[seats.length];
+    S.rules = { ...S.rules, ...(options.rules || {}) };
     draft = null;
     startGame(seats.map((seat, i) => ({ id: seat.id, name: seat.name, cpu: seat.cpu, color: colors[i] })));
   },
@@ -2285,6 +2286,21 @@ online.adapter = {
       render();
     }
   }
+};
+
+online.adapter.options = [
+  { key: 'auctions', label: 'Auctions', sub: 'Unbought cities go to auction', value: defaultState().rules.auctions },
+  { key: 'passStart', label: 'Pass Start before buying', sub: '', value: defaultState().rules.passStart },
+  { key: 'restSkips', label: 'Rest house skips a turn', sub: '', value: defaultState().rules.restSkips }
+];
+online.adapter.snapshot = () => S;
+online.adapter.watchOnly = true;
+online.adapter.apply = state => {
+  const before = S.game;
+  S = { ...state, sound: false };
+  if (S.game && (!before || JSON.stringify(before.players.map(p => p.color)) !== JSON.stringify(S.game.players.map(p => p.color)))) buildTokens();
+  closeAll();
+  render();
 };
 
 /* ---------- boot ---------- */

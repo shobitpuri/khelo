@@ -32,11 +32,12 @@
 .tvplayers li i{width:1.2em;height:1.2em;border-radius:50%;background:var(--c);flex:none}
 .tvplayers li small{font-size:.6em;font-weight:700;color:var(--muted)}
 .tvplayers li.empty{background:transparent;color:#cbb898;box-shadow:inset 0 0 0 3px rgba(255,235,200,.25)}
-.tvclose{align-self:flex-start;margin-top:2vh;min-height:40px;padding:0 16px;border:0;border-radius:12px;background:rgba(255,255,255,.1);color:#eadcc4;font:700 15px/1 'Baloo 2',sans-serif;cursor:pointer}
+.tvclose{align-self:flex-start;margin-top:2vh;min-height:clamp(44px,3.4vw,64px);padding:0 1.4em;border:0;border-radius:14px;background:rgba(255,255,255,.14);color:#fff;font:700 clamp(15px,1.2vw,24px)/1 'Baloo 2',sans-serif;cursor:pointer}
+.tvclose:hover,.tvclose:focus-visible{background:rgba(255,255,255,.26)}
 @keyframes pop{from{transform:scale(.4);opacity:0}}
 
-.tvgame{position:absolute;inset:0;overflow:auto}
-.tvgame .gamehost{min-height:100%}
+.tvgame{position:absolute;inset:0;overflow:hidden}
+.tvframe{display:block;border:0;background:transparent;transform-origin:0 0}
 .tvhud{position:absolute;right:1.4vw;bottom:1.4vw;z-index:5;pointer-events:none}
 .tvmini{display:flex;align-items:center;gap:.8vw;padding:.6vw .9vw;border-radius:1.2vw;background:rgba(255,250,240,.94);color:var(--brown);box-shadow:0 .6vw 2vw rgba(0,0,0,.4)}
 .tvminiqr{width:clamp(56px,6.5vw,150px);aspect-ratio:1}
@@ -214,3 +215,28 @@
 .phgames{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .phgame{min-height:56px;padding:6px 8px;font-size:15px}
 .phgame small{font-size:12px}
+
+.tvexit{position:absolute;left:1vw;top:1vw;z-index:40;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:rgba(26,15,7,.8);color:#fff;font:700 clamp(14px,1vw,20px)/1 'Baloo 2',sans-serif;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s}
+.tv.awake .tvexit,.tvexit:focus-visible{opacity:1;pointer-events:auto}
+.tvconfirm{position:absolute;inset:0;z-index:50;display:grid;place-items:center;background:rgba(10,6,3,.65)}
+.tvconfirmcard{width:min(90vw,640px);padding:clamp(20px,2.4vw,44px);border-radius:28px;background:var(--paper);color:var(--brown);text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.tvconfirmcard h2{margin:0 0 .3em;font-size:clamp(28px,2.6vw,52px);line-height:1.1}
+.tvconfirmcard p{margin:0 0 1.2em;font-size:clamp(16px,1.3vw,26px);color:var(--muted)}
+.tvconfirmbtns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.tvconfirmbtns button{min-height:clamp(50px,3.6vw,72px);padding:0 1.4em;border:0;border-radius:16px;background:#e03a3e;color:#fff;font:800 clamp(17px,1.4vw,28px)/1 'Baloo 2',sans-serif;cursor:pointer}
+.tvconfirmbtns button.alt{background:#efe3cf;color:var(--brown)}
+.phmirror{margin:0 -14px;border-radius:0;overflow:hidden}
+.phmirror .gamehost{display:block}
+.phchoice{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.phopt{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;padding:10px 12px;border-radius:14px;background:#efe3cf}
+.phopt b{display:block;font-size:16px;line-height:1.2}
+.phopt small{display:block;color:var(--muted);font-weight:600;line-height:1.2}
+.phswitch{position:relative;width:56px;height:32px;flex:none;border:0;border-radius:99px;background:#cdbb9c;cursor:pointer}
+.phswitch::after{content:'';position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
+.phswitch[aria-pressed="true"]{background:#1e9e57}
+.phswitch[aria-pressed="true"]::after{transform:translateX(24px)}
+.phhand button.fresh{animation:phDeal .45s cubic-bezier(.2,1.2,.4,1) backwards}
+.phrowcards .crd.fresh{animation:phPlay .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes phDeal{from{transform:translateY(-70px) rotate(-14deg) scale(.5);opacity:0}}
+@keyframes phPlay{0%{transform:scale(2.2) rotate(-18deg);opacity:0}70%{transform:scale(.94) rotate(3deg);opacity:1}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.phhand button.fresh,.phrowcards .crd.fresh{animation:none}}

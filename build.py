@@ -1,5 +1,7 @@
 """Builds server/public/index.html: the menu, every game and online play in one file."""
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -29,6 +31,12 @@ ONLINE_GAME_CSS = """
 :host(.online) .overlay button,:host(.online) .overlay .backlink,:host(.online) .overlay .btnrow{display:none}
 :host(.online) #hint,:host(.online) #drops,:host(.online) #acts{visibility:hidden}
 :host(.online) #rack,:host(.online) .ctrls{display:none}
+:host(.online) #undoBtn,:host(.online) #againBtn,:host(.online) #flipBtn,:host(.online) #drawBtn,:host(.online) #resignBtn{display:none!important}
+:host(.mirror) header,:host(.mirror) .bar{display:none!important}
+:host(.mirror) #setup,:host(.mirror) #over,:host(.mirror) #rules,:host(.mirror) #ask,:host(.mirror) .toast,:host(.mirror) #confetti{display:none!important}
+:host(.mirror) #undoBtn,:host(.mirror) #againBtn,:host(.mirror) #flipBtn,:host(.mirror) #drawBtn,:host(.mirror) #resignBtn,:host(.mirror) #acts{display:none!important}
+:host(.mirror.watch) .gamebody{pointer-events:none}
+:host(.mirror) .gamebody{min-height:0!important}
 """
 
 
@@ -107,6 +115,16 @@ def game_page(game):
     return page
 
 
+def check_scripts(html):
+    """Refuses to write a page whose scripts don't parse (needs Node)."""
+    if not shutil.which("node"):
+        return
+    checker = "const html = require('fs').readFileSync(0, 'utf8'); const re = /<script>([\\s\\S]*?)<\\/script>/g; let m, n = 0, bad = 0; while ((m = re.exec(html))) { n++; try { new Function(m[1]); } catch (e) { bad++; console.error('script ' + n + ': ' + e.message); } } process.exit(bad ? 1 : 0);"
+    result = subprocess.run(["node", "-e", checker], input=html, text=True, capture_output=True)
+    if result.returncode:
+        raise SystemExit("build stopped, a script does not parse:\n" + result.stderr)
+
+
 def build():
     shell = (SOURCE / "shell" / "index.html").read_text()
     templates = []
@@ -128,8 +146,8 @@ def build():
     shell = replace_all(shell, "</style>\n\n<main", "</style>\n<style>\n" + (ONLINE / "online.css").read_text() + "</style>\n\n<main", 1)
     shell = replace_all(shell, '\n  <div class="games">', """
   <section class="olstrip" id="onlineStrip" hidden>
-    <div><h2>Play together on a TV</h2><p>Open this page on a TV or laptop. Everyone joins with their phone: no app, no sign-up.</p></div>
-    <div class="olbtns"><a class="olbtn" href="#tv">Use this screen as the TV</a><a class="olbtn alt" href="#join">Join with my phone</a></div>
+    <div><h2>Big picture mode</h2><p>Put the game on a TV or laptop and play with your phones as controllers. Everyone sees the board on their phone too: no app, no sign-up.</p></div>
+    <div class="olbtns"><a class="olbtn" href="#big">Start big picture mode</a><a class="olbtn alt" href="#join">Join from my phone</a></div>
   </section>
   <div class="games">""", 1)
     online_js = "\n".join((ONLINE / "modules" / f"{name}.js").read_text() for name in ONLINE_MODULES)
@@ -243,6 +261,7 @@ if (!Online.route()) showView(location.hash.slice(1));
 </script>"""
     shell = shell[:shell_script_start] + new_shell_script + shell[shell_script_end:]
     OUT.parent.mkdir(parents=True, exist_ok=True)
+    check_scripts(shell)
     OUT.write_text(shell)
     print(f"wrote {OUT} ({len(shell) // 1024} KB)")
 

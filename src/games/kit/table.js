@@ -58,7 +58,7 @@ function stdFace(id) {
 
 function face(desc, extra) {
   if (!desc) return `<span class="crd back ${extra || ''}"></span>`;
-  return `<span class="crd${desc.colr ? ' colr' : ''} ${extra || ''}" style="--bg:${desc.bg};--ink2:${desc.c}"><b>${esc(desc.t)}</b><i>${esc(desc.s)}</i></span>`;
+  return `<span class="crd${desc.colr ? ' colr' : ''} ${extra || ''}" data-id="${esc(desc.id)}" style="--bg:${desc.bg};--ink2:${desc.c}"><b>${esc(desc.t)}</b><i>${esc(desc.s)}</i></span>`;
 }
 
 /* ---------- sound ---------- */
@@ -124,18 +124,20 @@ function isValid(data) {
   return data && data.setup && typeof data.setup.cpus === 'number';
 }
 
-function newGame(players, level) {
+function newGame(players, level, rules) {
   clearTimeout(cpuTimer);
   busy = false;
   S.game = {
     players: players.map(p => ({ id: p.id, name: p.name, cpu: !!p.cpu })),
     level: level || 2,
+    rules: rules || {},
     turn: 0,
     over: false,
     msg: ''
   };
   setupGame(S.game);
   pick = { key: '', one: null, many: new Set() };
+  seen = { center: new Set(), counts: [], hand: new Set() };
   closeAll();
   render();
   save();
@@ -286,12 +288,57 @@ function renderSeats() {
   }).join('');
 }
 
+/* ---------- motion: cards fly from the player who played them ---------- */
+
+let seen = { center: new Set(), counts: [], hand: new Set() };
+
+function cardIds(box) {
+  return new Set([...box.querySelectorAll('[data-id]')].map(el => el.dataset.id));
+}
+
+function animateTable(from) {
+  const G = game();
+  const counts = G ? G.players.map((p, pi) => seatInfo(G, pi).count || 0) : [];
+  const seatEls = [...$('seats').children];
+  if (!REDUCED && G && seen.counts.length === counts.length) {
+    counts.forEach((n, pi) => {
+      const el = seatEls[pi];
+      if (!el || n === seen.counts[pi]) return;
+      el.classList.remove('bump', 'gain');
+      void el.offsetWidth;
+      el.classList.add(n > seen.counts[pi] ? 'gain' : 'bump');
+    });
+    $('center').querySelectorAll('[data-id]').forEach((el, k) => {
+      if (seen.center.has(el.dataset.id)) return;
+      const to = el.getBoundingClientRect();
+      const dx = from ? from.x - (to.left + to.width / 2) : 0;
+      const dy = from ? from.y - (to.top + to.height / 2) : -80;
+      el.animate([
+        { transform: `translate(${dx}px, ${dy}px) rotate(-25deg) scale(.55)`, opacity: 0.4 },
+        { transform: 'translate(0, 0) rotate(4deg) scale(1.12)', opacity: 1, offset: 0.75 },
+        { transform: 'none', opacity: 1 }
+      ], { duration: 520, delay: k * 40, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+    });
+  }
+  seen.center = cardIds($('center'));
+  seen.counts = counts;
+}
+
+function activeSeatPoint() {
+  const el = $('seats').querySelector('.seat.on');
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
 function render() {
   const G = game();
+  const from = activeSeatPoint();
   $('stext').textContent = G ? youGrammar(G.msg) : 'Set up a game to begin.';
   if (G) $('sdot').style.setProperty('--c', colorOf(G.turn || 0));
   renderSeats();
   $('center').innerHTML = G ? youGrammar(renderCenter(G)) : '';
+  animateTable(from);
   renderPanel();
   scheduleCpu();
   online.changed();
@@ -316,10 +363,13 @@ function actButton(b, extraAct) {
 }
 
 function handHtml(hand, live) {
-  return `<div class="hand">${hand.cards.map(card => {
+  const fresh = hand.cards.filter(c => !seen.hand.has(c.id)).map(c => c.id);
+  seen.hand = new Set(hand.cards.map(c => c.id));
+  return `<div class="hand">${hand.cards.map((card, k) => {
     const selected = pick.one === card.id || pick.many.has(card.id);
-    const classes = [selected ? 'sel' : '', card.off && live ? 'dim' : ''].join(' ');
-    return `<button type="button" class="${classes}" aria-label="${esc(card.name || card.t + card.s)}" ${panelHandler(() => tapCard(hand, card))}>${face(card)}</button>`;
+    const classes = [selected ? 'sel' : '', card.off && live ? 'dim' : '', fresh.includes(card.id) ? 'fresh' : ''].join(' ');
+    const delay = fresh.includes(card.id) ? ` style="animation-delay:${Math.min(k, 12) * 45}ms"` : '';
+    return `<button type="button" class="${classes}"${delay} aria-label="${esc(card.name || card.t + card.s)}" ${panelHandler(() => tapCard(hand, card))}>${face(card)}</button>`;
   }).join('')}</div>`;
 }
 
@@ -391,6 +441,7 @@ function scheduleCpu() {
   cpuTimer = setTimeout(() => {
     const H = game();
     if (H !== G || H.over || busy || anyOpen() || cpuTurn(H) !== pi) return;
+    if (typeof ctx !== 'undefined' && !ctx.active()) return;
     cpuPlay(H, pi);
   }, typeof cpuDelay === 'function' ? cpuDelay(G) : GAME.cpuDelay || 900);
 }
@@ -398,8 +449,9 @@ function scheduleCpu() {
 /* ---------- online play ---------- */
 
 online.adapter = {
+  options: GAME.options || [],
   start(seats, options) {
-    newGame(seats.map(seat => ({ id: seat.id, name: seat.name, cpu: seat.cpu })), options.level);
+    newGame(seats.map(seat => ({ id: seat.id, name: seat.name, cpu: seat.cpu })), options.level, options.rules);
   },
   setCpu(id, cpu) {
     const player = S.game && S.game.players.find(p => p.id === id);
@@ -412,7 +464,11 @@ online.adapter = {
     const G = game();
     if (!G) return null;
     const pi = G.players.findIndex(p => p.id === id);
-    if (pi < 0) return { status: G.msg, buttons: [] };
+    if (pi < 0) {
+      const sample = phoneView(0);
+      const table = sample.board && sample.board.kind === 'cards' ? { kind: 'cards', table: sample.board.table } : null;
+      return { status: G.msg, board: table, buttons: [] };
+    }
     return phoneView(pi);
   },
   act(id, action) {
@@ -437,7 +493,7 @@ function goHome() {
 
 function playAgain() {
   const G = game();
-  newGame([...G.players.slice(1), G.players[0]], G.level);
+  newGame([...G.players.slice(1), G.players[0]], G.level, G.rules);
 }
 
 function bindEvents() {

@@ -9,8 +9,8 @@
     return '';
   }
 
-  function faceHtml(d) {
-    return `<span class="crd${d.colr ? ' colr' : ''}" style="--bg:${d.bg};--ink2:${d.c}"><b>${esc(d.t)}</b><i>${esc(d.s)}</i></span>`;
+  function faceHtml(d, fresh) {
+    return `<span class="crd${d.colr ? ' colr' : ''}${fresh ? ' fresh' : ''}" style="--bg:${d.bg};--ink2:${d.c}"><b>${esc(d.t)}</b><i>${esc(d.s)}</i></span>`;
   }
 
   function cardsHtml(board) {
@@ -23,12 +23,19 @@
       phone.pickMany = new Set();
     }
     const parts = [];
+    const seenTable = phone.seenTable || new Set();
+    const seenHand = phone.seenHand || new Set();
+    const tableIds = new Set();
     for (const group of board.table || []) {
-      parts.push(`<div class="phtable"><small>${esc(group.title)}</small><div class="phrowcards">${group.cards.map(faceHtml).join('') || '<em>Nothing here</em>'}</div></div>`);
+      group.cards.forEach(c => tableIds.add(c.id));
+      parts.push(`<div class="phtable"><small>${esc(group.title)}</small><div class="phrowcards">${group.cards.map(c => faceHtml(c, phone.seenTable && !seenTable.has(c.id))).join('') || '<em>Nothing here</em>'}</div></div>`);
     }
+    phone.seenTable = tableIds;
+    phone.seenHand = new Set(hand.cards.map(c => c.id));
     const cards = hand.cards.map(card => {
       const selected = phone.pickOne === card.id || phone.pickMany.has(card.id);
-      const classes = [selected ? 'sel' : '', card.off && turn ? 'dim' : ''].join(' ');
+      const fresh = seenHand.size && !seenHand.has(card.id);
+      const classes = [selected ? 'sel' : '', card.off && turn ? 'dim' : '', fresh ? 'fresh' : ''].join(' ');
       return `<button type="button" class="${classes}" aria-label="${esc(card.name || card.t)}" ${handler(() => tapHandCard(hand, card))}>${faceHtml(card)}</button>`;
     }).join('');
     parts.push(`<div class="phhand">${cards}</div>`);
