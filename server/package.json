@@ -1,0 +1,16 @@
+{
+  "name": "khelo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Board games with a TV screen and phone controllers",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "8.23.4"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

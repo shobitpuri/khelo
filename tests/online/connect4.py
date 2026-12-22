@@ -1,0 +1,29 @@
+import os
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from helpers import *
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
+    tv, code = open_tv(browser)
+    asha = open_phone(browser, code, "Asha")
+    ravi = open_phone(browser, code, "Ravi")
+    wait_text(asha, "You're the host")
+    wait_text(ravi, "Asha is the host")
+    wait_text(tv, "Ravi")
+    tap(asha, "Connect 4")
+    tap(asha, "Start Connect 4")
+    wait_text(asha, "Pick a column")
+    tv.screenshot(path="/tmp/c4_tv.png")
+    asha.screenshot(path="/tmp/c4_phone.png")
+    for col in ["1", "2", "1", "2", "1", "2"]:
+        who = asha if col == "1" else ravi
+        who.locator(".phbtns.cols button", has_text=col).first.wait_for()
+        who.locator(".phbtns.cols button:not([disabled])", has_text=col).first.click()
+        time.sleep(0.5)
+    tap(asha, "1")
+    wait_text(tv, "FOUR IN A ROW")
+    tv.screenshot(path="/tmp/c4_banner.png")
+    wait_text(asha, "Play again", 10000)
+    print("PASS connect4 win + play again offered")
+    print("\n".join(errors) or "no errors")

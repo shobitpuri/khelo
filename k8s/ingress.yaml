@@ -1,0 +1,28 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: khelo
+  namespace: khelo
+  annotations:
+    # Match the cluster's existing cert-manager issuer used by other *.shobitpuri.com apps.
+    cert-manager.io/cluster-issuer: CLUSTER_ISSUER
+    # ingress-nginx only: keep WebSocket connections open for long games.
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+spec:
+  ingressClassName: INGRESS_CLASS
+  tls:
+    - hosts:
+        - khelo.shobitpuri.com
+      secretName: khelo-tls
+  rules:
+    - host: khelo.shobitpuri.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: khelo
+                port:
+                  name: http

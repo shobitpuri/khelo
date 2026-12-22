@@ -1,0 +1,65 @@
+# Deploying Khelo
+
+This is a short guide for the agent that deploys Khelo to the homelab Kubernetes cluster. HANDOVER.md has the full background.
+
+## What runs
+
+One small Node.js container (node:22-alpine with the `ws` package). It does three things on port 8080:
+
+- `/`: serves the whole app (`public/index.html`, gzipped when the browser accepts it). Any other path redirects to `/` and keeps the query string, so `/?room=ABCD` keeps working.
+- `/healthz`: answers `ok`. The app also uses this to decide whether to show "Play together on a TV".
+- `/ws`: the WebSocket relay that connects the TV screen to the phones.
+
+Rooms live in memory. **Run exactly one replica** (the Deployment uses `replicas: 1` and `Recreate`). A restart ends any games in progress, and the TV makes a fresh room when it reconnects.
+
+## Where it goes
+
+- Host: `khelo.shobitpuri.com` (`games.shobitpuri.com` is already taken). If you pick another name, change it only in `k8s/ingress.yaml`. The app reads its own address from the browser, so it needs no other change.
+- Namespace: `khelo`.
+
+## Steps
+
+1. Build and push the image from the repo root:
+   ```sh
+   docker build --tag REGISTRY/khelo:1.0.0 .
+   docker push REGISTRY/khelo:1.0.0
+   ```
+   For a single-node homelab without a registry, import the image into the node instead (for example `k3s ctr images import`, or `kind load docker-image`) and set `imagePullPolicy: IfNotPresent`.
+2. In `k8s/`, replace these placeholders:
+   - `REGISTRY/khelo:1.0.0` in `deployment.yaml`.
+   - `INGRESS_CLASS` in `ingress.yaml`: use the class the cluster's other `*.shobitpuri.com` apps use (`kubectl get ingressclass`).
+   - `CLUSTER_ISSUER` in `ingress.yaml`: use the cert-manager issuer those apps use (`kubectl get clusterissuer`). If TLS ends at Cloudflare or a wildcard certificate is already in place, drop the annotation and the `tls` block, or point `secretName` at the existing wildcard secret, matching how the other apps do it.
+3. Apply:
+   ```sh
+   kubectl apply --kustomize k8s
+   kubectl --namespace khelo rollout status deployment/khelo
+   ```
+4. DNS and Cloudflare: add `khelo` the same way as the other homelab apps (proxied A/CNAME record, or a route in the existing Cloudflare Tunnel that points at the ingress or at `http://khelo.khelo.svc.cluster.local`). Cloudflare proxies WebSockets with no extra setting.
+
+## Timeouts
+
+Phones and the TV stay connected for a whole game. The server pings every client every 25 seconds, which keeps the connection under Cloudflare's 100-second idle limit and most proxies' defaults.
+
+- ingress-nginx: the annotations in `ingress.yaml` raise the read and send timeouts to an hour.
+- Traefik: WebSockets work with no change. Remove the two nginx annotations if you like; they are ignored.
+
+## Check that it works
+
+```sh
+curl https://khelo.shobitpuri.com/healthz      # prints ok
+```
+
+Then open `https://khelo.shobitpuri.com/#tv` on a laptop. A four-letter code and a QR code should appear. Scan the QR code with a phone, type a name and join: the name shows up on the laptop. If the code never appears, the WebSocket at `/ws` is blocked: check the ingress class, and the proxy's WebSocket settings.
+
+## Updating
+
+After changing anything in `src/`, run `python3 build.py` (it rewrites `server/public/index.html`), then build and push a new image tag and update `deployment.yaml`.
+
+## Settings
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `PORT` | `8080` | HTTP and WebSocket port |
+| `PUBLIC_DIR` | `./public` | Folder with `index.html` |
+
+Sending `SIGHUP` reloads `index.html` without dropping rooms (handy in development).

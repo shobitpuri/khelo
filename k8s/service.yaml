@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: khelo
+  namespace: khelo
+spec:
+  selector:
+    app: khelo
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

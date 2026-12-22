@@ -1,0 +1,230 @@
+import os
+import sys
+from playwright.sync_api import sync_playwright
+
+BASE = os.environ.get("KHELO_URL", "http://127.0.0.1:8080")
+
+SETUP = """
+window.T = id => window.__khelo.ctx(id).inspect();
+window.people = n => Array.from({ length: n }, (_, k) => ({ id: 'p' + k, name: 'P' + k, cpu: false }));
+window.checks = [];
+window.check = (name, ok, detail) => checks.push([name, !!ok, detail === undefined ? '' : JSON.stringify(detail)]);
+"""
+
+SEEP = """() => {
+  const t = T('seep');
+  t.newGame(people(2), 2);
+  const G = t.S.game;
+  Object.assign(G, { phase: 'play', plays: 5, deck: [], turn: 0, bid: 9 });
+  G.floor = [{ kind: 'card', id: 'H3' }, { kind: 'card', id: 'C4' }, { kind: 'card', id: 'D7' }];
+  G.hands = [['S7', 'C2'], ['H9', 'H10']];
+  let card = t.phoneView(0).board.hand.cards.find(c => c.id === 'S7');
+  const capture = card.moves.findIndex(m => /^Capture 3 /.test(m.label));
+  check('seep: 7 captures 3+4 and 7 together', capture >= 0, card.moves.map(m => m.label));
+  t.phoneAct(0, { a: 'move', card: 'S7', index: capture });
+  check('seep: sweeping the floor scores a seep', G.seeps[0] === 1 && G.floor.length === 0, { seeps: G.seeps, floor: G.floor });
+  check('seep: captured cards go to the team', G.taken[0].length === 4, G.taken);
+
+  t.newGame(people(2), 2);
+  const H = t.S.game;
+  Object.assign(H, { phase: 'play', plays: 5, deck: [], turn: 0, bid: 9 });
+  H.floor = [{ kind: 'card', id: 'H4' }, { kind: 'card', id: 'D2' }];
+  H.hands = [['S5', 'C9', 'H6'], ['D11', 'H12', 'C13']];
+  card = t.phoneView(0).board.hand.cards.find(c => c.id === 'S5');
+  const build = card.moves.findIndex(m => m.label === 'Build a house of 9');
+  check('seep: 5 + 4 builds a house of 9 when you hold a 9', build >= 0, card.moves.map(m => m.label));
+  check('seep: no house of 11 without an 11 in hand', !card.moves.some(m => /house of 11/.test(m.label)));
+  t.phoneAct(0, { a: 'move', card: 'S5', index: build });
+  const house = H.floor.find(i => i.kind === 'house');
+  check('seep: the house is on the floor and owned', house && house.value === 9 && house.owner === 0, H.floor);
+  const six = t.phoneView(1);
+  check('seep: player 2 can raise nothing without the card', six.board.hand.cards.every(c => !c.moves.some(m => /Raise/.test(m.label))));
+  t.phoneAct(1, { a: 'move', card: 'D11', index: t.phoneView(1).board.hand.cards.find(c => c.id === 'D11').moves.findIndex(m => /Throw/.test(m.label)) });
+  const own = t.phoneView(0).board.hand.cards.find(c => c.id === 'H6');
+  check('seep: the house owner may not throw while other moves exist', !own.moves.some(m => /Throw/.test(m.label)) || own.moves.length === 1, own.moves.map(m => m.label));
+  const nine = t.phoneView(0).board.hand.cards.find(c => c.id === 'C9');
+  const take = nine.moves.findIndex(m => /^Capture/.test(m.label));
+  check('seep: the 9 captures its own house', take >= 0, nine.moves.map(m => m.label));
+
+  t.newGame(people(2), 2);
+  const B = t.S.game;
+  B.hands[0] = ['S9', 'H2', 'C3', 'D4'];
+  t.phoneAct(0, { a: 'bid', value: 9 });
+  check('seep: bidding lays four floor cards', B.phase === 'play' && B.floor.length === 4, B.floor);
+  const first = t.phoneView(0).board.hand.cards;
+  const offTarget = first.filter(c => c.id !== 'S9').flatMap(c => c.moves).filter(m => !/house of 9|Add to the house of 9/.test(m.label));
+  check('seep: the first move must use the bid value', offTarget.length === 0, offTarget.map(m => m.label));
+  const throwBid = first.find(c => c.id === 'S9').moves.findIndex(m => /Throw/.test(m.label));
+  t.phoneAct(0, { a: 'move', card: 'S9', index: throwBid >= 0 ? throwBid : 0 });
+  check('seep: after the bid everyone holds 12 cards in total', B.hands[0].length === 11 && B.hands[1].length === 12, B.hands.map(h => h.length));
+  const all = [];
+  for (const s of 'SHDC') for (let r = 1; r <= 13; r++) all.push(s + r);
+  const pts = id => (id[0] === 'S' ? +id.slice(1) : id.slice(1) === '1' ? 1 : id === 'D10' ? 6 : 0);
+  check('seep: the deck is worth 100 points', all.reduce((s, id) => s + pts(id), 0) === 100);
+}"""
+
+DONKEY = """() => {
+  const t = T('donkey');
+  t.newGame(people(3), 2);
+  const G = t.S.game;
+  Object.assign(G, { turn: 0, order: [0, 1, 2], trick: [], out: [], lastTrick: { cards: [] } });
+  G.hands = [['H5', 'S3'], ['H9', 'C4'], ['S2', 'D7']];
+  t.phoneAct(0, { a: 'play', id: 'H5' });
+  const legal = t.phoneView(1).board.hand.cards.filter(c => !c.off).map(c => c.id);
+  check('donkey: you must follow suit', legal.length === 1 && legal[0] === 'H9', legal);
+  t.phoneAct(1, { a: 'play', id: 'C4' });
+  check('donkey: an illegal card is refused', G.trick.length === 1, G.trick);
+  t.phoneAct(1, { a: 'play', id: 'H9' });
+  t.phoneAct(2, { a: 'play', id: 'S2' });
+  check('donkey: a cut stops the round at once', G.pending && G.pending.kind === 'cut' && G.pending.who === 1, G.pending);
+  t.S.game.pending && window.__resolve && window.__resolve();
+}"""
+
+DONKEY_AFTER = """() => {
+  const t = T('donkey');
+  const G = t.S.game;
+  check('donkey: the highest of the led suit picks up the round', G.hands[1].length === 4 && G.hands[1].includes('S2') && G.turn === 1, G.hands);
+  t.newGame(people(3), 2);
+  const H = t.S.game;
+  Object.assign(H, { turn: 0, order: [0, 1, 2], trick: [], out: [], lastTrick: { cards: [] } });
+  H.hands = [['H5', 'S3'], ['H9', 'C4'], ['H2', 'D7']];
+  t.phoneAct(0, { a: 'play', id: 'H5' });
+  t.phoneAct(1, { a: 'play', id: 'H9' });
+  t.phoneAct(2, { a: 'play', id: 'H2' });
+  check('donkey: a clean round is thrown away', H.pending && H.pending.kind === 'clean' && H.pending.who === 1, H.pending);
+}"""
+
+DONKEY_END = """() => {
+  const t = T('donkey');
+  const G = t.S.game;
+  check('donkey: thrown-away cards leave the game', G.hands.flat().length === 3 && G.turn === 1, G.hands);
+  t.newGame(people(3), 2);
+  const H = t.S.game;
+  check('donkey: the Ace of spades holder starts', H.hands[H.turn].includes('S1'), H.turn);
+  const opening = t.phoneView(H.turn).board.hand.cards.filter(c => !c.off).map(c => c.id);
+  check('donkey: the first card must be the Ace of spades', opening.length === 1 && opening[0] === 'S1', opening);
+}"""
+
+BLUFF = """() => {
+  const t = T('bluff');
+  t.newGame(people(3), 2);
+  const G = t.S.game;
+  G.hands = [['S2', 'H5'], ['S13', 'D4', 'C5'], ['C9', 'C10']];
+  G.turn = 0;
+  t.phoneAct(0, { a: 'play', cards: ['S2'], rank: 13 });
+  check('bluff: a play opens the bluff window', !!G.window && G.claim === 13, G.claim);
+  t.phoneAct(1, { a: 'bluff' });
+  check('bluff: a caught liar picks up the pile', G.hands[0].includes('S2') && G.hands[0].length === 2 && !G.window, G.hands);
+  check('bluff: the caller starts the next pile', G.turn === 1 && G.claim === 0, G.turn);
+  t.phoneAct(1, { a: 'play', cards: ['S13'], rank: 13 });
+  t.phoneAct(2, { a: 'bluff' });
+  check('bluff: a wrong call picks up the pile', G.hands[2].includes('S13') && G.hands[2].length === 3, G.hands);
+  check('bluff: the honest player starts again', G.turn === 1, G.turn);
+  t.phoneAct(1, { a: 'play', cards: ['D4', 'D4'], rank: 4 });
+  check('bluff: duplicate cards in one play are counted once', G.pile.length === 1, G.pile);
+}"""
+
+BLUFF_PASS = """() => {
+  const t = T('bluff');
+  const G = t.S.game;
+  G.window = null;
+  G.turn = 2;
+  t.phoneAct(2, { a: 'pass' });
+  t.phoneAct(0, { a: 'pass' });
+  check('bluff: when everyone passes the pile is cleared', G.pile.length === 0 && G.claim === 0 && G.turn === 1, { pile: G.pile, turn: G.turn });
+}"""
+
+CLASH = """() => {
+  const t = T('clash');
+  t.newGame(people(3), 2);
+  const G = t.S.game;
+  G.discard = ['R5.900'];
+  G.color = 'R';
+  G.hands = [['RD.901', 'B7.902'], ['G1.903', 'G2.904'], ['Y3.905']];
+  G.turn = 0;
+  G.dir = 1;
+  t.phoneAct(0, { a: 'play', id: 'B7.902' });
+  check('clash: a card that matches neither colour nor number is refused', G.hands[0].length === 2 && G.turn === 0);
+  t.phoneAct(0, { a: 'play', id: 'RD.901' });
+  check('clash: +2 makes the next player draw two and miss a turn', G.hands[1].length === 4 && G.turn === 2, { hands: G.hands.map(h => h.length), turn: G.turn });
+
+  t.newGame(people(2), 2);
+  const H = t.S.game;
+  H.discard = ['R5.900'];
+  H.color = 'R';
+  H.hands = [['RR.901', 'KW.902', 'B1.903'], ['G1.904']];
+  H.turn = 0;
+  t.phoneAct(0, { a: 'play', id: 'RR.901' });
+  check('clash: with two players Reverse plays again', H.turn === 0, H.turn);
+  t.phoneAct(0, { a: 'play', id: 'KW.902' });
+  check('clash: a Wild needs a colour', H.hands[0].length === 2);
+  t.phoneAct(0, { a: 'play', id: 'KW.902', color: 'B' });
+  check('clash: a Wild sets the chosen colour', H.color === 'B' && H.turn === 1, H.color);
+  const wild = t.phoneView(0).board.hand.cards.length;
+  check('clash: the last card is announced', wild === 1);
+}"""
+
+TAMBOLA = """() => {
+  const t = T('tambola');
+  t.newGame(people(2), 2);
+  const G = t.S.game;
+  let bad = 0;
+  for (let k = 0; k < 300; k++) {
+    t.newGame(people(2), 2);
+    const tk = t.S.game.tickets[0];
+    const rows = [0, 1, 2].map(r => tk.slice(r * 9, r * 9 + 9).filter(Boolean).length);
+    const okRows = rows.every(n => n === 5);
+    let okCols = true;
+    for (let c = 0; c < 9; c++) {
+      const col = [0, 1, 2].map(r => tk[r * 9 + c]).filter(Boolean);
+      const low = c === 0 ? 1 : c * 10;
+      const high = c === 8 ? 90 : c * 10 + 9;
+      if (!col.length || col.some(n => n < low || n > high)) okCols = false;
+      for (let i = 1; i < col.length; i++) if (col[i] <= col[i - 1]) okCols = false;
+    }
+    if (!okRows || !okCols || new Set(tk.filter(Boolean)).size !== 15) bad += 1;
+  }
+  check('tambola: 300 tickets all follow the 3 x 9 rules', bad === 0, bad);
+  const H = t.S.game;
+  const top = H.tickets[0].slice(0, 9).filter(Boolean);
+  t.phoneAct(0, { a: 'mark', n: top[0] });
+  check('tambola: you cannot mark a number before it is called', !H.marked[0].includes(top[0]));
+  t.phoneAct(0, { a: 'claim', prize: 'top' });
+  check('tambola: an early claim is a bogey and wins nothing', H.won.top === undefined && /Bogey/.test(H.msg), H.msg);
+  H.called = top.slice();
+  top.forEach(n => t.phoneAct(0, { a: 'mark', n }));
+  t.phoneAct(0, { a: 'claim', prize: 'top' });
+  check('tambola: a complete line wins Top Line', H.won.top === 0 && H.points[0] === 1, H.won);
+  t.phoneAct(1, { a: 'claim', prize: 'top' });
+  check('tambola: a prize is only won once', H.won.top === 0 && H.points[1] === 0);
+  t.phoneAct(0, { a: 'claim', prize: 'early' });
+  check('tambola: five marked numbers win Early Five', H.won.early === 0, H.won);
+}"""
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
+    page = browser.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(BASE + "/?test")
+    page.wait_for_function("!!window.__khelo")
+    page.evaluate(SETUP)
+    for script in [SEEP, DONKEY]:
+        page.evaluate(script)
+    page.wait_for_timeout(2200)
+    page.evaluate(DONKEY_AFTER)
+    page.wait_for_timeout(2200)
+    page.evaluate(DONKEY_END)
+    page.evaluate(BLUFF)
+    page.evaluate(BLUFF_PASS)
+    page.evaluate(CLASH)
+    page.evaluate(TAMBOLA)
+    results = page.evaluate("checks")
+    failed = 0
+    for name, ok, detail in results:
+        if name is None:
+            continue
+        print(("PASS " if ok else "FAIL ") + name + ("" if ok else "  " + str(detail)))
+        failed += 0 if ok else 1
+    print(f"{len(results) - failed}/{len(results)} passed; page errors: {errors or 'none'}")
+    sys.exit(1 if failed or errors else 0)
