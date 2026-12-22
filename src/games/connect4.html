@@ -206,7 +206,7 @@ const SIDES = [
   { key: 'yellow', label: 'Yellow', c: '#f5b800', on: '#2b1d00' }
 ];
 const online = { active: false, changed() {}, event() {} };
-const STORE_KEY = 'connect4-v1' + (online.active ? '-online' : '');
+const STORE_KEY = 'connect4-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, ch => '&#' + ch.charCodeAt(0) + ';');
@@ -402,6 +402,11 @@ function startGame(players, level) {
 }
 
 function drop(c, byCpu) {
+  if (online.mirror) {
+    const H = game();
+    if (H && !H.result && H.players[turn()].id === online.me) online.send({ a: 'drop', c });
+    return;
+  }
   const G = game();
   if (!G || G.result || anyOpen()) return;
   if (!byCpu && cpuToMove()) return;
@@ -715,11 +720,7 @@ online.adapter = {
     view.me = { name: G.players[index].name, color: SIDES[index].c, sub: SIDES[index].label };
     const myTurn = !G.result && !G.players[index].cpu && turn() === index;
     view.turn = myTurn;
-    if (myTurn) {
-      view.prompt = 'Pick a column';
-      view.columns = 7;
-      view.buttons = Array.from({ length: COLS }, (_, c) => ({ label: String(c + 1), disc: SIDES[index].c, off: grid[c].length >= ROWS, act: { a: 'drop', c } }));
-    }
+    if (myTurn) view.prompt = 'Tap a column to drop your disc';
     return view;
   },
   act(id, action) {
@@ -729,6 +730,14 @@ online.adapter = {
     if (player.id !== id || player.cpu) return;
     if (Number.isInteger(action.c) && action.c >= 0 && action.c < COLS) drop(action.c, false);
   }
+};
+
+online.adapter.snapshot = () => S;
+online.adapter.apply = state => {
+  S = { ...state, sound: false };
+  grid = gridFrom(S.game ? S.game.moves : []);
+  closeAll();
+  render();
 };
 
 /* ---------- boot ---------- */

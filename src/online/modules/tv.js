@@ -1,49 +1,51 @@
-  /* ---------- TV ---------- */
+  /* ---------- big picture screen ---------- */
+
+  const EMPTY_ROOM_MS = 45000;
 
   const tv = {
     link: null,
     code: '',
     key: '',
     players: [],
-    settings: { game: 'ludo', cpus: 0, level: 2 },
+    settings: { game: '', cpus: 0, level: 2, rules: {} },
     phase: 'lobby',
     playing: '',
     round: 0,
     seats: [],
     instances: {},
+    frame: null,
+    frameReady: null,
     sent: {},
     lastReact: {},
     banners: [],
     bannerOn: false,
     syncTimer: 0,
     poll: 0,
+    emptySince: 0,
     lock: null
   };
 
   function saveTv() {
-    writeJson(TV_KEY, { code: tv.code, key: tv.key, settings: tv.settings, phase: tv.phase, playing: tv.playing, round: tv.round, seats: tv.seats, players: tv.players.map(p => ({ id: p.id, name: p.name })) });
+    writeJson(TV_KEY, { code: tv.code, key: tv.key, settings: tv.settings, phase: tv.phase, playing: tv.playing, round: tv.round, seats: tv.seats, players: tv.players.map(p => ({ id: p.id, name: p.name, watch: !!p.watch })) });
   }
 
   function hostId() {
-    const host = tv.players.find(p => p.online);
+    const host = tv.players.find(p => p.online && !p.watch);
     return host ? host.id : '';
   }
 
   function humansFor(game) {
-    const online = tv.players.filter(p => p.online);
-    return online.slice(0, RULES[game].max);
-  }
-
-  function seatCount() {
-    return humansFor(tv.settings.game).length + tv.settings.cpus;
+    const online = tv.players.filter(p => p.online && !p.watch);
+    return game ? online.slice(0, RULES[game].max) : online;
   }
 
   function startProblem() {
     const game = tv.settings.game;
+    if (!humansFor(game).length) return 'Waiting for someone to join.';
+    if (!game) return 'Pick a game.';
     const rule = RULES[game];
     const title = GAMES[game].title;
-    const total = seatCount();
-    if (!humansFor(game).length) return 'Waiting for someone to join.';
+    const total = humansFor(game).length + tv.settings.cpus;
     if (total < rule.min) return `${title} needs ${rule.min} players. Add a CPU player or wait for a friend.`;
     if (total > rule.max) return `${title} takes at most ${rule.max} players.`;
     if (rule.counts && !rule.counts.includes(total)) return `${title} is for ${rule.counts.join(', ')} players. You have ${total}.`;
@@ -61,22 +63,48 @@
     return !!(game && (game.over || game.result));
   }
 
+  /* The game runs inside a frame so it lays out for a 1600 x 900 screen and is zoomed to fill any TV. */
+
+  function makeFrame() {
+    const frame = document.createElement('iframe');
+    frame.className = 'tvframe';
+    frame.title = 'Game';
+    frame.setAttribute('allow', 'autoplay');
+    frame.src = location.pathname + '?frame';
+    $o('tvGame').appendChild(frame);
+    tv.frame = frame;
+    tv.frameReady = new Promise(resolve => {
+      frame.addEventListener('load', () => {
+        const wait = () => (frame.contentWindow.khelo ? resolve() : setTimeout(wait, 50));
+        wait();
+      });
+    });
+    fitFrame();
+  }
+
+  function fitFrame() {
+    if (!tv.frame) return;
+    const scale = Math.max(1, Math.min(innerWidth / 1600, innerHeight / 900));
+    tv.frame.style.width = innerWidth / scale + 'px';
+    tv.frame.style.height = innerHeight / scale + 'px';
+    tv.frame.style.zoom = scale;
+  }
+
   function ensureInstance(id) {
     if (tv.instances[id]) return tv.instances[id];
-    const host = document.createElement('div');
-    host.className = 'gamehost online';
-    host.hidden = true;
-    $o('tvGame').appendChild(host);
-    const root = host.attachShadow({ mode: 'open' });
-    root.appendChild(document.getElementById('tpl-' + id).content.cloneNode(true));
     const ctx = {
       active: () => mode === 'tv' && tv.phase === 'game' && tv.playing === id,
       home: () => {},
-      online: { active: true, changed: scheduleSync, event: queueBanner, adapter: null }
+      online: {
+        active: true,
+        changed: scheduleSync,
+        event: e => { if (tv.phase === 'game' && tv.playing === id) queueBanner(e); },
+        speak: text => { if (tv.phase === 'game' && tv.playing === id) speak(text); },
+        adapter: null
+      }
     };
-    window.GAME_CODE[id](root, ctx);
+    const host = tv.frame.contentWindow.khelo.mount(id, ctx);
     tv.instances[id] = { host, ctx };
-    ctx.boot();
     return tv.instances[id];
   }
 
@@ -84,10 +112,19 @@
     return tv.instances[tv.playing] ? tv.instances[tv.playing].ctx.online.adapter : null;
   }
 
+  function optionsFor(game) {
+    if (!game) return [];
+    const options = ensureInstance(game).ctx.online.adapter.options || [];
+    const chosen = tv.settings.rules[game] || {};
+    return options.map(o => ({ ...o, value: o.key in chosen ? chosen[o.key] : o.value }));
+  }
+
   function showGame() {
-    for (const id in tv.instances) tv.instances[id].host.hidden = !(tv.phase === 'game' && id === tv.playing);
-    $o('tvLobby').hidden = tv.phase === 'game';
-    if (tv.phase === 'game') {
+    const inGame = tv.phase === 'game';
+    for (const id in tv.instances) tv.instances[id].host.hidden = !(inGame && id === tv.playing);
+    $o('tvLobby').hidden = inGame;
+    $o('tvGame').hidden = !inGame;
+    if (inGame) {
       flashHud();
       tv.instances[tv.playing].ctx.resume();
     } else {
@@ -114,8 +151,9 @@
     tv.seats = seats;
     tv.playing = game;
     tv.phase = 'game';
-    const instance = ensureInstance(game);
-    instance.ctx.online.adapter.start(seats.map(s => ({ id: s.id, name: s.name, cpu: s.cpu })), { level: tv.settings.level });
+    const rules = {};
+    optionsFor(game).forEach(o => { rules[o.key] = o.value; });
+    ensureInstance(game).ctx.online.adapter.start(seats.map(s => ({ id: s.id, name: s.name, cpu: s.cpu })), { level: tv.settings.level, rules });
     tv.banners = [];
     showGame();
     saveTv();
@@ -141,18 +179,28 @@
     renderTv();
   }
 
+  function fitCpus(game) {
+    const humans = humansFor(game).length;
+    const rule = RULES[game];
+    tv.settings.cpus = Math.max(0, Math.min(tv.settings.cpus, rule.max - humans));
+    if (humans + tv.settings.cpus < rule.min) tv.settings.cpus = Math.max(0, rule.min - humans);
+  }
+
   function hostCommand(command) {
-    const rule = RULES[tv.settings.game];
+    const game = tv.settings.game;
     if (command.cmd === 'game' && tv.phase === 'lobby' && RULES[command.game]) {
       tv.settings.game = command.game;
-      const room = RULES[command.game].max - humansFor(command.game).length;
-      tv.settings.cpus = Math.max(0, Math.min(tv.settings.cpus, room));
-      if (humansFor(command.game).length + tv.settings.cpus < RULES[command.game].min) tv.settings.cpus = Math.max(0, RULES[command.game].min - humansFor(command.game).length);
+      fitCpus(command.game);
     }
-    if (command.cmd === 'cpus' && tv.phase === 'lobby' && Number.isInteger(command.n)) {
-      tv.settings.cpus = Math.max(0, Math.min(command.n, rule.max - humansFor(tv.settings.game).length));
+    if (command.cmd === 'cpus' && tv.phase === 'lobby' && game && Number.isInteger(command.n)) {
+      tv.settings.cpus = Math.max(0, Math.min(command.n, RULES[game].max - humansFor(game).length));
     }
     if (command.cmd === 'level' && [1, 2, 3].includes(command.level)) tv.settings.level = command.level;
+    if (command.cmd === 'rule' && tv.phase === 'lobby' && game) {
+      const option = optionsFor(game).find(o => o.key === command.key);
+      const allowed = option && (option.choices ? option.choices.some(c => c[1] === command.value) : typeof command.value === 'boolean');
+      if (allowed) tv.settings.rules[game] = { ...(tv.settings.rules[game] || {}), [command.key]: command.value };
+    }
     if (command.cmd === 'start' && tv.phase === 'lobby') startGame();
     if (command.cmd === 'again' && tv.phase === 'game') startGame();
     if (command.cmd === 'lobby') backToLobby();
@@ -176,6 +224,12 @@
       }
     }
     if (data.t === 'reclaim' && tv.phase === 'game') setCpuFor(id, false);
+    if (data.t === 'watch') {
+      player.watch = !!data.on;
+      if (tv.phase === 'lobby' && tv.settings.game) fitCpus(tv.settings.game);
+      saveTv();
+      renderTv();
+    }
     if (data.t === 'host' && id === hostId()) hostCommand(data);
     scheduleSync();
   }
@@ -199,7 +253,7 @@
         player.online = known.online;
       }
       tv.sent = {};
-      $o('tvNote').hidden = true;
+      hideNote();
       drawQr();
       showGame();
       saveTv();
@@ -214,6 +268,7 @@
       player.name = m.name;
       player.online = true;
       if (tv.phase === 'game') flashHud();
+      if (tv.phase === 'lobby' && tv.settings.game) fitCpus(tv.settings.game);
       delete tv.sent[m.id];
       renderTv();
       saveTv();
@@ -228,8 +283,7 @@
     }
     if (m.t === 'up') handleUp(m.id, m.data);
     if (m.t === 'closed') {
-      $o('tvNote').hidden = false;
-      $o('tvNote').textContent = m.code === 4000 ? 'This room is now open on another screen.' : 'Reconnecting to the game server…';
+      showNote(m.code === 4000 ? 'This room is now open on another screen.' : 'Reconnecting to the game server…');
     }
   }
 
@@ -243,21 +297,24 @@
       host: id === host,
       hostName: (tv.players.find(p => p.id === host) || {}).name || '',
       players: tv.players.filter(p => p.online || tv.phase === 'game').map(p => ({ name: p.name, online: !!p.online, host: p.id === host })),
-      settings: tv.settings,
-      rule: RULES[game],
+      settings: { game, cpus: tv.settings.cpus, level: tv.settings.level },
+      rule: game ? RULES[game] : null,
+      options: tv.phase === 'lobby' ? optionsFor(game) : [],
       humans: humansFor(game).length,
       problem: startProblem()
     };
     if (tv.phase === 'game') {
+      const current = adapter();
       state.playing = tv.playing;
       state.seated = !!seat;
       state.cpuPlaying = !!(seat && seat.cpuFor);
       state.over = gameOver();
-      state.view = seat ? adapter().view(id) : null;
+      state.view = seat ? current.view(id) : null;
       if (!seat) {
-        const view = adapter().view('');
+        const view = current.view('');
         state.status = view ? view.status : '';
       }
+      if (current.snapshot) state.mirror = { game: tv.playing, watch: !!current.watchOnly, S: current.snapshot() };
       if (id === host) {
         state.seats = tv.seats.filter(s => !s.cpu).map(s => {
           const player = tv.players.find(p => p.id === s.id);
@@ -285,6 +342,32 @@
     if (!tv.syncTimer) tv.syncTimer = setTimeout(sync, 30);
   }
 
+  function checkEmpty() {
+    if (mode !== 'tv') return;
+    const someoneHere = tv.players.some(p => p.online);
+    if (someoneHere || !tv.players.length) {
+      if (tv.emptySince) hideNote();
+      tv.emptySince = 0;
+      return;
+    }
+    if (!tv.emptySince) tv.emptySince = Date.now();
+    const left = Math.ceil((EMPTY_ROOM_MS - (Date.now() - tv.emptySince)) / 1000);
+    if (left <= 0) {
+      closeRoom();
+      return;
+    }
+    showNote(`Everyone has left. Closing the room in ${left} s unless someone rejoins.`);
+  }
+
+  function showNote(text) {
+    $o('tvNote').hidden = false;
+    $o('tvNote').textContent = text;
+  }
+
+  function hideNote() {
+    $o('tvNote').hidden = true;
+  }
+
   function drawQr() {
     if (!tv.code) return;
     const url = joinUrl(tv.code);
@@ -298,21 +381,31 @@
   function renderTv() {
     if (mode !== 'tv') return;
     const game = tv.settings.game;
-    const rule = RULES[game];
-    const art = document.querySelector(`#card-${game} .art`);
-    const humans = humansFor(game).length;
-    const seatsText = humans ? `${humans} ${humans === 1 ? 'player' : 'players'}${tv.settings.cpus ? ` + ${tv.settings.cpus} CPU` : ''}` : `${rule.min === rule.max ? rule.min : rule.min + ' to ' + rule.max} players`;
-    $o('tvGameCard').innerHTML = `${art ? art.outerHTML : ''}<div><h1>${esc(GAMES[game].title)}</h1><p>${seatsText}</p></div>`;
     const host = hostId();
     const hostPlayer = tv.players.find(p => p.id === host);
+    if (game) {
+      const rule = RULES[game];
+      const art = document.querySelector(`#card-${game} .art`);
+      const humans = humansFor(game).length;
+      const seatsText = humans ? `${humans} ${humans === 1 ? 'player' : 'players'}${tv.settings.cpus ? ` + ${tv.settings.cpus} CPU` : ''}` : `${rule.min === rule.max ? rule.min : rule.min + ' to ' + rule.max} players`;
+      $o('tvGameCard').innerHTML = `${art ? art.outerHTML : ''}<div><h1>${esc(GAMES[game].title)}</h1><p>${seatsText}</p></div>`;
+    } else {
+      $o('tvGameCard').innerHTML = `<div><h1>Big picture</h1><p>${hostPlayer ? `${esc(hostPlayer.name)} is picking a game` : 'The first phone to join picks the game'}</p></div>`;
+    }
     const problem = startProblem();
-    $o('tvStatus').textContent = !tv.players.some(p => p.online) ? 'Scan the code to join. The first phone in is the host.' : problem && problem !== 'Waiting for someone to join.' ? problem : `${hostPlayer.name} picks the game and starts it from their phone.`;
+    let status;
+    if (!hostPlayer && tv.players.some(p => p.online)) status = 'Everyone is watching. Someone needs to join to play.';
+    else if (!hostPlayer) status = 'Scan the code to join. The first phone in is the host.';
+    else if (!game) status = `${hostPlayer.name} is the host and picks the game on their phone.`;
+    else if (problem) status = problem;
+    else status = `Ready! ${hostPlayer.name} starts the game from their phone.`;
+    $o('tvStatus').textContent = status;
     const seated = humansFor(game).map(p => p.id);
     const shown = tv.phase === 'lobby' ? tv.players.filter(p => p.online) : tv.players;
     const items = shown.map((p, i) => {
       const classes = [p.online ? '' : 'off', p.online && !seated.includes(p.id) ? 'watch' : ''].join(' ');
       const tag = p.id === host ? ' 👑' : '';
-      const note = !p.online ? '<small>offline</small>' : seated.includes(p.id) ? '' : '<small>watching</small>';
+      const note = !p.online ? '<small>offline</small>' : p.watch ? '<small>👀 watching</small>' : seated.includes(p.id) ? '' : '<small>watching</small>';
       return `<li class="${classes}" style="--c:${SEAT_COLORS[i % SEAT_COLORS.length]}"><i></i>${esc(p.name)}${tag}${note}</li>`;
     });
     if (!shown.length) items.push('<li class="empty">Nobody here yet</li>');
@@ -352,6 +445,16 @@
         osc.start(at);
         osc.stop(at + 0.35);
       });
+    } catch (e) {}
+  }
+
+  function speak(text) {
+    try {
+      if (!('speechSynthesis' in window)) return;
+      speechSynthesis.cancel();
+      const line = new SpeechSynthesisUtterance(text);
+      line.rate = 0.95;
+      speechSynthesis.speak(line);
     } catch (e) {}
   }
 
@@ -408,41 +511,76 @@
     } catch (e) {}
   }
 
-  function startTv() {
+  /* ---------- open and close ---------- */
+
+  async function startTv() {
     show('tv');
+    showGame();
+    if (!tv.frame) makeFrame();
+    await tv.frameReady;
+    if (mode !== 'tv') return;
     const saved = readJson(TV_KEY);
     if (saved && saved.code) {
-      Object.assign(tv, { code: saved.code, key: saved.key, settings: { ...tv.settings, ...saved.settings }, phase: saved.phase, playing: saved.playing, round: saved.round || 0, seats: saved.seats || [] });
-      tv.players = (saved.players || []).map(p => ({ id: p.id, name: p.name, online: false }));
+      Object.assign(tv, { code: saved.code, key: saved.key, settings: { ...tv.settings, ...saved.settings, rules: saved.settings.rules || {} }, phase: saved.phase, playing: saved.playing, round: saved.round || 0, seats: saved.seats || [] });
+      tv.players = (saved.players || []).map(p => ({ id: p.id, name: p.name, watch: !!p.watch, online: false }));
       if (tv.phase === 'game') {
-        const game = savedGame(tv.playing);
-        if (game && GAMES[tv.playing]) ensureInstance(tv.playing);
+        if (GAMES[tv.playing] && savedGame(tv.playing)) ensureInstance(tv.playing);
         else tv.phase = 'lobby';
       }
     }
     showGame();
     drawQr();
     tv.link = createLink(() => ({ t: 'host', code: tv.code, key: tv.key }), tvMessage);
-    tv.poll = setInterval(sync, 500);
+    tv.poll = setInterval(() => {
+      sync();
+      checkEmpty();
+    }, 500);
     keepAwake();
   }
 
   function stopTv() {
-    if (tv.link) tv.link.stop();
+    if (tv.link) {
+      tv.link.send({ t: 'close' });
+      tv.link.stop();
+    }
     tv.link = null;
     clearInterval(tv.poll);
     tv.phase = 'lobby';
+    tv.emptySince = 0;
     for (const id in tv.instances) tv.instances[id].host.hidden = true;
     writeJson(TV_KEY, null);
-    tv.code = '';
-    tv.key = '';
-    tv.players = [];
+    Object.assign(tv, { code: '', key: '', players: [], seats: [], playing: '', settings: { game: '', cpus: 0, level: 2, rules: {} } });
+    hideNote();
+    $o('tvConfirm').hidden = true;
+    ['tvCode', 'tvMiniCode', 'tvQr', 'tvMiniQr'].forEach(id => { $o(id).textContent = ''; });
     try {
       if (tv.lock) tv.lock.release();
     } catch (e) {}
   }
 
-  $o('tvClose').addEventListener('click', () => {
+  function closeRoom() {
     stopTv();
     leave();
+  }
+
+  function askClose() {
+    $o('tvConfirm').hidden = false;
+    $o('tvConfirmYes').focus();
+  }
+
+  $o('tvClose').addEventListener('click', askClose);
+  $o('tvExit').addEventListener('click', askClose);
+  $o('tvConfirmYes').addEventListener('click', closeRoom);
+  $o('tvConfirmNo').addEventListener('click', () => { $o('tvConfirm').hidden = true; });
+  addEventListener('resize', fitFrame);
+  addEventListener('keydown', e => {
+    if (mode === 'tv' && e.key === 'Escape') {
+      if ($o('tvConfirm').hidden) askClose();
+      else $o('tvConfirm').hidden = true;
+    }
+  });
+  tvEl.addEventListener('pointermove', () => {
+    tvEl.classList.add('awake');
+    clearTimeout(tv.awakeTimer);
+    tv.awakeTimer = setTimeout(() => tvEl.classList.remove('awake'), 2500);
   });

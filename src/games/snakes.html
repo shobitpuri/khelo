@@ -275,7 +275,7 @@ const META = {
   blue:   { label: 'Blue',   c: '#2563e0', d: '#163f9c', on: '#ffffff' }
 };
 const online = { active: false, changed() {}, event() {} };
-const STORE_KEY = 'snakes-v1' + (online.active ? '-online' : '');
+const STORE_KEY = 'snakes-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
 const LADDERS = { 3: 22, 8: 29, 20: 41, 45: 66, 60: 81, 72: 91, 77: 96 };
 const SNAKES = { 17: 4, 36: 6, 49: 30, 54: 34, 64: 43, 87: 67, 93: 53, 95: 75, 99: 62 };
 const SNAKE_COLORS = [['#2f9e44', '#a9e34b'], ['#7b3fa0', '#e599f7'], ['#c92a2a', '#ffc078'], ['#0b7285', '#99e9f2'], ['#5c940d', '#ffe066']];
@@ -585,6 +585,10 @@ function nextTurn() {
 
 async function roll(byCpu) {
   const G = game();
+  if (online.mirror) {
+    if (G && !G.over && current().id === online.me && G.dice === null) online.send({ a: 'roll' });
+    return;
+  }
   if (busy || !G || G.over || G.dice !== null) return;
   if (byCpu !== true && current().cpu) return;
   busy = true;
@@ -1029,8 +1033,9 @@ function bindEvents() {
 const ONLINE_COLORS = { 2: ['red', 'yellow'], 3: ['red', 'green', 'yellow'], 4: COLORS };
 
 online.adapter = {
-  start(seats) {
+  start(seats, options) {
     const colors = ONLINE_COLORS[seats.length];
+    S.rules = { ...S.rules, ...(options.rules || {}) };
     startGame(seats.map((seat, i) => ({ id: seat.id, name: seat.name, cpu: seat.cpu, color: colors[i] })));
   },
   setCpu(id, cpu) {
@@ -1057,6 +1062,25 @@ online.adapter = {
     const G = game();
     if (!G || G.over || current().id !== id || current().cpu) return;
     if (action.a === 'roll') roll(false);
+  }
+};
+
+online.adapter.options = [
+  { key: 'dramaDice', label: 'Drama dice', sub: 'More ladders and snakes', value: defaultState().rules.dramaDice },
+  { key: 'sixToStart', label: 'Roll a 6 to start', sub: '', value: defaultState().rules.sixToStart },
+  { key: 'bounce', label: 'Bounce back from 100', sub: '', value: defaultState().rules.bounce },
+  { key: 'threeSixes', label: 'Three 6s don\'t count', sub: '', value: defaultState().rules.threeSixes }
+];
+online.adapter.snapshot = () => S;
+online.adapter.apply = state => {
+  const before = S.game;
+  S = { ...state, sound: false };
+  if (S.game && (!before || JSON.stringify(before.players.map(p => p.color)) !== JSON.stringify(S.game.players.map(p => p.color)))) buildTokens();
+  closeAll();
+  render();
+  if (S.game && S.game.dice !== null && (!before || before.dice === null)) {
+    if (!REDUCED) $('die').animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-16px)' }, { transform: 'translateY(0)' }], { duration: 650, easing: 'ease-out' });
+    showFace(S.game.dice, true);
   }
 };
 

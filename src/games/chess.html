@@ -695,7 +695,7 @@ function pieceSvg(p) {
 /* ---------- app state ---------- */
 
 const online = { active: false, changed() {}, event() {} };
-const STORE_KEY = 'chess-v1' + (online.active ? '-online' : '');
+const STORE_KEY = 'chess-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
 const NAMES = { w: 'White', b: 'Black' };
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => document.getElementById(id);
@@ -810,6 +810,12 @@ function startGame(white, black, clockMin, autoFlip, cpu, level) {
 }
 
 function commit(m) {
+  if (online.mirror) {
+    selected = -1;
+    if (sideOf(online.me) === pos.turn) online.send({ a: 'move', from: m.from, to: m.to, promo: m.promo ? m.promo.toLowerCase() : undefined });
+    renderBoard();
+    return;
+  }
   const G = game();
   wakeAudio();
   sans.push(toSan(pos, m, legal));
@@ -962,6 +968,7 @@ function clockText(ms) {
 
 function bottomSide() {
   const G = game();
+  if (online.mirror && G && G.ids) return sideOf(online.me) || 'w';
   let side = 'w';
   if (G && G.cpu && G.cpu.w !== G.cpu.b) side = G.cpu.w ? 'b' : 'w';
   else if (G && G.autoFlip && !G.result) side = pos.turn;
@@ -1140,6 +1147,7 @@ function squareFromPoint(x, y) {
 
 function canPlay() {
   const G = game();
+  if (online.mirror) return G && !G.result && sideOf(online.me) === pos.turn && $('promo').hidden;
   return G && !G.result && !anyOpen() && !cpuToMove();
 }
 
@@ -1475,7 +1483,7 @@ function sideOf(id) {
 online.adapter = {
   start(seats, options) {
     drawOffer = null;
-    startGame(seats[0].name, seats[1].name, 0, false, { w: seats[0].cpu, b: seats[1].cpu }, options.level);
+    startGame(seats[0].name, seats[1].name, (options.rules && options.rules.clock) || 0, false, { w: seats[0].cpu, b: seats[1].cpu }, options.level);
     S.game.ids = { w: seats[0].id, b: seats[1].id };
     save();
   },
@@ -1555,6 +1563,20 @@ online.adapter = {
       }
     }
   }
+};
+
+online.adapter.options = [
+  { key: 'clock', label: 'Clock', sub: 'Minutes each', choices: [['Off', 0], ['5 min', 5], ['10 min', 10], ['15 min', 15]], value: 0 }
+];
+online.adapter.snapshot = () => S;
+online.adapter.apply = state => {
+  const before = S.game ? S.game.moves.length : 0;
+  S = { ...state, sound: false };
+  rebuild();
+  animate = !!S.game && S.game.moves.length === before + 1;
+  selected = -1;
+  if (!$('setup').hidden || !$('over').hidden) closeAll();
+  render();
 };
 
 /* ---------- boot ---------- */

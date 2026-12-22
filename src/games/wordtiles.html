@@ -297,7 +297,7 @@ const ALPHABET = 'abcdefghijklmnopqrstuvwxyz';
 const SIZE = 15;
 const CENTER = 112;
 const online = { active: false, changed() {}, event() {} };
-const STORE_KEY = 'words-v1' + (online.active ? '-online' : '');
+const STORE_KEY = 'words-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, ch => '&#' + ch.charCodeAt(0) + ';');

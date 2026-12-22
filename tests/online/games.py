@@ -10,12 +10,15 @@ AUTOPLAY = """() => {
   if (!turn) return '';
   const b = [...document.querySelectorAll('#phoneMain .phbtns .phbtn:not([disabled]):not(.alt):not(.warn)')][0];
   if (b) { const t = b.textContent; b.click(); return t; }
+  const host = document.querySelector('#mirrorSlot .gamehost');
+  const tok = host && host.shadowRoot.querySelector('.tok.can');
+  if (tok) { tok.click(); return 'token'; }
   return '';
 }"""
 
 
 def tv_status(tv):
-    return tv.evaluate("() => { const h = [...document.querySelectorAll('#tvGame .gamehost')].find(h => !h.hidden); const s = h && h.shadowRoot.querySelector('#stext, #status, #msg, .msg'); return s ? s.textContent : ''; }")
+    return tv.evaluate("() => { const h = [...document.querySelector('.tvframe').contentWindow.document.querySelectorAll('.gamehost')].find(h => !h.hidden); const s = h && h.shadowRoot.querySelector('#stext, #status, #msg, .msg'); return s ? s.textContent : ''; }")
 
 
 def autoplay(phones, seconds, tv):
@@ -59,12 +62,31 @@ with sync_playwright() as p:
     print("\n".join(e for e in errors if "ERR_TUNNEL" not in e) or "no errors")
 
 BOARD_STEP = {
-    "Chess": ("#phoneMain .chessb button.can", "#phoneMain .chessb button.to"),
-    "Chinese Checkers": ("#phoneMain g[data-h]:has(circle[stroke='#2b1d12'])", "#phoneMain g[data-h]:has(circle[stroke='#1e9e57'])"),
+    "Chess": ("#mirrorSlot .cell.mine", "#mirrorSlot .cell.legal"),
+    "Chinese Checkers": ("#mirrorSlot circle.marble[stroke='#2b1d12']", "#mirrorSlot circle.target"),
 }
 
 
+OPENING = [(52, 36), (62, 45), (61, 34), (57, 42), (51, 43), (58, 44), (60, 62), (48, 40), (49, 41), (55, 47)]
+
+
+def chess_play(phone, moves):
+    made = 0
+    for frm, to in OPENING:
+        if made >= moves:
+            break
+        phone.wait_for_selector(".phturn", timeout=30000)
+        before = phone.evaluate("JSON.parse(localStorage.getItem('chess-v1-online') || 'null')")
+        phone.locator(f"#mirrorSlot .cell[data-sq='{frm}']").click()
+        phone.locator(f"#mirrorSlot .cell[data-sq='{to}']").click()
+        time.sleep(1.2)
+        made += 1
+    return made
+
+
 def board_play(phone, game, moves):
+    if game == "Chess":
+        return chess_play(phone, moves)
     pick, dest = BOARD_STEP[game]
     made = 0
     deadline = time.time() + 90
@@ -73,7 +95,10 @@ def board_play(phone, game, moves):
             time.sleep(0.3)
             continue
         pieces = phone.locator(pick)
-        pieces.nth(made % pieces.count()).click()
+        for k in range(pieces.count()):
+            pieces.nth((k + made * 3) % pieces.count()).click()
+            if phone.locator(dest).count():
+                break
         if phone.locator(dest).count():
             phone.locator(dest).first.click()
             made += 1
@@ -109,7 +134,7 @@ if game == "Word Tiles":
         asha.locator(".wordb button").nth(112).click()
         asha.wait_for_selector(".preview", timeout=5000)
         print("preview:", asha.text_content(".preview"))
-        tv_board = tv.evaluate("() => [...document.querySelectorAll('#tvGame .gamehost')].find(h => !h.hidden).shadowRoot.querySelector('#status').textContent")
+        tv_board = tv.evaluate("() => [...document.querySelector('.tvframe').contentWindow.document.querySelectorAll('.gamehost')].find(h => !h.hidden).shadowRoot.querySelector('#status').textContent")
         print("TV status while placing:", tv_board)
         asha.screenshot(path="/tmp/on_word_phone.png", full_page=True)
         tap(asha, "Recall")
@@ -124,7 +149,7 @@ if game == "Word Tiles":
         tap(asha, "More")
         asha.locator("#phoneSheet button", has_text="Pass this turn").click()
         time.sleep(2)
-        log = tv.evaluate("() => [...document.querySelectorAll('#tvGame .gamehost')].find(h => !h.hidden).shadowRoot.querySelector('#log').innerText")
+        log = tv.evaluate("() => [...document.querySelector('.tvframe').contentWindow.document.querySelectorAll('.gamehost')].find(h => !h.hidden).shadowRoot.querySelector('#log').innerText")
         print("TV log:", log.replace("\n", " | ")[:300])
         tv.screenshot(path="/tmp/on_word_tv.png")
         print("\n".join(e for e in errors if "ERR_TUNNEL" not in e) or "no errors")

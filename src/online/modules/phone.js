@@ -18,7 +18,9 @@
     pickMany: new Set(),
     selKey: '',
     words: null,
-    trade: null
+    trade: null,
+    watch: false,
+    mirror: null
   };
 
   function randomId() {
@@ -28,7 +30,7 @@
   }
 
   function savePhone() {
-    writeJson(PHONE_KEY, { id: phone.id, name: phone.name, code: phone.code });
+    writeJson(PHONE_KEY, { id: phone.id, name: phone.name, code: phone.code, watch: phone.watch });
   }
 
   function up(data) {
@@ -41,6 +43,10 @@
   function handler(run) {
     phone.handlers.push(run);
     return `data-h="${phone.handlers.length - 1}"`;
+  }
+
+  function canVibrate() {
+    return !!navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive);
   }
 
   function toast(text) {
@@ -59,7 +65,7 @@
     el.hidden = false;
     clearTimeout(flash.timer);
     flash.timer = setTimeout(() => { el.hidden = true; }, 1800);
-    if ((event.ids || []).includes(phone.id) && navigator.vibrate) navigator.vibrate([90, 50, 90, 50, 160]);
+    if ((event.ids || []).includes(phone.id) && canVibrate()) navigator.vibrate([90, 50, 90, 50, 160]);
   }
 
   function phoneMessage(m) {
@@ -67,12 +73,13 @@
       phone.connected = true;
       phone.tvGone = !m.screen;
       phone.error = '';
+      up({ t: 'watch', on: phone.watch });
       renderPhone();
     }
     if (m.t === 'data' && m.data && m.data.t === 'state') {
       const view = m.data.s.view;
       const turn = !!(view && (view.turn || (view.ask && !view.ask.quiet)));
-      if (turn && !phone.lastTurn && navigator.vibrate) navigator.vibrate([120, 60, 120]);
+      if (turn && !phone.lastTurn && canVibrate()) navigator.vibrate([120, 60, 120]);
       phone.lastTurn = turn;
       const note = view && view.note ? view.note.n : 0;
       if (phone.state && note && note !== phone.lastNote) toast(view.note.text);
@@ -88,9 +95,10 @@
     }
     if (m.t === 'error') {
       const reasons = {
-        'no-room': `There's no room with the code ${phone.code}. Check the code on the TV.`,
+        'no-room': `There's no room with the code ${phone.code}. Check the code on the big screen.`,
         'room-full': 'That room is full.',
-        removed: 'The host removed you from the room.'
+        removed: 'The host removed you from the room.',
+        closed: 'The room was closed on the big screen. Thanks for playing!'
       };
       phone.error = reasons[m.reason] || 'Couldn\u2019t join that room.';
       stopPhoneLink();
@@ -115,6 +123,8 @@
     phone.link = null;
     phone.state = null;
     phone.connected = false;
+    if (phone.mirror) phone.mirror.host.remove();
+    phone.mirror = null;
   }
 
   function joinRoom(code, name) {
@@ -132,6 +142,7 @@
     const saved = readJson(PHONE_KEY) || {};
     phone.id = saved.id || randomId();
     phone.name = saved.name || '';
+    phone.watch = !!saved.watch;
     const target = (code || saved.code || '').toUpperCase();
     savePhone();
     if (target && phone.name) joinRoom(target, phone.name);
@@ -143,15 +154,16 @@
     $o('phoneMain').innerHTML = `<div class="phtop"><button class="phicon" type="button" id="phBack">‹ Games</button></div>
       <form class="phcard" id="phJoin">
         <h1>Join the game</h1>
-        <p>Type the code shown on the TV and the name everyone will see.</p>
+        <p>Type the code shown on the big screen and the name everyone will see.</p>
         <label class="phfield"><span>Room code</span><input class="code" id="phCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(code || phone.code || '')}" required></label>
         <label class="phfield"><span>Your name</span><input id="phName" maxlength="16" autocomplete="nickname" value="${esc(phone.name)}" required></label>
-        <button class="phbtn" type="submit">Join</button>
+        <div class="phchoice"><button class="phbtn" type="submit" data-watch="0">Join and play</button><button class="phbtn alt" type="submit" data-watch="1">Just watch</button></div>
         ${phone.error ? `<p class="pherr" role="alert">${esc(phone.error)}</p>` : ''}
       </form>`;
     $o('phBack').addEventListener('click', () => leave());
     $o('phJoin').addEventListener('submit', e => {
       e.preventDefault();
+      phone.watch = !!(e.submitter && e.submitter.dataset.watch === '1');
       const codeValue = $o('phCode').value.trim().toUpperCase();
       const name = $o('phName').value.trim();
       if (!/^[A-Z]{4}$/.test(codeValue)) {
@@ -177,26 +189,91 @@
     if (!s) {
       parts.push(`<div class="phcard phwait"><h2>${phone.connected ? 'Joining…' : 'Connecting…'}</h2><p>Hold on a moment.</p></div>`);
     } else {
-      if (phone.tvGone || !phone.connected) parts.push(`<div class="phask"><h2>${phone.connected ? 'The TV disconnected' : 'Reconnecting…'}</h2><p>${phone.connected ? 'Waiting for the TV to come back. Your seat is saved.' : 'Your seat is saved.'}</p></div>`);
+      if (phone.tvGone || !phone.connected) parts.push(`<div class="phask"><h2>${phone.connected ? 'The big screen disconnected' : 'Reconnecting…'}</h2><p>${phone.connected ? 'Waiting for it to come back. Your seat is saved.' : 'Your seat is saved.'}</p></div>`);
       if (s.phase === 'lobby') parts.push(lobbyHtml(s));
-      else if (!s.seated) parts.push(`<div class="phcard"><h2>You're watching</h2><p>${esc(s.status || '')}</p><p>You'll get a seat in the next game.</p></div>`);
+      else if (!s.seated) parts.push(watchHtml(s));
       else parts.push(controllerHtml(s));
       parts.push(`<div class="phreacts">${REACTIONS.map((emoji, i) => `<button type="button" aria-label="React ${emoji}" ${handler(() => up({ t: 'react', i }))}>${emoji}</button>`).join('')}</div>`);
     }
     $o('phoneMain').innerHTML = parts.join('');
+    placeMirror(s);
+  }
+
+  function placeMirror(s) {
+    const slot = $o('mirrorSlot');
+    if (!s || !s.mirror || !slot) {
+      if (phone.mirror) phone.mirror.host.remove();
+      return;
+    }
+    const m = s.mirror;
+    if (!phone.mirror || phone.mirror.id !== m.game) {
+      if (phone.mirror) phone.mirror.host.remove();
+      const host = document.createElement('div');
+      host.className = 'gamehost mirror';
+      const root = host.attachShadow({ mode: 'open' });
+      root.appendChild(document.getElementById('tpl-' + m.game).content.cloneNode(true));
+      const ctx = {
+        active: () => false,
+        home: () => {},
+        online: { active: true, mirror: true, me: phone.id, send: action => act(action), changed() {}, event() {}, adapter: null }
+      };
+      slot.appendChild(host);
+      window.GAME_CODE[m.game](root, ctx);
+      ctx.boot();
+      phone.mirror = { id: m.game, host, ctx, json: '' };
+    }
+    phone.mirror.host.classList.toggle('watch', m.watch || !s.seated || s.cpuPlaying);
+    slot.appendChild(phone.mirror.host);
+    const json = JSON.stringify(m.S);
+    if (json !== phone.mirror.json) {
+      phone.mirror.json = json;
+      phone.mirror.ctx.online.adapter.apply(JSON.parse(json));
+    }
+  }
+
+  function watchHtml(s) {
+    const v = s.view || {};
+    const parts = [`<div class="phcard"><h2>You're watching</h2><p>${esc(s.status || v.status || '')}</p>${phone.watch ? '' : '<p>You\u2019ll get a seat in the next game.</p>'}</div>`];
+    if (s.mirror) parts.push('<div id="mirrorSlot" class="phmirror"></div>');
+    else if (v.board && v.board.kind === 'cards') parts.push(boardHtml(v.board));
+    return parts.join('');
+  }
+
+  function watchToggle() {
+    return `<div class="phopt"><span><b>Just watch</b><small>Follow along without a seat</small></span><button class="phswitch" type="button" aria-label="Just watch" aria-pressed="${phone.watch}" ${handler(() => {
+      phone.watch = !phone.watch;
+      savePhone();
+      up({ t: 'watch', on: phone.watch });
+      renderPhone();
+    })}></button></div>`;
+  }
+
+  function optionsHtml(s) {
+    if (!s.options || !s.options.length) return '';
+    const rows = s.options.map(o => {
+      if (o.choices) {
+        return `<div class="phrow"><b>${esc(o.label)}</b></div><div class="phseg">${o.choices.map(([label, value]) => `<button type="button" aria-pressed="${o.value === value}" ${handler(() => command('rule', { key: o.key, value }))}>${esc(label)}</button>`).join('')}</div>`;
+      }
+      return `<div class="phopt"><span><b>${esc(o.label)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span><button class="phswitch" type="button" aria-label="${esc(o.label)}" aria-pressed="${!!o.value}" ${handler(() => command('rule', { key: o.key, value: !o.value }))}></button></div>`;
+    }).join('');
+    return `<h2>House rules</h2>${rows}`;
   }
 
   function lobbyHtml(s) {
     const who = `<ul class="phwho">${s.players.map(p => `<li class="${p.online ? '' : 'off'}">${esc(p.name)}${p.host ? ' 👑' : ''}</li>`).join('')}</ul>`;
-    const title = GAMES[s.settings.game].title;
+    const title = s.settings.game ? GAMES[s.settings.game].title : '';
     if (!s.host) {
-      return `<div class="phcard"><h1>You're in!</h1><p>${esc(s.hostName)} is the host and will pick the game.</p><h2>${esc(title)}</h2>${who}</div>`;
+      const picking = s.hostName ? `${esc(s.hostName)} is the host and picks the game.` : 'Waiting for a player to host.';
+      return `<div class="phcard"><h1>You're in!</h1><p>${picking}</p>${title ? `<h2>${esc(title)}</h2>` : ''}${who}${watchToggle()}</div>`;
     }
     const games = Object.keys(RULES).map(id => {
       const rule = RULES[id];
       const range = rule.min === rule.max ? `${rule.min} players` : `${rule.min} to ${rule.max} players`;
       return `<button class="phgame" type="button" aria-pressed="${id === s.settings.game}" ${handler(() => command('game', { game: id }))}>${esc(GAMES[id].title)}<small>${range}</small></button>`;
     }).join('');
+    if (!s.rule) {
+      return `<div class="phcard"><h1>You're the host</h1><p>Pick a game. Everyone sees it on the big screen.</p><div class="phgames">${games}</div><h2>Players</h2>${who}${watchToggle()}</div>`;
+    }
     const room = s.rule.max - s.humans;
     const levels = s.rule.levels ? `<div class="phrow"><b>CPU strength</b></div><div class="phseg">${LEVELS.map(([label, level]) => `<button type="button" aria-pressed="${s.settings.level === level}" ${handler(() => command('level', { level }))}>${label}</button>`).join('')}</div>` : '';
     return `<div class="phcard"><h1>You're the host</h1><p>Pick a game, add computer players if you need them, then start.</p>
@@ -207,7 +284,9 @@
         <button type="button" aria-label="One more CPU player" ${s.settings.cpus >= room ? 'disabled' : ''} ${handler(() => command('cpus', { n: s.settings.cpus + 1 }))}>+</button>
       </div></div>
       ${s.settings.cpus ? levels : ''}
+      ${optionsHtml(s)}
       <h2>Players</h2>${who}
+      ${watchToggle()}
       ${s.problem ? `<p class="pherr">${esc(s.problem)}</p>` : ''}
       <div class="phbtns phsticky"><button class="phbtn go" type="button" ${s.problem ? 'disabled' : ''} ${handler(() => command('start'))}>Start ${esc(title)}</button></div></div>`;
   }
@@ -234,8 +313,9 @@
     }
     if (v.turn) parts.push(`<div class="phturn">${esc(v.prompt || 'Your turn!')}</div>`);
     else if (v.prompt) parts.push(`<div class="phstatus"><b>${esc(v.prompt)}</b></div>`);
-    if (v.status) parts.push(`<p class="phstatus">${esc(v.status)}</p>`);
-    if (v.board) parts.push(boardHtml(v.board));
+    if (v.status && !s.mirror) parts.push(`<p class="phstatus">${esc(v.status)}</p>`);
+    if (s.mirror) parts.push('<div id="mirrorSlot" class="phmirror"></div>');
+    if (v.board && !(s.mirror && (v.board.kind === 'chess' || v.board.kind === 'points'))) parts.push(boardHtml(v.board));
     if (v.board && v.board.kind === 'words') parts.push(wordsControls(v.board));
     const buttons = v.buttons || [];
     if (buttons.length) {

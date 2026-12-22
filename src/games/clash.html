@@ -17,7 +17,7 @@
 <!-- @kit body.html -->
 <script>
 const online = { active: false, changed() {}, event() {} };
-const STORE_KEY = 'clash-v1' + (online.active ? '-online' : '');
+const STORE_KEY = 'clash-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
 const GAME = {
   title: 'Colour Clash',
   logo: '<svg viewBox="0 0 40 40" width="38" height="38"><rect x="3" y="6" width="20" height="28" rx="4" fill="#e03a3e" transform="rotate(-12 13 20)"/><rect x="11" y="5" width="20" height="28" rx="4" fill="#f5b800"/><rect x="18" y="7" width="20" height="28" rx="4" fill="#2563e0" transform="rotate(12 28 21)"/></svg>',

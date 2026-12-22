@@ -105,9 +105,9 @@ h1{font-size:34px;line-height:1;margin:4px 0 0;font-weight:800}
 </style>
 
 <style>
-.tok{position:absolute;width:calc(100% / 15);height:calc(100% / 15);padding:0;border:0;border-radius:50%;background:none;transform:translate(-50%,-50%) scale(var(--s,1));transition:left .13s ease-out,top .13s ease-out,transform .2s;z-index:10;cursor:default;-webkit-tap-highlight-color:transparent}
+.tok{container-type:size;position:absolute;width:calc(100% / 15);height:calc(100% / 15);padding:0;border:0;border-radius:50%;background:none;transform:translate(-50%,-50%) scale(var(--s,1));transition:left .13s ease-out,top .13s ease-out,transform .2s;z-index:10;cursor:default;-webkit-tap-highlight-color:transparent}
 .tok.mine{z-index:20}
-.tok[data-n]::after{content:attr(data-n);position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font:800 clamp(10px,1.5vw,22px)/1 'Baloo 2',sans-serif;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;pointer-events:none}
+.tok .tn{position:absolute;left:50%;top:40%;z-index:2;transform:translate(-50%,-50%);font:800 56cqh/1 'Baloo 2',sans-serif;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;pointer-events:none}
 .tok.sent{transition:left .5s cubic-bezier(.3,.7,.3,1),top .5s cubic-bezier(.3,.7,.3,1),transform .2s}
 .pawn{position:absolute;inset:9%;border-radius:50%;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.85) 0 9%,transparent 10%),radial-gradient(circle at 50% 38%,var(--c) 0 52%,var(--d) 100%);box-shadow:0 0 0 2px var(--paper),0 2px 0 2px var(--d),0 5px 8px rgba(0,0,0,.4)}
 .pawn::after{content:'';position:absolute;inset:28%;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.65)}
@@ -284,7 +284,7 @@ const META = {
   blue:   { label: 'Blue',   c: '#2563e0', d: '#163f9c', soft: '#d4e1fa', on: '#ffffff' }
 };
 const online = { active: false, changed() {}, event() {} };
-const STORE_KEY = 'ludo-v1' + (online.active ? '-online' : '');
+const STORE_KEY = 'ludo-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
 const START = { red: 0, green: 13, yellow: 26, blue: 39 };
 const SAFE = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
 const STARS = [8, 21, 34, 47];
@@ -587,6 +587,10 @@ function chooseRoll(color) {
 
 async function roll(byCpu) {
   const G = game();
+  if (online.mirror) {
+    if (G && !G.over && current().id === online.me && G.dice === null && !G.awaiting) online.send({ a: 'roll' });
+    return;
+  }
   if (busy || !G || G.over || G.awaiting || G.dice !== null) return;
   if (byCpu !== true && current().cpu) return;
   busy = true;
@@ -760,6 +764,10 @@ function finishStep() {
 }
 
 function pick(color, i) {
+  if (online.mirror) {
+    if (current().id === online.me && current().color === color) online.send({ a: 'pick', i });
+    return;
+  }
   const G = game();
   if (!G || busy || !G.awaiting || current().cpu) return;
   if (color !== current().color) return;
@@ -849,8 +857,7 @@ function buildTokens() {
       el.className = 'tok';
       el.style.setProperty('--c', m.c);
       el.style.setProperty('--d', m.d);
-      el.innerHTML = '<span class="pawn"></span>';
-      if (online.active) el.dataset.n = i + 1;
+      el.innerHTML = '<span class="pawn"></span>' + (online.active ? `<b class="tn">${i + 1}</b>` : '');
       el.addEventListener('click', () => pick(p.color, i));
       box.appendChild(el);
       tokenEls[p.color + i] = el;
@@ -911,7 +918,7 @@ function renderTokens() {
     el.style.left = (c + 0.5) / 15 * 100 + '%';
     el.style.top = (r + 0.5) / 15 * 100 + '%';
     el.style.setProperty('--s', scale);
-    const can = place.color === active && movable.includes(place.i);
+    const can = place.color === active && movable.includes(place.i) && (!online.mirror || current().id === online.me);
     el.classList.toggle('can', can);
     el.classList.toggle('mine', place.color === active);
     el.tabIndex = can ? 0 : -1;
@@ -1180,8 +1187,9 @@ const ONLINE_COLORS = { 2: ['red', 'yellow'], 3: ['red', 'green', 'yellow'], 4: 
 const idOf = color => (S.game.players.find(p => p.color === color) || {}).id;
 
 online.adapter = {
-  start(seats) {
+  start(seats, options) {
     const colors = ONLINE_COLORS[seats.length];
+    S.rules = { ...S.rules, ...(options.rules || {}) };
     startGame(seats.map((seat, i) => ({ id: seat.id, name: seat.name, cpu: seat.cpu, color: colors[i] })));
   },
   setCpu(id, cpu) {
@@ -1203,15 +1211,7 @@ online.adapter = {
     if (myTurn && !G.awaiting && G.dice === null) {
       view.buttons.push({ label: 'Roll the dice', act: { a: 'roll' } });
     }
-    if (myTurn && G.awaiting) {
-      view.prompt = `You rolled a ${G.dice}. Pick a token.`;
-      view.buttons = legalTokens(player.color, G.dice).map(i => {
-        const place = placeOf(player.color, i);
-        const where = place.kind === 'yard' ? 'In the yard' : `${56 - place.progress} steps from home`;
-        const cuts = victimsFor(player.color, place.progress, G.dice).length ? ' · can cut!' : '';
-        return { label: `Token ${i + 1}`, sub: where + cuts, act: { a: 'pick', i } };
-      });
-    }
+    if (myTurn && G.awaiting) view.prompt = `You rolled a ${G.dice}. Tap a glowing token.`;
     return view;
   },
   act(id, action) {
@@ -1219,6 +1219,25 @@ online.adapter = {
     if (!G || G.over || current().id !== id || current().cpu) return;
     if (action.a === 'roll') roll(false);
     if (action.a === 'pick') pick(current().color, action.i);
+  }
+};
+
+online.adapter.options = [
+  { key: 'luckyDice', label: 'Lucky dice', sub: 'More cuts and comebacks', value: defaultState().rules.luckyDice },
+  { key: 'threeSixes', label: 'Three 6s lose the turn', sub: '', value: defaultState().rules.threeSixes },
+  { key: 'homeBonus', label: 'Extra roll for getting home', sub: '', value: defaultState().rules.homeBonus },
+  { key: 'oneEnters', label: 'A 1 also leaves the yard', sub: '', value: defaultState().rules.oneEnters }
+];
+online.adapter.snapshot = () => S;
+online.adapter.apply = state => {
+  const before = S.game;
+  S = { ...state, sound: false };
+  if (!before || !S.game || JSON.stringify(before.players) !== JSON.stringify(S.game.players)) buildTokens();
+  closeAll();
+  render();
+  if (S.game && S.game.dice !== null && (!before || before.dice === null)) {
+    if (!REDUCED) $('die').animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-16px)' }, { transform: 'translateY(0)' }], { duration: 650, easing: 'ease-out' });
+    showFace(S.game.dice, true);
   }
 };
 

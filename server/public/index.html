@@ -81,11 +81,12 @@ h1{margin:18px 0 6px;font-size:clamp(36px,6vw,52px);line-height:1.05;font-weight
 .tvplayers li i{width:1.2em;height:1.2em;border-radius:50%;background:var(--c);flex:none}
 .tvplayers li small{font-size:.6em;font-weight:700;color:var(--muted)}
 .tvplayers li.empty{background:transparent;color:#cbb898;box-shadow:inset 0 0 0 3px rgba(255,235,200,.25)}
-.tvclose{align-self:flex-start;margin-top:2vh;min-height:40px;padding:0 16px;border:0;border-radius:12px;background:rgba(255,255,255,.1);color:#eadcc4;font:700 15px/1 'Baloo 2',sans-serif;cursor:pointer}
+.tvclose{align-self:flex-start;margin-top:2vh;min-height:clamp(44px,3.4vw,64px);padding:0 1.4em;border:0;border-radius:14px;background:rgba(255,255,255,.14);color:#fff;font:700 clamp(15px,1.2vw,24px)/1 'Baloo 2',sans-serif;cursor:pointer}
+.tvclose:hover,.tvclose:focus-visible{background:rgba(255,255,255,.26)}
 @keyframes pop{from{transform:scale(.4);opacity:0}}
 
-.tvgame{position:absolute;inset:0;overflow:auto}
-.tvgame .gamehost{min-height:100%}
+.tvgame{position:absolute;inset:0;overflow:hidden}
+.tvframe{display:block;border:0;background:transparent;transform-origin:0 0}
 .tvhud{position:absolute;right:1.4vw;bottom:1.4vw;z-index:5;pointer-events:none}
 .tvmini{display:flex;align-items:center;gap:.8vw;padding:.6vw .9vw;border-radius:1.2vw;background:rgba(255,250,240,.94);color:var(--brown);box-shadow:0 .6vw 2vw rgba(0,0,0,.4)}
 .tvminiqr{width:clamp(56px,6.5vw,150px);aspect-ratio:1}
@@ -263,6 +264,31 @@ h1{margin:18px 0 6px;font-size:clamp(36px,6vw,52px);line-height:1.05;font-weight
 .phgames{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .phgame{min-height:56px;padding:6px 8px;font-size:15px}
 .phgame small{font-size:12px}
+
+.tvexit{position:absolute;left:1vw;top:1vw;z-index:40;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:rgba(26,15,7,.8);color:#fff;font:700 clamp(14px,1vw,20px)/1 'Baloo 2',sans-serif;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s}
+.tv.awake .tvexit,.tvexit:focus-visible{opacity:1;pointer-events:auto}
+.tvconfirm{position:absolute;inset:0;z-index:50;display:grid;place-items:center;background:rgba(10,6,3,.65)}
+.tvconfirmcard{width:min(90vw,640px);padding:clamp(20px,2.4vw,44px);border-radius:28px;background:var(--paper);color:var(--brown);text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.tvconfirmcard h2{margin:0 0 .3em;font-size:clamp(28px,2.6vw,52px);line-height:1.1}
+.tvconfirmcard p{margin:0 0 1.2em;font-size:clamp(16px,1.3vw,26px);color:var(--muted)}
+.tvconfirmbtns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.tvconfirmbtns button{min-height:clamp(50px,3.6vw,72px);padding:0 1.4em;border:0;border-radius:16px;background:#e03a3e;color:#fff;font:800 clamp(17px,1.4vw,28px)/1 'Baloo 2',sans-serif;cursor:pointer}
+.tvconfirmbtns button.alt{background:#efe3cf;color:var(--brown)}
+.phmirror{margin:0 -14px;border-radius:0;overflow:hidden}
+.phmirror .gamehost{display:block}
+.phchoice{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.phopt{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;padding:10px 12px;border-radius:14px;background:#efe3cf}
+.phopt b{display:block;font-size:16px;line-height:1.2}
+.phopt small{display:block;color:var(--muted);font-weight:600;line-height:1.2}
+.phswitch{position:relative;width:56px;height:32px;flex:none;border:0;border-radius:99px;background:#cdbb9c;cursor:pointer}
+.phswitch::after{content:'';position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
+.phswitch[aria-pressed="true"]{background:#1e9e57}
+.phswitch[aria-pressed="true"]::after{transform:translateX(24px)}
+.phhand button.fresh{animation:phDeal .45s cubic-bezier(.2,1.2,.4,1) backwards}
+.phrowcards .crd.fresh{animation:phPlay .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes phDeal{from{transform:translateY(-70px) rotate(-14deg) scale(.5);opacity:0}}
+@keyframes phPlay{0%{transform:scale(2.2) rotate(-18deg);opacity:0}70%{transform:scale(.94) rotate(3deg);opacity:1}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.phhand button.fresh,.phrowcards .crd.fresh{animation:none}}
 </style>
 
 <main class="menu" id="menu">
@@ -274,8 +300,8 @@ h1{margin:18px 0 6px;font-size:clamp(36px,6vw,52px);line-height:1.05;font-weight
   <p class="lead">Twelve family favourites. Play on one screen, against the computer, or all together on a TV with your phones as controllers. Each game remembers where you left off.</p>
 
   <section class="olstrip" id="onlineStrip" hidden>
-    <div><h2>Play together on a TV</h2><p>Open this page on a TV or laptop. Everyone joins with their phone: no app, no sign-up.</p></div>
-    <div class="olbtns"><a class="olbtn" href="#tv">Use this screen as the TV</a><a class="olbtn alt" href="#join">Join with my phone</a></div>
+    <div><h2>Big picture mode</h2><p>Put the game on a TV or laptop and play with your phones as controllers. Everyone sees the board on their phone too: no app, no sign-up.</p></div>
+    <div class="olbtns"><a class="olbtn" href="#big">Start big picture mode</a><a class="olbtn alt" href="#join">Join from my phone</a></div>
   </section>
   <div class="games">
     <a class="game" id="card-ludo" href="#ludo" data-game="ludo" style="--f:#e03a3e;--on:#fff">
@@ -354,11 +380,6 @@ h1{margin:18px 0 6px;font-size:clamp(36px,6vw,52px);line-height:1.05;font-weight
         <span class="foot"><small>2 players, people or CPU</small><span class="play" data-label>Play</span></span>
       </span>
     </a>
-  </div>
-
-  <h2 class="section">Cards and Tambola</h2>
-  <p class="lead">Hands stay secret, so play these against the computer on one screen, or with family in online mode, where everyone holds their cards on their phone.</p>
-  <div class="games cards">
     <a class="game" id="card-clash" href="#clash" data-game="clash" style="--f:#e03a3e;--on:#fff">
       <span class="art">
         <svg viewBox="0 0 150 120" aria-hidden="true"><g transform="rotate(-14 50 70)"><rect x="22" y="22" width="56" height="80" rx="9" fill="#2563e0" stroke="#fff" stroke-width="4"/><ellipse cx="50" cy="62" rx="20" ry="28" fill="#fff" transform="rotate(-24 50 62)"/><text x="50" y="72" text-anchor="middle" font-size="28" font-weight="800" fill="#2563e0" font-family="Baloo 2,sans-serif">7</text></g><rect x="50" y="16" width="56" height="80" rx="9" fill="#f5b800" stroke="#fff" stroke-width="4"/><ellipse cx="78" cy="56" rx="20" ry="28" fill="#fff" transform="rotate(-24 78 56)"/><text x="78" y="66" text-anchor="middle" font-size="26" font-weight="800" fill="#f5b800" font-family="Baloo 2,sans-serif">+2</text><g transform="rotate(14 106 70)"><rect x="78" y="22" width="56" height="80" rx="9" fill="#1b1b1b" stroke="#fff" stroke-width="4"/><ellipse cx="106" cy="62" rx="20" ry="28" fill="#fff" transform="rotate(-24 106 62)"/><text x="106" y="72" text-anchor="middle" font-size="26" font-weight="800" fill="#e03a3e" font-family="Baloo 2,sans-serif">+4</text></g></svg>
@@ -409,7 +430,6 @@ h1{margin:18px 0 6px;font-size:clamp(36px,6vw,52px);line-height:1.05;font-weight
         <span class="foot"><small>2 players or 2 teams of 2, online or you vs CPU</small><span class="play" data-label>Play</span></span>
       </span>
     </a>
-<!-- card games -->
   </div>
 
   <p class="note">Games are saved in this browser only. A game in progress shows Continue.</p>
@@ -418,6 +438,7 @@ h1{margin:18px 0 6px;font-size:clamp(36px,6vw,52px);line-height:1.05;font-weight
 <div id="stage"></div>
 <section class="ol" id="online" hidden>
   <div class="tv" id="tv" hidden>
+    <button class="tvexit" id="tvExit" type="button">✕ Exit big picture</button>
     <div class="tvlobby" id="tvLobby">
       <div class="tvjoin">
         <div class="tvqr" id="tvQr" aria-hidden="true"></div>
@@ -430,7 +451,7 @@ h1{margin:18px 0 6px;font-size:clamp(36px,6vw,52px);line-height:1.05;font-weight
         <div class="tvgamecard" id="tvGameCard"></div>
         <p class="tvstatus" id="tvStatus"></p>
         <ul class="tvplayers" id="tvPlayers"></ul>
-        <button class="tvclose" id="tvClose" type="button">Close this room</button>
+        <button class="tvclose" id="tvClose" type="button">✕ Close the room and exit big picture</button>
       </div>
     </div>
     <div class="tvgame" id="tvGame"></div>
@@ -441,6 +462,13 @@ h1{margin:18px 0 6px;font-size:clamp(36px,6vw,52px);line-height:1.05;font-weight
     <div class="tvbanner" id="tvBanner" hidden aria-live="assertive"><div class="tvrays"></div><b id="tvBig"></b><span id="tvText"></span></div>
     <div class="tvreacts" id="tvReacts" aria-hidden="true"></div>
     <div class="tvnote" id="tvNote" hidden></div>
+    <div class="tvconfirm" id="tvConfirm" hidden role="dialog" aria-modal="true" aria-labelledby="tvConfirmTitle">
+      <div class="tvconfirmcard">
+        <h2 id="tvConfirmTitle">Close the room?</h2>
+        <p>Everyone's phone leaves the room and this screen goes back to the games.</p>
+        <div class="tvconfirmbtns"><button type="button" id="tvConfirmYes">Close the room</button><button type="button" class="alt" id="tvConfirmNo">Keep playing</button></div>
+      </div>
+    </div>
   </div>
   <div class="ph" id="phone" hidden>
     <div class="phmain" id="phoneMain"></div>
@@ -2773,6 +2801,12 @@ button{font-family:inherit;color:inherit}
 :host(.online) .overlay button,:host(.online) .overlay .backlink,:host(.online) .overlay .btnrow{display:none}
 :host(.online) #hint,:host(.online) #drops,:host(.online) #acts{visibility:hidden}
 :host(.online) #rack,:host(.online) .ctrls{display:none}
+:host(.online) #undoBtn,:host(.online) #againBtn,:host(.online) #flipBtn,:host(.online) #drawBtn,:host(.online) #resignBtn{display:none!important}
+:host(.mirror) header,:host(.mirror) .bar{display:none!important}
+:host(.mirror) #setup,:host(.mirror) #over,:host(.mirror) #rules,:host(.mirror) #ask,:host(.mirror) .toast,:host(.mirror) #confetti{display:none!important}
+:host(.mirror) #undoBtn,:host(.mirror) #againBtn,:host(.mirror) #flipBtn,:host(.mirror) #drawBtn,:host(.mirror) #resignBtn,:host(.mirror) #acts{display:none!important}
+:host(.mirror.watch) .gamebody{pointer-events:none}
+:host(.mirror) .gamebody{min-height:0!important}
 </style>
 <div class="gamebody">
 
@@ -2858,9 +2892,9 @@ h1{font-size:34px;line-height:1;margin:4px 0 0;font-weight:800}
 </style>
 
 <style>
-.tok{position:absolute;width:calc(100% / 15);height:calc(100% / 15);padding:0;border:0;border-radius:50%;background:none;transform:translate(-50%,-50%) scale(var(--s,1));transition:left .13s ease-out,top .13s ease-out,transform .2s;z-index:10;cursor:default;-webkit-tap-highlight-color:transparent}
+.tok{container-type:size;position:absolute;width:calc(100% / 15);height:calc(100% / 15);padding:0;border:0;border-radius:50%;background:none;transform:translate(-50%,-50%) scale(var(--s,1));transition:left .13s ease-out,top .13s ease-out,transform .2s;z-index:10;cursor:default;-webkit-tap-highlight-color:transparent}
 .tok.mine{z-index:20}
-.tok[data-n]::after{content:attr(data-n);position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font:800 clamp(10px,1.5vw,22px)/1 'Baloo 2',sans-serif;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;pointer-events:none}
+.tok .tn{position:absolute;left:50%;top:40%;z-index:2;transform:translate(-50%,-50%);font:800 56cqh/1 'Baloo 2',sans-serif;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;pointer-events:none}
 .tok.sent{transition:left .5s cubic-bezier(.3,.7,.3,1),top .5s cubic-bezier(.3,.7,.3,1),transform .2s}
 .pawn{position:absolute;inset:9%;border-radius:50%;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.85) 0 9%,transparent 10%),radial-gradient(circle at 50% 38%,var(--c) 0 52%,var(--d) 100%);box-shadow:0 0 0 2px var(--paper),0 2px 0 2px var(--d),0 5px 8px rgba(0,0,0,.4)}
 .pawn::after{content:'';position:absolute;inset:28%;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.65)}
@@ -3049,6 +3083,12 @@ button{font-family:inherit;color:inherit}
 :host(.online) .overlay button,:host(.online) .overlay .backlink,:host(.online) .overlay .btnrow{display:none}
 :host(.online) #hint,:host(.online) #drops,:host(.online) #acts{visibility:hidden}
 :host(.online) #rack,:host(.online) .ctrls{display:none}
+:host(.online) #undoBtn,:host(.online) #againBtn,:host(.online) #flipBtn,:host(.online) #drawBtn,:host(.online) #resignBtn{display:none!important}
+:host(.mirror) header,:host(.mirror) .bar{display:none!important}
+:host(.mirror) #setup,:host(.mirror) #over,:host(.mirror) #rules,:host(.mirror) #ask,:host(.mirror) .toast,:host(.mirror) #confetti{display:none!important}
+:host(.mirror) #undoBtn,:host(.mirror) #againBtn,:host(.mirror) #flipBtn,:host(.mirror) #drawBtn,:host(.mirror) #resignBtn,:host(.mirror) #acts{display:none!important}
+:host(.mirror.watch) .gamebody{pointer-events:none}
+:host(.mirror) .gamebody{min-height:0!important}
 </style>
 <div class="gamebody">
 
@@ -3316,6 +3356,12 @@ button{font-family:inherit;color:inherit}
 :host(.online) .overlay button,:host(.online) .overlay .backlink,:host(.online) .overlay .btnrow{display:none}
 :host(.online) #hint,:host(.online) #drops,:host(.online) #acts{visibility:hidden}
 :host(.online) #rack,:host(.online) .ctrls{display:none}
+:host(.online) #undoBtn,:host(.online) #againBtn,:host(.online) #flipBtn,:host(.online) #drawBtn,:host(.online) #resignBtn{display:none!important}
+:host(.mirror) header,:host(.mirror) .bar{display:none!important}
+:host(.mirror) #setup,:host(.mirror) #over,:host(.mirror) #rules,:host(.mirror) #ask,:host(.mirror) .toast,:host(.mirror) #confetti{display:none!important}
+:host(.mirror) #undoBtn,:host(.mirror) #againBtn,:host(.mirror) #flipBtn,:host(.mirror) #drawBtn,:host(.mirror) #resignBtn,:host(.mirror) #acts{display:none!important}
+:host(.mirror.watch) .gamebody{pointer-events:none}
+:host(.mirror) .gamebody{min-height:0!important}
 </style>
 <div class="gamebody">
 
@@ -3684,6 +3730,12 @@ button{font-family:inherit;color:inherit}
 :host(.online) .overlay button,:host(.online) .overlay .backlink,:host(.online) .overlay .btnrow{display:none}
 :host(.online) #hint,:host(.online) #drops,:host(.online) #acts{visibility:hidden}
 :host(.online) #rack,:host(.online) .ctrls{display:none}
+:host(.online) #undoBtn,:host(.online) #againBtn,:host(.online) #flipBtn,:host(.online) #drawBtn,:host(.online) #resignBtn{display:none!important}
+:host(.mirror) header,:host(.mirror) .bar{display:none!important}
+:host(.mirror) #setup,:host(.mirror) #over,:host(.mirror) #rules,:host(.mirror) #ask,:host(.mirror) .toast,:host(.mirror) #confetti{display:none!important}
+:host(.mirror) #undoBtn,:host(.mirror) #againBtn,:host(.mirror) #flipBtn,:host(.mirror) #drawBtn,:host(.mirror) #resignBtn,:host(.mirror) #acts{display:none!important}
+:host(.mirror.watch) .gamebody{pointer-events:none}
+:host(.mirror) .gamebody{min-height:0!important}
 </style>
 <div class="gamebody">
 
@@ -3971,6 +4023,12 @@ button{font-family:inherit;color:inherit}
 :host(.online) .overlay button,:host(.online) .overlay .backlink,:host(.online) .overlay .btnrow{display:none}
 :host(.online) #hint,:host(.online) #drops,:host(.online) #acts{visibility:hidden}
 :host(.online) #rack,:host(.online) .ctrls{display:none}
+:host(.online) #undoBtn,:host(.online) #againBtn,:host(.online) #flipBtn,:host(.online) #drawBtn,:host(.online) #resignBtn{display:none!important}
+:host(.mirror) header,:host(.mirror) .bar{display:none!important}
+:host(.mirror) #setup,:host(.mirror) #over,:host(.mirror) #rules,:host(.mirror) #ask,:host(.mirror) .toast,:host(.mirror) #confetti{display:none!important}
+:host(.mirror) #undoBtn,:host(.mirror) #againBtn,:host(.mirror) #flipBtn,:host(.mirror) #drawBtn,:host(.mirror) #resignBtn,:host(.mirror) #acts{display:none!important}
+:host(.mirror.watch) .gamebody{pointer-events:none}
+:host(.mirror) .gamebody{min-height:0!important}
 </style>
 <div class="gamebody">
 
@@ -4254,6 +4312,12 @@ button{font-family:inherit;color:inherit}
 :host(.online) .overlay button,:host(.online) .overlay .backlink,:host(.online) .overlay .btnrow{display:none}
 :host(.online) #hint,:host(.online) #drops,:host(.online) #acts{visibility:hidden}
 :host(.online) #rack,:host(.online) .ctrls{display:none}
+:host(.online) #undoBtn,:host(.online) #againBtn,:host(.online) #flipBtn,:host(.online) #drawBtn,:host(.online) #resignBtn{display:none!important}
+:host(.mirror) header,:host(.mirror) .bar{display:none!important}
+:host(.mirror) #setup,:host(.mirror) #over,:host(.mirror) #rules,:host(.mirror) #ask,:host(.mirror) .toast,:host(.mirror) #confetti{display:none!important}
+:host(.mirror) #undoBtn,:host(.mirror) #againBtn,:host(.mirror) #flipBtn,:host(.mirror) #drawBtn,:host(.mirror) #resignBtn,:host(.mirror) #acts{display:none!important}
+:host(.mirror.watch) .gamebody{pointer-events:none}
+:host(.mirror) .gamebody{min-height:0!important}
 </style>
 <div class="gamebody">
 
@@ -4462,6 +4526,12 @@ button{font-family:inherit;color:inherit}
 :host(.online) .overlay button,:host(.online) .overlay .backlink,:host(.online) .overlay .btnrow{display:none}
 :host(.online) #hint,:host(.online) #drops,:host(.online) #acts{visibility:hidden}
 :host(.online) #rack,:host(.online) .ctrls{display:none}
+:host(.online) #undoBtn,:host(.online) #againBtn,:host(.online) #flipBtn,:host(.online) #drawBtn,:host(.online) #resignBtn{display:none!important}
+:host(.mirror) header,:host(.mirror) .bar{display:none!important}
+:host(.mirror) #setup,:host(.mirror) #over,:host(.mirror) #rules,:host(.mirror) #ask,:host(.mirror) .toast,:host(.mirror) #confetti{display:none!important}
+:host(.mirror) #undoBtn,:host(.mirror) #againBtn,:host(.mirror) #flipBtn,:host(.mirror) #drawBtn,:host(.mirror) #resignBtn,:host(.mirror) #acts{display:none!important}
+:host(.mirror.watch) .gamebody{pointer-events:none}
+:host(.mirror) .gamebody{min-height:0!important}
 </style>
 <div class="gamebody">
 
@@ -4670,7 +4740,12 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 .sdot{width:14px;height:14px;flex:none;border-radius:50%;background:var(--c,#fffaf0);box-shadow:0 0 0 2px rgba(255,250,240,.8)}
 .seats{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 .seat{display:flex;align-items:center;gap:10px;min-width:150px;padding:8px 14px;border-radius:20px;background:rgba(255,248,235,.07);box-shadow:inset 0 0 0 1px rgba(255,248,235,.12);transition:background .25s,box-shadow .25s}
-.seat.on{background:var(--c);color:#fff;box-shadow:0 0 0 3px var(--paper),0 14px 30px -10px var(--c)}
+.seat.on{background:var(--c);color:#fff;box-shadow:0 0 0 3px var(--paper),0 14px 30px -10px var(--c);animation:seatGlow 1.6s ease-in-out infinite}
+@keyframes seatGlow{50%{box-shadow:0 0 0 3px var(--paper),0 0 0 9px color-mix(in srgb,var(--c) 45%,transparent),0 14px 30px -10px var(--c)}}
+.seat.bump{animation:bump .45s cubic-bezier(.3,1.8,.5,1)}
+.seat.gain{animation:gain .7s ease-out}
+@keyframes bump{40%{transform:scale(1.08)}}
+@keyframes gain{0%{transform:scale(1)}30%{transform:scale(1.1);box-shadow:0 0 0 4px #e03a3e}100%{transform:scale(1)}}
 .seat.out{opacity:.5}
 .seat > i{width:26px;height:26px;flex:none;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--paper)}
 .seat b{display:block;font-size:18px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:12em}
@@ -4704,6 +4779,8 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 .panel .prompt{margin:0;font-size:20px;font-weight:800;text-align:center}
 .panel .prompt.on{color:#a35b00}
 .hand{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;--cw:70px}
+.hand button.fresh{animation:dealIn .45s cubic-bezier(.2,1.2,.4,1) backwards}
+@keyframes dealIn{from{transform:translateY(-60px) rotate(-12deg) scale(.6);opacity:0}}
 .hand button{padding:0;border:0;background:none;border-radius:10px;cursor:pointer;transition:transform .15s}
 .hand button.sel{transform:translateY(-12px)}
 .hand button.sel .crd{box-shadow:0 0 0 3px #2563e0,0 8px 16px rgba(0,0,0,.35)}
@@ -4717,19 +4794,6 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 .ask h3{margin:0;font-size:19px}
 .ask p{margin:2px 0 8px}
 :host(.online) .center{min-height:min(64vh,860px)}
-@media (min-width:1500px){
-  :host{display:block;--cw:84px}
-  .tbl{max-width:1760px;gap:20px}
-  h1{font-size:40px}
-  .status{font-size:22px;min-height:54px;padding:8px 26px}
-  .seat{min-width:220px;padding:12px 20px}
-  .seat b{font-size:24px}
-  .seat small{font-size:17px}
-  .center{min-height:440px;gap:22px}
-  .crd.big{--cw:150px}
-  .label{font-size:20px}
-  .big{font-size:30px}
-  .hand{--cw:92px}
 }
 @media (max-width:640px){
   .hand{--cw:52px;gap:6px}
@@ -4808,6 +4872,12 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 :host(.online) .overlay button,:host(.online) .overlay .backlink,:host(.online) .overlay .btnrow{display:none}
 :host(.online) #hint,:host(.online) #drops,:host(.online) #acts{visibility:hidden}
 :host(.online) #rack,:host(.online) .ctrls{display:none}
+:host(.online) #undoBtn,:host(.online) #againBtn,:host(.online) #flipBtn,:host(.online) #drawBtn,:host(.online) #resignBtn{display:none!important}
+:host(.mirror) header,:host(.mirror) .bar{display:none!important}
+:host(.mirror) #setup,:host(.mirror) #over,:host(.mirror) #rules,:host(.mirror) #ask,:host(.mirror) .toast,:host(.mirror) #confetti{display:none!important}
+:host(.mirror) #undoBtn,:host(.mirror) #againBtn,:host(.mirror) #flipBtn,:host(.mirror) #drawBtn,:host(.mirror) #resignBtn,:host(.mirror) #acts{display:none!important}
+:host(.mirror.watch) .gamebody{pointer-events:none}
+:host(.mirror) .gamebody{min-height:0!important}
 </style>
 <div class="gamebody">
 <header class="bar">
@@ -4912,7 +4982,12 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 .sdot{width:14px;height:14px;flex:none;border-radius:50%;background:var(--c,#fffaf0);box-shadow:0 0 0 2px rgba(255,250,240,.8)}
 .seats{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 .seat{display:flex;align-items:center;gap:10px;min-width:150px;padding:8px 14px;border-radius:20px;background:rgba(255,248,235,.07);box-shadow:inset 0 0 0 1px rgba(255,248,235,.12);transition:background .25s,box-shadow .25s}
-.seat.on{background:var(--c);color:#fff;box-shadow:0 0 0 3px var(--paper),0 14px 30px -10px var(--c)}
+.seat.on{background:var(--c);color:#fff;box-shadow:0 0 0 3px var(--paper),0 14px 30px -10px var(--c);animation:seatGlow 1.6s ease-in-out infinite}
+@keyframes seatGlow{50%{box-shadow:0 0 0 3px var(--paper),0 0 0 9px color-mix(in srgb,var(--c) 45%,transparent),0 14px 30px -10px var(--c)}}
+.seat.bump{animation:bump .45s cubic-bezier(.3,1.8,.5,1)}
+.seat.gain{animation:gain .7s ease-out}
+@keyframes bump{40%{transform:scale(1.08)}}
+@keyframes gain{0%{transform:scale(1)}30%{transform:scale(1.1);box-shadow:0 0 0 4px #e03a3e}100%{transform:scale(1)}}
 .seat.out{opacity:.5}
 .seat > i{width:26px;height:26px;flex:none;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--paper)}
 .seat b{display:block;font-size:18px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:12em}
@@ -4946,6 +5021,8 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 .panel .prompt{margin:0;font-size:20px;font-weight:800;text-align:center}
 .panel .prompt.on{color:#a35b00}
 .hand{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;--cw:70px}
+.hand button.fresh{animation:dealIn .45s cubic-bezier(.2,1.2,.4,1) backwards}
+@keyframes dealIn{from{transform:translateY(-60px) rotate(-12deg) scale(.6);opacity:0}}
 .hand button{padding:0;border:0;background:none;border-radius:10px;cursor:pointer;transition:transform .15s}
 .hand button.sel{transform:translateY(-12px)}
 .hand button.sel .crd{box-shadow:0 0 0 3px #2563e0,0 8px 16px rgba(0,0,0,.35)}
@@ -4959,19 +5036,6 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 .ask h3{margin:0;font-size:19px}
 .ask p{margin:2px 0 8px}
 :host(.online) .center{min-height:min(64vh,860px)}
-@media (min-width:1500px){
-  :host{display:block;--cw:84px}
-  .tbl{max-width:1760px;gap:20px}
-  h1{font-size:40px}
-  .status{font-size:22px;min-height:54px;padding:8px 26px}
-  .seat{min-width:220px;padding:12px 20px}
-  .seat b{font-size:24px}
-  .seat small{font-size:17px}
-  .center{min-height:440px;gap:22px}
-  .crd.big{--cw:150px}
-  .label{font-size:20px}
-  .big{font-size:30px}
-  .hand{--cw:92px}
 }
 @media (max-width:640px){
   .hand{--cw:52px;gap:6px}
@@ -5054,6 +5118,12 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 :host(.online) .overlay button,:host(.online) .overlay .backlink,:host(.online) .overlay .btnrow{display:none}
 :host(.online) #hint,:host(.online) #drops,:host(.online) #acts{visibility:hidden}
 :host(.online) #rack,:host(.online) .ctrls{display:none}
+:host(.online) #undoBtn,:host(.online) #againBtn,:host(.online) #flipBtn,:host(.online) #drawBtn,:host(.online) #resignBtn{display:none!important}
+:host(.mirror) header,:host(.mirror) .bar{display:none!important}
+:host(.mirror) #setup,:host(.mirror) #over,:host(.mirror) #rules,:host(.mirror) #ask,:host(.mirror) .toast,:host(.mirror) #confetti{display:none!important}
+:host(.mirror) #undoBtn,:host(.mirror) #againBtn,:host(.mirror) #flipBtn,:host(.mirror) #drawBtn,:host(.mirror) #resignBtn,:host(.mirror) #acts{display:none!important}
+:host(.mirror.watch) .gamebody{pointer-events:none}
+:host(.mirror) .gamebody{min-height:0!important}
 </style>
 <div class="gamebody">
 <header class="bar">
@@ -5158,7 +5228,12 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 .sdot{width:14px;height:14px;flex:none;border-radius:50%;background:var(--c,#fffaf0);box-shadow:0 0 0 2px rgba(255,250,240,.8)}
 .seats{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 .seat{display:flex;align-items:center;gap:10px;min-width:150px;padding:8px 14px;border-radius:20px;background:rgba(255,248,235,.07);box-shadow:inset 0 0 0 1px rgba(255,248,235,.12);transition:background .25s,box-shadow .25s}
-.seat.on{background:var(--c);color:#fff;box-shadow:0 0 0 3px var(--paper),0 14px 30px -10px var(--c)}
+.seat.on{background:var(--c);color:#fff;box-shadow:0 0 0 3px var(--paper),0 14px 30px -10px var(--c);animation:seatGlow 1.6s ease-in-out infinite}
+@keyframes seatGlow{50%{box-shadow:0 0 0 3px var(--paper),0 0 0 9px color-mix(in srgb,var(--c) 45%,transparent),0 14px 30px -10px var(--c)}}
+.seat.bump{animation:bump .45s cubic-bezier(.3,1.8,.5,1)}
+.seat.gain{animation:gain .7s ease-out}
+@keyframes bump{40%{transform:scale(1.08)}}
+@keyframes gain{0%{transform:scale(1)}30%{transform:scale(1.1);box-shadow:0 0 0 4px #e03a3e}100%{transform:scale(1)}}
 .seat.out{opacity:.5}
 .seat > i{width:26px;height:26px;flex:none;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--paper)}
 .seat b{display:block;font-size:18px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:12em}
@@ -5192,6 +5267,8 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 .panel .prompt{margin:0;font-size:20px;font-weight:800;text-align:center}
 .panel .prompt.on{color:#a35b00}
 .hand{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;--cw:70px}
+.hand button.fresh{animation:dealIn .45s cubic-bezier(.2,1.2,.4,1) backwards}
+@keyframes dealIn{from{transform:translateY(-60px) rotate(-12deg) scale(.6);opacity:0}}
 .hand button{padding:0;border:0;background:none;border-radius:10px;cursor:pointer;transition:transform .15s}
 .hand button.sel{transform:translateY(-12px)}
 .hand button.sel .crd{box-shadow:0 0 0 3px #2563e0,0 8px 16px rgba(0,0,0,.35)}
@@ -5205,19 +5282,6 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 .ask h3{margin:0;font-size:19px}
 .ask p{margin:2px 0 8px}
 :host(.online) .center{min-height:min(64vh,860px)}
-@media (min-width:1500px){
-  :host{display:block;--cw:84px}
-  .tbl{max-width:1760px;gap:20px}
-  h1{font-size:40px}
-  .status{font-size:22px;min-height:54px;padding:8px 26px}
-  .seat{min-width:220px;padding:12px 20px}
-  .seat b{font-size:24px}
-  .seat small{font-size:17px}
-  .center{min-height:440px;gap:22px}
-  .crd.big{--cw:150px}
-  .label{font-size:20px}
-  .big{font-size:30px}
-  .hand{--cw:92px}
 }
 @media (max-width:640px){
   .hand{--cw:52px;gap:6px}
@@ -5298,6 +5362,12 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 :host(.online) .overlay button,:host(.online) .overlay .backlink,:host(.online) .overlay .btnrow{display:none}
 :host(.online) #hint,:host(.online) #drops,:host(.online) #acts{visibility:hidden}
 :host(.online) #rack,:host(.online) .ctrls{display:none}
+:host(.online) #undoBtn,:host(.online) #againBtn,:host(.online) #flipBtn,:host(.online) #drawBtn,:host(.online) #resignBtn{display:none!important}
+:host(.mirror) header,:host(.mirror) .bar{display:none!important}
+:host(.mirror) #setup,:host(.mirror) #over,:host(.mirror) #rules,:host(.mirror) #ask,:host(.mirror) .toast,:host(.mirror) #confetti{display:none!important}
+:host(.mirror) #undoBtn,:host(.mirror) #againBtn,:host(.mirror) #flipBtn,:host(.mirror) #drawBtn,:host(.mirror) #resignBtn,:host(.mirror) #acts{display:none!important}
+:host(.mirror.watch) .gamebody{pointer-events:none}
+:host(.mirror) .gamebody{min-height:0!important}
 </style>
 <div class="gamebody">
 <header class="bar">
@@ -5402,7 +5472,12 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 .sdot{width:14px;height:14px;flex:none;border-radius:50%;background:var(--c,#fffaf0);box-shadow:0 0 0 2px rgba(255,250,240,.8)}
 .seats{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 .seat{display:flex;align-items:center;gap:10px;min-width:150px;padding:8px 14px;border-radius:20px;background:rgba(255,248,235,.07);box-shadow:inset 0 0 0 1px rgba(255,248,235,.12);transition:background .25s,box-shadow .25s}
-.seat.on{background:var(--c);color:#fff;box-shadow:0 0 0 3px var(--paper),0 14px 30px -10px var(--c)}
+.seat.on{background:var(--c);color:#fff;box-shadow:0 0 0 3px var(--paper),0 14px 30px -10px var(--c);animation:seatGlow 1.6s ease-in-out infinite}
+@keyframes seatGlow{50%{box-shadow:0 0 0 3px var(--paper),0 0 0 9px color-mix(in srgb,var(--c) 45%,transparent),0 14px 30px -10px var(--c)}}
+.seat.bump{animation:bump .45s cubic-bezier(.3,1.8,.5,1)}
+.seat.gain{animation:gain .7s ease-out}
+@keyframes bump{40%{transform:scale(1.08)}}
+@keyframes gain{0%{transform:scale(1)}30%{transform:scale(1.1);box-shadow:0 0 0 4px #e03a3e}100%{transform:scale(1)}}
 .seat.out{opacity:.5}
 .seat > i{width:26px;height:26px;flex:none;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--paper)}
 .seat b{display:block;font-size:18px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:12em}
@@ -5436,6 +5511,8 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 .panel .prompt{margin:0;font-size:20px;font-weight:800;text-align:center}
 .panel .prompt.on{color:#a35b00}
 .hand{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;--cw:70px}
+.hand button.fresh{animation:dealIn .45s cubic-bezier(.2,1.2,.4,1) backwards}
+@keyframes dealIn{from{transform:translateY(-60px) rotate(-12deg) scale(.6);opacity:0}}
 .hand button{padding:0;border:0;background:none;border-radius:10px;cursor:pointer;transition:transform .15s}
 .hand button.sel{transform:translateY(-12px)}
 .hand button.sel .crd{box-shadow:0 0 0 3px #2563e0,0 8px 16px rgba(0,0,0,.35)}
@@ -5449,19 +5526,6 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 .ask h3{margin:0;font-size:19px}
 .ask p{margin:2px 0 8px}
 :host(.online) .center{min-height:min(64vh,860px)}
-@media (min-width:1500px){
-  :host{display:block;--cw:84px}
-  .tbl{max-width:1760px;gap:20px}
-  h1{font-size:40px}
-  .status{font-size:22px;min-height:54px;padding:8px 26px}
-  .seat{min-width:220px;padding:12px 20px}
-  .seat b{font-size:24px}
-  .seat small{font-size:17px}
-  .center{min-height:440px;gap:22px}
-  .crd.big{--cw:150px}
-  .label{font-size:20px}
-  .big{font-size:30px}
-  .hand{--cw:92px}
 }
 @media (max-width:640px){
   .hand{--cw:52px;gap:6px}
@@ -5549,6 +5613,12 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 :host(.online) .overlay button,:host(.online) .overlay .backlink,:host(.online) .overlay .btnrow{display:none}
 :host(.online) #hint,:host(.online) #drops,:host(.online) #acts{visibility:hidden}
 :host(.online) #rack,:host(.online) .ctrls{display:none}
+:host(.online) #undoBtn,:host(.online) #againBtn,:host(.online) #flipBtn,:host(.online) #drawBtn,:host(.online) #resignBtn{display:none!important}
+:host(.mirror) header,:host(.mirror) .bar{display:none!important}
+:host(.mirror) #setup,:host(.mirror) #over,:host(.mirror) #rules,:host(.mirror) #ask,:host(.mirror) .toast,:host(.mirror) #confetti{display:none!important}
+:host(.mirror) #undoBtn,:host(.mirror) #againBtn,:host(.mirror) #flipBtn,:host(.mirror) #drawBtn,:host(.mirror) #resignBtn,:host(.mirror) #acts{display:none!important}
+:host(.mirror.watch) .gamebody{pointer-events:none}
+:host(.mirror) .gamebody{min-height:0!important}
 </style>
 <div class="gamebody">
 <header class="bar">
@@ -5653,7 +5723,12 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 .sdot{width:14px;height:14px;flex:none;border-radius:50%;background:var(--c,#fffaf0);box-shadow:0 0 0 2px rgba(255,250,240,.8)}
 .seats{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 .seat{display:flex;align-items:center;gap:10px;min-width:150px;padding:8px 14px;border-radius:20px;background:rgba(255,248,235,.07);box-shadow:inset 0 0 0 1px rgba(255,248,235,.12);transition:background .25s,box-shadow .25s}
-.seat.on{background:var(--c);color:#fff;box-shadow:0 0 0 3px var(--paper),0 14px 30px -10px var(--c)}
+.seat.on{background:var(--c);color:#fff;box-shadow:0 0 0 3px var(--paper),0 14px 30px -10px var(--c);animation:seatGlow 1.6s ease-in-out infinite}
+@keyframes seatGlow{50%{box-shadow:0 0 0 3px var(--paper),0 0 0 9px color-mix(in srgb,var(--c) 45%,transparent),0 14px 30px -10px var(--c)}}
+.seat.bump{animation:bump .45s cubic-bezier(.3,1.8,.5,1)}
+.seat.gain{animation:gain .7s ease-out}
+@keyframes bump{40%{transform:scale(1.08)}}
+@keyframes gain{0%{transform:scale(1)}30%{transform:scale(1.1);box-shadow:0 0 0 4px #e03a3e}100%{transform:scale(1)}}
 .seat.out{opacity:.5}
 .seat > i{width:26px;height:26px;flex:none;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--paper)}
 .seat b{display:block;font-size:18px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:12em}
@@ -5687,6 +5762,8 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 .panel .prompt{margin:0;font-size:20px;font-weight:800;text-align:center}
 .panel .prompt.on{color:#a35b00}
 .hand{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;--cw:70px}
+.hand button.fresh{animation:dealIn .45s cubic-bezier(.2,1.2,.4,1) backwards}
+@keyframes dealIn{from{transform:translateY(-60px) rotate(-12deg) scale(.6);opacity:0}}
 .hand button{padding:0;border:0;background:none;border-radius:10px;cursor:pointer;transition:transform .15s}
 .hand button.sel{transform:translateY(-12px)}
 .hand button.sel .crd{box-shadow:0 0 0 3px #2563e0,0 8px 16px rgba(0,0,0,.35)}
@@ -5700,19 +5777,6 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 .ask h3{margin:0;font-size:19px}
 .ask p{margin:2px 0 8px}
 :host(.online) .center{min-height:min(64vh,860px)}
-@media (min-width:1500px){
-  :host{display:block;--cw:84px}
-  .tbl{max-width:1760px;gap:20px}
-  h1{font-size:40px}
-  .status{font-size:22px;min-height:54px;padding:8px 26px}
-  .seat{min-width:220px;padding:12px 20px}
-  .seat b{font-size:24px}
-  .seat small{font-size:17px}
-  .center{min-height:440px;gap:22px}
-  .crd.big{--cw:150px}
-  .label{font-size:20px}
-  .big{font-size:30px}
-  .hand{--cw:92px}
 }
 @media (max-width:640px){
   .hand{--cw:52px;gap:6px}
@@ -5794,6 +5858,12 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 :host(.online) .overlay button,:host(.online) .overlay .backlink,:host(.online) .overlay .btnrow{display:none}
 :host(.online) #hint,:host(.online) #drops,:host(.online) #acts{visibility:hidden}
 :host(.online) #rack,:host(.online) .ctrls{display:none}
+:host(.online) #undoBtn,:host(.online) #againBtn,:host(.online) #flipBtn,:host(.online) #drawBtn,:host(.online) #resignBtn{display:none!important}
+:host(.mirror) header,:host(.mirror) .bar{display:none!important}
+:host(.mirror) #setup,:host(.mirror) #over,:host(.mirror) #rules,:host(.mirror) #ask,:host(.mirror) .toast,:host(.mirror) #confetti{display:none!important}
+:host(.mirror) #undoBtn,:host(.mirror) #againBtn,:host(.mirror) #flipBtn,:host(.mirror) #drawBtn,:host(.mirror) #resignBtn,:host(.mirror) #acts{display:none!important}
+:host(.mirror.watch) .gamebody{pointer-events:none}
+:host(.mirror) .gamebody{min-height:0!important}
 </style>
 <div class="gamebody">
 <header class="bar">
@@ -5881,7 +5951,7 @@ const META = {
   blue:   { label: 'Blue',   c: '#2563e0', d: '#163f9c', soft: '#d4e1fa', on: '#ffffff' }
 };
 const online = ctx.online || { active: false, changed() {}, event() {} };
-const STORE_KEY = 'ludo-v1' + (online.active ? '-online' : '');
+const STORE_KEY = 'ludo-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
 const START = { red: 0, green: 13, yellow: 26, blue: 39 };
 const SAFE = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
 const STARS = [8, 21, 34, 47];
@@ -6184,6 +6254,10 @@ function chooseRoll(color) {
 
 async function roll(byCpu) {
   const G = game();
+  if (online.mirror) {
+    if (G && !G.over && current().id === online.me && G.dice === null && !G.awaiting) online.send({ a: 'roll' });
+    return;
+  }
   if (busy || !G || G.over || G.awaiting || G.dice !== null) return;
   if (byCpu !== true && current().cpu) return;
   busy = true;
@@ -6357,6 +6431,10 @@ function finishStep() {
 }
 
 function pick(color, i) {
+  if (online.mirror) {
+    if (current().id === online.me && current().color === color) online.send({ a: 'pick', i });
+    return;
+  }
   const G = game();
   if (!G || busy || !G.awaiting || current().cpu) return;
   if (color !== current().color) return;
@@ -6447,8 +6525,7 @@ function buildTokens() {
       el.className = 'tok';
       el.style.setProperty('--c', m.c);
       el.style.setProperty('--d', m.d);
-      el.innerHTML = '<span class="pawn"></span>';
-      if (online.active) el.dataset.n = i + 1;
+      el.innerHTML = '<span class="pawn"></span>' + (online.active ? `<b class="tn">${i + 1}</b>` : '');
       el.addEventListener('click', () => pick(p.color, i));
       box.appendChild(el);
       tokenEls[p.color + i] = el;
@@ -6509,7 +6586,7 @@ function renderTokens() {
     el.style.left = (c + 0.5) / 15 * 100 + '%';
     el.style.top = (r + 0.5) / 15 * 100 + '%';
     el.style.setProperty('--s', scale);
-    const can = place.color === active && movable.includes(place.i);
+    const can = place.color === active && movable.includes(place.i) && (!online.mirror || current().id === online.me);
     el.classList.toggle('can', can);
     el.classList.toggle('mine', place.color === active);
     el.tabIndex = can ? 0 : -1;
@@ -6778,8 +6855,9 @@ const ONLINE_COLORS = { 2: ['red', 'yellow'], 3: ['red', 'green', 'yellow'], 4: 
 const idOf = color => (S.game.players.find(p => p.color === color) || {}).id;
 
 online.adapter = {
-  start(seats) {
+  start(seats, options) {
     const colors = ONLINE_COLORS[seats.length];
+    S.rules = { ...S.rules, ...(options.rules || {}) };
     startGame(seats.map((seat, i) => ({ id: seat.id, name: seat.name, cpu: seat.cpu, color: colors[i] })));
   },
   setCpu(id, cpu) {
@@ -6801,15 +6879,7 @@ online.adapter = {
     if (myTurn && !G.awaiting && G.dice === null) {
       view.buttons.push({ label: 'Roll the dice', act: { a: 'roll' } });
     }
-    if (myTurn && G.awaiting) {
-      view.prompt = `You rolled a ${G.dice}. Pick a token.`;
-      view.buttons = legalTokens(player.color, G.dice).map(i => {
-        const place = placeOf(player.color, i);
-        const where = place.kind === 'yard' ? 'In the yard' : `${56 - place.progress} steps from home`;
-        const cuts = victimsFor(player.color, place.progress, G.dice).length ? ' · can cut!' : '';
-        return { label: `Token ${i + 1}`, sub: where + cuts, act: { a: 'pick', i } };
-      });
-    }
+    if (myTurn && G.awaiting) view.prompt = `You rolled a ${G.dice}. Tap a glowing token.`;
     return view;
   },
   act(id, action) {
@@ -6817,6 +6887,25 @@ online.adapter = {
     if (!G || G.over || current().id !== id || current().cpu) return;
     if (action.a === 'roll') roll(false);
     if (action.a === 'pick') pick(current().color, action.i);
+  }
+};
+
+online.adapter.options = [
+  { key: 'luckyDice', label: 'Lucky dice', sub: 'More cuts and comebacks', value: defaultState().rules.luckyDice },
+  { key: 'threeSixes', label: 'Three 6s lose the turn', sub: '', value: defaultState().rules.threeSixes },
+  { key: 'homeBonus', label: 'Extra roll for getting home', sub: '', value: defaultState().rules.homeBonus },
+  { key: 'oneEnters', label: 'A 1 also leaves the yard', sub: '', value: defaultState().rules.oneEnters }
+];
+online.adapter.snapshot = () => S;
+online.adapter.apply = state => {
+  const before = S.game;
+  S = { ...state, sound: false };
+  if (!before || !S.game || JSON.stringify(before.players) !== JSON.stringify(S.game.players)) buildTokens();
+  closeAll();
+  render();
+  if (S.game && S.game.dice !== null && (!before || before.dice === null)) {
+    if (!REDUCED) $('die').animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-16px)' }, { transform: 'translateY(0)' }], { duration: 650, easing: 'ease-out' });
+    showFace(S.game.dice, true);
   }
 };
 
@@ -6872,7 +6961,7 @@ const META = {
   blue:   { label: 'Blue',   c: '#2563e0', d: '#163f9c', on: '#ffffff' }
 };
 const online = ctx.online || { active: false, changed() {}, event() {} };
-const STORE_KEY = 'snakes-v1' + (online.active ? '-online' : '');
+const STORE_KEY = 'snakes-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
 const LADDERS = { 3: 22, 8: 29, 20: 41, 45: 66, 60: 81, 72: 91, 77: 96 };
 const SNAKES = { 17: 4, 36: 6, 49: 30, 54: 34, 64: 43, 87: 67, 93: 53, 95: 75, 99: 62 };
 const SNAKE_COLORS = [['#2f9e44', '#a9e34b'], ['#7b3fa0', '#e599f7'], ['#c92a2a', '#ffc078'], ['#0b7285', '#99e9f2'], ['#5c940d', '#ffe066']];
@@ -7182,6 +7271,10 @@ function nextTurn() {
 
 async function roll(byCpu) {
   const G = game();
+  if (online.mirror) {
+    if (G && !G.over && current().id === online.me && G.dice === null) online.send({ a: 'roll' });
+    return;
+  }
   if (busy || !G || G.over || G.dice !== null) return;
   if (byCpu !== true && current().cpu) return;
   busy = true;
@@ -7627,8 +7720,9 @@ function bindEvents() {
 const ONLINE_COLORS = { 2: ['red', 'yellow'], 3: ['red', 'green', 'yellow'], 4: COLORS };
 
 online.adapter = {
-  start(seats) {
+  start(seats, options) {
     const colors = ONLINE_COLORS[seats.length];
+    S.rules = { ...S.rules, ...(options.rules || {}) };
     startGame(seats.map((seat, i) => ({ id: seat.id, name: seat.name, cpu: seat.cpu, color: colors[i] })));
   },
   setCpu(id, cpu) {
@@ -7655,6 +7749,25 @@ online.adapter = {
     const G = game();
     if (!G || G.over || current().id !== id || current().cpu) return;
     if (action.a === 'roll') roll(false);
+  }
+};
+
+online.adapter.options = [
+  { key: 'dramaDice', label: 'Drama dice', sub: 'More ladders and snakes', value: defaultState().rules.dramaDice },
+  { key: 'sixToStart', label: 'Roll a 6 to start', sub: '', value: defaultState().rules.sixToStart },
+  { key: 'bounce', label: 'Bounce back from 100', sub: '', value: defaultState().rules.bounce },
+  { key: 'threeSixes', label: 'Three 6s don\'t count', sub: '', value: defaultState().rules.threeSixes }
+];
+online.adapter.snapshot = () => S;
+online.adapter.apply = state => {
+  const before = S.game;
+  S = { ...state, sound: false };
+  if (S.game && (!before || JSON.stringify(before.players.map(p => p.color)) !== JSON.stringify(S.game.players.map(p => p.color)))) buildTokens();
+  closeAll();
+  render();
+  if (S.game && S.game.dice !== null && (!before || before.dice === null)) {
+    if (!REDUCED) $('die').animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-16px)' }, { transform: 'translateY(0)' }], { duration: 650, easing: 'ease-out' });
+    showFace(S.game.dice, true);
   }
 };
 
@@ -7793,7 +7906,7 @@ const FINE = 500;
 const CLUB_FEE = 200;
 const JAIL = 9;
 const online = ctx.online || { active: false, changed() {}, event() {} };
-const STORE_KEY = 'business-v1' + (online.active ? '-online' : '');
+const STORE_KEY = 'business-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
 const FACE = { 1: [0, 0], 2: [0, -90], 3: [-90, 0], 4: [90, 0], 5: [0, 90], 6: [0, 180] };
 const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
 const SPOTS = [[-0.22, -0.2], [0.22, -0.2], [-0.22, 0.2], [0.22, 0.2]];
@@ -9552,8 +9665,9 @@ function onlineTradeOffer(pi) {
 }
 
 online.adapter = {
-  start(seats) {
+  start(seats, options) {
     const colors = ONLINE_COLORS[seats.length];
+    S.rules = { ...S.rules, ...(options.rules || {}) };
     draft = null;
     startGame(seats.map((seat, i) => ({ id: seat.id, name: seat.name, cpu: seat.cpu, color: colors[i] })));
   },
@@ -9620,6 +9734,21 @@ online.adapter = {
       render();
     }
   }
+};
+
+online.adapter.options = [
+  { key: 'auctions', label: 'Auctions', sub: 'Unbought cities go to auction', value: defaultState().rules.auctions },
+  { key: 'passStart', label: 'Pass Start before buying', sub: '', value: defaultState().rules.passStart },
+  { key: 'restSkips', label: 'Rest house skips a turn', sub: '', value: defaultState().rules.restSkips }
+];
+online.adapter.snapshot = () => S;
+online.adapter.watchOnly = true;
+online.adapter.apply = state => {
+  const before = S.game;
+  S = { ...state, sound: false };
+  if (S.game && (!before || JSON.stringify(before.players.map(p => p.color)) !== JSON.stringify(S.game.players.map(p => p.color)))) buildTokens();
+  closeAll();
+  render();
 };
 
 /* ---------- boot ---------- */
@@ -10080,7 +10209,7 @@ function pieceSvg(p) {
 /* ---------- app state ---------- */
 
 const online = ctx.online || { active: false, changed() {}, event() {} };
-const STORE_KEY = 'chess-v1' + (online.active ? '-online' : '');
+const STORE_KEY = 'chess-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
 const NAMES = { w: 'White', b: 'Black' };
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => root.getElementById(id);
@@ -10195,6 +10324,12 @@ function startGame(white, black, clockMin, autoFlip, cpu, level) {
 }
 
 function commit(m) {
+  if (online.mirror) {
+    selected = -1;
+    if (sideOf(online.me) === pos.turn) online.send({ a: 'move', from: m.from, to: m.to, promo: m.promo ? m.promo.toLowerCase() : undefined });
+    renderBoard();
+    return;
+  }
   const G = game();
   wakeAudio();
   sans.push(toSan(pos, m, legal));
@@ -10348,6 +10483,7 @@ function clockText(ms) {
 
 function bottomSide() {
   const G = game();
+  if (online.mirror && G && G.ids) return sideOf(online.me) || 'w';
   let side = 'w';
   if (G && G.cpu && G.cpu.w !== G.cpu.b) side = G.cpu.w ? 'b' : 'w';
   else if (G && G.autoFlip && !G.result) side = pos.turn;
@@ -10526,6 +10662,7 @@ function squareFromPoint(x, y) {
 
 function canPlay() {
   const G = game();
+  if (online.mirror) return G && !G.result && sideOf(online.me) === pos.turn && $('promo').hidden;
   return G && !G.result && !anyOpen() && !cpuToMove();
 }
 
@@ -10861,7 +10998,7 @@ function sideOf(id) {
 online.adapter = {
   start(seats, options) {
     drawOffer = null;
-    startGame(seats[0].name, seats[1].name, 0, false, { w: seats[0].cpu, b: seats[1].cpu }, options.level);
+    startGame(seats[0].name, seats[1].name, (options.rules && options.rules.clock) || 0, false, { w: seats[0].cpu, b: seats[1].cpu }, options.level);
     S.game.ids = { w: seats[0].id, b: seats[1].id };
     save();
   },
@@ -10943,6 +11080,20 @@ online.adapter = {
   }
 };
 
+online.adapter.options = [
+  { key: 'clock', label: 'Clock', sub: 'Minutes each', choices: [['Off', 0], ['5 min', 5], ['10 min', 10], ['15 min', 15]], value: 0 }
+];
+online.adapter.snapshot = () => S;
+online.adapter.apply = state => {
+  const before = S.game ? S.game.moves.length : 0;
+  S = { ...state, sound: false };
+  rebuild();
+  animate = !!S.game && S.game.moves.length === before + 1;
+  selected = -1;
+  if (!$('setup').hidden || !$('over').hidden) closeAll();
+  render();
+};
+
 /* ---------- boot ---------- */
 
 function start(data) {
@@ -10999,7 +11150,7 @@ const ALPHABET = 'abcdefghijklmnopqrstuvwxyz';
 const SIZE = 15;
 const CENTER = 112;
 const online = ctx.online || { active: false, changed() {}, event() {} };
-const STORE_KEY = 'words-v1' + (online.active ? '-online' : '');
+const STORE_KEY = 'words-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => root.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, ch => '&#' + ch.charCodeAt(0) + ';');
@@ -12192,7 +12343,7 @@ const SEATS = { 2: [0, 3], 3: [0, 2, 4], 4: [1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] 
 const TIPS = [[4, 4, -8], [8, -4, -4], [4, -8, 4], [-4, -4, 8], [-8, 4, 4], [-4, 8, -4]];
 const DIRS = [[1, -1, 0], [1, 0, -1], [0, 1, -1], [-1, 1, 0], [-1, 0, 1], [0, -1, 1]];
 const online = ctx.online || { active: false, changed() {}, event() {} };
-const STORE_KEY = 'checkers-v1' + (online.active ? '-online' : '');
+const STORE_KEY = 'checkers-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => root.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, ch => '&#' + ch.charCodeAt(0) + ';');
@@ -12410,6 +12561,13 @@ function startGame(players) {
 }
 
 async function makeMove(from, to, path) {
+  if (online.mirror) {
+    online.send({ a: 'move', from, to });
+    selected = -1;
+    targets = new Map();
+    render();
+    return;
+  }
   const G = game();
   if (busy || !G || G.over) return;
   busy = true;
@@ -12480,6 +12638,7 @@ function nextTurn() {
 function select(i) {
   const G = game();
   if (busy || !G || G.over || current().cpu || anyOpen()) return;
+  if (online.mirror && current().id !== online.me) return;
   if (targets.has(i)) {
     const path = targets.get(i);
     wakeAudio();
@@ -12579,7 +12738,7 @@ function render() {
     if (owner >= 0) {
       const color = G.players[owner].color;
       const ring = i === selected ? `<circle cx="${x}" cy="${y}" r=".86" fill="none" stroke="#2b1d12" stroke-width=".14" stroke-dasharray=".3 .2"/>` : '';
-      const mine = !G.over && owner === G.turn && !current().cpu;
+      const mine = !G.over && owner === G.turn && !current().cpu && (!online.mirror || current().id === online.me);
       parts.push(`${ring}<circle class="marble" data-i="${i}" cx="${x}" cy="${y}" r=".66" fill="url(#g-${color})" stroke="${mine ? '#2b1d12' : META[color].d}" stroke-width="${mine ? '.1' : '.06'}"/>`);
     }
   });
@@ -12863,6 +13022,17 @@ online.adapter = {
   }
 };
 
+online.adapter.snapshot = () => S;
+online.adapter.apply = state => {
+  S = { ...state, sound: false };
+  selected = -1;
+  targets = new Map();
+  closeAll();
+  render();
+  const me = S.game ? S.game.players.find(p => p.id === online.me) : null;
+  $('star').style.transform = me ? `rotate(${onlineRotation(me.start)}deg)` : '';
+};
+
 /* ---------- boot ---------- */
 
 function start(data) {
@@ -12905,7 +13075,7 @@ const SIDES = [
   { key: 'yellow', label: 'Yellow', c: '#f5b800', on: '#2b1d00' }
 ];
 const online = ctx.online || { active: false, changed() {}, event() {} };
-const STORE_KEY = 'connect4-v1' + (online.active ? '-online' : '');
+const STORE_KEY = 'connect4-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => root.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, ch => '&#' + ch.charCodeAt(0) + ';');
@@ -13101,6 +13271,11 @@ function startGame(players, level) {
 }
 
 function drop(c, byCpu) {
+  if (online.mirror) {
+    const H = game();
+    if (H && !H.result && H.players[turn()].id === online.me) online.send({ a: 'drop', c });
+    return;
+  }
   const G = game();
   if (!G || G.result || anyOpen()) return;
   if (!byCpu && cpuToMove()) return;
@@ -13415,11 +13590,7 @@ online.adapter = {
     view.me = { name: G.players[index].name, color: SIDES[index].c, sub: SIDES[index].label };
     const myTurn = !G.result && !G.players[index].cpu && turn() === index;
     view.turn = myTurn;
-    if (myTurn) {
-      view.prompt = 'Pick a column';
-      view.columns = 7;
-      view.buttons = Array.from({ length: COLS }, (_, c) => ({ label: String(c + 1), disc: SIDES[index].c, off: grid[c].length >= ROWS, act: { a: 'drop', c } }));
-    }
+    if (myTurn) view.prompt = 'Tap a column to drop your disc';
     return view;
   },
   act(id, action) {
@@ -13429,6 +13600,14 @@ online.adapter = {
     if (player.id !== id || player.cpu) return;
     if (Number.isInteger(action.c) && action.c >= 0 && action.c < COLS) drop(action.c, false);
   }
+};
+
+online.adapter.snapshot = () => S;
+online.adapter.apply = state => {
+  S = { ...state, sound: false };
+  grid = gridFrom(S.game ? S.game.moves : []);
+  closeAll();
+  render();
 };
 
 /* ---------- boot ---------- */
@@ -13465,7 +13644,7 @@ ctx.resume = () => render();
 GAME_CODE.clash = function (root, ctx) {
 
 const online = ctx.online || { active: false, changed() {}, event() {} };
-const STORE_KEY = 'clash-v1' + (online.active ? '-online' : '');
+const STORE_KEY = 'clash-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
 const GAME = {
   title: 'Colour Clash',
   logo: '<svg viewBox="0 0 40 40" width="38" height="38"><rect x="3" y="6" width="20" height="28" rx="4" fill="#e03a3e" transform="rotate(-12 13 20)"/><rect x="11" y="5" width="20" height="28" rx="4" fill="#f5b800"/><rect x="18" y="7" width="20" height="28" rx="4" fill="#2563e0" transform="rotate(12 28 21)"/></svg>',
@@ -13549,7 +13728,7 @@ function stdFace(id) {
 
 function face(desc, extra) {
   if (!desc) return `<span class="crd back ${extra || ''}"></span>`;
-  return `<span class="crd${desc.colr ? ' colr' : ''} ${extra || ''}" style="--bg:${desc.bg};--ink2:${desc.c}"><b>${esc(desc.t)}</b><i>${esc(desc.s)}</i></span>`;
+  return `<span class="crd${desc.colr ? ' colr' : ''} ${extra || ''}" data-id="${esc(desc.id)}" style="--bg:${desc.bg};--ink2:${desc.c}"><b>${esc(desc.t)}</b><i>${esc(desc.s)}</i></span>`;
 }
 
 /* ---------- sound ---------- */
@@ -13615,18 +13794,20 @@ function isValid(data) {
   return data && data.setup && typeof data.setup.cpus === 'number';
 }
 
-function newGame(players, level) {
+function newGame(players, level, rules) {
   clearTimeout(cpuTimer);
   busy = false;
   S.game = {
     players: players.map(p => ({ id: p.id, name: p.name, cpu: !!p.cpu })),
     level: level || 2,
+    rules: rules || {},
     turn: 0,
     over: false,
     msg: ''
   };
   setupGame(S.game);
   pick = { key: '', one: null, many: new Set() };
+  seen = { center: new Set(), counts: [], hand: new Set() };
   closeAll();
   render();
   save();
@@ -13777,12 +13958,57 @@ function renderSeats() {
   }).join('');
 }
 
+/* ---------- motion: cards fly from the player who played them ---------- */
+
+let seen = { center: new Set(), counts: [], hand: new Set() };
+
+function cardIds(box) {
+  return new Set([...box.querySelectorAll('[data-id]')].map(el => el.dataset.id));
+}
+
+function animateTable(from) {
+  const G = game();
+  const counts = G ? G.players.map((p, pi) => seatInfo(G, pi).count || 0) : [];
+  const seatEls = [...$('seats').children];
+  if (!REDUCED && G && seen.counts.length === counts.length) {
+    counts.forEach((n, pi) => {
+      const el = seatEls[pi];
+      if (!el || n === seen.counts[pi]) return;
+      el.classList.remove('bump', 'gain');
+      void el.offsetWidth;
+      el.classList.add(n > seen.counts[pi] ? 'gain' : 'bump');
+    });
+    $('center').querySelectorAll('[data-id]').forEach((el, k) => {
+      if (seen.center.has(el.dataset.id)) return;
+      const to = el.getBoundingClientRect();
+      const dx = from ? from.x - (to.left + to.width / 2) : 0;
+      const dy = from ? from.y - (to.top + to.height / 2) : -80;
+      el.animate([
+        { transform: `translate(${dx}px, ${dy}px) rotate(-25deg) scale(.55)`, opacity: 0.4 },
+        { transform: 'translate(0, 0) rotate(4deg) scale(1.12)', opacity: 1, offset: 0.75 },
+        { transform: 'none', opacity: 1 }
+      ], { duration: 520, delay: k * 40, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+    });
+  }
+  seen.center = cardIds($('center'));
+  seen.counts = counts;
+}
+
+function activeSeatPoint() {
+  const el = $('seats').querySelector('.seat.on');
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
 function render() {
   const G = game();
+  const from = activeSeatPoint();
   $('stext').textContent = G ? youGrammar(G.msg) : 'Set up a game to begin.';
   if (G) $('sdot').style.setProperty('--c', colorOf(G.turn || 0));
   renderSeats();
   $('center').innerHTML = G ? youGrammar(renderCenter(G)) : '';
+  animateTable(from);
   renderPanel();
   scheduleCpu();
   online.changed();
@@ -13807,10 +14033,13 @@ function actButton(b, extraAct) {
 }
 
 function handHtml(hand, live) {
-  return `<div class="hand">${hand.cards.map(card => {
+  const fresh = hand.cards.filter(c => !seen.hand.has(c.id)).map(c => c.id);
+  seen.hand = new Set(hand.cards.map(c => c.id));
+  return `<div class="hand">${hand.cards.map((card, k) => {
     const selected = pick.one === card.id || pick.many.has(card.id);
-    const classes = [selected ? 'sel' : '', card.off && live ? 'dim' : ''].join(' ');
-    return `<button type="button" class="${classes}" aria-label="${esc(card.name || card.t + card.s)}" ${panelHandler(() => tapCard(hand, card))}>${face(card)}</button>`;
+    const classes = [selected ? 'sel' : '', card.off && live ? 'dim' : '', fresh.includes(card.id) ? 'fresh' : ''].join(' ');
+    const delay = fresh.includes(card.id) ? ` style="animation-delay:${Math.min(k, 12) * 45}ms"` : '';
+    return `<button type="button" class="${classes}"${delay} aria-label="${esc(card.name || card.t + card.s)}" ${panelHandler(() => tapCard(hand, card))}>${face(card)}</button>`;
   }).join('')}</div>`;
 }
 
@@ -13883,6 +14112,7 @@ function scheduleCpu() {
   cpuTimer = setTimeout(() => {
     const H = game();
     if (H !== G || H.over || busy || anyOpen() || cpuTurn(H) !== pi) return;
+    if (typeof ctx !== 'undefined' && !ctx.active()) return;
     cpuPlay(H, pi);
   }, typeof cpuDelay === 'function' ? cpuDelay(G) : GAME.cpuDelay || 900);
 }
@@ -13890,8 +14120,9 @@ function scheduleCpu() {
 /* ---------- online play ---------- */
 
 online.adapter = {
+  options: GAME.options || [],
   start(seats, options) {
-    newGame(seats.map(seat => ({ id: seat.id, name: seat.name, cpu: seat.cpu })), options.level);
+    newGame(seats.map(seat => ({ id: seat.id, name: seat.name, cpu: seat.cpu })), options.level, options.rules);
   },
   setCpu(id, cpu) {
     const player = S.game && S.game.players.find(p => p.id === id);
@@ -13904,7 +14135,11 @@ online.adapter = {
     const G = game();
     if (!G) return null;
     const pi = G.players.findIndex(p => p.id === id);
-    if (pi < 0) return { status: G.msg, buttons: [] };
+    if (pi < 0) {
+      const sample = phoneView(0);
+      const table = sample.board && sample.board.kind === 'cards' ? { kind: 'cards', table: sample.board.table } : null;
+      return { status: G.msg, board: table, buttons: [] };
+    }
     return phoneView(pi);
   },
   act(id, action) {
@@ -13928,7 +14163,7 @@ function goHome() {
 
 function playAgain() {
   const G = game();
-  newGame([...G.players.slice(1), G.players[0]], G.level);
+  newGame([...G.players.slice(1), G.players[0]], G.level, G.rules);
 }
 
 function bindEvents() {
@@ -14275,7 +14510,7 @@ ctx.resume = () => render();
 GAME_CODE.bluff = function (root, ctx) {
 
 const online = ctx.online || { active: false, changed() {}, event() {} };
-const STORE_KEY = 'bluff-v1' + (online.active ? '-online' : '');
+const STORE_KEY = 'bluff-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
 const GAME = {
   title: 'Bluff',
   logo: '<svg viewBox="0 0 40 40" width="38" height="38"><rect x="4" y="8" width="20" height="28" rx="3" fill="#fffdf7" transform="rotate(-10 14 22)"/><rect x="16" y="6" width="20" height="28" rx="3" fill="#b32b30" stroke="#fff" stroke-width="2"/><text x="26" y="26" text-anchor="middle" font-size="16" font-weight="800" fill="#fff" font-family="Baloo 2,sans-serif">?</text></svg>',
@@ -14355,7 +14590,7 @@ function stdFace(id) {
 
 function face(desc, extra) {
   if (!desc) return `<span class="crd back ${extra || ''}"></span>`;
-  return `<span class="crd${desc.colr ? ' colr' : ''} ${extra || ''}" style="--bg:${desc.bg};--ink2:${desc.c}"><b>${esc(desc.t)}</b><i>${esc(desc.s)}</i></span>`;
+  return `<span class="crd${desc.colr ? ' colr' : ''} ${extra || ''}" data-id="${esc(desc.id)}" style="--bg:${desc.bg};--ink2:${desc.c}"><b>${esc(desc.t)}</b><i>${esc(desc.s)}</i></span>`;
 }
 
 /* ---------- sound ---------- */
@@ -14421,18 +14656,20 @@ function isValid(data) {
   return data && data.setup && typeof data.setup.cpus === 'number';
 }
 
-function newGame(players, level) {
+function newGame(players, level, rules) {
   clearTimeout(cpuTimer);
   busy = false;
   S.game = {
     players: players.map(p => ({ id: p.id, name: p.name, cpu: !!p.cpu })),
     level: level || 2,
+    rules: rules || {},
     turn: 0,
     over: false,
     msg: ''
   };
   setupGame(S.game);
   pick = { key: '', one: null, many: new Set() };
+  seen = { center: new Set(), counts: [], hand: new Set() };
   closeAll();
   render();
   save();
@@ -14583,12 +14820,57 @@ function renderSeats() {
   }).join('');
 }
 
+/* ---------- motion: cards fly from the player who played them ---------- */
+
+let seen = { center: new Set(), counts: [], hand: new Set() };
+
+function cardIds(box) {
+  return new Set([...box.querySelectorAll('[data-id]')].map(el => el.dataset.id));
+}
+
+function animateTable(from) {
+  const G = game();
+  const counts = G ? G.players.map((p, pi) => seatInfo(G, pi).count || 0) : [];
+  const seatEls = [...$('seats').children];
+  if (!REDUCED && G && seen.counts.length === counts.length) {
+    counts.forEach((n, pi) => {
+      const el = seatEls[pi];
+      if (!el || n === seen.counts[pi]) return;
+      el.classList.remove('bump', 'gain');
+      void el.offsetWidth;
+      el.classList.add(n > seen.counts[pi] ? 'gain' : 'bump');
+    });
+    $('center').querySelectorAll('[data-id]').forEach((el, k) => {
+      if (seen.center.has(el.dataset.id)) return;
+      const to = el.getBoundingClientRect();
+      const dx = from ? from.x - (to.left + to.width / 2) : 0;
+      const dy = from ? from.y - (to.top + to.height / 2) : -80;
+      el.animate([
+        { transform: `translate(${dx}px, ${dy}px) rotate(-25deg) scale(.55)`, opacity: 0.4 },
+        { transform: 'translate(0, 0) rotate(4deg) scale(1.12)', opacity: 1, offset: 0.75 },
+        { transform: 'none', opacity: 1 }
+      ], { duration: 520, delay: k * 40, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+    });
+  }
+  seen.center = cardIds($('center'));
+  seen.counts = counts;
+}
+
+function activeSeatPoint() {
+  const el = $('seats').querySelector('.seat.on');
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
 function render() {
   const G = game();
+  const from = activeSeatPoint();
   $('stext').textContent = G ? youGrammar(G.msg) : 'Set up a game to begin.';
   if (G) $('sdot').style.setProperty('--c', colorOf(G.turn || 0));
   renderSeats();
   $('center').innerHTML = G ? youGrammar(renderCenter(G)) : '';
+  animateTable(from);
   renderPanel();
   scheduleCpu();
   online.changed();
@@ -14613,10 +14895,13 @@ function actButton(b, extraAct) {
 }
 
 function handHtml(hand, live) {
-  return `<div class="hand">${hand.cards.map(card => {
+  const fresh = hand.cards.filter(c => !seen.hand.has(c.id)).map(c => c.id);
+  seen.hand = new Set(hand.cards.map(c => c.id));
+  return `<div class="hand">${hand.cards.map((card, k) => {
     const selected = pick.one === card.id || pick.many.has(card.id);
-    const classes = [selected ? 'sel' : '', card.off && live ? 'dim' : ''].join(' ');
-    return `<button type="button" class="${classes}" aria-label="${esc(card.name || card.t + card.s)}" ${panelHandler(() => tapCard(hand, card))}>${face(card)}</button>`;
+    const classes = [selected ? 'sel' : '', card.off && live ? 'dim' : '', fresh.includes(card.id) ? 'fresh' : ''].join(' ');
+    const delay = fresh.includes(card.id) ? ` style="animation-delay:${Math.min(k, 12) * 45}ms"` : '';
+    return `<button type="button" class="${classes}"${delay} aria-label="${esc(card.name || card.t + card.s)}" ${panelHandler(() => tapCard(hand, card))}>${face(card)}</button>`;
   }).join('')}</div>`;
 }
 
@@ -14689,6 +14974,7 @@ function scheduleCpu() {
   cpuTimer = setTimeout(() => {
     const H = game();
     if (H !== G || H.over || busy || anyOpen() || cpuTurn(H) !== pi) return;
+    if (typeof ctx !== 'undefined' && !ctx.active()) return;
     cpuPlay(H, pi);
   }, typeof cpuDelay === 'function' ? cpuDelay(G) : GAME.cpuDelay || 900);
 }
@@ -14696,8 +14982,9 @@ function scheduleCpu() {
 /* ---------- online play ---------- */
 
 online.adapter = {
+  options: GAME.options || [],
   start(seats, options) {
-    newGame(seats.map(seat => ({ id: seat.id, name: seat.name, cpu: seat.cpu })), options.level);
+    newGame(seats.map(seat => ({ id: seat.id, name: seat.name, cpu: seat.cpu })), options.level, options.rules);
   },
   setCpu(id, cpu) {
     const player = S.game && S.game.players.find(p => p.id === id);
@@ -14710,7 +14997,11 @@ online.adapter = {
     const G = game();
     if (!G) return null;
     const pi = G.players.findIndex(p => p.id === id);
-    if (pi < 0) return { status: G.msg, buttons: [] };
+    if (pi < 0) {
+      const sample = phoneView(0);
+      const table = sample.board && sample.board.kind === 'cards' ? { kind: 'cards', table: sample.board.table } : null;
+      return { status: G.msg, board: table, buttons: [] };
+    }
     return phoneView(pi);
   },
   act(id, action) {
@@ -14734,7 +15025,7 @@ function goHome() {
 
 function playAgain() {
   const G = game();
-  newGame([...G.players.slice(1), G.players[0]], G.level);
+  newGame([...G.players.slice(1), G.players[0]], G.level, G.rules);
 }
 
 function bindEvents() {
@@ -15112,7 +15403,7 @@ ctx.resume = () => render();
 GAME_CODE.donkey = function (root, ctx) {
 
 const online = ctx.online || { active: false, changed() {}, event() {} };
-const STORE_KEY = 'donkey-v1' + (online.active ? '-online' : '');
+const STORE_KEY = 'donkey-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
 const GAME = {
   title: 'Donkey',
   logo: '<svg viewBox="0 0 40 40" width="38" height="38"><rect x="2" y="2" width="36" height="36" rx="9" fill="#8d5a3b"/><text x="20" y="29" text-anchor="middle" font-size="24">\uD83E\uDECF</text></svg>',
@@ -15191,7 +15482,7 @@ function stdFace(id) {
 
 function face(desc, extra) {
   if (!desc) return `<span class="crd back ${extra || ''}"></span>`;
-  return `<span class="crd${desc.colr ? ' colr' : ''} ${extra || ''}" style="--bg:${desc.bg};--ink2:${desc.c}"><b>${esc(desc.t)}</b><i>${esc(desc.s)}</i></span>`;
+  return `<span class="crd${desc.colr ? ' colr' : ''} ${extra || ''}" data-id="${esc(desc.id)}" style="--bg:${desc.bg};--ink2:${desc.c}"><b>${esc(desc.t)}</b><i>${esc(desc.s)}</i></span>`;
 }
 
 /* ---------- sound ---------- */
@@ -15257,18 +15548,20 @@ function isValid(data) {
   return data && data.setup && typeof data.setup.cpus === 'number';
 }
 
-function newGame(players, level) {
+function newGame(players, level, rules) {
   clearTimeout(cpuTimer);
   busy = false;
   S.game = {
     players: players.map(p => ({ id: p.id, name: p.name, cpu: !!p.cpu })),
     level: level || 2,
+    rules: rules || {},
     turn: 0,
     over: false,
     msg: ''
   };
   setupGame(S.game);
   pick = { key: '', one: null, many: new Set() };
+  seen = { center: new Set(), counts: [], hand: new Set() };
   closeAll();
   render();
   save();
@@ -15419,12 +15712,57 @@ function renderSeats() {
   }).join('');
 }
 
+/* ---------- motion: cards fly from the player who played them ---------- */
+
+let seen = { center: new Set(), counts: [], hand: new Set() };
+
+function cardIds(box) {
+  return new Set([...box.querySelectorAll('[data-id]')].map(el => el.dataset.id));
+}
+
+function animateTable(from) {
+  const G = game();
+  const counts = G ? G.players.map((p, pi) => seatInfo(G, pi).count || 0) : [];
+  const seatEls = [...$('seats').children];
+  if (!REDUCED && G && seen.counts.length === counts.length) {
+    counts.forEach((n, pi) => {
+      const el = seatEls[pi];
+      if (!el || n === seen.counts[pi]) return;
+      el.classList.remove('bump', 'gain');
+      void el.offsetWidth;
+      el.classList.add(n > seen.counts[pi] ? 'gain' : 'bump');
+    });
+    $('center').querySelectorAll('[data-id]').forEach((el, k) => {
+      if (seen.center.has(el.dataset.id)) return;
+      const to = el.getBoundingClientRect();
+      const dx = from ? from.x - (to.left + to.width / 2) : 0;
+      const dy = from ? from.y - (to.top + to.height / 2) : -80;
+      el.animate([
+        { transform: `translate(${dx}px, ${dy}px) rotate(-25deg) scale(.55)`, opacity: 0.4 },
+        { transform: 'translate(0, 0) rotate(4deg) scale(1.12)', opacity: 1, offset: 0.75 },
+        { transform: 'none', opacity: 1 }
+      ], { duration: 520, delay: k * 40, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+    });
+  }
+  seen.center = cardIds($('center'));
+  seen.counts = counts;
+}
+
+function activeSeatPoint() {
+  const el = $('seats').querySelector('.seat.on');
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
 function render() {
   const G = game();
+  const from = activeSeatPoint();
   $('stext').textContent = G ? youGrammar(G.msg) : 'Set up a game to begin.';
   if (G) $('sdot').style.setProperty('--c', colorOf(G.turn || 0));
   renderSeats();
   $('center').innerHTML = G ? youGrammar(renderCenter(G)) : '';
+  animateTable(from);
   renderPanel();
   scheduleCpu();
   online.changed();
@@ -15449,10 +15787,13 @@ function actButton(b, extraAct) {
 }
 
 function handHtml(hand, live) {
-  return `<div class="hand">${hand.cards.map(card => {
+  const fresh = hand.cards.filter(c => !seen.hand.has(c.id)).map(c => c.id);
+  seen.hand = new Set(hand.cards.map(c => c.id));
+  return `<div class="hand">${hand.cards.map((card, k) => {
     const selected = pick.one === card.id || pick.many.has(card.id);
-    const classes = [selected ? 'sel' : '', card.off && live ? 'dim' : ''].join(' ');
-    return `<button type="button" class="${classes}" aria-label="${esc(card.name || card.t + card.s)}" ${panelHandler(() => tapCard(hand, card))}>${face(card)}</button>`;
+    const classes = [selected ? 'sel' : '', card.off && live ? 'dim' : '', fresh.includes(card.id) ? 'fresh' : ''].join(' ');
+    const delay = fresh.includes(card.id) ? ` style="animation-delay:${Math.min(k, 12) * 45}ms"` : '';
+    return `<button type="button" class="${classes}"${delay} aria-label="${esc(card.name || card.t + card.s)}" ${panelHandler(() => tapCard(hand, card))}>${face(card)}</button>`;
   }).join('')}</div>`;
 }
 
@@ -15525,6 +15866,7 @@ function scheduleCpu() {
   cpuTimer = setTimeout(() => {
     const H = game();
     if (H !== G || H.over || busy || anyOpen() || cpuTurn(H) !== pi) return;
+    if (typeof ctx !== 'undefined' && !ctx.active()) return;
     cpuPlay(H, pi);
   }, typeof cpuDelay === 'function' ? cpuDelay(G) : GAME.cpuDelay || 900);
 }
@@ -15532,8 +15874,9 @@ function scheduleCpu() {
 /* ---------- online play ---------- */
 
 online.adapter = {
+  options: GAME.options || [],
   start(seats, options) {
-    newGame(seats.map(seat => ({ id: seat.id, name: seat.name, cpu: seat.cpu })), options.level);
+    newGame(seats.map(seat => ({ id: seat.id, name: seat.name, cpu: seat.cpu })), options.level, options.rules);
   },
   setCpu(id, cpu) {
     const player = S.game && S.game.players.find(p => p.id === id);
@@ -15546,7 +15889,11 @@ online.adapter = {
     const G = game();
     if (!G) return null;
     const pi = G.players.findIndex(p => p.id === id);
-    if (pi < 0) return { status: G.msg, buttons: [] };
+    if (pi < 0) {
+      const sample = phoneView(0);
+      const table = sample.board && sample.board.kind === 'cards' ? { kind: 'cards', table: sample.board.table } : null;
+      return { status: G.msg, board: table, buttons: [] };
+    }
     return phoneView(pi);
   },
   act(id, action) {
@@ -15570,7 +15917,7 @@ function goHome() {
 
 function playAgain() {
   const G = game();
-  newGame([...G.players.slice(1), G.players[0]], G.level);
+  newGame([...G.players.slice(1), G.players[0]], G.level, G.rules);
 }
 
 function bindEvents() {
@@ -15865,7 +16212,7 @@ ctx.resume = () => render();
 GAME_CODE.tambola = function (root, ctx) {
 
 const online = ctx.online || { active: false, changed() {}, event() {} };
-const STORE_KEY = 'tambola-v1' + (online.active ? '-online' : '');
+const STORE_KEY = 'tambola-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
 const GAME = {
   title: 'Tambola',
   logo: '<svg viewBox="0 0 40 40" width="38" height="38"><rect x="2" y="8" width="36" height="24" rx="5" fill="#f5b800"/><g fill="#fffdf7"><rect x="5" y="11" width="8" height="8" rx="2"/><rect x="16" y="21" width="8" height="8" rx="2"/><rect x="27" y="11" width="8" height="8" rx="2"/></g><circle cx="20" cy="15" r="5" fill="#e03a3e"/></svg>',
@@ -15878,6 +16225,7 @@ const GAME = {
   note: 'On one screen you play against the computer. To play with family, use online mode from the games menu: the TV calls the numbers and everyone marks a ticket on their phone.',
   startLabel: 'Get my ticket',
   panelFirst: true,
+  options: [{ key: 'pace', label: 'Calling speed', sub: 'Seconds between numbers', choices: [['Relaxed', 9], ['Normal', 6], ['Quick', 4]], value: 6 }],
   rules: `<ul>
     <li>Everyone gets a ticket with 15 numbers in 3 rows. Numbers 1 to 90 are called one at a time.</li>
     <li>Tap a called number on your ticket to mark it.</li>
@@ -15886,7 +16234,6 @@ const GAME = {
     <li>The game ends when someone wins Full House.</li>
   </ul>`
 };
-const PACE_MS = 6000;
 const PRIZES = [
   { key: 'early', label: 'Early Five', worth: 1 },
   { key: 'top', label: 'Top Line', worth: 1 },
@@ -15963,7 +16310,7 @@ function stdFace(id) {
 
 function face(desc, extra) {
   if (!desc) return `<span class="crd back ${extra || ''}"></span>`;
-  return `<span class="crd${desc.colr ? ' colr' : ''} ${extra || ''}" style="--bg:${desc.bg};--ink2:${desc.c}"><b>${esc(desc.t)}</b><i>${esc(desc.s)}</i></span>`;
+  return `<span class="crd${desc.colr ? ' colr' : ''} ${extra || ''}" data-id="${esc(desc.id)}" style="--bg:${desc.bg};--ink2:${desc.c}"><b>${esc(desc.t)}</b><i>${esc(desc.s)}</i></span>`;
 }
 
 /* ---------- sound ---------- */
@@ -16029,18 +16376,20 @@ function isValid(data) {
   return data && data.setup && typeof data.setup.cpus === 'number';
 }
 
-function newGame(players, level) {
+function newGame(players, level, rules) {
   clearTimeout(cpuTimer);
   busy = false;
   S.game = {
     players: players.map(p => ({ id: p.id, name: p.name, cpu: !!p.cpu })),
     level: level || 2,
+    rules: rules || {},
     turn: 0,
     over: false,
     msg: ''
   };
   setupGame(S.game);
   pick = { key: '', one: null, many: new Set() };
+  seen = { center: new Set(), counts: [], hand: new Set() };
   closeAll();
   render();
   save();
@@ -16191,12 +16540,57 @@ function renderSeats() {
   }).join('');
 }
 
+/* ---------- motion: cards fly from the player who played them ---------- */
+
+let seen = { center: new Set(), counts: [], hand: new Set() };
+
+function cardIds(box) {
+  return new Set([...box.querySelectorAll('[data-id]')].map(el => el.dataset.id));
+}
+
+function animateTable(from) {
+  const G = game();
+  const counts = G ? G.players.map((p, pi) => seatInfo(G, pi).count || 0) : [];
+  const seatEls = [...$('seats').children];
+  if (!REDUCED && G && seen.counts.length === counts.length) {
+    counts.forEach((n, pi) => {
+      const el = seatEls[pi];
+      if (!el || n === seen.counts[pi]) return;
+      el.classList.remove('bump', 'gain');
+      void el.offsetWidth;
+      el.classList.add(n > seen.counts[pi] ? 'gain' : 'bump');
+    });
+    $('center').querySelectorAll('[data-id]').forEach((el, k) => {
+      if (seen.center.has(el.dataset.id)) return;
+      const to = el.getBoundingClientRect();
+      const dx = from ? from.x - (to.left + to.width / 2) : 0;
+      const dy = from ? from.y - (to.top + to.height / 2) : -80;
+      el.animate([
+        { transform: `translate(${dx}px, ${dy}px) rotate(-25deg) scale(.55)`, opacity: 0.4 },
+        { transform: 'translate(0, 0) rotate(4deg) scale(1.12)', opacity: 1, offset: 0.75 },
+        { transform: 'none', opacity: 1 }
+      ], { duration: 520, delay: k * 40, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+    });
+  }
+  seen.center = cardIds($('center'));
+  seen.counts = counts;
+}
+
+function activeSeatPoint() {
+  const el = $('seats').querySelector('.seat.on');
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
 function render() {
   const G = game();
+  const from = activeSeatPoint();
   $('stext').textContent = G ? youGrammar(G.msg) : 'Set up a game to begin.';
   if (G) $('sdot').style.setProperty('--c', colorOf(G.turn || 0));
   renderSeats();
   $('center').innerHTML = G ? youGrammar(renderCenter(G)) : '';
+  animateTable(from);
   renderPanel();
   scheduleCpu();
   online.changed();
@@ -16221,10 +16615,13 @@ function actButton(b, extraAct) {
 }
 
 function handHtml(hand, live) {
-  return `<div class="hand">${hand.cards.map(card => {
+  const fresh = hand.cards.filter(c => !seen.hand.has(c.id)).map(c => c.id);
+  seen.hand = new Set(hand.cards.map(c => c.id));
+  return `<div class="hand">${hand.cards.map((card, k) => {
     const selected = pick.one === card.id || pick.many.has(card.id);
-    const classes = [selected ? 'sel' : '', card.off && live ? 'dim' : ''].join(' ');
-    return `<button type="button" class="${classes}" aria-label="${esc(card.name || card.t + card.s)}" ${panelHandler(() => tapCard(hand, card))}>${face(card)}</button>`;
+    const classes = [selected ? 'sel' : '', card.off && live ? 'dim' : '', fresh.includes(card.id) ? 'fresh' : ''].join(' ');
+    const delay = fresh.includes(card.id) ? ` style="animation-delay:${Math.min(k, 12) * 45}ms"` : '';
+    return `<button type="button" class="${classes}"${delay} aria-label="${esc(card.name || card.t + card.s)}" ${panelHandler(() => tapCard(hand, card))}>${face(card)}</button>`;
   }).join('')}</div>`;
 }
 
@@ -16297,6 +16694,7 @@ function scheduleCpu() {
   cpuTimer = setTimeout(() => {
     const H = game();
     if (H !== G || H.over || busy || anyOpen() || cpuTurn(H) !== pi) return;
+    if (typeof ctx !== 'undefined' && !ctx.active()) return;
     cpuPlay(H, pi);
   }, typeof cpuDelay === 'function' ? cpuDelay(G) : GAME.cpuDelay || 900);
 }
@@ -16304,8 +16702,9 @@ function scheduleCpu() {
 /* ---------- online play ---------- */
 
 online.adapter = {
+  options: GAME.options || [],
   start(seats, options) {
-    newGame(seats.map(seat => ({ id: seat.id, name: seat.name, cpu: seat.cpu })), options.level);
+    newGame(seats.map(seat => ({ id: seat.id, name: seat.name, cpu: seat.cpu })), options.level, options.rules);
   },
   setCpu(id, cpu) {
     const player = S.game && S.game.players.find(p => p.id === id);
@@ -16318,7 +16717,11 @@ online.adapter = {
     const G = game();
     if (!G) return null;
     const pi = G.players.findIndex(p => p.id === id);
-    if (pi < 0) return { status: G.msg, buttons: [] };
+    if (pi < 0) {
+      const sample = phoneView(0);
+      const table = sample.board && sample.board.kind === 'cards' ? { kind: 'cards', table: sample.board.table } : null;
+      return { status: G.msg, board: table, buttons: [] };
+    }
     return phoneView(pi);
   },
   act(id, action) {
@@ -16342,7 +16745,7 @@ function goHome() {
 
 function playAgain() {
   const G = game();
-  newGame([...G.players.slice(1), G.players[0]], G.level);
+  newGame([...G.players.slice(1), G.players[0]], G.level, G.rules);
 }
 
 function bindEvents() {
@@ -16509,7 +16912,12 @@ function restoreGame(G) {
 }
 
 function speak(text) {
-  if (!S.sound || !('speechSynthesis' in window)) return;
+  if (!S.sound) return;
+  if (online.speak) {
+    online.speak(text);
+    return;
+  }
+  if (!('speechSynthesis' in window)) return;
   try {
     speechSynthesis.cancel();
     const line = new SpeechSynthesisUtterance(text);
@@ -16526,7 +16934,7 @@ function callNumber(G) {
   }
   const n = G.bag.pop();
   G.called.push(n);
-  G.nextCall = Date.now() + PACE_MS;
+  G.nextCall = Date.now() + ((G.rules && G.rules.pace) || 6) * 1000;
   const phrase = CALLS[n] || '';
   say(phrase ? `${phrase}: ${n}` : `Number ${n}`);
   online.event({ big: String(n), text: phrase || `Number ${n}`, color: '#f5b800', ids: [] });
@@ -16681,7 +17089,7 @@ ctx.resume = () => render();
 GAME_CODE.seep = function (root, ctx) {
 
 const online = ctx.online || { active: false, changed() {}, event() {} };
-const STORE_KEY = 'seep-v1' + (online.active ? '-online' : '');
+const STORE_KEY = 'seep-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
 const GAME = {
   title: 'Seep',
   logo: '<svg viewBox="0 0 40 40" width="38" height="38"><rect x="2" y="2" width="36" height="36" rx="9" fill="#1f6b45"/><rect x="7" y="10" width="12" height="17" rx="2" fill="#fffdf7"/><rect x="21" y="13" width="12" height="17" rx="2" fill="#fffdf7"/><path d="M10 34c6-5 14-5 20 0" stroke="#f5b800" stroke-width="3" fill="none" stroke-linecap="round"/></svg>',
@@ -16763,7 +17171,7 @@ function stdFace(id) {
 
 function face(desc, extra) {
   if (!desc) return `<span class="crd back ${extra || ''}"></span>`;
-  return `<span class="crd${desc.colr ? ' colr' : ''} ${extra || ''}" style="--bg:${desc.bg};--ink2:${desc.c}"><b>${esc(desc.t)}</b><i>${esc(desc.s)}</i></span>`;
+  return `<span class="crd${desc.colr ? ' colr' : ''} ${extra || ''}" data-id="${esc(desc.id)}" style="--bg:${desc.bg};--ink2:${desc.c}"><b>${esc(desc.t)}</b><i>${esc(desc.s)}</i></span>`;
 }
 
 /* ---------- sound ---------- */
@@ -16829,18 +17237,20 @@ function isValid(data) {
   return data && data.setup && typeof data.setup.cpus === 'number';
 }
 
-function newGame(players, level) {
+function newGame(players, level, rules) {
   clearTimeout(cpuTimer);
   busy = false;
   S.game = {
     players: players.map(p => ({ id: p.id, name: p.name, cpu: !!p.cpu })),
     level: level || 2,
+    rules: rules || {},
     turn: 0,
     over: false,
     msg: ''
   };
   setupGame(S.game);
   pick = { key: '', one: null, many: new Set() };
+  seen = { center: new Set(), counts: [], hand: new Set() };
   closeAll();
   render();
   save();
@@ -16991,12 +17401,57 @@ function renderSeats() {
   }).join('');
 }
 
+/* ---------- motion: cards fly from the player who played them ---------- */
+
+let seen = { center: new Set(), counts: [], hand: new Set() };
+
+function cardIds(box) {
+  return new Set([...box.querySelectorAll('[data-id]')].map(el => el.dataset.id));
+}
+
+function animateTable(from) {
+  const G = game();
+  const counts = G ? G.players.map((p, pi) => seatInfo(G, pi).count || 0) : [];
+  const seatEls = [...$('seats').children];
+  if (!REDUCED && G && seen.counts.length === counts.length) {
+    counts.forEach((n, pi) => {
+      const el = seatEls[pi];
+      if (!el || n === seen.counts[pi]) return;
+      el.classList.remove('bump', 'gain');
+      void el.offsetWidth;
+      el.classList.add(n > seen.counts[pi] ? 'gain' : 'bump');
+    });
+    $('center').querySelectorAll('[data-id]').forEach((el, k) => {
+      if (seen.center.has(el.dataset.id)) return;
+      const to = el.getBoundingClientRect();
+      const dx = from ? from.x - (to.left + to.width / 2) : 0;
+      const dy = from ? from.y - (to.top + to.height / 2) : -80;
+      el.animate([
+        { transform: `translate(${dx}px, ${dy}px) rotate(-25deg) scale(.55)`, opacity: 0.4 },
+        { transform: 'translate(0, 0) rotate(4deg) scale(1.12)', opacity: 1, offset: 0.75 },
+        { transform: 'none', opacity: 1 }
+      ], { duration: 520, delay: k * 40, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' });
+    });
+  }
+  seen.center = cardIds($('center'));
+  seen.counts = counts;
+}
+
+function activeSeatPoint() {
+  const el = $('seats').querySelector('.seat.on');
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
 function render() {
   const G = game();
+  const from = activeSeatPoint();
   $('stext').textContent = G ? youGrammar(G.msg) : 'Set up a game to begin.';
   if (G) $('sdot').style.setProperty('--c', colorOf(G.turn || 0));
   renderSeats();
   $('center').innerHTML = G ? youGrammar(renderCenter(G)) : '';
+  animateTable(from);
   renderPanel();
   scheduleCpu();
   online.changed();
@@ -17021,10 +17476,13 @@ function actButton(b, extraAct) {
 }
 
 function handHtml(hand, live) {
-  return `<div class="hand">${hand.cards.map(card => {
+  const fresh = hand.cards.filter(c => !seen.hand.has(c.id)).map(c => c.id);
+  seen.hand = new Set(hand.cards.map(c => c.id));
+  return `<div class="hand">${hand.cards.map((card, k) => {
     const selected = pick.one === card.id || pick.many.has(card.id);
-    const classes = [selected ? 'sel' : '', card.off && live ? 'dim' : ''].join(' ');
-    return `<button type="button" class="${classes}" aria-label="${esc(card.name || card.t + card.s)}" ${panelHandler(() => tapCard(hand, card))}>${face(card)}</button>`;
+    const classes = [selected ? 'sel' : '', card.off && live ? 'dim' : '', fresh.includes(card.id) ? 'fresh' : ''].join(' ');
+    const delay = fresh.includes(card.id) ? ` style="animation-delay:${Math.min(k, 12) * 45}ms"` : '';
+    return `<button type="button" class="${classes}"${delay} aria-label="${esc(card.name || card.t + card.s)}" ${panelHandler(() => tapCard(hand, card))}>${face(card)}</button>`;
   }).join('')}</div>`;
 }
 
@@ -17097,6 +17555,7 @@ function scheduleCpu() {
   cpuTimer = setTimeout(() => {
     const H = game();
     if (H !== G || H.over || busy || anyOpen() || cpuTurn(H) !== pi) return;
+    if (typeof ctx !== 'undefined' && !ctx.active()) return;
     cpuPlay(H, pi);
   }, typeof cpuDelay === 'function' ? cpuDelay(G) : GAME.cpuDelay || 900);
 }
@@ -17104,8 +17563,9 @@ function scheduleCpu() {
 /* ---------- online play ---------- */
 
 online.adapter = {
+  options: GAME.options || [],
   start(seats, options) {
-    newGame(seats.map(seat => ({ id: seat.id, name: seat.name, cpu: seat.cpu })), options.level);
+    newGame(seats.map(seat => ({ id: seat.id, name: seat.name, cpu: seat.cpu })), options.level, options.rules);
   },
   setCpu(id, cpu) {
     const player = S.game && S.game.players.find(p => p.id === id);
@@ -17118,7 +17578,11 @@ online.adapter = {
     const G = game();
     if (!G) return null;
     const pi = G.players.findIndex(p => p.id === id);
-    if (pi < 0) return { status: G.msg, buttons: [] };
+    if (pi < 0) {
+      const sample = phoneView(0);
+      const table = sample.board && sample.board.kind === 'cards' ? { kind: 'cards', table: sample.board.table } : null;
+      return { status: G.msg, board: table, buttons: [] };
+    }
     return phoneView(pi);
   },
   act(id, action) {
@@ -17142,7 +17606,7 @@ function goHome() {
 
 function playAgain() {
   const G = game();
-  newGame([...G.players.slice(1), G.players[0]], G.level);
+  newGame([...G.players.slice(1), G.players[0]], G.level, G.rules);
 }
 
 function bindEvents() {
@@ -17795,52 +18259,54 @@ const Online = (() => {
     }
   }
 
-  /* ---------- TV ---------- */
+  /* ---------- big picture screen ---------- */
+
+  const EMPTY_ROOM_MS = 45000;
 
   const tv = {
     link: null,
     code: '',
     key: '',
     players: [],
-    settings: { game: 'ludo', cpus: 0, level: 2 },
+    settings: { game: '', cpus: 0, level: 2, rules: {} },
     phase: 'lobby',
     playing: '',
     round: 0,
     seats: [],
     instances: {},
+    frame: null,
+    frameReady: null,
     sent: {},
     lastReact: {},
     banners: [],
     bannerOn: false,
     syncTimer: 0,
     poll: 0,
+    emptySince: 0,
     lock: null
   };
 
   function saveTv() {
-    writeJson(TV_KEY, { code: tv.code, key: tv.key, settings: tv.settings, phase: tv.phase, playing: tv.playing, round: tv.round, seats: tv.seats, players: tv.players.map(p => ({ id: p.id, name: p.name })) });
+    writeJson(TV_KEY, { code: tv.code, key: tv.key, settings: tv.settings, phase: tv.phase, playing: tv.playing, round: tv.round, seats: tv.seats, players: tv.players.map(p => ({ id: p.id, name: p.name, watch: !!p.watch })) });
   }
 
   function hostId() {
-    const host = tv.players.find(p => p.online);
+    const host = tv.players.find(p => p.online && !p.watch);
     return host ? host.id : '';
   }
 
   function humansFor(game) {
-    const online = tv.players.filter(p => p.online);
-    return online.slice(0, RULES[game].max);
-  }
-
-  function seatCount() {
-    return humansFor(tv.settings.game).length + tv.settings.cpus;
+    const online = tv.players.filter(p => p.online && !p.watch);
+    return game ? online.slice(0, RULES[game].max) : online;
   }
 
   function startProblem() {
     const game = tv.settings.game;
+    if (!humansFor(game).length) return 'Waiting for someone to join.';
+    if (!game) return 'Pick a game.';
     const rule = RULES[game];
     const title = GAMES[game].title;
-    const total = seatCount();
-    if (!humansFor(game).length) return 'Waiting for someone to join.';
+    const total = humansFor(game).length + tv.settings.cpus;
     if (total < rule.min) return `${title} needs ${rule.min} players. Add a CPU player or wait for a friend.`;
     if (total > rule.max) return `${title} takes at most ${rule.max} players.`;
     if (rule.counts && !rule.counts.includes(total)) return `${title} is for ${rule.counts.join(', ')} players. You have ${total}.`;
@@ -17858,22 +18324,48 @@ const Online = (() => {
     return !!(game && (game.over || game.result));
   }
 
+  /* The game runs inside a frame so it lays out for a 1600 x 900 screen and is zoomed to fill any TV. */
+
+  function makeFrame() {
+    const frame = document.createElement('iframe');
+    frame.className = 'tvframe';
+    frame.title = 'Game';
+    frame.setAttribute('allow', 'autoplay');
+    frame.src = location.pathname + '?frame';
+    $o('tvGame').appendChild(frame);
+    tv.frame = frame;
+    tv.frameReady = new Promise(resolve => {
+      frame.addEventListener('load', () => {
+        const wait = () => (frame.contentWindow.khelo ? resolve() : setTimeout(wait, 50));
+        wait();
+      });
+    });
+    fitFrame();
+  }
+
+  function fitFrame() {
+    if (!tv.frame) return;
+    const scale = Math.max(1, Math.min(innerWidth / 1600, innerHeight / 900));
+    tv.frame.style.width = innerWidth / scale + 'px';
+    tv.frame.style.height = innerHeight / scale + 'px';
+    tv.frame.style.zoom = scale;
+  }
+
   function ensureInstance(id) {
     if (tv.instances[id]) return tv.instances[id];
-    const host = document.createElement('div');
-    host.className = 'gamehost online';
-    host.hidden = true;
-    $o('tvGame').appendChild(host);
-    const root = host.attachShadow({ mode: 'open' });
-    root.appendChild(document.getElementById('tpl-' + id).content.cloneNode(true));
     const ctx = {
       active: () => mode === 'tv' && tv.phase === 'game' && tv.playing === id,
       home: () => {},
-      online: { active: true, changed: scheduleSync, event: queueBanner, adapter: null }
+      online: {
+        active: true,
+        changed: scheduleSync,
+        event: e => { if (tv.phase === 'game' && tv.playing === id) queueBanner(e); },
+        speak: text => { if (tv.phase === 'game' && tv.playing === id) speak(text); },
+        adapter: null
+      }
     };
-    window.GAME_CODE[id](root, ctx);
+    const host = tv.frame.contentWindow.khelo.mount(id, ctx);
     tv.instances[id] = { host, ctx };
-    ctx.boot();
     return tv.instances[id];
   }
 
@@ -17881,10 +18373,19 @@ const Online = (() => {
     return tv.instances[tv.playing] ? tv.instances[tv.playing].ctx.online.adapter : null;
   }
 
+  function optionsFor(game) {
+    if (!game) return [];
+    const options = ensureInstance(game).ctx.online.adapter.options || [];
+    const chosen = tv.settings.rules[game] || {};
+    return options.map(o => ({ ...o, value: o.key in chosen ? chosen[o.key] : o.value }));
+  }
+
   function showGame() {
-    for (const id in tv.instances) tv.instances[id].host.hidden = !(tv.phase === 'game' && id === tv.playing);
-    $o('tvLobby').hidden = tv.phase === 'game';
-    if (tv.phase === 'game') {
+    const inGame = tv.phase === 'game';
+    for (const id in tv.instances) tv.instances[id].host.hidden = !(inGame && id === tv.playing);
+    $o('tvLobby').hidden = inGame;
+    $o('tvGame').hidden = !inGame;
+    if (inGame) {
       flashHud();
       tv.instances[tv.playing].ctx.resume();
     } else {
@@ -17911,8 +18412,9 @@ const Online = (() => {
     tv.seats = seats;
     tv.playing = game;
     tv.phase = 'game';
-    const instance = ensureInstance(game);
-    instance.ctx.online.adapter.start(seats.map(s => ({ id: s.id, name: s.name, cpu: s.cpu })), { level: tv.settings.level });
+    const rules = {};
+    optionsFor(game).forEach(o => { rules[o.key] = o.value; });
+    ensureInstance(game).ctx.online.adapter.start(seats.map(s => ({ id: s.id, name: s.name, cpu: s.cpu })), { level: tv.settings.level, rules });
     tv.banners = [];
     showGame();
     saveTv();
@@ -17938,18 +18440,28 @@ const Online = (() => {
     renderTv();
   }
 
+  function fitCpus(game) {
+    const humans = humansFor(game).length;
+    const rule = RULES[game];
+    tv.settings.cpus = Math.max(0, Math.min(tv.settings.cpus, rule.max - humans));
+    if (humans + tv.settings.cpus < rule.min) tv.settings.cpus = Math.max(0, rule.min - humans);
+  }
+
   function hostCommand(command) {
-    const rule = RULES[tv.settings.game];
+    const game = tv.settings.game;
     if (command.cmd === 'game' && tv.phase === 'lobby' && RULES[command.game]) {
       tv.settings.game = command.game;
-      const room = RULES[command.game].max - humansFor(command.game).length;
-      tv.settings.cpus = Math.max(0, Math.min(tv.settings.cpus, room));
-      if (humansFor(command.game).length + tv.settings.cpus < RULES[command.game].min) tv.settings.cpus = Math.max(0, RULES[command.game].min - humansFor(command.game).length);
+      fitCpus(command.game);
     }
-    if (command.cmd === 'cpus' && tv.phase === 'lobby' && Number.isInteger(command.n)) {
-      tv.settings.cpus = Math.max(0, Math.min(command.n, rule.max - humansFor(tv.settings.game).length));
+    if (command.cmd === 'cpus' && tv.phase === 'lobby' && game && Number.isInteger(command.n)) {
+      tv.settings.cpus = Math.max(0, Math.min(command.n, RULES[game].max - humansFor(game).length));
     }
     if (command.cmd === 'level' && [1, 2, 3].includes(command.level)) tv.settings.level = command.level;
+    if (command.cmd === 'rule' && tv.phase === 'lobby' && game) {
+      const option = optionsFor(game).find(o => o.key === command.key);
+      const allowed = option && (option.choices ? option.choices.some(c => c[1] === command.value) : typeof command.value === 'boolean');
+      if (allowed) tv.settings.rules[game] = { ...(tv.settings.rules[game] || {}), [command.key]: command.value };
+    }
     if (command.cmd === 'start' && tv.phase === 'lobby') startGame();
     if (command.cmd === 'again' && tv.phase === 'game') startGame();
     if (command.cmd === 'lobby') backToLobby();
@@ -17973,6 +18485,12 @@ const Online = (() => {
       }
     }
     if (data.t === 'reclaim' && tv.phase === 'game') setCpuFor(id, false);
+    if (data.t === 'watch') {
+      player.watch = !!data.on;
+      if (tv.phase === 'lobby' && tv.settings.game) fitCpus(tv.settings.game);
+      saveTv();
+      renderTv();
+    }
     if (data.t === 'host' && id === hostId()) hostCommand(data);
     scheduleSync();
   }
@@ -17996,7 +18514,7 @@ const Online = (() => {
         player.online = known.online;
       }
       tv.sent = {};
-      $o('tvNote').hidden = true;
+      hideNote();
       drawQr();
       showGame();
       saveTv();
@@ -18011,6 +18529,7 @@ const Online = (() => {
       player.name = m.name;
       player.online = true;
       if (tv.phase === 'game') flashHud();
+      if (tv.phase === 'lobby' && tv.settings.game) fitCpus(tv.settings.game);
       delete tv.sent[m.id];
       renderTv();
       saveTv();
@@ -18025,8 +18544,7 @@ const Online = (() => {
     }
     if (m.t === 'up') handleUp(m.id, m.data);
     if (m.t === 'closed') {
-      $o('tvNote').hidden = false;
-      $o('tvNote').textContent = m.code === 4000 ? 'This room is now open on another screen.' : 'Reconnecting to the game server…';
+      showNote(m.code === 4000 ? 'This room is now open on another screen.' : 'Reconnecting to the game server…');
     }
   }
 
@@ -18040,21 +18558,24 @@ const Online = (() => {
       host: id === host,
       hostName: (tv.players.find(p => p.id === host) || {}).name || '',
       players: tv.players.filter(p => p.online || tv.phase === 'game').map(p => ({ name: p.name, online: !!p.online, host: p.id === host })),
-      settings: tv.settings,
-      rule: RULES[game],
+      settings: { game, cpus: tv.settings.cpus, level: tv.settings.level },
+      rule: game ? RULES[game] : null,
+      options: tv.phase === 'lobby' ? optionsFor(game) : [],
       humans: humansFor(game).length,
       problem: startProblem()
     };
     if (tv.phase === 'game') {
+      const current = adapter();
       state.playing = tv.playing;
       state.seated = !!seat;
       state.cpuPlaying = !!(seat && seat.cpuFor);
       state.over = gameOver();
-      state.view = seat ? adapter().view(id) : null;
+      state.view = seat ? current.view(id) : null;
       if (!seat) {
-        const view = adapter().view('');
+        const view = current.view('');
         state.status = view ? view.status : '';
       }
+      if (current.snapshot) state.mirror = { game: tv.playing, watch: !!current.watchOnly, S: current.snapshot() };
       if (id === host) {
         state.seats = tv.seats.filter(s => !s.cpu).map(s => {
           const player = tv.players.find(p => p.id === s.id);
@@ -18082,6 +18603,32 @@ const Online = (() => {
     if (!tv.syncTimer) tv.syncTimer = setTimeout(sync, 30);
   }
 
+  function checkEmpty() {
+    if (mode !== 'tv') return;
+    const someoneHere = tv.players.some(p => p.online);
+    if (someoneHere || !tv.players.length) {
+      if (tv.emptySince) hideNote();
+      tv.emptySince = 0;
+      return;
+    }
+    if (!tv.emptySince) tv.emptySince = Date.now();
+    const left = Math.ceil((EMPTY_ROOM_MS - (Date.now() - tv.emptySince)) / 1000);
+    if (left <= 0) {
+      closeRoom();
+      return;
+    }
+    showNote(`Everyone has left. Closing the room in ${left} s unless someone rejoins.`);
+  }
+
+  function showNote(text) {
+    $o('tvNote').hidden = false;
+    $o('tvNote').textContent = text;
+  }
+
+  function hideNote() {
+    $o('tvNote').hidden = true;
+  }
+
   function drawQr() {
     if (!tv.code) return;
     const url = joinUrl(tv.code);
@@ -18095,21 +18642,31 @@ const Online = (() => {
   function renderTv() {
     if (mode !== 'tv') return;
     const game = tv.settings.game;
-    const rule = RULES[game];
-    const art = document.querySelector(`#card-${game} .art`);
-    const humans = humansFor(game).length;
-    const seatsText = humans ? `${humans} ${humans === 1 ? 'player' : 'players'}${tv.settings.cpus ? ` + ${tv.settings.cpus} CPU` : ''}` : `${rule.min === rule.max ? rule.min : rule.min + ' to ' + rule.max} players`;
-    $o('tvGameCard').innerHTML = `${art ? art.outerHTML : ''}<div><h1>${esc(GAMES[game].title)}</h1><p>${seatsText}</p></div>`;
     const host = hostId();
     const hostPlayer = tv.players.find(p => p.id === host);
+    if (game) {
+      const rule = RULES[game];
+      const art = document.querySelector(`#card-${game} .art`);
+      const humans = humansFor(game).length;
+      const seatsText = humans ? `${humans} ${humans === 1 ? 'player' : 'players'}${tv.settings.cpus ? ` + ${tv.settings.cpus} CPU` : ''}` : `${rule.min === rule.max ? rule.min : rule.min + ' to ' + rule.max} players`;
+      $o('tvGameCard').innerHTML = `${art ? art.outerHTML : ''}<div><h1>${esc(GAMES[game].title)}</h1><p>${seatsText}</p></div>`;
+    } else {
+      $o('tvGameCard').innerHTML = `<div><h1>Big picture</h1><p>${hostPlayer ? `${esc(hostPlayer.name)} is picking a game` : 'The first phone to join picks the game'}</p></div>`;
+    }
     const problem = startProblem();
-    $o('tvStatus').textContent = !tv.players.some(p => p.online) ? 'Scan the code to join. The first phone in is the host.' : problem && problem !== 'Waiting for someone to join.' ? problem : `${hostPlayer.name} picks the game and starts it from their phone.`;
+    let status;
+    if (!hostPlayer && tv.players.some(p => p.online)) status = 'Everyone is watching. Someone needs to join to play.';
+    else if (!hostPlayer) status = 'Scan the code to join. The first phone in is the host.';
+    else if (!game) status = `${hostPlayer.name} is the host and picks the game on their phone.`;
+    else if (problem) status = problem;
+    else status = `Ready! ${hostPlayer.name} starts the game from their phone.`;
+    $o('tvStatus').textContent = status;
     const seated = humansFor(game).map(p => p.id);
     const shown = tv.phase === 'lobby' ? tv.players.filter(p => p.online) : tv.players;
     const items = shown.map((p, i) => {
       const classes = [p.online ? '' : 'off', p.online && !seated.includes(p.id) ? 'watch' : ''].join(' ');
       const tag = p.id === host ? ' 👑' : '';
-      const note = !p.online ? '<small>offline</small>' : seated.includes(p.id) ? '' : '<small>watching</small>';
+      const note = !p.online ? '<small>offline</small>' : p.watch ? '<small>👀 watching</small>' : seated.includes(p.id) ? '' : '<small>watching</small>';
       return `<li class="${classes}" style="--c:${SEAT_COLORS[i % SEAT_COLORS.length]}"><i></i>${esc(p.name)}${tag}${note}</li>`;
     });
     if (!shown.length) items.push('<li class="empty">Nobody here yet</li>');
@@ -18149,6 +18706,16 @@ const Online = (() => {
         osc.start(at);
         osc.stop(at + 0.35);
       });
+    } catch (e) {}
+  }
+
+  function speak(text) {
+    try {
+      if (!('speechSynthesis' in window)) return;
+      speechSynthesis.cancel();
+      const line = new SpeechSynthesisUtterance(text);
+      line.rate = 0.95;
+      speechSynthesis.speak(line);
     } catch (e) {}
   }
 
@@ -18205,43 +18772,78 @@ const Online = (() => {
     } catch (e) {}
   }
 
-  function startTv() {
+  /* ---------- open and close ---------- */
+
+  async function startTv() {
     show('tv');
+    showGame();
+    if (!tv.frame) makeFrame();
+    await tv.frameReady;
+    if (mode !== 'tv') return;
     const saved = readJson(TV_KEY);
     if (saved && saved.code) {
-      Object.assign(tv, { code: saved.code, key: saved.key, settings: { ...tv.settings, ...saved.settings }, phase: saved.phase, playing: saved.playing, round: saved.round || 0, seats: saved.seats || [] });
-      tv.players = (saved.players || []).map(p => ({ id: p.id, name: p.name, online: false }));
+      Object.assign(tv, { code: saved.code, key: saved.key, settings: { ...tv.settings, ...saved.settings, rules: saved.settings.rules || {} }, phase: saved.phase, playing: saved.playing, round: saved.round || 0, seats: saved.seats || [] });
+      tv.players = (saved.players || []).map(p => ({ id: p.id, name: p.name, watch: !!p.watch, online: false }));
       if (tv.phase === 'game') {
-        const game = savedGame(tv.playing);
-        if (game && GAMES[tv.playing]) ensureInstance(tv.playing);
+        if (GAMES[tv.playing] && savedGame(tv.playing)) ensureInstance(tv.playing);
         else tv.phase = 'lobby';
       }
     }
     showGame();
     drawQr();
     tv.link = createLink(() => ({ t: 'host', code: tv.code, key: tv.key }), tvMessage);
-    tv.poll = setInterval(sync, 500);
+    tv.poll = setInterval(() => {
+      sync();
+      checkEmpty();
+    }, 500);
     keepAwake();
   }
 
   function stopTv() {
-    if (tv.link) tv.link.stop();
+    if (tv.link) {
+      tv.link.send({ t: 'close' });
+      tv.link.stop();
+    }
     tv.link = null;
     clearInterval(tv.poll);
     tv.phase = 'lobby';
+    tv.emptySince = 0;
     for (const id in tv.instances) tv.instances[id].host.hidden = true;
     writeJson(TV_KEY, null);
-    tv.code = '';
-    tv.key = '';
-    tv.players = [];
+    Object.assign(tv, { code: '', key: '', players: [], seats: [], playing: '', settings: { game: '', cpus: 0, level: 2, rules: {} } });
+    hideNote();
+    $o('tvConfirm').hidden = true;
+    ['tvCode', 'tvMiniCode', 'tvQr', 'tvMiniQr'].forEach(id => { $o(id).textContent = ''; });
     try {
       if (tv.lock) tv.lock.release();
     } catch (e) {}
   }
 
-  $o('tvClose').addEventListener('click', () => {
+  function closeRoom() {
     stopTv();
     leave();
+  }
+
+  function askClose() {
+    $o('tvConfirm').hidden = false;
+    $o('tvConfirmYes').focus();
+  }
+
+  $o('tvClose').addEventListener('click', askClose);
+  $o('tvExit').addEventListener('click', askClose);
+  $o('tvConfirmYes').addEventListener('click', closeRoom);
+  $o('tvConfirmNo').addEventListener('click', () => { $o('tvConfirm').hidden = true; });
+  addEventListener('resize', fitFrame);
+  addEventListener('keydown', e => {
+    if (mode === 'tv' && e.key === 'Escape') {
+      if ($o('tvConfirm').hidden) askClose();
+      else $o('tvConfirm').hidden = true;
+    }
+  });
+  tvEl.addEventListener('pointermove', () => {
+    tvEl.classList.add('awake');
+    clearTimeout(tv.awakeTimer);
+    tv.awakeTimer = setTimeout(() => tvEl.classList.remove('awake'), 2500);
   });
 
   /* ---------- phone ---------- */
@@ -18264,7 +18866,9 @@ const Online = (() => {
     pickMany: new Set(),
     selKey: '',
     words: null,
-    trade: null
+    trade: null,
+    watch: false,
+    mirror: null
   };
 
   function randomId() {
@@ -18274,7 +18878,7 @@ const Online = (() => {
   }
 
   function savePhone() {
-    writeJson(PHONE_KEY, { id: phone.id, name: phone.name, code: phone.code });
+    writeJson(PHONE_KEY, { id: phone.id, name: phone.name, code: phone.code, watch: phone.watch });
   }
 
   function up(data) {
@@ -18287,6 +18891,10 @@ const Online = (() => {
   function handler(run) {
     phone.handlers.push(run);
     return `data-h="${phone.handlers.length - 1}"`;
+  }
+
+  function canVibrate() {
+    return !!navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive);
   }
 
   function toast(text) {
@@ -18305,7 +18913,7 @@ const Online = (() => {
     el.hidden = false;
     clearTimeout(flash.timer);
     flash.timer = setTimeout(() => { el.hidden = true; }, 1800);
-    if ((event.ids || []).includes(phone.id) && navigator.vibrate) navigator.vibrate([90, 50, 90, 50, 160]);
+    if ((event.ids || []).includes(phone.id) && canVibrate()) navigator.vibrate([90, 50, 90, 50, 160]);
   }
 
   function phoneMessage(m) {
@@ -18313,12 +18921,13 @@ const Online = (() => {
       phone.connected = true;
       phone.tvGone = !m.screen;
       phone.error = '';
+      up({ t: 'watch', on: phone.watch });
       renderPhone();
     }
     if (m.t === 'data' && m.data && m.data.t === 'state') {
       const view = m.data.s.view;
       const turn = !!(view && (view.turn || (view.ask && !view.ask.quiet)));
-      if (turn && !phone.lastTurn && navigator.vibrate) navigator.vibrate([120, 60, 120]);
+      if (turn && !phone.lastTurn && canVibrate()) navigator.vibrate([120, 60, 120]);
       phone.lastTurn = turn;
       const note = view && view.note ? view.note.n : 0;
       if (phone.state && note && note !== phone.lastNote) toast(view.note.text);
@@ -18334,9 +18943,10 @@ const Online = (() => {
     }
     if (m.t === 'error') {
       const reasons = {
-        'no-room': `There's no room with the code ${phone.code}. Check the code on the TV.`,
+        'no-room': `There's no room with the code ${phone.code}. Check the code on the big screen.`,
         'room-full': 'That room is full.',
-        removed: 'The host removed you from the room.'
+        removed: 'The host removed you from the room.',
+        closed: 'The room was closed on the big screen. Thanks for playing!'
       };
       phone.error = reasons[m.reason] || 'Couldn\u2019t join that room.';
       stopPhoneLink();
@@ -18361,6 +18971,8 @@ const Online = (() => {
     phone.link = null;
     phone.state = null;
     phone.connected = false;
+    if (phone.mirror) phone.mirror.host.remove();
+    phone.mirror = null;
   }
 
   function joinRoom(code, name) {
@@ -18378,6 +18990,7 @@ const Online = (() => {
     const saved = readJson(PHONE_KEY) || {};
     phone.id = saved.id || randomId();
     phone.name = saved.name || '';
+    phone.watch = !!saved.watch;
     const target = (code || saved.code || '').toUpperCase();
     savePhone();
     if (target && phone.name) joinRoom(target, phone.name);
@@ -18389,15 +19002,16 @@ const Online = (() => {
     $o('phoneMain').innerHTML = `<div class="phtop"><button class="phicon" type="button" id="phBack">‹ Games</button></div>
       <form class="phcard" id="phJoin">
         <h1>Join the game</h1>
-        <p>Type the code shown on the TV and the name everyone will see.</p>
+        <p>Type the code shown on the big screen and the name everyone will see.</p>
         <label class="phfield"><span>Room code</span><input class="code" id="phCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(code || phone.code || '')}" required></label>
         <label class="phfield"><span>Your name</span><input id="phName" maxlength="16" autocomplete="nickname" value="${esc(phone.name)}" required></label>
-        <button class="phbtn" type="submit">Join</button>
+        <div class="phchoice"><button class="phbtn" type="submit" data-watch="0">Join and play</button><button class="phbtn alt" type="submit" data-watch="1">Just watch</button></div>
         ${phone.error ? `<p class="pherr" role="alert">${esc(phone.error)}</p>` : ''}
       </form>`;
     $o('phBack').addEventListener('click', () => leave());
     $o('phJoin').addEventListener('submit', e => {
       e.preventDefault();
+      phone.watch = !!(e.submitter && e.submitter.dataset.watch === '1');
       const codeValue = $o('phCode').value.trim().toUpperCase();
       const name = $o('phName').value.trim();
       if (!/^[A-Z]{4}$/.test(codeValue)) {
@@ -18423,26 +19037,91 @@ const Online = (() => {
     if (!s) {
       parts.push(`<div class="phcard phwait"><h2>${phone.connected ? 'Joining…' : 'Connecting…'}</h2><p>Hold on a moment.</p></div>`);
     } else {
-      if (phone.tvGone || !phone.connected) parts.push(`<div class="phask"><h2>${phone.connected ? 'The TV disconnected' : 'Reconnecting…'}</h2><p>${phone.connected ? 'Waiting for the TV to come back. Your seat is saved.' : 'Your seat is saved.'}</p></div>`);
+      if (phone.tvGone || !phone.connected) parts.push(`<div class="phask"><h2>${phone.connected ? 'The big screen disconnected' : 'Reconnecting…'}</h2><p>${phone.connected ? 'Waiting for it to come back. Your seat is saved.' : 'Your seat is saved.'}</p></div>`);
       if (s.phase === 'lobby') parts.push(lobbyHtml(s));
-      else if (!s.seated) parts.push(`<div class="phcard"><h2>You're watching</h2><p>${esc(s.status || '')}</p><p>You'll get a seat in the next game.</p></div>`);
+      else if (!s.seated) parts.push(watchHtml(s));
       else parts.push(controllerHtml(s));
       parts.push(`<div class="phreacts">${REACTIONS.map((emoji, i) => `<button type="button" aria-label="React ${emoji}" ${handler(() => up({ t: 'react', i }))}>${emoji}</button>`).join('')}</div>`);
     }
     $o('phoneMain').innerHTML = parts.join('');
+    placeMirror(s);
+  }
+
+  function placeMirror(s) {
+    const slot = $o('mirrorSlot');
+    if (!s || !s.mirror || !slot) {
+      if (phone.mirror) phone.mirror.host.remove();
+      return;
+    }
+    const m = s.mirror;
+    if (!phone.mirror || phone.mirror.id !== m.game) {
+      if (phone.mirror) phone.mirror.host.remove();
+      const host = document.createElement('div');
+      host.className = 'gamehost mirror';
+      const root = host.attachShadow({ mode: 'open' });
+      root.appendChild(document.getElementById('tpl-' + m.game).content.cloneNode(true));
+      const ctx = {
+        active: () => false,
+        home: () => {},
+        online: { active: true, mirror: true, me: phone.id, send: action => act(action), changed() {}, event() {}, adapter: null }
+      };
+      slot.appendChild(host);
+      window.GAME_CODE[m.game](root, ctx);
+      ctx.boot();
+      phone.mirror = { id: m.game, host, ctx, json: '' };
+    }
+    phone.mirror.host.classList.toggle('watch', m.watch || !s.seated || s.cpuPlaying);
+    slot.appendChild(phone.mirror.host);
+    const json = JSON.stringify(m.S);
+    if (json !== phone.mirror.json) {
+      phone.mirror.json = json;
+      phone.mirror.ctx.online.adapter.apply(JSON.parse(json));
+    }
+  }
+
+  function watchHtml(s) {
+    const v = s.view || {};
+    const parts = [`<div class="phcard"><h2>You're watching</h2><p>${esc(s.status || v.status || '')}</p>${phone.watch ? '' : '<p>You\u2019ll get a seat in the next game.</p>'}</div>`];
+    if (s.mirror) parts.push('<div id="mirrorSlot" class="phmirror"></div>');
+    else if (v.board && v.board.kind === 'cards') parts.push(boardHtml(v.board));
+    return parts.join('');
+  }
+
+  function watchToggle() {
+    return `<div class="phopt"><span><b>Just watch</b><small>Follow along without a seat</small></span><button class="phswitch" type="button" aria-label="Just watch" aria-pressed="${phone.watch}" ${handler(() => {
+      phone.watch = !phone.watch;
+      savePhone();
+      up({ t: 'watch', on: phone.watch });
+      renderPhone();
+    })}></button></div>`;
+  }
+
+  function optionsHtml(s) {
+    if (!s.options || !s.options.length) return '';
+    const rows = s.options.map(o => {
+      if (o.choices) {
+        return `<div class="phrow"><b>${esc(o.label)}</b></div><div class="phseg">${o.choices.map(([label, value]) => `<button type="button" aria-pressed="${o.value === value}" ${handler(() => command('rule', { key: o.key, value }))}>${esc(label)}</button>`).join('')}</div>`;
+      }
+      return `<div class="phopt"><span><b>${esc(o.label)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ''}</span><button class="phswitch" type="button" aria-label="${esc(o.label)}" aria-pressed="${!!o.value}" ${handler(() => command('rule', { key: o.key, value: !o.value }))}></button></div>`;
+    }).join('');
+    return `<h2>House rules</h2>${rows}`;
   }
 
   function lobbyHtml(s) {
     const who = `<ul class="phwho">${s.players.map(p => `<li class="${p.online ? '' : 'off'}">${esc(p.name)}${p.host ? ' 👑' : ''}</li>`).join('')}</ul>`;
-    const title = GAMES[s.settings.game].title;
+    const title = s.settings.game ? GAMES[s.settings.game].title : '';
     if (!s.host) {
-      return `<div class="phcard"><h1>You're in!</h1><p>${esc(s.hostName)} is the host and will pick the game.</p><h2>${esc(title)}</h2>${who}</div>`;
+      const picking = s.hostName ? `${esc(s.hostName)} is the host and picks the game.` : 'Waiting for a player to host.';
+      return `<div class="phcard"><h1>You're in!</h1><p>${picking}</p>${title ? `<h2>${esc(title)}</h2>` : ''}${who}${watchToggle()}</div>`;
     }
     const games = Object.keys(RULES).map(id => {
       const rule = RULES[id];
       const range = rule.min === rule.max ? `${rule.min} players` : `${rule.min} to ${rule.max} players`;
       return `<button class="phgame" type="button" aria-pressed="${id === s.settings.game}" ${handler(() => command('game', { game: id }))}>${esc(GAMES[id].title)}<small>${range}</small></button>`;
     }).join('');
+    if (!s.rule) {
+      return `<div class="phcard"><h1>You're the host</h1><p>Pick a game. Everyone sees it on the big screen.</p><div class="phgames">${games}</div><h2>Players</h2>${who}${watchToggle()}</div>`;
+    }
     const room = s.rule.max - s.humans;
     const levels = s.rule.levels ? `<div class="phrow"><b>CPU strength</b></div><div class="phseg">${LEVELS.map(([label, level]) => `<button type="button" aria-pressed="${s.settings.level === level}" ${handler(() => command('level', { level }))}>${label}</button>`).join('')}</div>` : '';
     return `<div class="phcard"><h1>You're the host</h1><p>Pick a game, add computer players if you need them, then start.</p>
@@ -18453,7 +19132,9 @@ const Online = (() => {
         <button type="button" aria-label="One more CPU player" ${s.settings.cpus >= room ? 'disabled' : ''} ${handler(() => command('cpus', { n: s.settings.cpus + 1 }))}>+</button>
       </div></div>
       ${s.settings.cpus ? levels : ''}
+      ${optionsHtml(s)}
       <h2>Players</h2>${who}
+      ${watchToggle()}
       ${s.problem ? `<p class="pherr">${esc(s.problem)}</p>` : ''}
       <div class="phbtns phsticky"><button class="phbtn go" type="button" ${s.problem ? 'disabled' : ''} ${handler(() => command('start'))}>Start ${esc(title)}</button></div></div>`;
   }
@@ -18480,8 +19161,9 @@ const Online = (() => {
     }
     if (v.turn) parts.push(`<div class="phturn">${esc(v.prompt || 'Your turn!')}</div>`);
     else if (v.prompt) parts.push(`<div class="phstatus"><b>${esc(v.prompt)}</b></div>`);
-    if (v.status) parts.push(`<p class="phstatus">${esc(v.status)}</p>`);
-    if (v.board) parts.push(boardHtml(v.board));
+    if (v.status && !s.mirror) parts.push(`<p class="phstatus">${esc(v.status)}</p>`);
+    if (s.mirror) parts.push('<div id="mirrorSlot" class="phmirror"></div>');
+    if (v.board && !(s.mirror && (v.board.kind === 'chess' || v.board.kind === 'points'))) parts.push(boardHtml(v.board));
     if (v.board && v.board.kind === 'words') parts.push(wordsControls(v.board));
     const buttons = v.buttons || [];
     if (buttons.length) {
@@ -18512,8 +19194,8 @@ const Online = (() => {
     return '';
   }
 
-  function faceHtml(d) {
-    return `<span class="crd${d.colr ? ' colr' : ''}" style="--bg:${d.bg};--ink2:${d.c}"><b>${esc(d.t)}</b><i>${esc(d.s)}</i></span>`;
+  function faceHtml(d, fresh) {
+    return `<span class="crd${d.colr ? ' colr' : ''}${fresh ? ' fresh' : ''}" style="--bg:${d.bg};--ink2:${d.c}"><b>${esc(d.t)}</b><i>${esc(d.s)}</i></span>`;
   }
 
   function cardsHtml(board) {
@@ -18526,12 +19208,19 @@ const Online = (() => {
       phone.pickMany = new Set();
     }
     const parts = [];
+    const seenTable = phone.seenTable || new Set();
+    const seenHand = phone.seenHand || new Set();
+    const tableIds = new Set();
     for (const group of board.table || []) {
-      parts.push(`<div class="phtable"><small>${esc(group.title)}</small><div class="phrowcards">${group.cards.map(faceHtml).join('') || '<em>Nothing here</em>'}</div></div>`);
+      group.cards.forEach(c => tableIds.add(c.id));
+      parts.push(`<div class="phtable"><small>${esc(group.title)}</small><div class="phrowcards">${group.cards.map(c => faceHtml(c, phone.seenTable && !seenTable.has(c.id))).join('') || '<em>Nothing here</em>'}</div></div>`);
     }
+    phone.seenTable = tableIds;
+    phone.seenHand = new Set(hand.cards.map(c => c.id));
     const cards = hand.cards.map(card => {
       const selected = phone.pickOne === card.id || phone.pickMany.has(card.id);
-      const classes = [selected ? 'sel' : '', card.off && turn ? 'dim' : ''].join(' ');
+      const fresh = seenHand.size && !seenHand.has(card.id);
+      const classes = [selected ? 'sel' : '', card.off && turn ? 'dim' : '', fresh ? 'fresh' : ''].join(' ');
       return `<button type="button" class="${classes}" aria-label="${esc(card.name || card.t)}" ${handler(() => tapHandCard(hand, card))}>${faceHtml(card)}</button>`;
     }).join('');
     parts.push(`<div class="phhand">${cards}</div>`);
@@ -18916,11 +19605,35 @@ const Online = (() => {
     showView('');
   }
 
+  function startFrame() {
+    mode = 'frame';
+    document.getElementById('menu').hidden = true;
+    document.documentElement.style.background = 'transparent';
+    document.body.style.background = 'transparent';
+    window.khelo = {
+      mount(id, ctx) {
+        const host = document.createElement('div');
+        host.className = 'gamehost online';
+        host.hidden = true;
+        document.body.appendChild(host);
+        const root = host.attachShadow({ mode: 'open' });
+        root.appendChild(document.getElementById('tpl-' + id).content.cloneNode(true));
+        window.GAME_CODE[id](root, ctx);
+        ctx.boot();
+        return host;
+      }
+    };
+  }
+
   function route() {
     const params = new URLSearchParams(location.search);
+    if (params.has('frame')) {
+      if (mode !== 'frame') startFrame();
+      return true;
+    }
     const room = params.get('room');
-    const hash = location.hash.slice(1);
-    if (hash === 'tv' || room || hash === 'join') {
+    const hash = location.hash.slice(1) === 'tv' ? 'big' : location.hash.slice(1);
+    if (hash === 'big' || room || hash === 'join') {
       checked.then(ok => {
         if (ok) return;
         if (mode === 'tv') stopTv();
@@ -18928,7 +19641,7 @@ const Online = (() => {
         leave();
       });
     }
-    if (hash === 'tv') {
+    if (hash === 'big') {
       if (mode !== 'tv') startTv();
       return true;
     }

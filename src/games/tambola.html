@@ -26,7 +26,7 @@
 <!-- @kit body.html -->
 <script>
 const online = { active: false, changed() {}, event() {} };
-const STORE_KEY = 'tambola-v1' + (online.active ? '-online' : '');
+const STORE_KEY = 'tambola-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
 const GAME = {
   title: 'Tambola',
   logo: '<svg viewBox="0 0 40 40" width="38" height="38"><rect x="2" y="8" width="36" height="24" rx="5" fill="#f5b800"/><g fill="#fffdf7"><rect x="5" y="11" width="8" height="8" rx="2"/><rect x="16" y="21" width="8" height="8" rx="2"/><rect x="27" y="11" width="8" height="8" rx="2"/></g><circle cx="20" cy="15" r="5" fill="#e03a3e"/></svg>',
@@ -39,6 +39,7 @@ const GAME = {
   note: 'On one screen you play against the computer. To play with family, use online mode from the games menu: the TV calls the numbers and everyone marks a ticket on their phone.',
   startLabel: 'Get my ticket',
   panelFirst: true,
+  options: [{ key: 'pace', label: 'Calling speed', sub: 'Seconds between numbers', choices: [['Relaxed', 9], ['Normal', 6], ['Quick', 4]], value: 6 }],
   rules: `<ul>
     <li>Everyone gets a ticket with 15 numbers in 3 rows. Numbers 1 to 90 are called one at a time.</li>
     <li>Tap a called number on your ticket to mark it.</li>
@@ -47,7 +48,6 @@ const GAME = {
     <li>The game ends when someone wins Full House.</li>
   </ul>`
 };
-const PACE_MS = 6000;
 const PRIZES = [
   { key: 'early', label: 'Early Five', worth: 1 },
   { key: 'top', label: 'Top Line', worth: 1 },
@@ -149,7 +149,12 @@ function restoreGame(G) {
 }
 
 function speak(text) {
-  if (!S.sound || !('speechSynthesis' in window)) return;
+  if (!S.sound) return;
+  if (online.speak) {
+    online.speak(text);
+    return;
+  }
+  if (!('speechSynthesis' in window)) return;
   try {
     speechSynthesis.cancel();
     const line = new SpeechSynthesisUtterance(text);
@@ -166,7 +171,7 @@ function callNumber(G) {
   }
   const n = G.bag.pop();
   G.called.push(n);
-  G.nextCall = Date.now() + PACE_MS;
+  G.nextCall = Date.now() + ((G.rules && G.rules.pace) || 6) * 1000;
   const phrase = CALLS[n] || '';
   say(phrase ? `${phrase}: ${n}` : `Number ${n}`);
   online.event({ big: String(n), text: phrase || `Number ${n}`, color: '#f5b800', ids: [] });
