@@ -3,6 +3,7 @@ export const GAMES = {
   snakes: { title: 'Snakes & Ladders', key: 'snakes-v1' },
   business: { title: 'Business', key: 'business-v1' },
   chess: { title: 'Chess', key: 'chess-v1' },
+  partychess: { title: 'Party Chess', key: 'partychess-v1' },
   wordtiles: { title: 'Word Tiles', key: 'words-v1' },
   checkers: { title: 'Chinese Checkers', key: 'checkers-v1' },
   connect4: { title: 'Connect 4', key: 'connect4-v1' },

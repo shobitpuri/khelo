@@ -6,6 +6,7 @@ export const RULES = {
   snakes: { min: 2, max: 4 },
   business: { min: 2, max: 4 },
   chess: { min: 2, max: 2, levels: true },
+  partychess: { min: 3, max: 4, levels: true },
   wordtiles: { min: 2, max: 4, levels: true },
   checkers: { min: 2, max: 6, counts: [2, 3, 4, 6] },
   connect4: { min: 2, max: 2, levels: true },

@@ -1,6 +1,6 @@
 # Khelo
 
-Family games web app: 18 games, played on one screen or in **big picture mode** (a TV or laptop shows the live board and phones are the controllers). No accounts, no ads, no build step. Live at https://khelo.shobitpuri.com on the owner's Kubernetes homelab behind Cloudflare.
+Family games web app: 19 games, played on one screen or in **big picture mode** (a TV or laptop shows the live board and phones are the controllers). No accounts, no ads, no build step. Live at https://khelo.shobitpuri.com on the owner's Kubernetes homelab behind Cloudflare.
 
 Read `HANDOVER.md` for product decisions and history, `DEPLOY.md` for shipping.
 
@@ -35,7 +35,7 @@ web/
   online/               big picture mode (runs on the TV page and on phones)
     core.js             RULES (player counts per game), storage, WebSocket link, QR helper
     tv.js               TV: room, lobby, seats, house rules, running the game, syncing phones, banners
-    phone.js            phone: join, lobby, host controls, controller screen, board mirror (chess, star board)
+    phone.js            phone: join, lobby, host controls, controller screen, board mirror (chess, Party Chess, star board)
     boards.js           phone boards: chess, star board, Word Tiles, cards, ticket, shared widgets
     sheets.js           phone pop-up sheets: confirm, host menu, Business trade builder
     routing.js          #big, #join, ?room=CODE and ?frame routes
@@ -53,7 +53,7 @@ web/
 
 Games by kind:
 
-- **Classic** (own markup and flow): ludo, snakes, business, chess, wordtiles, checkers, connect4.
+- **Classic** (own markup and flow): ludo, snakes, business, chess, partychess, wordtiles, checkers, connect4.
 - **Kit** (`createKit`): clash, bluff, donkey, tambola, seep, npat, tictactoe, rmcs, dots, hangman, atlas.
 
 ## Contracts
@@ -79,7 +79,7 @@ online.adapter = {
   setCpu(id, cpu) {},
   view(id) {},                 // JSON for that phone: me, turn, prompt, status, buttons, board, ask, list, note
   act(id, action) {},          // validate and apply an intent; ignore anything invalid
-  snapshot() {}, apply(state) {}, watchOnly   // optional: phones run a mirror of the board (only chess and Chinese Checkers, where the phone must pick squares)
+  snapshot() {}, apply(state) {}, watchOnly   // optional: phones run a mirror of the board (only chess, Party Chess and Chinese Checkers, where the phone must pick squares)
 };
 ```
 
