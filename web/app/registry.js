@@ -1,0 +1,20 @@
+export const GAMES = {
+  ludo: { title: 'Ludo', key: 'ludo-v1' },
+  snakes: { title: 'Snakes & Ladders', key: 'snakes-v1' },
+  business: { title: 'Business', key: 'business-v1' },
+  chess: { title: 'Chess', key: 'chess-v1' },
+  wordtiles: { title: 'Word Tiles', key: 'words-v1' },
+  checkers: { title: 'Chinese Checkers', key: 'checkers-v1' },
+  connect4: { title: 'Connect 4', key: 'connect4-v1' },
+  clash: { title: 'Colour Clash', key: 'clash-v1', kit: true },
+  bluff: { title: 'Bluff', key: 'bluff-v1', kit: true },
+  donkey: { title: 'Donkey', key: 'donkey-v1', kit: true },
+  tambola: { title: 'Tambola', key: 'tambola-v1', kit: true },
+  seep: { title: 'Seep', key: 'seep-v1', kit: true },
+  tictactoe: { title: 'Tic Tac Toe', key: 'tictactoe-v1', kit: true },
+  dots: { title: 'Dots and Boxes', key: 'dots-v1', kit: true },
+  hangman: { title: 'Hangman', key: 'hangman-v1', kit: true },
+  atlas: { title: 'Atlas', key: 'atlas-v1', kit: true },
+  rmcs: { title: 'Raja Mantri Chor Sipahi', key: 'rmcs-v1', kit: true },
+  npat: { title: 'Name Place Animal Thing', key: 'npat-v1', kit: true }
+};

@@ -1,0 +1,4 @@
+.pile{display:flex;align-items:center;gap:28px}
+.pile .count{display:block;margin-top:6px;text-align:center;font-weight:800;color:#d8f0e0}
+.ring{display:grid;place-items:center;padding:10px;border-radius:24px;background:var(--now);box-shadow:0 0 0 4px rgba(255,255,255,.85),0 0 40px var(--now)}
+.dir{font-size:28px;font-weight:800;color:#fff;opacity:.85}

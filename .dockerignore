@@ -1,4 +1,4 @@
 server/node_modules
 tests
-src
+node_modules
 *.md

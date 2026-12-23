@@ -15,8 +15,8 @@ with sync_playwright() as p:
     wait_text(meera, "You're watching")
     print("PASS third phone watches a 2-player game")
 
-    asha.locator("#mirrorSlot .cell[data-sq='52']").click()
-    asha.locator("#mirrorSlot .cell[data-sq='36']").click()
+    asha.locator("#phMirror .cell[data-sq='52']").click()
+    asha.locator("#phMirror .cell[data-sq='36']").click()
     wait_text(ravi, "Your move")
     print("PASS move from phone reaches the other phone")
 
@@ -26,8 +26,8 @@ with sync_playwright() as p:
     assert tv.text_content("#tvCode") == code, "room code changed after TV reload"
     pawn = tv.evaluate("() => [...document.querySelector('.tvframe').contentWindow.document.querySelectorAll('.gamehost')].find(h => !h.hidden).shadowRoot.querySelector('#stext').textContent")
     print("PASS TV reload keeps room", code, "and game:", pawn)
-    ravi.locator("#mirrorSlot .cell[data-sq='12']").click()
-    ravi.locator("#mirrorSlot .cell[data-sq='28']").click()
+    ravi.locator("#phMirror .cell[data-sq='12']").click()
+    ravi.locator("#phMirror .cell[data-sq='28']").click()
     wait_text(asha, "Your move")
     print("PASS play continues after TV reload")
 
@@ -36,8 +36,8 @@ with sync_playwright() as p:
     time.sleep(3)
     asha.click("text=👑 Host")
     asha.locator("#phoneSheet button", has_text="Let the CPU play").click()
-    asha.locator("#mirrorSlot .cell[data-sq='62']").click()
-    asha.locator("#mirrorSlot .cell[data-sq='45']").click()
+    asha.locator("#phMirror .cell[data-sq='62']").click()
+    asha.locator("#phMirror .cell[data-sq='45']").click()
     time.sleep(3)
     wait_text(asha, "Your move")
     print("PASS host hands an offline seat to the CPU and the CPU replies")

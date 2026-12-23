@@ -6,7 +6,7 @@ This is a short guide for the agent that deploys Khelo to the homelab Kubernetes
 
 One small Node.js container (node:22-alpine with the `ws` package). It does three things on port 8080:
 
-- `/`: serves the whole app (`public/index.html`, gzipped when the browser accepts it). Any other path redirects to `/` and keeps the query string, so `/?room=ABCD` keeps working.
+- `/` and every file under `web/`: the app, as plain ES modules (HTML, CSS and JS are gzipped when the browser accepts it). A missing file with an extension gets 404; any other path redirects to `/` and keeps the query string, so `/?room=ABCD` keeps working.
 - `/healthz`: answers `ok`. The app also uses this to decide whether to show "Play together on a TV".
 - `/ws`: the WebSocket relay that connects the TV screen to the phones.
 
@@ -21,12 +21,12 @@ Rooms live in memory. **Run exactly one replica** (the Deployment uses `replicas
 
 1. Build and push the image from the repo root:
    ```sh
-   docker build --tag REGISTRY/khelo:1.0.0 .
-   docker push REGISTRY/khelo:1.0.0
+   docker build --tag REGISTRY/khelo:2.0.0 .
+   docker push REGISTRY/khelo:2.0.0
    ```
    For a single-node homelab without a registry, import the image into the node instead (for example `k3s ctr images import`, or `kind load docker-image`) and set `imagePullPolicy: IfNotPresent`.
 2. In `k8s/`, replace these placeholders:
-   - `REGISTRY/khelo:1.0.0` in `deployment.yaml`.
+   - `REGISTRY/khelo:2.0.0` in `deployment.yaml`.
    - `INGRESS_CLASS` in `ingress.yaml`: use the class the cluster's other `*.shobitpuri.com` apps use (`kubectl get ingressclass`).
    - `CLUSTER_ISSUER` in `ingress.yaml`: use the cert-manager issuer those apps use (`kubectl get clusterissuer`). If TLS ends at Cloudflare or a wildcard certificate is already in place, drop the annotation and the `tls` block, or point `secretName` at the existing wildcard secret, matching how the other apps do it.
 3. Apply:
@@ -53,13 +53,13 @@ Then open `https://khelo.shobitpuri.com/#big` on a laptop. A four-letter code an
 
 ## Updating
 
-After changing anything in `src/`, run `python3 build.py` (it rewrites `server/public/index.html`), then build and push a new image tag and update `deployment.yaml`.
+There is no build step. The image copies `web/` as it is. After a change, build and push a new image tag and update `deployment.yaml`.
 
 ## Settings
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `PORT` | `8080` | HTTP and WebSocket port |
-| `PUBLIC_DIR` | `./public` | Folder with `index.html` |
+| `PUBLIC_DIR` | `../web` next to `server.js` (the image sets `/app/web`) | Folder served as the site |
 
-Sending `SIGHUP` reloads `index.html` without dropping rooms (handy in development).
+Sending `SIGHUP` reloads every file in the site folder without dropping rooms (handy in development).

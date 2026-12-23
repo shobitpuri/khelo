@@ -19,10 +19,10 @@ with sync_playwright() as p:
     for col in ["1", "2", "1", "2", "1", "2"]:
         who = asha if col == "1" else ravi
         who.wait_for_selector(".phturn")
-        who.locator(f"#mirrorSlot .drop[data-c='{int(col) - 1}']").click()
+        who.locator(f"#phMirror .drop[data-c='{int(col) - 1}']").click()
         time.sleep(0.5)
     asha.wait_for_selector(".phturn")
-    asha.locator("#mirrorSlot .drop[data-c='0']").click()
+    asha.locator("#phMirror .drop[data-c='0']").click()
     wait_text(tv, "FOUR IN A ROW")
     tv.screenshot(path="/tmp/c4_banner.png")
     wait_text(asha, "Play again", 10000)

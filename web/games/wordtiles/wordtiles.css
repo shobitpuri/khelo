@@ -1,0 +1,11 @@
+
+:host{display:block;color-scheme:dark;--ink:#fdf4e3;--paper:#fffaf0;--paper2:#f5ecdc;--brown:#2b1d12;--muted:#6b5844;--tile:#f6dc9e;--tiled:#d9b26a}
+*{box-sizing:border-box;min-width:0}
+
+.gamebody{margin:0;min-height:100vh;color:var(--ink);font:16px/1.5 'Baloo 2',system-ui,sans-serif;overflow-x:clip;
+background:repeating-linear-gradient(92deg,rgba(255,235,200,.025) 0 2px,transparent 2px 9px),radial-gradient(ellipse at 50% 35%,#5c3d27 0%,#3b2718 55%,#22150c 100%)}
+button{font-family:inherit;color:inherit}
+:focus-visible{outline:3px solid #f5b800;outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@keyframes pop{from{transform:scale(.94);opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

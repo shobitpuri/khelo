@@ -1,5 +1,5 @@
 #!/bin/sh
-# Needs the server running on port 8080 with a fresh build: see HANDOVER.md
+# Needs the server running on port 8080: see CLAUDE.md
 cd "$(dirname "$0")"
 for test in connect4.py resilience.py business_trade.py; do
   echo "== $test"

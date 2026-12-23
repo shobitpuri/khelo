@@ -10,7 +10,7 @@ AUTOPLAY = """() => {
   if (!turn) return '';
   const b = [...document.querySelectorAll('#phoneMain .phbtns .phbtn:not([disabled]):not(.alt):not(.warn)')][0];
   if (b) { const t = b.textContent; b.click(); return t; }
-  const host = document.querySelector('#mirrorSlot .gamehost');
+  const host = document.querySelector('#phMirror .gamehost');
   const tok = host && host.shadowRoot.querySelector('.tok.can');
   if (tok) { tok.click(); return 'token'; }
   return '';
@@ -62,8 +62,8 @@ with sync_playwright() as p:
     print("\n".join(e for e in errors if "ERR_TUNNEL" not in e) or "no errors")
 
 BOARD_STEP = {
-    "Chess": ("#mirrorSlot .cell.mine", "#mirrorSlot .cell.legal"),
-    "Chinese Checkers": ("#mirrorSlot circle.marble[stroke='#2b1d12']", "#mirrorSlot circle.target"),
+    "Chess": ("#phMirror .cell.mine", "#phMirror .cell.legal"),
+    "Chinese Checkers": ("#phMirror circle.marble[stroke='#2b1d12']", "#phMirror circle.target"),
 }
 
 
@@ -77,8 +77,8 @@ def chess_play(phone, moves):
             break
         phone.wait_for_selector(".phturn", timeout=30000)
         before = phone.evaluate("JSON.parse(localStorage.getItem('chess-v1-online') || 'null')")
-        phone.locator(f"#mirrorSlot .cell[data-sq='{frm}']").click()
-        phone.locator(f"#mirrorSlot .cell[data-sq='{to}']").click()
+        phone.locator(f"#phMirror .cell[data-sq='{frm}']").click()
+        phone.locator(f"#phMirror .cell[data-sq='{to}']").click()
         time.sleep(1.2)
         made += 1
     return made

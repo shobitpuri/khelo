@@ -1,0 +1,14 @@
+{
+  "name": "khelo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server/server.js",
+    "lint": "eslint web",
+    "test": "sh tests/run_everything.sh"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.0",
+    "globals": "^16.4.0"
+  }
+}
