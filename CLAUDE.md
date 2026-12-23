@@ -32,6 +32,7 @@ web/
     view.js             showView(id): menu or a game, mounted lazily into #stage
     base.css, menu.css
     splash.css          splash screen: the page stays hidden (html.booting) until the server check and fonts are ready
+    splash.js           showLoading(label) / hideLoading(): the same splash as a loading screen, counted, shown at least 0.7 s
   online/               big picture mode (runs on the TV page and on phones)
     core.js             RULES (player counts per game), storage, WebSocket link, QR helper
     tv.js               TV: room, lobby, seats, house rules, running the game, syncing phones, banners
@@ -132,5 +133,9 @@ The owner asked for real QA, not a glance. Before saying something works:
 3. `python3 tests/ui/layout_audit.py` must report 0 problems. It opens every game's setup, play and rules screens at five sizes and measures cut-off text, words split across lines, overlapping or tiny controls, boxes touching, text jammed against boxes, sideways scrolling and duplicate button labels. `tests/ui/bigscreens.py` runs the same audit on every big picture TV and phone screen. Annotated screenshots land in `/tmp/audit/`. If the audit flags something that is genuinely fine, teach `tests/ui/audit.js` why instead of ignoring it.
 4. Look at screenshots of every screen touched, on a phone (390 × 844) and the TV (1600 × 900 and 2560 × 1440). The audit can't judge taste.
 5. Play the flow end to end: one screen against the CPU, and big picture with phones.
+6. Nothing pops in. Anything that waits on the network sits behind `showLoading()` / `hideLoading()` from `app/splash.js` until its screen is complete: opening big picture (until the QR is drawn), a phone joining (until the lobby arrives), a game's first open, a phone board's download. A game that needs data before it can show (Word Tiles' dictionary) exports `preload()`, and the loader waits for it. `tests/online/loading.py` watches these on a slowed-down connection.
+7. The server must survive bad input: `tests/server/hardening.mjs` sends a `//` request and a malformed WebSocket message and checks it keeps running. Don't bring back `new URL(req.url, …)` or an unguarded `handleMessage`, and keep `Cache-Control: private, no-cache` (Cloudflare turns plain `no-cache` into 4 hours of browser caching).
+
+Work from the GitHub repo (shobitpuri/khelo, branch main): it holds changes made outside these sessions. Zips leave out every `node_modules` folder.
 
 Tests must be able to fail. When you finish work the owner needs to act on, end with an explicit "what to change where" list.

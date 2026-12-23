@@ -1,4 +1,5 @@
 import { GAMES } from '../app/registry.js';
+import { hideLoading, showLoading } from '../app/splash.js';
 import { $o, REACTIONS, RULES, SEAT_COLORS, TV_KEY, app, createLink, esc, joinUrl, qrSvg, readJson, show, tvEl, writeJson } from './core.js';
 import { leave } from './routing.js';
 
@@ -94,6 +95,18 @@ export function fitFrame() {
   tv.frame.style.zoom = scale;
 }
 
+function frameGames() {
+  return tv.frame.contentWindow.khelo;
+}
+
+export function gameLoaded(id) {
+  return frameGames().isLoaded(id);
+}
+
+export function loadInFrame(id) {
+  return frameGames().load(id);
+}
+
 export function ensureInstance(id) {
   if (tv.instances[id]) return tv.instances[id];
   const ctx = {
@@ -118,6 +131,13 @@ export function adapter() {
 
 export function optionsFor(game) {
   if (!game) return [];
+  if (!gameLoaded(game)) {
+    loadInFrame(game).then(() => {
+      renderTv();
+      scheduleSync();
+    }, () => {});
+    return [];
+  }
   const options = ensureInstance(game).ctx.online.adapter.options || [];
   const chosen = tv.settings.rules[game] || {};
   return options.map(o => ({ ...o, value: o.key in chosen ? chosen[o.key] : o.value }));
@@ -147,6 +167,10 @@ export function flashHud() {
 export function startGame() {
   if (startProblem()) return;
   const game = tv.settings.game;
+  if (!gameLoaded(game)) {
+    startWhenLoaded(game);
+    return;
+  }
   const humans = humansFor(game);
   const turn = tv.round % humans.length;
   const order = humans.slice(turn).concat(humans.slice(0, turn));
@@ -163,6 +187,21 @@ export function startGame() {
   showGame();
   saveTv();
   scheduleSync();
+}
+
+function startWhenLoaded(game) {
+  if (tv.starting) return;
+  tv.starting = true;
+  showLoading(GAMES[game].title, 200);
+  loadInFrame(game)
+    .then(() => {
+      if (tv.phase === 'lobby' && tv.settings.game === game) startGame();
+    })
+    .catch(() => showNote(`Couldn't load ${GAMES[game].title}. Check the connection and start again.`))
+    .finally(() => {
+      tv.starting = false;
+      hideLoading();
+    });
 }
 
 export function backToLobby() {
@@ -196,6 +235,7 @@ export function hostCommand(command) {
   if (command.cmd === 'game' && tv.phase === 'lobby' && RULES[command.game]) {
     tv.settings.game = command.game;
     fitCpus(command.game);
+    loadInFrame(command.game).catch(() => {});
   }
   if (command.cmd === 'cpus' && tv.phase === 'lobby' && game && Number.isInteger(command.n)) {
     tv.settings.cpus = Math.max(0, Math.min(command.n, RULES[game].max - humansFor(game).length));
@@ -260,6 +300,7 @@ export function tvMessage(m) {
     tv.sent = {};
     hideNote();
     drawQr();
+    doneLoading();
     showGame();
     saveTv();
     scheduleSync();
@@ -292,6 +333,11 @@ export function tvMessage(m) {
   }
 }
 
+function drawsOnPhones(game) {
+  const instance = game && tv.instances[game];
+  return !!(instance && instance.ctx.online.adapter && instance.ctx.online.adapter.snapshot);
+}
+
 export function phoneState(id) {
   const host = hostId();
   const seat = tv.seats.find(s => s.id === id);
@@ -306,7 +352,8 @@ export function phoneState(id) {
     rule: game ? RULES[game] : null,
     options: tv.phase === 'lobby' ? optionsFor(game) : [],
     humans: humansFor(game).length,
-    problem: startProblem()
+    problem: startProblem(),
+    preload: tv.phase === 'lobby' && drawsOnPhones(game) ? game : ''
   };
   if (tv.phase === 'game') {
     const current = adapter();
@@ -364,7 +411,14 @@ export function checkEmpty() {
   showNote(`Everyone has left. Closing the room in ${left} s unless someone rejoins.`);
 }
 
+function doneLoading() {
+  if (!tv.loading) return;
+  tv.loading = false;
+  hideLoading();
+}
+
 export function showNote(text) {
+  doneLoading();
   $o('tvNote').hidden = false;
   $o('tvNote').textContent = text;
 }
@@ -518,21 +572,42 @@ export async function keepAwake() {
 
 /* ---------- open and close ---------- */
 
+function restoreSaved() {
+  const saved = readJson(TV_KEY);
+  if (!saved || !saved.code) return;
+  Object.assign(tv, { code: saved.code, key: saved.key, settings: { ...tv.settings, ...saved.settings, rules: saved.settings.rules || {} }, phase: saved.phase, playing: saved.playing, round: saved.round || 0, seats: saved.seats || [] });
+  tv.players = (saved.players || []).map(p => ({ id: p.id, name: p.name, watch: !!p.watch, online: false }));
+}
+
+async function resumeSavedGame() {
+  if (tv.phase !== 'game') return;
+  if (!GAMES[tv.playing] || !savedGame(tv.playing)) {
+    tv.phase = 'lobby';
+    return;
+  }
+  try {
+    await loadInFrame(tv.playing);
+    ensureInstance(tv.playing);
+  } catch (e) {
+    tv.phase = 'lobby';
+  }
+}
+
 export async function startTv() {
   show('tv');
+  tv.loading = true;
+  showLoading('Big picture');
+  setTimeout(doneLoading, 10000);
+  restoreSaved();
+  const resumeAs = tv.phase;
+  tv.phase = 'lobby';
   showGame();
   if (!tv.frame) makeFrame();
   await tv.frameReady;
   if (app.mode !== 'tv') return;
-  const saved = readJson(TV_KEY);
-  if (saved && saved.code) {
-    Object.assign(tv, { code: saved.code, key: saved.key, settings: { ...tv.settings, ...saved.settings, rules: saved.settings.rules || {} }, phase: saved.phase, playing: saved.playing, round: saved.round || 0, seats: saved.seats || [] });
-    tv.players = (saved.players || []).map(p => ({ id: p.id, name: p.name, watch: !!p.watch, online: false }));
-    if (tv.phase === 'game') {
-      if (GAMES[tv.playing] && savedGame(tv.playing)) ensureInstance(tv.playing);
-      else tv.phase = 'lobby';
-    }
-  }
+  tv.phase = resumeAs;
+  await resumeSavedGame();
+  if (app.mode !== 'tv') return;
   showGame();
   drawQr();
   tv.link = createLink(() => ({ t: 'host', code: tv.code, key: tv.key }), tvMessage);
@@ -556,6 +631,7 @@ export function stopTv() {
   writeJson(TV_KEY, null);
   Object.assign(tv, { code: '', key: '', players: [], seats: [], playing: '', settings: { game: '', cpus: 0, level: 2, rules: {} } });
   hideNote();
+  doneLoading();
   $o('tvConfirm').hidden = true;
   ['tvCode', 'tvMiniCode', 'tvQr', 'tvMiniQr'].forEach(id => { $o(id).textContent = ''; });
   try {

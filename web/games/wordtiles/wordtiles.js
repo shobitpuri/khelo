@@ -7,6 +7,8 @@ import { WORDS, loadWords } from './words.js';
 import { ALPHABET, CENTER, COUNTS, PREMIUM, SIZE, VALUES, analyse } from './board.js';
 import { chooseCpuMove, findMoves } from './finder.js';
 
+export const preload = loadWords;
+
 export function mount(root, ctx) {
   const COLORS = ['red', 'green', 'yellow', 'blue'];
   const META = {

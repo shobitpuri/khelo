@@ -1,5 +1,6 @@
 import { GAMES } from './registry.js';
-import { loadGame, mountGame } from './loader.js';
+import { isLoaded, loadGame, mountGame } from './loader.js';
+import { hideLoading, showLoading } from './splash.js';
 
 const hosts = {};
 const contexts = {};
@@ -58,8 +59,19 @@ async function openGame(id) {
     contexts[id].resume();
     return;
   }
-  await loadGame(id);
-  if (!hosts[id] && current === id) mountLocal(id);
+  const slow = !isLoaded(id);
+  if (slow) showLoading(GAMES[id].title);
+  try {
+    await loadGame(id);
+    if (!hosts[id] && current === id) mountLocal(id);
+  } catch (e) {
+    if (current === id) {
+      showView('');
+      setHash('');
+    }
+  } finally {
+    if (slow) hideLoading();
+  }
 }
 
 export function showView(id) {

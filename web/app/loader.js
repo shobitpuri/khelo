@@ -4,7 +4,10 @@ const loading = {};
 const loaded = {};
 
 export function loadGame(id) {
-  loading[id] = loading[id] || fetchGame(id);
+  if (!loading[id]) {
+    loading[id] = fetchGame(id);
+    loading[id].catch(() => { delete loading[id]; });
+  }
   return loading[id];
 }
 
@@ -31,6 +34,7 @@ async function fetchGame(id) {
     readText(markupUrl),
     ...styleUrls.map(readText)
   ]);
+  if (module.preload) await module.preload();
   loaded[id] = { module, markup, css: styles.join('\n') };
   return loaded[id];
 }

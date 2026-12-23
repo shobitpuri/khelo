@@ -9,8 +9,8 @@ h1{margin:18px 0 6px;font-size:clamp(36px,6vw,52px);line-height:1.05;font-weight
 .game{display:flex;flex-direction:column;border-radius:28px;background:var(--paper);color:var(--brown);text-decoration:none;box-shadow:0 18px 40px rgba(0,0,0,.45);overflow:hidden;transition:transform .2s,box-shadow .2s}
 .game:hover{transform:translateY(-4px);box-shadow:0 26px 50px rgba(0,0,0,.55)}
 .game:focus-visible{outline-offset:6px}
-.art{display:grid;place-items:center;aspect-ratio:16/10;background:var(--f)}
-.art svg{height:84%;width:auto;filter:drop-shadow(0 10px 14px rgba(0,0,0,.3));transition:transform .3s}
+.art{display:grid;place-items:center;aspect-ratio:1;background:var(--f)}
+.art svg{width:84%;height:84%;filter:drop-shadow(0 10px 14px rgba(0,0,0,.3));transition:transform .3s}
 .game:hover .art svg{transform:rotate(-3deg) scale(1.04)}
 .body{display:flex;flex-direction:column;gap:6px;flex:1;padding:18px 22px 22px}
 .body h2{margin:0;font-size:30px;line-height:1.05;font-weight:800}

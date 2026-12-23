@@ -3,9 +3,11 @@
 cd "$(dirname "$0")/.."
 echo "== lint"
 npx eslint web || exit 1
+echo "== server survives bad requests"
+node tests/server/hardening.mjs || exit 1
 echo "== party chess engine"
 node tests/engine/partychess_sim.js
-for test in tests/offline/setup_screens.py tests/ui/layout_audit.py tests/offline/menu_single.py tests/offline/new_games.py tests/offline/chess_ui.py tests/offline/business_scenarios.py tests/offline/party_games.py tests/rules/card_rules.py tests/rules/new_rules.py tests/online/bigpicture.py; do
+for test in tests/offline/setup_screens.py tests/ui/layout_audit.py tests/offline/menu_single.py tests/offline/new_games.py tests/offline/chess_ui.py tests/offline/business_scenarios.py tests/offline/party_games.py tests/rules/card_rules.py tests/rules/new_rules.py tests/online/bigpicture.py tests/online/loading.py; do
   echo "== $test"
   python3 "$test"
 done

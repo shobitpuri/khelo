@@ -50,10 +50,18 @@ with sync_playwright() as p:
     page.click("#card-chess")
     page.wait_for_timeout(300)
     moves = page.locator("#game-chess #moves").text_content()
+    art_sizes = {}
+    for width, height in ((390, 844), (1280, 800), (2560, 1440)):
+        wide = browser.new_page(viewport={"width": width, "height": height})
+        wide.goto("http://127.0.0.1:8080/index.html")
+        wide.wait_for_function("document.getElementById('splash').hidden")
+        art_sizes[width] = wide.evaluate("[...new Set([...document.querySelectorAll('.game .art')].map(a => Math.round(a.getBoundingClientRect().height)))]")
+        wide.close()
     browser.close()
 for game, setup_back, menu, hidden, label in results:
     print(f"{game}: setup back button -> menu {setup_back}, Games button -> menu {menu}, game hidden {hidden}, card says {label}")
 print("reopening Ludo resumes it and hides the rest:", ludo_visible and other_hidden)
 print("browser back returns to the menu:", menu_after_back)
 print("chess moves survive a reload:", "e4" in moves and "e5" in moves)
+print("every card's picture band is the same height:", all(len(v) == 1 for v in art_sizes.values()), art_sizes)
 print("errors:", errors or "none")

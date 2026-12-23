@@ -1,4 +1,4 @@
-import { loadAllGames, mountGame } from '../app/loader.js';
+import { isLoaded, loadAllGames, loadGame, mountGame } from '../app/loader.js';
 import { showView } from '../app/view.js';
 import { app, show, strip } from './core.js';
 import { keepAwake, startTv, stopTv, tv } from './tv.js';
@@ -14,13 +14,13 @@ export function leave() {
   showView('');
 }
 
-export async function startFrame() {
+export function startFrame() {
   app.mode = 'frame';
   document.getElementById('menu').hidden = true;
   document.documentElement.style.background = 'transparent';
   document.body.style.background = 'transparent';
-  await loadAllGames();
-  window.khelo = { mount: mountInFrame };
+  window.khelo = { mount: mountInFrame, load: loadGame, isLoaded };
+  setTimeout(() => loadAllGames().catch(() => {}), 3000);
 }
 
 function mountInFrame(id, ctx) {

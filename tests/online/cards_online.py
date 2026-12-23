@@ -12,7 +12,7 @@ AUTOPLAY = """() => {
   if (ticket) { ticket.click(); return 'mark'; }
   const claim = clickable('.phbtns .phbtn:not(.alt)').find(b => /^Claim/.test(b.textContent));
   if (claim) { claim.click(); return 'claim'; }
-  if (!main.querySelector('.phturn')) return '';
+  if (!main.querySelector('.phturn:not(.idle)')) return '';
   const selected = main.querySelector('.phhand button.sel');
   const buttons = clickable('.phbtns .phbtn');
   if (selected && buttons.length) { buttons[0].click(); return 'move'; }

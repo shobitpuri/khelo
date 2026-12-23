@@ -1,3 +1,4 @@
+import { hideLoading, showLoading } from '../app/splash.js';
 import { countUp } from '../games/shared/remote.js';
 import { keepFocus, restoreFocus } from '../games/shared/widgets.js';
 import { isLoaded, loadGame, mountGame } from '../app/loader.js';
@@ -101,6 +102,8 @@ export function phoneMessage(m) {
     phone.state = m.data.s;
     phone.tvGone = false;
     if (!same) renderPhone();
+    if (phone.state.preload) loadGame(phone.state.preload).catch(() => {});
+    doneLoading();
   }
   if (m.t === 'data' && m.data && m.data.t === 'event') flash(m.data);
   if (m.t === 'screen') {
@@ -115,6 +118,7 @@ export function phoneMessage(m) {
       closed: 'The room was closed on the big screen. Thanks for playing!'
     };
     phone.error = reasons[m.reason] || 'Couldn\u2019t join that room.';
+    doneLoading();
     stopPhoneLink();
     phone.code = '';
     savePhone();
@@ -133,6 +137,7 @@ export function phoneMessage(m) {
 }
 
 export function stopPhoneLink() {
+  doneLoading();
   if (phone.link) phone.link.stop();
   phone.link = null;
   phone.state = null;
@@ -149,7 +154,21 @@ export function joinRoom(code, name) {
   savePhone();
   stopPhoneLink();
   phone.link = createLink(() => ({ t: 'join', code: phone.code, id: phone.id, name: phone.name }), phoneMessage);
+  if (!phone.state) startLoading();
   renderPhone();
+}
+
+function startLoading() {
+  if (phone.loading) return;
+  phone.loading = true;
+  showLoading(`Joining ${phone.code}`);
+  setTimeout(doneLoading, 10000);
+}
+
+function doneLoading() {
+  if (!phone.loading) return;
+  phone.loading = false;
+  hideLoading();
 }
 
 export function startPhone(code) {
@@ -228,6 +247,18 @@ function watchFolds(container) {
   });
 }
 
+function loadMirror(id) {
+  if (phone.mirrorLoading) return;
+  phone.mirrorLoading = true;
+  showLoading(GAMES[id].title);
+  loadGame(id)
+    .then(() => placeMirror(phone.state), () => {})
+    .finally(() => {
+      phone.mirrorLoading = false;
+      hideLoading();
+    });
+}
+
 export function placeMirror(s) {
   const slot = $o('phMirror');
   slot.hidden = !(s && s.mirror);
@@ -241,7 +272,7 @@ export function placeMirror(s) {
     if (phone.mirror) phone.mirror.host.remove();
     phone.mirror = null;
     if (!isLoaded(m.game)) {
-      loadGame(m.game).then(() => placeMirror(phone.state));
+      loadMirror(m.game);
       return;
     }
     const host = document.createElement('div');
