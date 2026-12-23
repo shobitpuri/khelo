@@ -22,11 +22,14 @@
 <div class="overlay" id="setup" hidden>
   <form class="card" id="setupForm" autocomplete="off">
     <button class="backlink" type="button" data-home><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>All games</button>
+    <div class="quad" aria-hidden="true"><i style="background:#e03a3e"></i><i style="background:#1e9e57"></i><i style="background:#f5b800"></i><i style="background:#2563e0"></i></div>
     <h2>New game</h2>
     <p class="lead" id="setupLead"></p>
-    <label class="field"><span>Your name</span><input id="myName" maxlength="16" placeholder="You"></label>
-    <div class="field" id="humansField" hidden><span>Players on this screen</span><div class="stepper"><button type="button" id="humanLess" aria-label="One less player on this screen">−</button><output id="humanCount">1</output><button type="button" id="humanMore" aria-label="One more player on this screen">+</button></div></div>
-    <div class="field"><span id="cpuLabel">Computer players</span><div class="stepper"><button type="button" id="cpuLess" aria-label="One less computer player">−</button><output id="cpuCount">2</output><button type="button" id="cpuMore" aria-label="One more computer player">+</button></div></div>
+    <fieldset class="field" id="countField">
+      <legend>Players</legend>
+      <div id="countBox"></div>
+    </fieldset>
+    <div id="rows"></div>
     <fieldset class="field" id="levelField">
       <legend>CPU strength</legend>
       <div class="seg" id="levelSeg">
@@ -37,7 +40,7 @@
     </fieldset>
     <div id="optionsBox"></div>
     <p class="note" id="setupNote">Hands stay secret, so on one screen you play against the computer. To play with family, use online mode from the games menu: everyone holds their cards on their phone.</p>
-    <button class="primary" type="submit" id="startBtn">Deal</button>
+    <button class="primary" type="submit" id="startBtn">Start game</button>
     <button class="ghost" type="button" id="cancelSetup" hidden>Back to the game</button>
   </form>
 </div>

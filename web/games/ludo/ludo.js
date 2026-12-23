@@ -239,10 +239,6 @@ export function mount(root, ctx) {
 
   async function roll(byCpu) {
     const G = game();
-    if (online.mirror) {
-      if (G && !G.over && current().id === online.me && G.dice === null && !G.awaiting) online.send({ a: 'roll' });
-      return;
-    }
     if (busy || !G || G.over || G.awaiting || G.dice !== null) return;
     if (byCpu !== true && current().cpu) return;
     busy = true;
@@ -253,6 +249,8 @@ export function mount(root, ctx) {
     const dryRoll = isStuck(player.color) && value !== 6;
     G.dry[player.color] = dryRoll ? (G.dry[player.color] || 0) + 1 : 0;
     G.dice = value;
+    G.rolled = G.rolled || {};
+    G.rolled[player.color] = (G.rolled[player.color] || 0) + 1;
     S.lastRoll = value;
     G.sixes = value === 6 ? G.sixes + 1 : 0;
     render();
@@ -416,10 +414,6 @@ export function mount(root, ctx) {
   }
 
   function pick(color, i) {
-    if (online.mirror) {
-      if (current().id === online.me && current().color === color) online.send({ a: 'pick', i });
-      return;
-    }
     const G = game();
     if (!G || busy || !G.awaiting || current().cpu) return;
     if (color !== current().color) return;
@@ -510,7 +504,7 @@ export function mount(root, ctx) {
         el.className = 'tok';
         el.style.setProperty('--c', m.c);
         el.style.setProperty('--d', m.d);
-        el.innerHTML = '<span class="pawn"></span>';
+        el.innerHTML = '<span class="pawn"></span>' + (online.active ? `<b class="tnum">${i + 1}</b>` : '');
         el.addEventListener('click', () => pick(p.color, i));
         box.appendChild(el);
         tokenEls[p.color + i] = el;
@@ -571,7 +565,7 @@ export function mount(root, ctx) {
       el.style.left = (c + 0.5) / 15 * 100 + '%';
       el.style.top = (r + 0.5) / 15 * 100 + '%';
       el.style.setProperty('--s', scale);
-      const can = place.color === active && movable.includes(place.i) && (!online.mirror || current().id === online.me);
+      const can = place.color === active && movable.includes(place.i);
       el.classList.toggle('can', can);
       el.classList.toggle('mine', place.color === active);
       el.tabIndex = can ? 0 : -1;
@@ -811,6 +805,39 @@ export function mount(root, ctx) {
 
   /* ---------- online ---------- */
 
+  function phoneDice(player, live) {
+    const G = game();
+    const mine = current() === player;
+    const value = mine && G.dice !== null ? G.dice : (S.lastRoll || 6);
+    let note = '';
+    if (!mine && !G.over) note = `${current().name} is playing`;
+    if (mine && G.awaiting) note = 'Now move a token';
+    return { kind: 'dice', key: 'ludo-' + player.color, roll: (G.rolled || {})[player.color] || 0, values: [value], live, act: { a: 'roll' }, note };
+  }
+
+  function tokenHint(color, progress, roll) {
+    if (progress < 0) return 'Out!';
+    if (progress + roll === 56) return 'Home!';
+    if (victimsFor(color, progress, roll).length) return 'Cut!';
+    const square = (START[color] + progress + roll) % 52;
+    if (progress + roll <= 50 && SAFE.has(square)) return 'Safe ★';
+    return '';
+  }
+
+  function phoneTokens(player, live) {
+    const G = game();
+    const color = player.color;
+    const movable = live ? legalTokens(color, G.dice) : [];
+    const tokens = G.tokens[color].map((progress, i) => {
+      let where = `${56 - progress} to go`;
+      if (progress < 0) where = 'In the yard';
+      if (progress === 56) where = 'Home';
+      const can = movable.includes(i);
+      return { n: i + 1, where, progress: Math.max(0, Math.round(progress / 56 * 100)), home: progress === 56, can, hint: can ? tokenHint(color, progress, G.dice) : '' };
+    });
+    return { kind: 'tokens', color: META[color].c, live, act: { a: 'pick' }, tokens };
+  }
+
   const ONLINE_COLORS = { 2: ['red', 'yellow'], 3: ['red', 'green', 'yellow'], 4: COLORS };
   const idOf = color => (S.game.players.find(p => p.color === color) || {}).id;
 
@@ -833,13 +860,16 @@ export function mount(root, ctx) {
       const view = { status: G.msg, buttons: [] };
       const player = G.players.find(p => p.id === id);
       if (!player) return view;
-      view.me = { name: player.name, color: META[player.color].c, sub: `${G.tokens[player.color].filter(p => p === 56).length} of 4 home` };
+      const color = player.color;
+      view.me = { name: player.name, color: META[color].c, sub: `${G.tokens[color].filter(p => p === 56).length} of 4 home` };
       const myTurn = !G.over && !busy && !player.cpu && current() === player;
+      const canRoll = myTurn && !G.awaiting && G.dice === null;
+      const canPick = myTurn && G.awaiting;
       view.turn = myTurn;
-      if (myTurn && !G.awaiting && G.dice === null) {
-        view.buttons.push({ label: 'Roll the dice', act: { a: 'roll' } });
-      }
-      if (myTurn && G.awaiting) view.prompt = `You rolled a ${G.dice}. Tap a glowing token.`;
+      if (canRoll) view.prompt = 'Your turn!';
+      if (canPick) view.prompt = `You rolled a ${G.dice}. Pick a token.`;
+      if (!myTurn && !G.over && current() === player && G.dice !== null) view.prompt = G.awaiting ? 'Your move' : `You rolled a ${G.dice}!`;
+      view.board = { kind: 'stack', parts: [phoneDice(player, canRoll), phoneTokens(player, canPick)] };
       return view;
     },
     act(id, action) {
@@ -856,18 +886,6 @@ export function mount(root, ctx) {
     { key: 'homeBonus', label: 'Extra roll for getting home', sub: '', value: defaultState().rules.homeBonus },
     { key: 'oneEnters', label: 'A 1 also leaves the yard', sub: '', value: defaultState().rules.oneEnters }
   ];
-  online.adapter.snapshot = () => S;
-  online.adapter.apply = state => {
-    const before = S.game;
-    S = { ...state, sound: false };
-    if (!before || !S.game || JSON.stringify(before.players) !== JSON.stringify(S.game.players)) buildTokens();
-    closeAll();
-    render();
-    if (S.game && S.game.dice !== null && (!before || before.dice === null)) {
-      if (!REDUCED) $('die').animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-16px)' }, { transform: 'translateY(0)' }], { duration: 650, easing: 'ease-out' });
-      showFace(S.game.dice, true);
-    }
-  };
 
   /* ---------- boot ---------- */
 

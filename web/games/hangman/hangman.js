@@ -14,9 +14,7 @@ export function mount(root, ctx) {
     defaultCpus: 2,
     levels: true,
     hotseat: true,
-    cpuLabel: 'Computer players',
     note: 'Share this screen and pass it round, or play the computer. In big picture mode everyone guesses from their phone.',
-    startLabel: 'Start',
     options: [{ key: 'rounds', label: 'Words', sub: 'Rounds in the game', choices: [['3', 3], ['5', 5], ['8', 8]], value: 5 }],
     rules: `<ul>
       <li>Everyone guesses the same hidden word. You know its category and how many letters it has.</li>
@@ -66,7 +64,7 @@ export function mount(root, ctx) {
     G.result = '';
     G.starter = (G.starter + 1) % G.players.length;
     G.turn = G.starter;
-    say(`Word ${G.round}: ${category}. ${G.players[G.turn].name} guesses first.`);
+    say(`Word ${G.round}: ${category}. ${G.players[G.turn].name} goes first.`);
   }
 
   function passTurn(G) {

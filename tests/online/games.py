@@ -8,11 +8,14 @@ AUTOPLAY = """() => {
   const ask = document.querySelector('.phask .phbtn:not([disabled])');
   if (ask) { ask.click(); return 'ask'; }
   if (!turn) return '';
+  const dice = document.querySelector('.wdice.live');
+  if (dice) { dice.click(); return 'dice'; }
   const b = [...document.querySelectorAll('#phoneMain .phbtns .phbtn:not([disabled]):not(.alt):not(.warn)')][0];
   if (b) { const t = b.textContent; b.click(); return t; }
-  const host = document.querySelector('#phMirror .gamehost');
-  const tok = host && host.shadowRoot.querySelector('.tok.can');
-  if (tok) { tok.click(); return 'token'; }
+  const token = document.querySelector('.wtoken.can');
+  if (token) { token.click(); return 'token'; }
+  const columns = [...document.querySelectorAll('.wcolumns.live .wcol:not([disabled])')];
+  if (columns.length) { columns[Math.floor(Math.random() * columns.length)].click(); return 'column'; }
   return '';
 }"""
 

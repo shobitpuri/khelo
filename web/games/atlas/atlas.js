@@ -14,9 +14,7 @@ export function mount(root, ctx) {
     defaultCpus: 2,
     levels: true,
     hotseat: true,
-    cpuLabel: 'Computer players',
     note: 'Share this screen and pass it round, or play the computer. In big picture mode everyone types on their phone.',
-    startLabel: 'Start',
     options: [
       { key: 'time', label: 'Time per turn', sub: 'Seconds to answer', choices: [['15 s', 15], ['25 s', 25], ['40 s', 40]], value: 25 },
       { key: 'lives', label: 'Lives', sub: 'Misses before you are out', choices: [['1', 1], ['2', 2], ['3', 3]], value: 2 }

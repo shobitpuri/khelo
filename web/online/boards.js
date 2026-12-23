@@ -19,6 +19,15 @@ export function faceHtml(d, fresh) {
   return `<span class="crd${d.colr ? ' colr' : ''}${fresh ? ' fresh' : ''}" style="--bg:${d.bg};--ink2:${d.c}"><b>${esc(d.t)}</b><i>${esc(d.s)}</i></span>`;
 }
 
+function handHtml(buttons) {
+  if (buttons.length <= 10) return `<div class="phhand">${buttons.join('')}</div>`;
+  const rows = Math.ceil(buttons.length / 13);
+  const perRow = Math.ceil(buttons.length / rows);
+  const fans = [];
+  for (let start = 0; start < buttons.length; start += perRow) fans.push(`<div class="phfan">${buttons.slice(start, start + perRow).join('')}</div>`);
+  return `<div class="phhand fan">${fans.join('')}</div>`;
+}
+
 export function cardsHtml(board) {
   const hand = board.hand || { cards: [], pick: 'none' };
   const turn = !!(phone.state && phone.state.view && phone.state.view.turn);
@@ -38,13 +47,13 @@ export function cardsHtml(board) {
   }
   phone.seenTable = tableIds;
   phone.seenHand = new Set(hand.cards.map(c => c.id));
-  const cards = hand.cards.map(card => {
+  const buttons = hand.cards.map(card => {
     const selected = phone.pickOne === card.id || phone.pickMany.has(card.id);
     const fresh = seenHand.size && !seenHand.has(card.id);
     const classes = [selected ? 'sel' : '', card.off && turn ? 'dim' : '', fresh ? 'fresh' : ''].join(' ');
     return `<button type="button" class="${classes}" aria-label="${esc(card.name || card.t)}" ${handler(() => tapHandCard(hand, card))}>${faceHtml(card)}</button>`;
-  }).join('');
-  parts.push(`<div class="phhand">${cards}</div>`);
+  });
+  parts.push(handHtml(buttons));
   const chosen = hand.cards.find(card => card.id === phone.pickOne);
   if (chosen && chosen.moves && chosen.moves.length) parts.push(`<div class="phbtns">${chosen.moves.map(b => buttonHtml(b)).join('')}</div>`);
   if (board.multi && board.multi.length) {

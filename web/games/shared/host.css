@@ -1,3 +1,4 @@
+[hidden]{display:none!important}
 :host(.online) .gamebody{pointer-events:none}
 :host(.online) #setup{display:none!important}
 :host(.online) #homeBtn,:host(.online) header button,:host(.online) header .btn{visibility:hidden}
@@ -10,4 +11,6 @@
 :host(.mirror) #undoBtn,:host(.mirror) #againBtn,:host(.mirror) #flipBtn,:host(.mirror) #drawBtn,:host(.mirror) #resignBtn,:host(.mirror) #acts{display:none!important}
 :host(.mirror.watch) .gamebody{pointer-events:none}
 :host(.mirror) .gamebody{min-height:0!important}
+:host(.mirror) .status,:host(.mirror) .pbar,:host(.mirror) .side{display:none!important}
+:host(.mirror) .layout,:host(.mirror) .play{display:block!important;margin:0!important;padding:4px 6px!important}
 .gamebody{display:block}

@@ -31,10 +31,11 @@ web/
     loader.js           loadGame(id) fetches a game's js, html and css; mountGame(host, id, ctx)
     view.js             showView(id): menu or a game, mounted lazily into #stage
     base.css, menu.css
+    splash.css          splash screen: the page stays hidden (html.booting) until the server check and fonts are ready
   online/               big picture mode (runs on the TV page and on phones)
     core.js             RULES (player counts per game), storage, WebSocket link, QR helper
     tv.js               TV: room, lobby, seats, house rules, running the game, syncing phones, banners
-    phone.js            phone: join, lobby, host controls, controller screen, board mirror
+    phone.js            phone: join, lobby, host controls, controller screen, board mirror (chess, star board)
     boards.js           phone boards: chess, star board, Word Tiles, cards, ticket, shared widgets
     sheets.js           phone pop-up sheets: confirm, host menu, Business trade builder
     routing.js          #big, #join, ?room=CODE and ?frame routes
@@ -46,7 +47,8 @@ web/
     <id>/<id>.css       styles, scoped by the game's shadow root
     <id>/*.js           pure logic split out: rules, engine, ai, board data, word lists
     kit/                card-table kit for turn-based party and card games
-    shared/             util, dice, sound, toast, overlays, confetti, places, widgets
+    shared/             util, dice, sound, toast, overlays, confetti, places, widgets, seats, remote (phone remotes),
+                        and the shared stylesheets: setup.css, header.css, host.css, widgets.css, remote.css (loaded by index.html)
 ```
 
 Games by kind:
@@ -77,7 +79,7 @@ online.adapter = {
   setCpu(id, cpu) {},
   view(id) {},                 // JSON for that phone: me, turn, prompt, status, buttons, board, ask, list, note
   act(id, action) {},          // validate and apply an intent; ignore anything invalid
-  snapshot() {}, apply(state) {}, watchOnly   // optional: phones run a mirror of the board
+  snapshot() {}, apply(state) {}, watchOnly   // optional: phones run a mirror of the board (only chess and Chinese Checkers, where the phone must pick squares)
 };
 ```
 
@@ -95,9 +97,22 @@ const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCen
 - `finish(order, title, note)`, `say(text)`, `winsText(name)`; the kit fixes "You starts" into "You start".
 - `renderCenter` may include `data-act='{"a":…}'` elements: on one screen, tapping them sends that action for the current player.
 
+### Shared UI
+
+Every game loads `shared/setup.css` first, then its own CSS, then `shared/host.css` and `shared/header.css`. So the setup screen, the header and the `hidden` rule look the same everywhere, and a game's own CSS cannot break them. Build new UI from these, not by copying markup from another game:
+
+- **Setup screen:** `.quad` colour dots, `<h2>New game</h2>`, a Players tab strip (`.seg`), one `.prow` per seat with number chip, name, colour swatches and Person/CPU toggle, then options, then `.primary` "Start game". Kit games get this from `shared/seats.js` (`countTabsHtml`, `seatRowsHtml`, `swapColor`).
+- **Header:** `header.bar > .brand > #homeBtn, logo, h1` plus `.actions`. Up to 900px wide the title moves to its own row.
+
 ### Shared widgets
 
-`games/shared/widgets.js` renders boards that work both in the kit panel and on phones: `grid`, `dots`, `keys`, `form`, `text`, `role`. A view's `board.kind` picks one. Text inputs keep their drafts and focus across re-renders. `board.onTable` means the table itself is the controller on one screen, so the panel hides; `board.public` lets spectators see it.
+**Phones are remotes.** The board lives on the TV. A phone shows only what its player needs, fits 390 × 844 without scrolling, and stays fun (things move on the phone too). Don't put a copy of the board on a phone unless the player must pick squares on it.
+
+`games/shared/widgets.js` renders boards that work both in the kit panel and on phones: `grid`, `dots`, `keys`, `form`, `text`, `role`. `games/shared/remote.js` adds the phone remotes: `dice` (3D, spins on tap, tumbles when the view's `roll` counter changes), `tokens`, `journey`, `wallet` (counts up or down), `columns`, and `stack` to show several. A view's `board.kind` picks one. Text inputs keep their drafts and focus across re-renders. `board.onTable` means the table itself is the controller on one screen, so the panel hides; `board.public` lets spectators see it.
+
+## Scaling
+
+The server keeps rooms in memory, so it is not stateless: a TV and its phones must reach the same process. Keep `replicas: 1` (and the `Recreate` strategy). A deploy or restart ends every open room. Measured on one core: 600 busy rooms (4,200 connections, 5,100 messages a second) used 22% CPU and 113 MB. Real games send about 3.5 KB/s per room. To run several pods you would need either routing by room code or a shared message bus such as Redis.
 
 ## Conventions
 
@@ -114,7 +129,8 @@ The owner asked for real QA, not a glance. Before saying something works:
 
 1. `npm run lint` is clean.
 2. Run the tests for what changed, and the full suite before handing over.
-3. Look at screenshots of every screen touched, on a phone (390 × 844) and the TV (1600 × 900 and 2560 × 1440). `tests/ui/bigscreens.py` and `tests/ui/screens.py` take them.
-4. Play the flow end to end: one screen against the CPU, and big picture with phones.
+3. `python3 tests/ui/layout_audit.py` must report 0 problems. It opens every game's setup, play and rules screens at five sizes and measures cut-off text, words split across lines, overlapping or tiny controls, boxes touching, text jammed against boxes, sideways scrolling and duplicate button labels. `tests/ui/bigscreens.py` runs the same audit on every big picture TV and phone screen. Annotated screenshots land in `/tmp/audit/`. If the audit flags something that is genuinely fine, teach `tests/ui/audit.js` why instead of ignoring it.
+4. Look at screenshots of every screen touched, on a phone (390 × 844) and the TV (1600 × 900 and 2560 × 1440). The audit can't judge taste.
+5. Play the flow end to end: one screen against the CPU, and big picture with phones.
 
 Tests must be able to fail. When you finish work the owner needs to act on, end with an explicit "what to change where" list.

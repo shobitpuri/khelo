@@ -1,3 +1,4 @@
+import { countUp } from '../games/shared/remote.js';
 import { keepFocus, restoreFocus } from '../games/shared/widgets.js';
 import { isLoaded, loadGame, mountGame } from '../app/loader.js';
 import { GAMES } from '../app/registry.js';
@@ -16,6 +17,7 @@ export const phone = {
   code: '',
   state: null,
   handlers: [],
+  folds: {},
   error: '',
   tvGone: false,
   connected: false,
@@ -213,9 +215,17 @@ export function renderPhone() {
   if (!$o('phTop')) $o('phoneMain').innerHTML = '<div id="phTop" class="phpart"></div><div id="phMirror" class="phmirror" hidden></div><div id="phBottom" class="phpart"></div>';
   keepFocus($o('phTop'));
   $o('phTop').innerHTML = top;
+  countUp($o('phTop'));
+  watchFolds($o('phTop'));
   restoreFocus($o('phTop'));
   $o('phBottom').innerHTML = bottom || '';
   placeMirror(s && bottom !== undefined ? s : null);
+}
+
+function watchFolds(container) {
+  container.querySelectorAll('details[data-fold]').forEach(details => {
+    details.addEventListener('toggle', () => { phone.folds[details.dataset.fold] = details.open; });
+  });
 }
 
 export function placeMirror(s) {
@@ -342,13 +352,15 @@ export function controllerHtml(s) {
   if (v.board && v.board.kind === 'words') parts.push(wordsControls(v.board));
   const buttons = v.buttons || [];
   if (buttons.length) {
-    const main = !v.columns && buttons.length && !buttons[0].alt && !buttons[0].warn && !v.board;
+    const main = !v.columns && buttons.length && !buttons[0].alt && !buttons[0].warn && (!v.board || v.board.kind === 'stack');
     const html = buttons.map((b, k) => buttonHtml(b, main && k === 0 ? 'go' : '')).join('');
     parts.push(`<div class="phbtns${v.columns ? ' cols' : ''}" style="--n:${v.columns || 1};${v.me ? `--c:${v.me.color}` : ''}">${html}</div>`);
   }
   if (v.trade) parts.push(`<div class="phbtns"><button class="phbtn alt" type="button" ${handler(() => openTrade(v.trade))}>Propose a trade</button></div>`);
   if (v.list && v.list.items.length) {
-    parts.push(`<div class="phlist"><h3>${esc(v.list.title)}</h3>${v.list.items.map(item => `<div class="phitem" style="--c:${item.color}"><b>${esc(item.label)}</b>${item.sub ? `<small>${esc(item.sub)}</small>` : ''}${item.buttons.length ? `<div class="phbtns">${item.buttons.map(b => buttonHtml(b)).join('')}</div>` : ''}</div>`).join('')}</div>`);
+    const items = v.list.items.map(item => `<div class="phitem" style="--c:${item.color}"><b>${esc(item.label)}</b>${item.sub ? `<small>${esc(item.sub)}</small>` : ''}${item.buttons.length ? `<div class="phbtns">${item.buttons.map(b => buttonHtml(b)).join('')}</div>` : ''}</div>`).join('');
+    if (v.list.fold) parts.push(`<details class="phlist" data-fold="${esc(v.list.fold)}"${phone.folds[v.list.fold] ? ' open' : ''}><summary>${esc(v.list.title)}</summary>${items}</details>`);
+    else parts.push(`<div class="phlist"><h3>${esc(v.list.title)}</h3>${items}</div>`);
   }
   if (s.over) {
     parts.push(s.host

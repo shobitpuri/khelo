@@ -277,10 +277,6 @@ export function mount(root, ctx) {
 
   async function roll(byCpu) {
     const G = game();
-    if (online.mirror) {
-      if (G && !G.over && current().id === online.me && G.dice === null) online.send({ a: 'roll' });
-      return;
-    }
     if (busy || !G || G.over || G.dice !== null) return;
     if (byCpu !== true && current().cpu) return;
     busy = true;
@@ -291,6 +287,10 @@ export function mount(root, ctx) {
     const stuck = waitingToStart(color) && value !== 6;
     G.dry[color] = stuck ? (G.dry[color] || 0) + 1 : 0;
     G.dice = value;
+    G.rolled = G.rolled || {};
+    G.rolled[color] = (G.rolled[color] || 0) + 1;
+    G.events = G.events || {};
+    G.events[color] = null;
     S.lastRoll = value;
     G.sixes = value === 6 ? G.sixes + 1 : 0;
     render();
@@ -354,6 +354,7 @@ export function mount(root, ctx) {
       await sleep(REDUCED ? 100 : 760);
       el.classList.remove('climb');
       event = `${player.name} climbed a ladder from ${end} to ${top}!`;
+      G.events[color] = { n: G.rolled[color], kind: 'ladder', text: `Ladder! Up from ${end} to ${top}` };
       online.event({ big: 'LADDER!', text: `${player.name} climbs from ${end} to ${top}`, color: META[color].c, ids: [player.id] });
       end = top;
     } else if (SNAKES[end]) {
@@ -369,6 +370,7 @@ export function mount(root, ctx) {
         el.classList.remove('slide');
       }
       event = `${player.name} got bitten on ${end} and slid down to ${tail}.`;
+      G.events[color] = { n: G.rolled[color], kind: 'snake', text: `Snake! Down from ${end} to ${tail}` };
       online.event({ big: 'SNAKE!', text: `${player.name} slides from ${end} to ${tail}`, color: '#2f9e44', ids: [player.id] });
       if (!REDUCED) $('board').animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(0)' }], { duration: 320 });
       end = tail;
@@ -719,11 +721,20 @@ export function mount(root, ctx) {
       const view = { status: G.msg, buttons: [] };
       const player = G.players.find(p => p.id === id);
       if (!player) return view;
-      const pos = G.pos[player.color];
-      view.me = { name: player.name, color: META[player.color].c, sub: pos ? `On square ${pos}` : 'Not on the board yet' };
-      const myTurn = !G.over && !busy && !player.cpu && current() === player && G.dice === null;
+      const color = player.color;
+      const pos = G.pos[color];
+      const waitingSix = !pos && S.rules.sixToStart;
+      view.me = { name: player.name, color: META[color].c, sub: pos ? `${100 - pos} squares to 100` : waitingSix ? 'Roll a 6 to start' : 'Ready to start' };
+      const mine = !G.over && current() === player;
+      const myTurn = mine && !busy && !player.cpu && G.dice === null;
       view.turn = myTurn;
-      if (myTurn) view.buttons.push({ label: 'Roll the dice', act: { a: 'roll' } });
+      if (myTurn) view.prompt = 'Your turn!';
+      if (mine && G.dice !== null) view.prompt = `You rolled a ${G.dice}!`;
+      let note = '';
+      if (!mine && !G.over) note = `${current().name} is playing`;
+      const dice = { kind: 'dice', key: 'snakes-' + color, roll: (G.rolled || {})[color] || 0, values: [mine && G.dice !== null ? G.dice : S.lastRoll || 6], live: myTurn, act: { a: 'roll' }, note };
+      const journey = { kind: 'journey', key: 'snakes-' + color, color: META[color].c, title: 'Your square', square: pos, event: (G.events || {})[color] || null };
+      view.board = { kind: 'stack', parts: [dice, journey] };
       return view;
     },
     act(id, action) {
@@ -739,19 +750,6 @@ export function mount(root, ctx) {
     { key: 'bounce', label: 'Bounce back from 100', sub: '', value: defaultState().rules.bounce },
     { key: 'threeSixes', label: 'Three 6s don\'t count', sub: '', value: defaultState().rules.threeSixes }
   ];
-  online.adapter.snapshot = () => S;
-  online.adapter.apply = state => {
-    const before = S.game;
-    S = { ...state, sound: false };
-    if (S.game && (!before || JSON.stringify(before.players.map(p => p.color)) !== JSON.stringify(S.game.players.map(p => p.color)))) buildTokens();
-    closeAll();
-    render();
-    if (S.game && S.game.dice !== null && (!before || before.dice === null)) {
-      if (!REDUCED) $('die').animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-16px)' }, { transform: 'translateY(0)' }], { duration: 650, easing: 'ease-out' });
-      showFace(S.game.dice, true);
-    }
-  };
-
   /* ---------- boot ---------- */
 
   function start(data) {

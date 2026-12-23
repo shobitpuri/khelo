@@ -1,4 +1,4 @@
-import { route } from '../online/routing.js';
+import { checked, route } from '../online/routing.js';
 import { loadAllGames } from './loader.js';
 import { contextFor, currentView, setHash, showView } from './view.js';
 
@@ -15,6 +15,21 @@ function onHashChange() {
   if (id !== currentView()) showView(id);
 }
 
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+function hideSplash() {
+  document.documentElement.classList.remove('booting');
+  const splash = document.getElementById('splash');
+  if (!splash) return;
+  splash.classList.add('done');
+  setTimeout(() => splash.remove(), 450);
+}
+
+function revealWhenReady() {
+  const ready = Promise.all([checked, document.fonts.ready, wait(700)]);
+  Promise.race([ready, wait(2500)]).then(hideSplash);
+}
+
 async function exposeTestHook() {
   await loadAllGames();
   window.__khelo = { ctx: contextFor };
@@ -22,5 +37,7 @@ async function exposeTestHook() {
 
 document.querySelectorAll('[data-game]').forEach(card => card.addEventListener('click', openFromCard));
 window.addEventListener('hashchange', onHashChange);
+if (new URLSearchParams(location.search).has('frame')) hideSplash();
+else revealWhenReady();
 if (!route()) showView(location.hash.slice(1));
 if (new URLSearchParams(location.search).has('test')) exposeTestHook();

@@ -11,10 +11,6 @@ def check(name, ok, detail=""):
     print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  {detail}"))
 
 
-def mirror_eval(page, script):
-    return page.evaluate(f"(() => {{ const root = document.querySelector('#phMirror .gamehost').shadowRoot; {script} }})()")
-
-
 def frame_eval(tv, script):
     return tv.evaluate(f"(() => {{ const w = document.querySelector('.tvframe').contentWindow; const host = [...w.document.querySelectorAll('.gamehost')].find(h => !h.hidden); const root = host && host.shadowRoot; {script} }})()")
 
@@ -68,13 +64,16 @@ with sync_playwright() as p:
     asha.click("button[aria-label='One more CPU player']")
     time.sleep(0.4)
     tap(asha, "Start Ludo")
-    asha.wait_for_selector("#phMirror .gamehost")
+    asha.wait_for_selector(".wdice")
     rules = tv.evaluate("JSON.parse(localStorage.getItem('ludo-v1-online')).rules")
     check("the game starts with the host's rules", rules["luckyDice"] is False, rules)
-    check("tokens carry no numbers now the board is on the phone", mirror_eval(asha, "return !root.querySelector('.tn')"))
-    check("the player's phone shows the board", mirror_eval(asha, "return !!root.getElementById('board') && root.querySelectorAll('.tok').length >= 8"))
-    meera.wait_for_selector("#phMirror .gamehost")
-    check("the spectator sees the board too", "You're watching" in meera.inner_text("#phoneMain"))
+    check("the phone is a remote, not a copy of the board", asha.locator("#phMirror .gamehost").count() == 0)
+    check("the phone shows the dice and four numbered tokens", asha.locator(".wtokens .wtoken").count() == 4)
+    size = asha.evaluate("(() => { const o = document.getElementById('online'); return [o.scrollHeight, o.clientHeight]; })()")
+    check("the phone fits without scrolling", size[0] <= size[1], size)
+    check("the big screen numbers the tokens of the player whose turn it is", frame_eval(tv, "return [...root.querySelectorAll('.tok.mine .tnum')].filter(b => getComputedStyle(b).display !== 'none').length") == 4)
+    wait_text(meera, "You're watching")
+    check("the spectator gets the story, the board stays on the big screen", meera.locator("#phMirror .gamehost").count() == 0)
 
     time.sleep(1)
     width = frame_eval(tv, "return root.getElementById('board').getBoundingClientRect().width * parseFloat(document.querySelector('.tvframe').style.zoom);")
@@ -86,23 +85,25 @@ with sync_playwright() as p:
     rolled = False
     moved = False
     for _ in range(150):
-        if asha.locator(".phturn").count() and asha.locator("text=Roll the dice").count():
-            tap(asha, "Roll the dice")
+        if asha.locator(".wdice.live").count():
+            check("the phone offers one way to roll", asha.locator(".phbtn", has_text="Roll").count() == 0)
+            asha.locator(".wdice.live").click()
             if not rolled:
-                first = mirror_eval(asha, "return getComputedStyle(root.getElementById('cube')).transform")
-                time.sleep(0.25)
-                second = mirror_eval(asha, "return getComputedStyle(root.getElementById('cube')).transform")
-                check("the die tumbles on the phone", first != second, [first, second])
+                time.sleep(0.1)
+                check("the die spins on the phone as soon as it is tapped", asha.locator(".wdie.spin, .wdie.tumble").count() == 1)
+                asha.wait_for_selector(".wdie.tumble", timeout=3000)
+                check("the die tumbles onto the rolled number", True)
             rolled = True
             time.sleep(1.5)
-        can = mirror_eval(asha, "const t = root.querySelector('.tok.can'); if (t) { t.click(); return true; } return false;")
-        if can:
+        if asha.locator(".wtoken.can").count():
+            check("movable tokens carry a hint", asha.locator(".wtoken.can em").count() >= 1)
+            asha.locator(".wtoken.can").first.click()
             moved = True
             time.sleep(1.5)
             break
         time.sleep(0.6)
     check("rolling from the phone works", rolled)
-    check("tapping a glowing token on the phone board moves it", moved)
+    check("tapping a glowing token on the phone moves it", moved)
     asha.screenshot(path="/tmp/bp_phone.png", full_page=True)
     meera.screenshot(path="/tmp/bp_watch.png", full_page=True)
 

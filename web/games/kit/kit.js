@@ -4,6 +4,7 @@ import { confetti as launchConfetti } from '../shared/confetti.js';
 import { createToast } from '../shared/toast.js';
 import { createOverlays } from '../shared/overlays.js';
 import { WIDGET_KINDS, keepFocus, restoreFocus, watchInputs, widgetHtml } from '../shared/widgets.js';
+import { PALETTE, countTabsHtml, seatRowsHtml, swapColor } from '../shared/seats.js';
 
 export function createKit(root, ctx, spec) {
   const { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, restoreGame, cpuDelay } = spec;
@@ -22,7 +23,7 @@ export function createKit(root, ctx, spec) {
       .replace(/\bYou (go|pass)es\b/g, 'You $1')
       .replace(/\bYou ([a-z]+[^s'])s\b/g, 'You $1');
   }
-  const SEAT_COLORS = ['#e03a3e', '#1e9e57', '#f5b800', '#2563e0', '#8b45c7', '#f0781e', '#0b7285', '#d6467f', '#5c940d', '#8d5a3b', '#3fa7dd', '#495057'];
+  const SEAT_COLORS = PALETTE.map(p => p.c);
 
   function randomInt(n) {
     const value = new Uint32Array(1);
@@ -85,7 +86,7 @@ export function createKit(root, ctx, spec) {
   /* ---------- state ---------- */
 
   function defaultState() {
-    return { setup: { name: '', humans: 1, cpus: GAME.defaultCpus, level: 2, rules: {} }, sound: true, game: null };
+    return { setup: defaultSetup(), sound: true, game: null };
   }
 
   let S = defaultState();
@@ -103,7 +104,10 @@ export function createKit(root, ctx, spec) {
   }
 
   const humanCount = () => (S.game ? S.game.players.filter(p => !p.cpu).length : 0);
-  const colorOf = pi => SEAT_COLORS[pi % SEAT_COLORS.length];
+  function colorOf(pi) {
+    const player = S.game && S.game.players[pi];
+    return (player && player.color) || SEAT_COLORS[pi % SEAT_COLORS.length];
+  }
 
   function save() {
     try {
@@ -112,14 +116,38 @@ export function createKit(root, ctx, spec) {
   }
 
   function isValid(data) {
-    return data && data.setup && typeof data.setup.cpus === 'number';
+    return !!(data && data.setup);
+  }
+
+  function seatCounts() {
+    if (GAME.counts) return GAME.counts;
+    return Array.from({ length: GAME.max - GAME.min + 1 }, (_, k) => GAME.min + k);
+  }
+
+  function defaultSetup() {
+    const counts = seatCounts();
+    const wanted = 1 + GAME.defaultCpus;
+    return {
+      count: counts.includes(wanted) ? wanted : counts[0],
+      players: Array.from({ length: GAME.max }, (_, i) => ({ name: '', color: i % PALETTE.length, cpu: i > 0 })),
+      level: 2,
+      rules: {}
+    };
+  }
+
+  function fixSetup(setup) {
+    const fresh = defaultSetup();
+    if (!setup || !Array.isArray(setup.players) || setup.players.length !== GAME.max) return { ...fresh, level: (setup && setup.level) || 2, rules: (setup && setup.rules) || {} };
+    if (!seatCounts().includes(setup.count)) setup.count = fresh.count;
+    if (!GAME.hotseat) setup.players.forEach((p, i) => { p.cpu = i > 0; });
+    return setup;
   }
 
   function newGame(players, level, rules) {
     clearTimeout(cpuTimer);
     busy = false;
     S.game = {
-      players: players.map(p => ({ id: p.id, name: p.name, cpu: !!p.cpu })),
+      players: players.map(p => ({ id: p.id, name: p.name, cpu: !!p.cpu, color: p.color })),
       level: level || 2,
       rules: rules || {},
       turn: 0,
@@ -200,20 +228,6 @@ export function createKit(root, ctx, spec) {
 
   /* ---------- setup: you against the computer ---------- */
 
-  function humanChoices() {
-    const most = GAME.hotseat ? GAME.max : 1;
-    return Array.from({ length: most }, (_, k) => k + 1);
-  }
-
-  function cpuChoices() {
-    const humans = S.setup.humans || 1;
-    const choices = [];
-    for (let n = Math.max(0, GAME.min - humans); n <= GAME.max - humans; n++) {
-      if (!GAME.counts || GAME.counts.includes(n + humans)) choices.push(n);
-    }
-    return choices;
-  }
-
   function setupRules() {
     const rules = {};
     (GAME.options || []).forEach(o => { rules[o.key] = o.key in (S.setup.rules || {}) ? S.setup.rules[o.key] : o.value; });
@@ -225,51 +239,70 @@ export function createKit(root, ctx, spec) {
     $('optionsBox').innerHTML = (GAME.options || []).map(o => `<fieldset class="field"><legend>${esc(o.label)}</legend><div class="seg" style="grid-template-columns:repeat(${o.choices.length},1fr)">${o.choices.map(([label, value]) => `<button type="button" data-rule="${o.key}" data-value="${value}" aria-pressed="${rules[o.key] === value}">${esc(label)}</button>`).join('')}</div></fieldset>`).join('');
   }
 
+  function visibleSeats() {
+    const seats = S.setup.players.slice(0, S.setup.count);
+    const people = seats.filter(p => !p.cpu).length;
+    let cpus = 0;
+    return seats.map((p, i) => {
+      if (p.cpu) cpus += 1;
+      const placeholder = p.cpu ? `CPU ${cpus}` : people === 1 ? 'You' : `Player ${i + 1}`;
+      return { ...p, placeholder, locked: !GAME.hotseat };
+    });
+  }
+
   function renderSetup() {
     renderOptions();
-    $('humansField').hidden = !GAME.hotseat;
-    if (!humanChoices().includes(S.setup.humans)) S.setup.humans = 1;
-    $('humanCount').textContent = S.setup.humans;
-    $('humanLess').disabled = S.setup.humans === 1;
-    $('humanMore').disabled = S.setup.humans === humanChoices().length;
-    const choices = cpuChoices();
-    if (!choices.includes(S.setup.cpus)) S.setup.cpus = choices.includes(GAME.defaultCpus) ? GAME.defaultCpus : choices[0];
-    $('cpuCount').textContent = S.setup.cpus;
-    $('cpuLess').disabled = S.setup.cpus === choices[0];
-    $('cpuMore').disabled = S.setup.cpus === choices[choices.length - 1];
-    $('levelField').hidden = !GAME.levels;
+    const counts = seatCounts();
+    const seats = visibleSeats();
+    $('countField').hidden = counts.length < 2;
+    $('countBox').innerHTML = countTabsHtml(counts, S.setup.count);
+    $('rows').innerHTML = seatRowsHtml(seats);
+    $('levelField').hidden = !GAME.levels || !seats.some(p => p.cpu);
     $('levelSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.level === S.setup.level)));
   }
 
   function openSetup() {
-    $('myName').value = S.setup.name;
     renderSetup();
     $('cancelSetup').hidden = !(S.game && !S.game.over);
     openOverlay('setup');
   }
 
-  function stepHumans(direction) {
-    const most = humanChoices().length;
-    S.setup.humans = Math.max(1, Math.min(most, S.setup.humans + direction));
+  function chooseKind(i, cpu) {
+    const seats = S.setup.players.slice(0, S.setup.count);
+    const lastPerson = cpu && seats.filter(p => !p.cpu).length === 1 && !seats[i].cpu;
+    if (lastPerson) {
+      toast('At least one person has to play');
+      return;
+    }
+    S.setup.players[i].cpu = cpu;
     renderSetup();
+    save();
   }
 
-  function stepCpus(direction) {
-    const choices = cpuChoices();
-    const at = choices.indexOf(S.setup.cpus);
-    S.setup.cpus = choices[Math.max(0, Math.min(choices.length - 1, at + direction))];
-    renderSetup();
+  function onSeatClick(e) {
+    const swatch = e.target.closest('.swatch');
+    if (swatch) {
+      swapColor(S.setup.players, +swatch.dataset.i, +swatch.dataset.c);
+      renderSetup();
+      const again = $('rows').querySelector(`.swatch[data-i="${swatch.dataset.i}"][data-c="${swatch.dataset.c}"]`);
+      if (again) again.focus();
+      save();
+    }
+    const kind = e.target.closest('[data-kind]');
+    if (kind && !kind.disabled) chooseKind(+kind.dataset.i, kind.dataset.kind === 'cpu');
   }
 
   function startFromSetup() {
-    S.setup.name = $('myName').value.trim();
-    const humans = GAME.hotseat ? S.setup.humans : 1;
-    const players = [{ id: 'me', name: S.setup.name || (humans > 1 ? 'Player 1' : 'You'), cpu: false }];
-    for (let k = 2; k <= humans; k++) players.push({ id: 'p' + k, name: 'Player ' + k, cpu: false });
-    for (let k = 1; k <= S.setup.cpus; k++) players.push({ id: 'cpu' + k, name: 'CPU ' + k, cpu: true });
+    let cpus = 0;
+    let people = 0;
+    const players = visibleSeats().map((seat, i) => {
+      const id = seat.cpu ? 'cpu' + (++cpus) : people++ === 0 ? 'me' : 'p' + (i + 1);
+      return { id, name: seat.name.trim() || seat.placeholder, cpu: seat.cpu, color: PALETTE[seat.color].c };
+    });
     wakeAudio();
     newGame(players, S.setup.level, setupRules());
   }
+
 
   /* ---------- table ---------- */
 
@@ -532,10 +565,20 @@ export function createKit(root, ctx, spec) {
       if (S.game && !S.game.over) ask('Start a new game?', 'This game will end.', [{ label: 'New game', primary: true, run: openSetup }, { label: 'Keep playing' }]);
       else openSetup();
     });
-    $('cpuLess').addEventListener('click', () => stepCpus(-1));
-    $('cpuMore').addEventListener('click', () => stepCpus(1));
-    $('humanLess').addEventListener('click', () => stepHumans(-1));
-    $('humanMore').addEventListener('click', () => stepHumans(1));
+    $('countBox').addEventListener('click', e => {
+      const b = e.target.closest('[data-n]');
+      if (!b) return;
+      S.setup.count = +b.dataset.n;
+      renderSetup();
+      save();
+    });
+    $('rows').addEventListener('click', onSeatClick);
+    $('rows').addEventListener('input', e => {
+      const i = e.target.dataset.i;
+      if (i === undefined) return;
+      S.setup.players[+i].name = e.target.value;
+      save();
+    });
     $('center').addEventListener('click', tapCenter);
     watchInputs($('panel'), action => {
       if (viewer() >= 0) phoneAct(viewer(), action);
@@ -545,12 +588,14 @@ export function createKit(root, ctx, spec) {
       if (!b) return;
       S.setup.level = +b.dataset.level;
       renderSetup();
+      save();
     });
     $('optionsBox').addEventListener('click', e => {
       const b = e.target.closest('[data-rule]');
       if (!b) return;
       S.setup.rules = { ...setupRules(), [b.dataset.rule]: Number(b.dataset.value) };
       renderOptions();
+      save();
     });
     $('setupForm').addEventListener('submit', e => {
       e.preventDefault();
@@ -581,14 +626,15 @@ export function createKit(root, ctx, spec) {
       } catch (e) {}
     }
     if (isValid(loaded)) S = { ...defaultState(), ...loaded };
+    S.setup = fixSetup(S.setup);
     $('title').textContent = GAME.title;
     if (GAME.panelFirst) $('tbl').classList.add('panel-first');
     $('logo').innerHTML = GAME.logo;
-    $('setupLead').textContent = GAME.lead;
+    $('setupLead').textContent = GAME.hotseat
+      ? 'Choose how many are playing, then give each seat a name and a colour. Pick CPU to let the computer play a seat.'
+      : 'Choose how many are playing, then give each seat a name and a colour. You play seat 1 and the computer plays the rest.';
     $('rulesBody').innerHTML = GAME.rules;
-    $('cpuLabel').textContent = GAME.cpuLabel || 'Computer players';
     if (GAME.note) $('setupNote').textContent = GAME.note;
-    if (GAME.startLabel) $('startBtn').textContent = GAME.startLabel;
     bindEvents();
     renderSound();
     if (S.game) {
