@@ -1,0 +1,259 @@
+<div class="gamebody">
+<style>
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:1240px;margin:0 auto;padding:12px 16px}
+.brand{display:flex;align-items:center;gap:10px;flex:1}
+.brand > svg{width:38px;height:38px;flex:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}
+h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowrap}
+.actions{display:flex;gap:8px;flex:none}
+.btn{min-height:44px;min-width:44px;padding:0 16px;border-radius:999px;border:0;background:rgba(255,248,235,.1);font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:background .15s}
+.btn:hover{background:rgba(255,248,235,.2)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn svg{width:20px;height:20px;flex:none}
+#homeBtn{flex:none}
+@media (max-width:640px){.brand{gap:8px}.btn{padding:0 12px}.btn .lbl{display:none}#homeBtn .lbl{display:inline}h1{font-size:20px;white-space:normal;line-height:.95}.brand > svg{display:none}}
+</style>
+<header class="bar">
+  <div class="brand">
+    <button class="btn" id="homeBtn" type="button" aria-label="All games"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg><span class="lbl">Games</span></button>
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="9" fill="#f6dc9e"/><rect x="1" y="34" width="38" height="5" rx="2" fill="#d9b26a"/><text x="17" y="28" font-size="24" font-weight="800" text-anchor="middle" fill="#2b1d12" font-family="Baloo 2, sans-serif">W</text><text x="31" y="32" font-size="9" font-weight="700" text-anchor="middle" fill="#2b1d12" font-family="Baloo 2, sans-serif">4</text></svg>
+    <h1>Word Tiles</h1>
+  </div>
+  <div class="actions">
+    <button class="btn" id="rulesBtn" type="button" aria-label="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 1-1 1.7"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg><span class="lbl">Rules</span></button>
+    <button class="btn" id="soundBtn" type="button" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path id="waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path id="mute" d="M16 9.5l5 5M21 9.5l-5 5" hidden/></svg><span class="lbl" id="soundLbl">Sound on</span></button>
+    <button class="btn" id="newBtn" type="button" aria-label="New game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5"/></svg><span class="lbl">New game</span></button>
+  </div>
+</header>
+
+<style>
+.layout{display:grid;gap:20px;grid-template-columns:minmax(0,1fr);max-width:1240px;margin:0 auto;padding:0 12px 28px}
+.play{justify-self:center;width:min(100%,640px,calc(100svh - 300px));min-width:min(100%,300px)}
+@media (min-width:1000px){
+  .layout{grid-template-columns:auto minmax(0,320px);justify-content:center;align-items:start}
+  .play{width:min(680px,calc(100vh - 290px),calc(100vw - 420px))}
+}
+.scores{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.sc{display:flex;align-items:center;gap:6px;min-height:36px;padding:2px 12px 2px 6px;border-radius:999px;background:rgba(255,248,235,.08);font-weight:700;font-size:15px}
+.sc.on{background:var(--c);color:var(--on)}
+.sc i{width:18px;height:18px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--paper)}
+.sc b{font-size:17px}
+.sc small{font-size:13px;opacity:.85}
+.bag{margin-left:auto;align-self:center;font-size:14px;font-weight:700;color:#eadcc4}
+.status{display:flex;align-items:center;justify-content:center;gap:8px;min-height:38px;margin:0 0 8px;padding:4px 14px;border-radius:14px;background:rgba(0,0,0,.3);font-weight:600;font-size:15px;line-height:1.25;text-align:center}
+.status.good{background:#1e9e57;color:#fff}
+.status.bad{background:#a51f25;color:#fff}
+.wboard{position:relative;display:grid;grid-template:repeat(15,minmax(0,1fr))/repeat(15,minmax(0,1fr));gap:1px;aspect-ratio:1;padding:1px;border-radius:8px;background:#cdbfa6;box-shadow:0 0 0 7px #d9b27a,0 0 0 9px #8a5a32,0 22px 50px rgba(0,0,0,.55);container-type:inline-size;touch-action:none;user-select:none;-webkit-user-select:none}
+.sq{position:relative;display:grid;place-items:center;background:#f3e9d2;color:#6b5844;font-size:clamp(6px,1.55cqw,11px);font-weight:800;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sq.tw{background:#e8594a;color:#fff}
+.sq.dw{background:#f3a6b6;color:#7d2335}
+.sq.tl{background:#3f8fd8;color:#fff}
+.sq.dl{background:#acd5f3;color:#1d4f80}
+.sq.star{font-size:clamp(10px,3.2cqw,22px)}
+.sq.drop{box-shadow:inset 0 0 0 2px #2b1d12}
+.tile{position:absolute;inset:4%;display:grid;place-items:center;border-radius:12%;background:linear-gradient(180deg,#fbe7b8,var(--tile));box-shadow:inset 0 -2px 0 var(--tiled),0 1px 2px rgba(0,0,0,.35);color:var(--brown);font-size:clamp(11px,4cqw,26px);font-weight:800;line-height:1}
+.tile sub{position:absolute;right:8%;bottom:4%;font-size:.42em;font-weight:700}
+.tile.blank{color:#a8551b}
+.tile.new{background:linear-gradient(180deg,#fff5cf,#ffd96a);box-shadow:inset 0 -2px 0 #e0a800,0 0 0 2px #2b1d12}
+.tile.last{background:linear-gradient(180deg,#e9f6d8,#c8e6a5);box-shadow:inset 0 -2px 0 #8fbf5f}
+.tile.cpu{animation:land .25s ease-out}
+@keyframes land{from{transform:scale(1.4);opacity:0}}
+.rack{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:16px auto 10px;max-width:460px;min-height:56px;padding:6px;border-radius:14px;background:#8a5a32;box-shadow:inset 0 -4px 0 #6a4224,0 8px 18px rgba(0,0,0,.35);touch-action:none}
+.rtile{position:relative;aspect-ratio:1;display:grid;place-items:center;border:0;border-radius:10px;background:linear-gradient(180deg,#fbe7b8,var(--tile));box-shadow:inset 0 -3px 0 var(--tiled),0 2px 3px rgba(0,0,0,.35);color:var(--brown);font-size:24px;font-weight:800;line-height:1;cursor:grab;transition:transform .12s}
+.rtile sub{position:absolute;right:8%;bottom:4%;font-size:11px;font-weight:700}
+.rtile.sel{transform:translateY(-8px);box-shadow:inset 0 -3px 0 var(--tiled),0 0 0 3px #2b1d12,0 8px 12px rgba(0,0,0,.35)}
+.rtile.used{visibility:hidden}
+.rtile.swap{transform:translateY(-8px);background:linear-gradient(180deg,#ffd0c8,#f59a8a)}
+.cover{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border:0;border-radius:10px;background:#fffaf0;color:var(--brown);font-size:17px;font-weight:800;cursor:pointer}
+.rackmsg{grid-column:1/-1;display:grid;place-items:center;min-height:52px;color:#fdf4e3;font-weight:700}
+.ctrls{display:grid;grid-template-columns:1.6fr repeat(4,minmax(0,1fr));gap:6px;max-width:520px;margin:0 auto}
+.ctrls .btn{padding:0 6px;border-radius:12px;font-size:14px}
+.ctrls .main{background:var(--paper);color:var(--brown);font-weight:800;font-size:16px}
+.ctrls .main:disabled{opacity:.55}
+.ghostTile{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-60%) scale(1.15)}
+.side h2{margin:0 0 8px;font-size:20px;line-height:1.2}
+.log{margin:0;padding:6px;list-style:none;border-radius:16px;background:rgba(255,248,235,.06);max-height:min(60vh,520px);overflow:auto}
+.log li{display:flex;gap:8px;align-items:baseline;padding:5px 8px;border-radius:8px;font-size:15px;line-height:1.3}
+.log li:nth-child(odd){background:rgba(255,248,235,.05)}
+.log i{width:10px;height:10px;flex:none;border-radius:50%;background:var(--c)}
+.log b{letter-spacing:.04em}
+.log em{margin-left:auto;font-style:normal;font-weight:800}
+.log .none{display:block;color:#cbb898}
+.badge{display:inline-block;margin-left:4px;padding:0 5px;border-radius:6px;background:rgba(255,248,235,.18);font-size:12px;font-weight:800;line-height:1.5}
+.on .badge{background:rgba(0,0,0,.18)}
+</style>
+<main class="layout">
+  <div class="play">
+    <div class="scores" id="scores"></div>
+    <p class="status" id="status" aria-live="polite">Loading the word list.</p>
+    <div class="wboard" id="wboard" role="grid" aria-label="Word board"></div>
+    <div class="rack" id="rack" aria-label="Your tiles"></div>
+    <div class="ctrls">
+      <button class="btn main" id="playBtn" type="button" disabled>Play</button>
+      <button class="btn" id="shuffleBtn" type="button">Shuffle</button>
+      <button class="btn" id="recallBtn" type="button">Recall</button>
+      <button class="btn" id="swapBtn" type="button">Swap</button>
+      <button class="btn" id="passBtn" type="button">Pass</button>
+    </div>
+  </div>
+  <aside class="side">
+    <h2>Words played</h2>
+    <ol class="log" id="log"></ol>
+  </aside>
+</main>
+
+<style>
+.overlay{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;overflow:auto;background:rgba(24,14,7,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.overlay[hidden]{display:none}
+.card{width:min(100%,560px);padding:28px 24px 24px;border-radius:28px;background:var(--paper);color:var(--brown);box-shadow:0 30px 80px rgba(0,0,0,.5);animation:pop .28s cubic-bezier(.2,.9,.3,1.15)}
+.card :focus-visible{outline-color:#2563e0}
+.card h2{margin:4px 0 6px;font-size:40px;line-height:1.05;font-weight:800}
+.lead{margin:0 0 20px;color:var(--muted);font-size:16px}
+.field{border:0;padding:0;margin:0 0 18px}
+.field[hidden]{display:none}
+.field legend{padding:0;margin-bottom:8px;font-weight:700;font-size:17px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:16px;background:#efe5d3}
+.seg button{min-height:46px;border:0;border-radius:12px;background:none;font-size:17px;font-weight:700;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--brown);color:var(--paper)}
+.prow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-bottom:10px;padding:12px;border-radius:20px;background:var(--paper2)}
+.pchip{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--c);color:var(--on);font-weight:800;font-size:20px;box-shadow:0 3px 0 var(--d)}
+.prow input{flex:1 1 150px;min-height:48px;padding:0 14px;border:2px solid #e2d5bf;border-radius:14px;background:#fffdf8;color:var(--brown);font:600 17px 'Baloo 2',system-ui,sans-serif}
+.prow input:focus{outline:none;border-color:var(--c)}
+.prow input::placeholder{color:#a8977f}
+.sw{display:flex;gap:2px}
+.swatch{width:44px;height:44px;padding:5px;border:0;border-radius:50%;background:none;cursor:pointer}
+.swatch span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:var(--c);color:var(--on);font-size:13px;font-weight:800;box-shadow:inset 0 -3px 0 var(--d)}
+.swatch[aria-pressed=true] span{box-shadow:0 0 0 3px var(--paper2),0 0 0 5px var(--brown)}
+.swatch.taken span{opacity:.45}
+.kind{display:flex;gap:2px;padding:3px;border-radius:12px;background:#e7dcc7}
+.kind button{min-height:38px;padding:0 12px;border:0;border-radius:9px;background:none;color:var(--muted);font-size:15px;font-weight:700;cursor:pointer}
+.kind button[aria-pressed=true]{background:var(--brown);color:var(--paper)}
+.backlink{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:-10px 0 4px -10px;padding:0 14px 0 6px;border:0;border-radius:12px;background:none;color:var(--muted);font-size:16px;font-weight:700;cursor:pointer}
+.backlink:hover{background:var(--paper2)}
+.backlink svg{width:22px;height:22px}
+.primary{width:100%;min-height:58px;border:0;border-radius:18px;background:var(--brown);color:var(--paper);font-size:21px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #000;transition:transform .1s,box-shadow .1s}
+.primary:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
+.ghost{width:100%;min-height:48px;margin-top:8px;border:0;border-radius:14px;background:none;color:var(--muted);font-size:17px;font-weight:700;cursor:pointer}
+.ghost:hover{background:var(--paper2)}
+.btnrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btnrow .ghost{margin:0;background:var(--paper2)}
+.letters{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.letters button{aspect-ratio:1;border:0;border-radius:10px;background:linear-gradient(180deg,#fbe7b8,var(--tile));box-shadow:inset 0 -3px 0 var(--tiled);color:var(--brown);font-size:20px;font-weight:800;cursor:pointer}
+.rules h3{margin:18px 0 6px;font-size:20px;line-height:1.2}
+.rules ul{margin:0;padding:0;list-style:none}
+.rules li{position:relative;padding-left:22px;margin-bottom:6px}
+.rules li::before{content:'';position:absolute;left:2px;top:.55em;width:10px;height:10px;border-radius:50%;background:var(--b,#e8594a)}
+.keyrow{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.keyrow span{display:inline-flex;align-items:center;gap:6px;font-size:15px}
+.keyrow i{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:6px;font-style:normal;font-size:11px;font-weight:800}
+.podium{list-style:none;margin:8px 0 22px;padding:0}
+.podium li{display:flex;align-items:center;gap:12px;padding:10px 14px;margin-bottom:8px;border-radius:16px;background:var(--paper2);font-size:18px}
+.podium li:first-child{background:var(--c);color:var(--on);font-size:21px}
+.podium .place{width:44px;font-weight:800}
+.podium .pc{width:22px;height:22px;flex:none;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px var(--paper)}
+.podium small{margin-left:auto;font-size:16px;font-weight:800;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:24px;z-index:90;visibility:hidden;max-width:calc(100% - 32px);padding:12px 22px;border-radius:999px;background:var(--paper);color:var(--brown);font-weight:700;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.4);transform:translate(-50%,160%);transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}
+.toast.show{visibility:visible;transform:translate(-50%,0)}
+.confetti{position:fixed;inset:0;z-index:120;pointer-events:none;overflow:hidden}
+.confetti i{position:absolute;top:-16px;width:10px;height:15px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translate(var(--x),110vh) rotate(var(--r))}}
+</style>
+
+<div class="overlay" id="setup" hidden>
+  <form class="card" id="setupForm" autocomplete="off">
+    <button class="backlink" type="button" data-home><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>All games</button>
+    <h2>New game</h2>
+    <p class="lead">Choose how many are playing, then give each seat a name and a colour. Pick CPU to let the computer play a seat. When two or more people play, each rack stays hidden until its owner taps to see it.</p>
+    <fieldset class="field">
+      <legend>Players</legend>
+      <div class="seg" id="countSeg">
+        <button type="button" data-n="2">2</button>
+        <button type="button" data-n="3">3</button>
+        <button type="button" data-n="4">4</button>
+      </div>
+    </fieldset>
+    <div id="rows"></div>
+    <fieldset class="field" id="levelField">
+      <legend>CPU strength</legend>
+      <div class="seg" id="levelSeg">
+        <button type="button" data-level="1">Easy</button>
+        <button type="button" data-level="2">Medium</button>
+        <button type="button" data-level="3">Hard</button>
+      </div>
+    </fieldset>
+    <button class="primary" type="submit">Start game</button>
+    <button class="ghost" type="button" id="cancelSetup" hidden>Back to the game</button>
+  </form>
+</div>
+
+<div class="overlay" id="rules" hidden>
+  <div class="card rules" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <h2 id="rulesTitle">How to play</h2>
+    <p class="lead">Make words on the board from your seven tiles and score the most points.</p>
+    <h3>Placing words</h3>
+    <ul>
+      <li>Put tiles in one row or one column. Together with tiles already there, they must make one unbroken word.</li>
+      <li>The first word must cover the star in the middle. After that, every word must join onto tiles already on the board.</li>
+      <li>Every word you make, across and down, must be in the word list. The game checks as you place tiles, and the Play button shows your score.</li>
+      <li>A blank tile can be any letter you choose. It scores nothing.</li>
+    </ul>
+    <h3>Scoring</h3>
+    <div class="keyrow">
+      <span><i style="background:#acd5f3;color:#1d4f80">2L</i>letter x2</span>
+      <span><i style="background:#3f8fd8;color:#fff">3L</i>letter x3</span>
+      <span><i style="background:#f3a6b6;color:#7d2335">2W</i>word x2</span>
+      <span><i style="background:#e8594a;color:#fff">3W</i>word x3</span>
+    </div>
+    <ul>
+      <li style="--b:#3f8fd8">Each word scores the points on its tiles. Bonus squares count only when a new tile covers them, and the star counts as word x2.</li>
+      <li style="--b:#3f8fd8">Using all seven tiles in one turn earns 50 extra points.</li>
+    </ul>
+    <h3>Other moves and the end</h3>
+    <ul>
+      <li style="--b:#1e9e57">Instead of playing, you can swap any of your tiles with the bag (when it has at least 7 left) or pass. Both score nothing.</li>
+      <li style="--b:#1e9e57">The game ends when the bag is empty and someone uses their last tile, or after six scoreless turns in a row.</li>
+      <li style="--b:#1e9e57">At the end, everyone loses the value of tiles left on their rack. A player who went out gains everyone else's leftover points.</li>
+    </ul>
+    <h3>Controls</h3>
+    <ul>
+      <li style="--b:#f5b800">Tap a tile on your rack, then tap a square. Or drag tiles. Tap a new tile on the board to take it back, or press Recall.</li>
+    </ul>
+    <button class="primary" type="button" id="closeRules" style="margin-top:22px">Got it</button>
+  </div>
+</div>
+
+<div class="overlay" id="blank" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="blankTitle">
+    <h2 id="blankTitle">Choose a letter</h2>
+    <p class="lead">Your blank tile becomes this letter. It still scores nothing.</p>
+    <div class="letters" id="letters"></div>
+    <button class="ghost" type="button" id="blankCancel">Cancel</button>
+  </div>
+</div>
+
+<div class="overlay" id="ask" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="askTitle">
+    <h2 id="askTitle">Start a new game?</h2>
+    <p class="lead">The game in progress will end.</p>
+    <div class="btnrow">
+      <button class="ghost" type="button" id="keepPlaying">Keep playing</button>
+      <button class="primary" type="button" id="confirmNew">New game</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="over" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="overTitle">
+    <h2 id="overTitle">Winner</h2>
+    <p class="lead" id="overText"></p>
+    <ol class="podium" id="podium"></ol>
+    <div class="btnrow">
+      <button class="ghost" type="button" id="changePlayers">Change players</button>
+      <button class="primary" type="button" id="rematch">Rematch</button>
+    </div>
+    <button class="ghost" type="button" data-home style="margin-top:10px">All games</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<div class="confetti" id="confetti" aria-hidden="true"></div>
+</div>

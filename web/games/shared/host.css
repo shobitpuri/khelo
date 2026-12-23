@@ -1,0 +1,13 @@
+:host(.online) .gamebody{pointer-events:none}
+:host(.online) #setup{display:none!important}
+:host(.online) #homeBtn,:host(.online) header button,:host(.online) header .btn{visibility:hidden}
+:host(.online) .overlay button,:host(.online) .overlay .backlink,:host(.online) .overlay .btnrow{display:none}
+:host(.online) #hint,:host(.online) #drops,:host(.online) #acts{visibility:hidden}
+:host(.online) #rack,:host(.online) .ctrls{display:none}
+:host(.online) #undoBtn,:host(.online) #againBtn,:host(.online) #flipBtn,:host(.online) #drawBtn,:host(.online) #resignBtn{display:none!important}
+:host(.mirror) header,:host(.mirror) .bar{display:none!important}
+:host(.mirror) #setup,:host(.mirror) #over,:host(.mirror) #rules,:host(.mirror) #ask,:host(.mirror) .toast,:host(.mirror) #confetti{display:none!important}
+:host(.mirror) #undoBtn,:host(.mirror) #againBtn,:host(.mirror) #flipBtn,:host(.mirror) #drawBtn,:host(.mirror) #resignBtn,:host(.mirror) #acts{display:none!important}
+:host(.mirror.watch) .gamebody{pointer-events:none}
+:host(.mirror) .gamebody{min-height:0!important}
+.gamebody{display:block}

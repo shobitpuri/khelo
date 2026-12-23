@@ -81,12 +81,12 @@ with sync_playwright() as p:
     # Word Tiles: person plays QUIZ
     fresh(page, "wordtiles", "words-v1")
     page.click("text=Start game")
-    page.wait_for_function("() => document.querySelector('#game-wordtiles').shadowRoot.getElementById('status').textContent.includes('first word')", timeout=15000)
+    page.wait_for_function("() => document.querySelector('#game-wordtiles')?.shadowRoot?.getElementById('status')?.textContent.includes('first word')", timeout=15000)
     data = state(page, "words-v1")
     data["game"]["players"][0]["rack"] = list("quizest")
     page.evaluate("(d) => localStorage.setItem('words-v1', d)", json.dumps(data))
     page.reload()
-    page.wait_for_function("() => document.querySelector('#game-wordtiles').shadowRoot.getElementById('status').textContent.includes('first word')", timeout=15000)
+    page.wait_for_function("() => document.querySelector('#game-wordtiles')?.shadowRoot?.getElementById('status')?.textContent.includes('first word')", timeout=15000)
     for i, sq in enumerate([111, 112, 113, 114]):
         page.click(f".rtile[data-i='{i}']")
         page.click(f".sq[data-sq='{sq}']")

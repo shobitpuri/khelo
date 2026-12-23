@@ -1,0 +1,13 @@
+.callrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:22px}
+.ball{display:grid;place-items:center;width:clamp(110px,16vw,200px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 12%,#f5b800 13% 60%,#b07f00 100%);color:#2b1d12;font-size:clamp(52px,8vw,110px);font-weight:800;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.ball.fresh{animation:roll .6s cubic-bezier(.2,1.4,.4,1)}
+@keyframes roll{from{transform:scale(.3) rotate(-200deg)}}
+.phrase{max-width:16em;font-size:clamp(20px,2.6vw,34px);font-weight:800;color:#fff;line-height:1.15;text-align:center}
+.phrase small{display:block;font-size:.55em;color:#d8f0e0}
+.nums{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;width:min(100%,560px)}
+.nums span{display:grid;place-items:center;aspect-ratio:1.3;border-radius:8px;background:rgba(0,0,0,.25);color:rgba(255,255,255,.45);font-weight:800;font-size:clamp(11px,1.6vw,20px)}
+.nums span.on{background:#fffdf7;color:#2b1d12}
+.nums span.last{background:#f5b800}
+.prizes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.prizes span{padding:4px 14px;border-radius:99px;background:rgba(0,0,0,.3);font-weight:700;color:#fff}
+.prizes span.won{background:var(--c)}

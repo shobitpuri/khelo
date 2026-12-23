@@ -12,7 +12,7 @@ def check(name, ok, detail=""):
 
 
 def mirror_eval(page, script):
-    return page.evaluate(f"(() => {{ const root = document.querySelector('#mirrorSlot .gamehost').shadowRoot; {script} }})()")
+    return page.evaluate(f"(() => {{ const root = document.querySelector('#phMirror .gamehost').shadowRoot; {script} }})()")
 
 
 def frame_eval(tv, script):
@@ -33,6 +33,8 @@ with sync_playwright() as p:
     lobby = tv.inner_text("#tvLobby")
     check("lobby does not claim a game before the host picks", "Ludo" not in lobby and "Big picture" in lobby, lobby[:200])
     tv.screenshot(path="/tmp/bp_lobby.png")
+    tv.mouse.move(300, 300)
+    check("the lobby has just one exit button", tv.evaluate("document.getElementById('tvExit').hidden"))
 
     tv.click("#tvClose")
     check("close asks for confirmation", tv.is_visible("#tvConfirm"))
@@ -66,23 +68,31 @@ with sync_playwright() as p:
     asha.click("button[aria-label='One more CPU player']")
     time.sleep(0.4)
     tap(asha, "Start Ludo")
-    asha.wait_for_selector("#mirrorSlot .gamehost")
+    asha.wait_for_selector("#phMirror .gamehost")
     rules = tv.evaluate("JSON.parse(localStorage.getItem('ludo-v1-online')).rules")
     check("the game starts with the host's rules", rules["luckyDice"] is False, rules)
+    check("tokens carry no numbers now the board is on the phone", mirror_eval(asha, "return !root.querySelector('.tn')"))
     check("the player's phone shows the board", mirror_eval(asha, "return !!root.getElementById('board') && root.querySelectorAll('.tok').length >= 8"))
-    meera.wait_for_selector("#mirrorSlot .gamehost")
+    meera.wait_for_selector("#phMirror .gamehost")
     check("the spectator sees the board too", "You're watching" in meera.inner_text("#phoneMain"))
 
     time.sleep(1)
     width = frame_eval(tv, "return root.getElementById('board').getBoundingClientRect().width * parseFloat(document.querySelector('.tvframe').style.zoom);")
     check("the board fills a 2560 x 1440 screen", width > 1100, width)
     tv.screenshot(path="/tmp/bp_game.png")
+    tv.mouse.move(500, 500)
+    check("during a game the exit button appears when the mouse moves", tv.is_visible("#tvExit"))
 
     rolled = False
     moved = False
     for _ in range(150):
         if asha.locator(".phturn").count() and asha.locator("text=Roll the dice").count():
             tap(asha, "Roll the dice")
+            if not rolled:
+                first = mirror_eval(asha, "return getComputedStyle(root.getElementById('cube')).transform")
+                time.sleep(0.25)
+                second = mirror_eval(asha, "return getComputedStyle(root.getElementById('cube')).transform")
+                check("the die tumbles on the phone", first != second, [first, second])
             rolled = True
             time.sleep(1.5)
         can = mirror_eval(asha, "const t = root.querySelector('.tok.can'); if (t) { t.click(); return true; } return false;")
@@ -107,9 +117,8 @@ with sync_playwright() as p:
     tv.wait_for_function("/^[A-Z]{4}$/.test(document.getElementById('tvCode').textContent)")
     ravi = open_phone(browser, tv.text_content("#tvCode"), "Ravi")
     wait_text(ravi, "You're the host")
-    tv.mouse.move(400, 400)
-    check("exit button appears when the mouse moves", tv.is_visible("#tvExit"))
     tv.keyboard.press("Escape")
+    check("Esc opens the close dialog", tv.is_visible("#tvConfirm"))
     tv.click("#tvConfirmYes")
     wait_text(ravi, "The room was closed")
     check("phones are told when the room closes", True)

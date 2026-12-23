@@ -1,7 +1,9 @@
 #!/bin/sh
-# Needs the server on port 8080 with a fresh build. See HANDOVER.md.
+# Needs the server on port 8080 (npm start) and Chrome in $CHROME. See CLAUDE.md.
 cd "$(dirname "$0")/.."
-for test in tests/offline/menu_single.py tests/offline/new_games.py tests/offline/chess_ui.py tests/offline/business_scenarios.py tests/rules/card_rules.py tests/online/bigpicture.py; do
+echo "== lint"
+npx eslint web || exit 1
+for test in tests/offline/menu_single.py tests/offline/new_games.py tests/offline/chess_ui.py tests/offline/business_scenarios.py tests/offline/party_games.py tests/rules/card_rules.py tests/rules/new_rules.py tests/online/bigpicture.py; do
   echo "== $test"
   python3 "$test"
 done
@@ -15,3 +17,5 @@ for spec in "clash|Colour Clash|1" "bluff|Bluff|1" "donkey|Donkey|1" "seep|Seep|
   echo "== online $game"
   python3 tests/online/cards_online.py "$game" "$title" "$cpus"
 done
+echo "== online party games"
+python3 tests/online/new_games_online.py

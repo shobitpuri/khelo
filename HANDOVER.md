@@ -1,7 +1,8 @@
 # Khelo: handover
 
-Khelo is a family games web app: twelve games in one page (seven board games, four card games and Tambola), playable on one screen (pass and play, or against the computer), or in **online mode**, where a TV or laptop shows the game and everyone plays from their own phone. This file covers everything decided and built so far, so that the next person or agent can carry on without the original conversation.
+Khelo is a family games web app: eighteen games (seven board games, four card games, Tambola and six party games), playable on one screen (pass and play, or against the computer), or in **online mode**, where a TV or laptop shows the game and everyone plays from their own phone. This file covers everything decided and built so far, so that the next person or agent can carry on without the original conversation.
 
+- Working on the code: see `CLAUDE.md` (layout, commands, contracts, quality bar).
 - Deploying: see `DEPLOY.md`.
 - Live offline version (no online mode, because that preview can't open WebSockets): the claude.ai artifact "Board games", https://claude.ai/artifact/TLiSihSZJjb7gYAzod28UM (artifact slug `d54e46f7-479d-4b76-b95b-1b916565d516`).
 - Target address for the deployed app: `https://khelo.shobitpuri.com`.
@@ -63,101 +64,26 @@ The owner is building a polished, friction-free set of family games:
     - the separate "Cards and Tambola" section was unwanted.
 
     All of these are fixed; see section 6. The owner also asked for a **spectate mode** and more **card animations**.
+16. **Second play-test round (Dec 2026).** Fixed: two exit buttons in the lobby; the Ludo die not animating on phones and the chess board jumping while scrolling (both caused by re-attaching the phone's board on every update); token numbers removed now that the board is on the phone; Colour Clash got a **Last card!** call that others can catch (the forgetter draws 2); Business lets you sell, mortgage or trade when you land on a city you can't afford; Bluff got a house rule for the call-bluff window and reads "Two 7s"; the menu lost its extra text; three more reactions.
+17. **Modular rewrite.** The owner rejected the single bundled `index.html` ("modularity to the max"). The build step is gone: the site is plain ES modules served as files, one folder per game, pure logic (rules, engines, AI, board data, word lists) in their own modules, shared helpers in `games/shared/`, and ESLint guarding undefined names and stray imports. See `CLAUDE.md`.
+18. **Six party games**: Name Place Animal Thing, Tic Tac Toe, Raja Mantri Chor Sipahi, Dots and Boxes, Hangman and Atlas. All run on the kit. The kit gained **hotseat** play (several people on one screen, the panel follows the turn), tappable tables, and shared phone widgets (grid, dots, keyboard, answer form, text box, secret role card).
 14. **Quality pass**, as requested: automated rule scenarios, CPU autoplay with reloads, online autoplay from phones, and screenshots of every screen at phone, laptop and TV sizes. Problems found and fixed are listed in section 7.
 
-## 3. Repository layout
+## 3. Code layout and building
 
-```
-build.py                    builds server/public/index.html from src/
-src/shell/index.html        the menu page (game cards); build input for the shell
-src/games/*.html            one page per game (rules, engine, UI, CPU, online adapter)
-src/games/kit/              shared card-table kit for the card games and Tambola:
-  head.html                   styles (table, seats, cards, hand panel, ticket, overlays)
-  body.html                   header, table, hand panel, setup (you + CPUs), rules, over
-  table.js                    deck helpers, sound, setup, seats, hand panel, CPU scheduling, online adapter
-src/games/words/            ENABLE word list, front-coded + gzip + base64 (inserted into Word Tiles at build)
-src/online/online.html      online-mode markup (TV and phone screens)
-src/online/online.css       online-mode styles (menu strip, TV, phone)
-src/online/qrcode.js        qrcode-generator 2.0.4 (MIT, Kazuhiko Arase), inlined
-src/online/modules/         online-mode code, joined in this order:
-  core.js                     game limits, storage, WebSocket link with reconnect, QR helper
-  tv.js                       TV: room, lobby, seats, running the game, syncing phones, banners, reactions
-  phone.js                    phone: join, lobby, host controls, controller screen
-  boards.js                   phone boards: chess, star board (Chinese Checkers), Word Tiles board and rack
-  sheets.js                   phone pop-up sheets: confirm, host menu, Business trade builder
-  routing.js                  #tv, #join and ?room=CODE routes; /healthz check
-server/server.js            Node HTTP + WebSocket relay (rooms in memory)
-server/public/index.html    the built app (commit it; the Docker image copies it)
-Dockerfile, k8s/            container and Kubernetes manifests
-tests/engine/               Node tests: chess perft and AI, Chinese Checkers and Word Tiles simulations
-tests/offline/              Playwright tests of the single-file app (menu, navigation, every game, CPUs)
-tests/online/               Playwright tests with a TV page and several phone pages (cards_online.py plays each card game from phones)
-tests/online/bigpicture.py  17 checks: menu entry, lobby, close and confirm, spectator, house rules, phone board, token tap, 2560 scaling, auto-close, phones told on close
-tests/ui/bigscreens.py      screenshots every game on the big screen and the host phone
-tests/rules/card_rules.py   41 rule scenarios for the card games and Tambola (uses the ?test hook)
-tests/ui/                   screens.py screenshots every screen at three sizes; sheet.py makes contact sheets
-tests/offline/cards.py      plays a card game against CPUs on one screen, with a reload part-way
-```
+There is no build step. `server/server.js` serves the `web/` folder as plain ES modules and runs the relay. `CLAUDE.md` describes every folder, the mount, adapter and kit contracts, the shared widgets, the commands and the quality bar. In short:
 
-## 4. Building
+- `web/app/`: entry, registry, lazy game loader, menu routing.
+- `web/online/`: big picture mode (TV, phone, boards, sheets, routing).
+- `web/games/<id>/`: one folder per game, with pure logic split into its own modules (for example `chess/engine.js` and `chess/ai.js`, `wordtiles/words.js`, `board.js` and `finder.js`, `dots/rules.js`).
+- `web/games/kit/`: the card-table kit. `web/games/shared/`: util, dice, sound, toast, overlays, confetti, places, widgets.
 
-```sh
-python3 build.py      # writes server/public/index.html (about 830 KB, about 350 KB gzipped)
-```
-
-`build.py` takes each game page and:
-
-- moves its CSS into a `<template id="tpl-<game>">`, rewriting `:root{` to `:host{display:block;` and `body{` to `.gamebody{`;
-- wraps its script as `GAME_CODE.<game> = function (root, ctx) {…}`.
-
-It then rewrites these lines, and stops with an error if any of them is missing:
-
-| In the game page | Becomes |
-| --- | --- |
-| `const $ = id => document.getElementById(id);` | `root.getElementById` |
-| `document.querySelectorAll`, `document.body.appendChild`, `document.elementFromPoint` | scoped to the shadow root |
-| `goHome()` | `ctx.home()` |
-| the hot-reload snapshot line and the boot line | `ctx.boot = () => start({}); ctx.resume = () => render();` |
-| `document.addEventListener('keydown', e => {` | gains `if (!ctx.active()) return;` |
-| `function scheduleCpu() {\n  clearTimeout(cpuTimer);` | gains `if (!ctx.active()) return;` |
-| `const online = { active: false, changed() {}, event() {} };` | `ctx.online \|\| {…}` |
-| `<!-- @kit head.html -->`, `<!-- @kit body.html -->`, `/* @kit table.js */` | the files from `src/games/kit/` (done first) |
-
-**Rules every game page must follow** so the build works:
-
-- Exactly `const $ = id => document.getElementById(id);`.
-- The standard `goHome` block, the `window.claude?.hot?.snapshot?.(() => S);` line and the standard boot line.
-- One `document.addEventListener('keydown', e => {`.
-- A `scheduleCpu()` that starts with `clearTimeout(cpuTimer);`.
-- A `render()` that ends with `scheduleCpu();` and then `online.changed();`.
-- The `online` line just above `const STORE_KEY = '<key>-v1' + (online.active ? '-online' : '');`.
-- Never name a variable `root`: it hides the shadow root.
-- No other `document.*` calls; the build refuses them.
-
-Classic game pages still open on their own (serve `src/games/` over HTTP). Word Tiles and the kit games need the build: Word Tiles gets its word list there, and the kit games get their kit there.
-
-**Writing a kit game.** Define these before the kit include:
-- `online` and `STORE_KEY`.
-- `GAME`, which holds `title`, `logo`, `lead`, `rules`, `min`, `max`, `defaultCpus`, `levels` and `cpuDelay`, plus optional `counts`, `note`, `startLabel`, `cpuLabel` and `panelFirst`.
-
-Then write these functions:
-- `setupGame(G)`
-- `restoreGame(G)` (optional)
-- `renderCenter(G)`, which returns HTML
-- `seatInfo(G, pi)`
-- `cpuTurn(G)`, which returns the seat that should act now or -1
-- `cpuPlay(G, pi)`
-- `cpuDelay(G)` (optional)
-- `phoneView(pi)` and `phoneAct(pi, action)`
-
-The same `phoneView` drives the hand panel on one screen and the phone controller online, so each decision is written once. Use `finish(order, title, note)` to end a game, and `winsText(name)` and `say()` for messages. The kit fixes "You starts" into "You start".
-
-**Test hook.** With `?test` in the address, `window.__khelo.ctx(id).inspect()` returns `{ S, phoneView, phoneAct, render, newGame }` for a kit game. The rule scenarios use it.
+**Test hook.** With `?test` in the address, every game is preloaded and `window.__khelo.ctx(id).inspect()` returns `{ S, phoneView, phoneAct, render, newGame }` for a kit game. The rule scenarios use it.
 
 ## 5. The shell (menu) and offline play
 
-- `GAMES` registry: `{ title, key }` per game. The localStorage keys are `ludo-v1`, `snakes-v1`, `business-v1`, `chess-v1`, `words-v1`, `checkers-v1` and `connect4-v1`.
-- `mount(id)` attaches a shadow root, clones the template and calls `GAME_CODE[id](root, ctx)` with `ctx = { active, home }`. Games mount lazily and stay mounted, so switching back resumes them.
+- `GAMES` registry in `app/registry.js`: `{ title, key, kit }` per game. Each game saves to localStorage under its key (`ludo-v1`, `words-v1`, `npat-v1` and so on).
+- `showView(id)` loads the game's files the first time (`app/loader.js`), attaches a shadow root, fills it with the game's markup and styles and calls its `mount(root, ctx)` with `ctx = { active, home }`. Games stay mounted, so switching back resumes them.
 - Hash routing: `#ludo`, `#chess` and so on. Cards say "Continue" when a saved game is unfinished.
 - Look and feel: a wood-table background, paper cards and the Baloo 2 font (Google Fonts, with a system fallback). Player colours: red #e03a3e, green #1e9e57, yellow #f5b800, blue #2563e0, purple #8b45c7, orange #f0781e.
 
@@ -176,6 +102,12 @@ The same `phoneView` drives the hand panel on one screen and the phone controlle
 | Bluff | 2–6 | plays honestly when it can, bluffs more near the end, calls bluff when the claim is impossible or suspicious | 1–4 cards face down per play; anyone can call Bluff in a 4.5 s window; all pass clears the pile |
 | Donkey | 3–6 | ducks under the winning card, cuts with its highest card | Ace of spades leads; follow suit; a cut ends the round and the highest of the led suit picks it up; last holding cards is the Donkey |
 | Tambola | 2–12 | marks and claims automatically | valid 3×9 tickets, a number every 6 s with traditional calls spoken aloud, Early Five, three lines, Full House, BOGEY for false claims |
+| Name Place Animal Thing | 2–8 (you + CPUs on one screen) | answers from built-in lists, blanks more on Easy, Hard calls Stop | random letter, Stop with 5 s grace, 10 unique / 5 shared, majority challenges strike made-up answers, optional Food column |
+| Tic Tac Toe | 2 (hotseat or vs CPU) | minimax, with deliberate slips on Easy and Medium | match to 1, 3 or 5 round wins; starter swaps each round |
+| Raja Mantri Chor Sipahi | exactly 4 (you + 3 CPUs on one screen) | the CPU Mantri guesses | secret chits, Raja reveals, Mantri accuses; a wrong pick swaps Mantri and Chor points; 5, 8 or 12 rounds |
+| Dots and Boxes | 2–4 (hotseat or vs CPU) | Easy random, Medium takes boxes and avoids third sides, Hard also gives away the fewest boxes when forced | 3×3, 4×4 or 5×5 boxes; closing a box gives another turn |
+| Hangman | 2–8 (hotseat or vs CPU) | letter frequency; Hard narrows by the category word list and solves early | shared word with a category, 10 points per letter found, solve for 5 per hidden letter + 20, seven misses |
+| Atlas | 2–8 (hotseat or vs CPU) | names an unused place, slipping more on Easy | countries, Indian states and cities, world cities, with aliases (Bombay, USA); turn timer 15/25/40 s; 1–3 lives |
 | Seep | 2 or 4 (teams) | prefers captures and seeps, builds houses, throws low cards | bid 9–13, capture by sums, build, add to and raise houses (9–13), fixed houses, seep 50, spades + aces + 10♦ = 100 points; one deal per game |
 
 ## 6. Online mode
@@ -199,7 +131,7 @@ The same `phoneView` drives the hand panel on one screen and the phone controlle
 
 | Game | Phone controls |
 | --- | --- |
-| Ludo | Roll; then one button per movable token, with where it is and whether it can cut. Token numbers show on the TV. |
+| Ludo | Tap the die on your own copy of the board, then tap a glowing token |
 | Snakes & Ladders | Roll |
 | Connect 4 | Seven column buttons |
 | Chess | Own board, turned for Black, with legal-move hints, promotion choice, draw offer (the opponent's phone answers) and resign |
@@ -210,6 +142,12 @@ The same `phoneView` drives the hand panel on one screen and the phone controlle
 | Donkey | The round so far; your hand with only legal cards lit; tap to play |
 | Tambola | Your ticket (tap called numbers to mark), the last six numbers, and Claim buttons; won prizes are listed |
 | Seep | The floor (cards and houses); tap a card to see what it can do (capture, build, add, raise, throw); bid buttons for the bidder |
+| Name Place Animal Thing | The letter, a countdown and one box per category (typed answers keep their place while the screen updates); Stop!; afterwards everyone's answers with Challenge buttons and Next letter |
+| Tic Tac Toe | The 3×3 board; tap a square |
+| Raja Mantri Chor Sipahi | Your secret chit; the Mantri gets a button for each suspect |
+| Dots and Boxes | The dot grid; tap between two dots |
+| Hangman | The word so far, a keyboard with used letters marked, and a Solve box |
+| Atlas | The letter, a countdown, a text box and Give up |
 | Business | The actions for the moment (roll, buy or auction, bids, jail options, pay or give up, end turn), "Your cities" with Build, Sell, Mortgage and Pay off, a **trade builder**, and incoming trade offers to accept or decline |
 
 ### Big picture mode (what changed after the first live test)
@@ -310,24 +248,15 @@ Server details:
 
 ## 7. Testing
 
-The checks below all passed at handover.
+Start the server (`npm start` after `cd server && npm ci`), install ESLint once (`npm install`), then run everything with `CHROME=/usr/bin/google-chrome npm test` (`tests/run_everything.sh`). It lints, then runs:
 
-- Engine (Node): `node tests/engine/perft.js` (chess perft matches the published counts), `ai.js` (Hard beats Easy), `checkers_sim.js` and `words_sim.js` (full CPU games finish).
-- Offline (Playwright, Python):
-  - Start the server (`cd server && npm ci && PORT=8080 node server.js`) after `python3 build.py`.
-  - Then run `tests/offline/*.py`. Set `CHROME=/path/to/chrome` to use a system Chrome.
-  - They cover menu navigation, back buttons, resume, Business scenarios (build, mortgage, jail, auction, trades, bankruptcy), chess UI (13 checks), CPU-only games in all seven games, and phone headers.
-- Online (Playwright, a TV page plus phone pages): `sh tests/online/run_all.sh`. It covers:
-  - Connect 4 win with the banner and Play again.
-  - Autoplay of Ludo, Snakes and Business with a CPU.
-  - Chess and Chinese Checkers moves made from the phones' boards.
-  - Word Tiles: live preview on the TV, swap, pass, and the CPU replying.
-  - Business: trades between two phones, with a bad offer explained on the phone.
-  - Watchers.
-  - A TV refresh keeping the room and the game.
-  - The host handing an offline seat to the CPU.
-  - A host phone refresh rejoining its seat.
-  - Back to the lobby.
+- `tests/offline/`: menu and navigation, Connect 4, Chinese Checkers and Word Tiles CPU games, chess UI, Business scenarios, card games against CPUs with reloads (`cards.py`), and the six party games played to the end on one screen (`party_games.py`).
+- `tests/rules/card_rules.py` (50 checks) and `tests/rules/new_rules.py` (29 checks): rule scenarios through the `?test` hook and the pure modules.
+- `tests/online/bigpicture.py` (21 checks): lobby, exits, spectators, house rules, phone boards, scaling, auto-close.
+- `tests/online/run_all.sh`: Connect 4, resilience, Business trades, Ludo and Snakes autoplay, chess and checkers from phones, Word Tiles.
+- `tests/online/cards_online.py` and `tests/online/new_games_online.py`: every card and party game played to the end from two phones.
+
+Screenshots: `tests/ui/screens.py` (every screen at three sizes) and `tests/ui/bigscreens.py OUT 2560x1440` (every game on the TV and the host phone). `tests/engine/` has standalone Node checks (chess perft and AI, checkers and Word Tiles simulations).
 
 ## 8. Known limits
 
@@ -340,7 +269,8 @@ The checks below all passed at handover.
 
 1. Deploy online mode (see `DEPLOY.md`) and play-test with the family on a real TV.
 2. Done since: Colour Clash, Bluff, Donkey, Tambola and Seep.
-3. Ideas still open:
+3. Done since: the six party games.
+4. Ideas still open:
    - **Rummy**: it fits the kit; it needs melds and a declare step.
    - **Pallanguzhi** (South Indian mancala).
    - **Carrom**, last (needs physics and flick controls).
@@ -349,12 +279,11 @@ The checks below all passed at handover.
 
 To add a game:
 
-1. Write `src/games/<game>.html` following the rules in section 4.
-2. Add it to `GAMES` in `build.py` and to the shell registry.
-3. Add a menu card in `src/shell/index.html`.
-4. Add its limits to `RULES` in `core.js`.
-5. Write its `online.adapter` and `online.event` calls.
-6. If the phone needs a new kind of board, add it in `boards.js`.
+1. Create `web/games/<id>/` with `<id>.js` (`export function mount(root, ctx)`), its CSS, and its markup unless it uses the kit. Put rules, AI and data in their own modules.
+2. Add it to `app/registry.js`, give it a card in `web/index.html`, and add its player counts to `RULES` in `online/core.js`.
+3. Write its online adapter (the kit does this for kit games) and `online.event` calls.
+4. If phones need a new kind of board, add a widget in `games/shared/widgets.js` (or a board in `online/boards.js` for something game-specific).
+5. Add tests and screenshots, and run the full suite.
 
 ## 10. Owner's coding preferences
 

@@ -6,7 +6,7 @@ const zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 
 const PORT = Number(process.env.PORT) || 8080;
-const PUBLIC_DIR = process.env.PUBLIC_DIR || path.join(__dirname, 'public');
+const PUBLIC_DIR = process.env.PUBLIC_DIR || path.join(__dirname, '..', 'web');
 const ROOM_IDLE_MS = 2 * 60 * 60 * 1000;
 const HEARTBEAT_MS = 25 * 1000;
 const MAX_MESSAGE_BYTES = 256 * 1024;
@@ -15,12 +15,42 @@ const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
 const rooms = new Map();
 
-function loadIndex() {
-  const plain = fs.readFileSync(path.join(PUBLIC_DIR, 'index.html'));
-  return { plain, gzip: zlib.gzipSync(plain, { level: 9 }) };
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.txt': 'text/plain; charset=utf-8'
+};
+const COMPRESS = new Set(['.html', '.js', '.css', '.svg', '.txt']);
+
+function filesIn(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const full = path.join(dir, entry.name);
+    return entry.isDirectory() ? filesIn(full) : [full];
+  });
 }
 
-let indexHtml = loadIndex();
+function loadFile(full) {
+  const ext = path.extname(full);
+  const plain = fs.readFileSync(full);
+  const gzip = COMPRESS.has(ext) ? zlib.gzipSync(plain, { level: 9 }) : null;
+  return { plain, gzip, type: TYPES[ext] || 'application/octet-stream' };
+}
+
+function loadSite() {
+  const site = new Map();
+  for (const full of filesIn(PUBLIC_DIR)) {
+    const urlPath = '/' + path.relative(PUBLIC_DIR, full).split(path.sep).join('/');
+    site.set(urlPath, loadFile(full));
+  }
+  site.set('/', site.get('/index.html'));
+  return site;
+}
+
+let site = loadSite();
 
 function newCode() {
   let code;
@@ -176,15 +206,15 @@ function serveHttp(req, res) {
     res.end();
     return;
   }
-  if (pathname !== '/' && pathname !== '/index.html') {
-    res.writeHead(302, { Location: '/' + search });
-    res.end();
+  const file = site.get(pathname);
+  if (!file) {
+    serveMissing(res, pathname, search);
     return;
   }
-  const gzip = /\bgzip\b/.test(req.headers['accept-encoding'] || '');
-  const body = gzip ? indexHtml.gzip : indexHtml.plain;
+  const gzip = file.gzip && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+  const body = gzip ? file.gzip : file.plain;
   const headers = {
-    'Content-Type': 'text/html; charset=utf-8',
+    'Content-Type': file.type,
     'Content-Length': body.length,
     'Cache-Control': 'no-cache',
     'Vary': 'Accept-Encoding',
@@ -194,6 +224,16 @@ function serveHttp(req, res) {
   if (gzip) headers['Content-Encoding'] = 'gzip';
   res.writeHead(200, headers);
   res.end(req.method === 'HEAD' ? undefined : body);
+}
+
+function serveMissing(res, pathname, search) {
+  if (path.extname(pathname)) {
+    res.writeHead(404, { 'Content-Type': 'text/plain' });
+    res.end('Not found');
+    return;
+  }
+  res.writeHead(302, { Location: '/' + search });
+  res.end();
 }
 
 const server = http.createServer(serveHttp);
@@ -234,7 +274,7 @@ setInterval(() => {
 }, 60 * 1000);
 
 process.on('SIGHUP', () => {
-  indexHtml = loadIndex();
+  site = loadSite();
 });
 
 process.on('SIGTERM', () => {

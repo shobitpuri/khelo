@@ -1,0 +1,344 @@
+<div class="gamebody">
+<style>
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:1240px;margin:0 auto;padding:12px 16px}
+.brand{display:flex;align-items:center;gap:10px;flex:1}
+.brand > svg{width:38px;height:38px;flex:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}
+h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowrap}
+.actions{display:flex;gap:8px;flex:none}
+.btn{min-height:44px;min-width:44px;padding:0 16px;border-radius:999px;border:0;background:rgba(255,248,235,.1);font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:background .15s}
+.btn:hover{background:rgba(255,248,235,.2)}
+.btn svg{width:20px;height:20px;flex:none}
+@media (max-width:640px){.brand{gap:8px}.btn{padding:0 12px}.btn .lbl{display:none}#homeBtn .lbl{display:inline}h1{font-size:21px}.brand > svg{display:none}}
+</style>
+<header class="bar">
+  <div class="brand">
+    <button class="btn" id="homeBtn" type="button" aria-label="All games"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg><span class="lbl">Games</span></button>
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="9" fill="#1e9e57"/><rect x="7" y="9" width="26" height="22" rx="3" fill="#fffaf0"/><path d="M15 15h10M15 19h10M15 15c6 0 6 8 0 8l8 6" stroke="#1e9e57" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h1>Business</h1>
+  </div>
+  <div class="actions">
+    <button class="btn" id="rulesBtn" type="button" aria-label="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 1-1 1.7"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg><span class="lbl">Rules</span></button>
+    <button class="btn" id="soundBtn" type="button" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path id="waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path id="mute" d="M16 9.5l5 5M21 9.5l-5 5" hidden/></svg><span class="lbl" id="soundLbl">Sound on</span></button>
+    <button class="btn" id="newBtn" type="button" aria-label="New game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5"/></svg><span class="lbl">New game</span></button>
+  </div>
+</header>
+
+<style>
+.layout{display:grid;gap:22px;grid-template-columns:minmax(0,1fr);max-width:1240px;margin:0 auto;padding:4px 16px 28px}
+.bwrap{justify-self:center;width:min(100%,760px,calc(100svh - 150px));min-width:min(100%,300px);padding:10px}
+.bboard{position:relative;display:grid;grid-template:repeat(10,minmax(0,1fr))/repeat(10,minmax(0,1fr));gap:1px;aspect-ratio:1;padding:1px;border-radius:10px;background:var(--line);box-shadow:0 0 0 9px #d9b27a,0 0 0 11px #8a5a32,0 26px 60px rgba(0,0,0,.55);container-type:inline-size;color:var(--brown)}
+@media (min-width:1000px){
+  .layout{grid-template-columns:auto minmax(0,340px);align-items:start;justify-content:center}
+  .bwrap{width:min(800px,calc(100vh - 100px),calc(100vw - 420px))}
+}
+.sq{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1em;padding:3%;border:0;border-radius:0;background:var(--paper);color:var(--brown);font-size:clamp(6.5px,1.8cqw,13px);font-weight:700;line-height:1.05;letter-spacing:-.01em;text-align:center;cursor:pointer;overflow:hidden}
+.sq:hover{filter:brightness(.97)}
+.sq.owned{background:color-mix(in srgb,var(--o) 17%,var(--paper))}
+.sq .band{position:absolute;display:flex;align-items:center;justify-content:center;gap:6%;background:var(--g)}
+.sq.bottom .band{top:0;left:0;right:0;height:22%}
+.sq.top .band{bottom:0;left:0;right:0;height:22%}
+.sq.left .band{right:0;top:0;bottom:0;width:19%;flex-direction:column}
+.sq.right .band{left:0;top:0;bottom:0;width:19%;flex-direction:column}
+.sq.bottom.city{padding-top:24%}.sq.top.city{padding-bottom:24%}.sq.left.city{padding-right:21%}.sq.right.city{padding-left:21%}
+.sq.bottom{padding-bottom:9%}.sq.top{padding-top:9%}.sq.left{padding-left:5%}.sq.right{padding-right:5%}
+.band i{width:15%;aspect-ratio:1;border-radius:2px;background:#fff;box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.sq.left .band i,.sq.right .band i{width:52%}
+.band b{font-size:.85em;color:#fff;font-weight:800;text-shadow:0 1px 0 rgba(0,0,0,.4)}
+.sq .nm{display:block;max-width:100%}
+.sq .pr{display:block;font-size:.85em;font-weight:600;color:var(--muted)}
+.sq svg{width:46%;height:auto;flex:none}
+.sq.corner svg{width:52%}
+.sq .flag{position:absolute;display:none;background:var(--o)}
+.sq.bottom .flag{left:0;right:0;bottom:0;height:9%}
+.sq.top .flag{left:0;right:0;top:0;height:9%}
+.sq.left .flag{top:0;bottom:0;left:0;width:9%}
+.sq.right .flag{top:0;bottom:0;right:0;width:9%}
+.sq.owned .flag{display:block}
+.sq.mort::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(43,29,18,.18) 0 3px,transparent 3px 8px);pointer-events:none}
+.center{grid-area:2/2/10/10;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:2.2cqw;padding:3cqw;background:#fdf5e4;overflow:hidden}
+.center::before{content:'Business';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-32deg);font-size:15cqw;font-weight:800;color:#1e9e57;opacity:.07;pointer-events:none;white-space:nowrap}
+.center.auction .dice{display:none}
+.turnrow{position:relative;display:flex;align-items:center;gap:10px;font-size:clamp(15px,2.6cqw,22px);font-weight:800;line-height:1.1}
+.turnrow .chip{width:1.1em;height:1.1em;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--paper),0 2px 4px rgba(0,0,0,.3)}
+.turnrow small{font-weight:600;color:var(--muted);font-size:.8em}
+.dice{position:relative;display:flex;gap:4cqw;--cs:clamp(30px,8.5cqw,58px)}
+.cubewrap{width:var(--cs);height:var(--cs);perspective:320px}
+.cube{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.2,.8,.25,1)}
+.face{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:14%;border-radius:20%;background:#fffdf7;box-shadow:inset 0 0 0 1px #e2d5bf,inset 0 -3px 0 #ebe0cc,0 3px 6px rgba(0,0,0,.15)}
+.face i{width:60%;aspect-ratio:1;border-radius:50%;background:var(--brown);place-self:center}
+.f1 i{width:80%;background:#e03a3e}
+.f1{transform:translateZ(calc(var(--cs) / 2))}.f6{transform:rotateY(180deg) translateZ(calc(var(--cs) / 2))}.f2{transform:rotateY(90deg) translateZ(calc(var(--cs) / 2))}.f5{transform:rotateY(-90deg) translateZ(calc(var(--cs) / 2))}.f3{transform:rotateX(90deg) translateZ(calc(var(--cs) / 2))}.f4{transform:rotateX(-90deg) translateZ(calc(var(--cs) / 2))}
+.msg{position:relative;margin:0;max-width:34em;font-size:clamp(13px,2.3cqw,17px);font-weight:600;line-height:1.3;text-align:center}
+.deed,.cardbox{position:relative;width:min(100%,24em);border-radius:12px;background:#fff;box-shadow:0 0 0 1px #e6d9c3,0 6px 16px rgba(43,29,18,.12);font-size:clamp(12px,2cqw,15px);overflow:hidden}
+.deed .hd{padding:.3em .8em;background:var(--g);color:#fff;font-weight:800;font-size:1.15em;text-shadow:0 1px 0 rgba(0,0,0,.3)}
+.deed .hd.plain{background:var(--brown)}
+.deed p,.cardbox p{margin:0;padding:.45em .8em;line-height:1.3}
+.cardbox .hd{padding:.3em .8em;font-weight:800;color:#fff;background:#7b3fa0}
+.cardbox.treasure .hd{background:#0b7285}
+.acts{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.act{min-height:44px;padding:0 18px;border:0;border-radius:14px;background:var(--brown);color:var(--paper);font-size:clamp(14px,2.3cqw,17px);font-weight:800;cursor:pointer;box-shadow:0 3px 0 #000;transition:transform .1s,box-shadow .1s}
+.act:active{transform:translateY(2px);box-shadow:0 1px 0 #000}
+.act.alt{background:#efe5d3;color:var(--brown);box-shadow:0 3px 0 #d6c7ad}
+.act.warn{background:#c92a2a;box-shadow:0 3px 0 #7d1414}
+.act:disabled{opacity:.45;cursor:default;transform:none}
+.cpunote{position:relative;font-size:clamp(13px,2.2cqw,16px);font-weight:700;color:var(--muted)}
+#tokens{position:absolute;inset:1px;pointer-events:none}
+.tok{position:absolute;width:3.8%;height:3.8%;transform:translate(-50%,-50%);transition:left .11s ease-out,top .11s ease-out;z-index:10;pointer-events:none}
+.tok.on{z-index:12}
+.tok.jump{transition:left .6s cubic-bezier(.45,0,.3,1),top .6s cubic-bezier(.45,0,.3,1)}
+.pawn{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.85) 0 9%,transparent 10%),radial-gradient(circle at 50% 38%,var(--c) 0 52%,var(--d) 100%);box-shadow:0 0 0 2px var(--paper),0 2px 0 2px var(--d),0 4px 8px rgba(0,0,0,.45)}
+.tok.on .pawn::after{content:'';position:absolute;inset:-26%;border-radius:50%;border:2px dashed var(--brown);animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+</style>
+<main class="layout">
+  <div class="bwrap">
+    <div class="bboard" id="bboard"></div>
+  </div>
+  <aside class="side" id="side">
+    <div class="players" id="players"></div>
+    <section class="recent">
+      <h2>Recent</h2>
+      <ol id="log"></ol>
+    </section>
+  </aside>
+</main>
+
+<style>
+.side{display:grid;gap:18px}
+.players{display:grid;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (min-width:1000px){.players{grid-template-columns:minmax(0,1fr)}}
+.pl{display:flex;align-items:center;gap:12px;min-height:72px;padding:10px 14px;border:0;border-radius:20px;background:rgba(255,248,235,.07);box-shadow:inset 0 0 0 1px rgba(255,248,235,.12);text-align:left;cursor:pointer;transition:background .25s,box-shadow .25s,transform .25s}
+.pl:hover{background:rgba(255,248,235,.12)}
+.pl.on{background:var(--c);color:var(--on);box-shadow:0 0 0 3px var(--paper),0 14px 30px -10px var(--c)}
+.pl.out{opacity:.4}
+.pl .chip{width:34px;height:34px;flex:none;border-radius:50%;background:radial-gradient(circle at 36% 30%,rgba(255,255,255,.8) 0 9%,transparent 10%),radial-gradient(circle at 50% 40%,var(--c) 0 55%,var(--d));box-shadow:0 0 0 3px var(--paper),0 3px 6px rgba(0,0,0,.35)}
+.pl .txt{flex:1}
+.pl b{display:block;font-size:18px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .cash{display:block;font-size:20px;font-weight:800;line-height:1.2}
+.pl .sub{display:block;font-size:13px;opacity:.85;line-height:1.25}
+.pl .cash.up{animation:up .9s}
+.pl .cash.down{animation:down .9s}
+@keyframes up{30%{color:#8ce99a;transform:scale(1.08)}}
+@keyframes down{30%{color:#ff8787;transform:scale(1.08)}}
+@media (max-width:600px){.pl{gap:8px;padding:8px 10px}.pl .chip{display:none}.pl b{font-size:16px}.pl .cash{font-size:18px}}
+.recent h2{margin:0 0 6px;font-size:20px;line-height:1.2}
+.recent ol{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.recent li{padding:6px 12px;border-radius:12px;background:rgba(255,248,235,.06);font-size:14px;line-height:1.35;color:#eadcc4}
+.recent li:first-child{color:var(--ink);background:rgba(255,248,235,.12)}
+</style>
+
+<style>
+.overlay{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;overflow:auto;background:rgba(24,14,7,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.overlay[hidden]{display:none}
+.card{width:min(100%,560px);padding:28px 24px 24px;border-radius:28px;background:var(--paper);color:var(--brown);box-shadow:0 30px 80px rgba(0,0,0,.5);animation:pop .28s cubic-bezier(.2,.9,.3,1.15)}
+.card :focus-visible{outline-color:#2563e0}
+.card h2{margin:4px 0 6px;font-size:40px;line-height:1.05;font-weight:800}
+.lead{margin:0 0 20px;color:var(--muted);font-size:16px}
+.quad{display:flex;gap:6px}
+.quad i{width:14px;height:14px;border-radius:50%}
+.field{border:0;padding:0;margin:0 0 18px}
+.field legend{padding:0;margin-bottom:8px;font-weight:700;font-size:17px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:16px;background:#efe5d3}
+.seg button{min-height:46px;border:0;border-radius:12px;background:none;font-size:18px;font-weight:700;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--brown);color:var(--paper)}
+.prow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-bottom:10px;padding:12px;border-radius:20px;background:var(--paper2)}
+.pchip{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--c);color:var(--on);font-weight:800;font-size:20px;box-shadow:0 3px 0 var(--d);transition:background .2s}
+.prow input{flex:1 1 150px;min-height:48px;padding:0 14px;border:2px solid #e2d5bf;border-radius:14px;background:#fffdf8;color:var(--brown);font:600 17px 'Baloo 2',system-ui,sans-serif}
+.prow input:focus{outline:none;border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 30%,transparent)}
+.prow input::placeholder{color:#a8977f}
+.sw{display:flex;gap:2px}
+.swatch{width:44px;height:44px;padding:5px;border:0;border-radius:50%;background:none;cursor:pointer}
+.swatch span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:var(--c);color:var(--on);font-size:13px;font-weight:800;box-shadow:inset 0 -3px 0 var(--d)}
+.swatch[aria-pressed=true] span{box-shadow:0 0 0 3px var(--paper2),0 0 0 5px var(--brown)}
+.swatch.taken span{opacity:.45}
+.kind{display:flex;gap:2px;padding:3px;border-radius:12px;background:#e7dcc7}
+.kind button{min-height:38px;padding:0 12px;border:0;border-radius:9px;background:none;color:var(--muted);font-size:15px;font-weight:700;cursor:pointer}
+.kind button[aria-pressed=true]{background:var(--brown);color:var(--paper)}
+.badge{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;background:rgba(255,248,235,.18);font-size:13px;font-weight:800;line-height:1.5;vertical-align:2px}
+.on .badge{background:rgba(0,0,0,.18)}
+.house{margin:6px 0 20px;border-radius:18px;background:var(--paper2)}
+.house summary{min-height:48px;display:flex;align-items:center;padding:0 16px;font-weight:700;cursor:pointer}
+.house[open] summary{border-bottom:1px solid #e6d9c3}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 16px;cursor:pointer}
+.tg b{display:block;font-weight:600}
+.tg small{display:block;color:var(--muted);font-size:14px;line-height:1.3}
+.tg input{appearance:none;-webkit-appearance:none;flex:none;width:50px;height:30px;margin:0;border-radius:99px;background:#d8cab2;position:relative;cursor:pointer;transition:background .2s}
+.tg input::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.25);transition:transform .2s}
+.tg input:checked{background:#1e9e57}
+.tg input:checked::after{transform:translateX(20px)}
+.backlink{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:-10px 0 4px -10px;padding:0 14px 0 6px;border:0;border-radius:12px;background:none;color:var(--muted);font-size:16px;font-weight:700;cursor:pointer}
+.backlink:hover{background:var(--paper2)}
+.backlink svg{width:22px;height:22px}
+.primary{width:100%;min-height:58px;border:0;border-radius:18px;background:var(--brown);color:var(--paper);font-size:21px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #000;transition:transform .1s,box-shadow .1s}
+.primary:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
+.ghost{width:100%;min-height:48px;margin-top:8px;border:0;border-radius:14px;background:none;color:var(--muted);font-size:17px;font-weight:700;cursor:pointer}
+.ghost:hover{background:var(--paper2)}
+.btnrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btnrow .ghost{margin:0;background:var(--paper2)}
+.stackbtns{display:grid;gap:10px}
+.stackbtns .ghost{margin:0;background:var(--paper2)}
+.rules h3{margin:18px 0 6px;font-size:20px;line-height:1.2}
+.rules ul{margin:0;padding:0;list-style:none}
+.rules li{position:relative;padding-left:22px;margin-bottom:6px}
+.rules li::before{content:'';position:absolute;left:2px;top:.55em;width:10px;height:10px;border-radius:50%;background:var(--b,#e03a3e)}
+.rules kbd{padding:0 6px;border-radius:6px;background:var(--paper2);box-shadow:inset 0 -2px 0 #e2d5bf;font:inherit;font-weight:700}
+.podium{list-style:none;margin:8px 0 22px;padding:0}
+.podium li{display:flex;align-items:center;gap:12px;padding:10px 14px;margin-bottom:8px;border-radius:16px;background:var(--paper2);font-size:18px}
+.podium li:first-child{background:var(--c);color:var(--on);font-size:21px}
+.podium .place{width:44px;font-weight:800}
+.podium .pc{width:22px;height:22px;flex:none;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px var(--paper)}
+.podium small{margin-left:auto;font-size:15px;opacity:.85;white-space:nowrap}
+.port h2{font-size:34px}
+.pgroup{margin:0 0 12px;border-radius:16px;background:var(--paper2);overflow:hidden}
+.pgroup .gh{display:flex;justify-content:space-between;gap:10px;padding:6px 14px;background:var(--g);color:#fff;font-weight:800;text-shadow:0 1px 0 rgba(0,0,0,.3)}
+.prop{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 14px;border-top:1px solid #e6d9c3}
+.prop:first-of-type{border-top:0}
+.prop .pn{flex:1 1 140px}
+.prop .pn b{display:block;font-size:17px;line-height:1.2}
+.prop .pn small{display:block;color:var(--muted);font-size:14px;line-height:1.3}
+.mini{min-height:40px;padding:0 12px;border:0;border-radius:12px;background:var(--brown);color:var(--paper);font-size:14px;font-weight:700;cursor:pointer}
+.mini.alt{background:#e7dcc7;color:var(--brown)}
+.mini:disabled{opacity:.4;cursor:default}
+.empty{padding:16px;border-radius:16px;background:var(--paper2);color:var(--muted)}
+.info .deed{width:100%;font-size:16px}
+.rent{width:100%;border-collapse:collapse;font-size:15px}
+.rent td{padding:4px .8em;border-top:1px solid #f0e6d4}
+.rent td:last-child{text-align:right;font-weight:700}
+.card h3{margin:16px 0 8px;font-size:19px;line-height:1.2}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.tchip{min-height:40px;padding:0 12px;border:2px solid var(--g);border-radius:12px;background:#fff;color:var(--brown);font-size:15px;font-weight:700;cursor:pointer}
+.tchip[aria-pressed=true]{background:var(--g);color:#fff}
+.tchip:disabled{opacity:.45;cursor:default}
+.cashin{display:flex;align-items:center;gap:10px;margin-top:10px;font-weight:700}
+.cashin input{width:9em;min-height:44px;padding:0 12px;border:2px solid #e2d5bf;border-radius:12px;background:#fffdf8;color:var(--brown);font:600 17px 'Baloo 2',system-ui,sans-serif}
+.cashin small{font-weight:600;color:var(--muted)}
+.tsum{display:grid;gap:10px;margin:0 0 20px}
+.tsum div{padding:12px 14px;border-radius:16px;background:var(--paper2)}
+.tsum b{display:block}
+.terr{min-height:1.4em;margin:12px 0 8px;color:#c92a2a;font-weight:700}
+.partners{grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}
+.home2{margin-top:10px}
+.toast{position:fixed;left:50%;bottom:24px;z-index:90;visibility:hidden;max-width:calc(100% - 32px);padding:12px 22px;border-radius:999px;background:var(--paper);color:var(--brown);font-weight:700;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.4);transform:translate(-50%,160%);transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}
+.toast.show{visibility:visible;transform:translate(-50%,0)}
+.confetti{position:fixed;inset:0;z-index:120;pointer-events:none;overflow:hidden}
+.confetti i{position:absolute;top:-16px;width:10px;height:15px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translate(var(--x),110vh) rotate(var(--r))}}
+</style>
+
+<div class="overlay" id="setup" hidden>
+  <form class="card" id="setupForm" autocomplete="off">
+    <button class="backlink" type="button" data-home><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>All games</button>
+    <div class="quad" aria-hidden="true"><i style="background:#e03a3e"></i><i style="background:#1e9e57"></i><i style="background:#f5b800"></i><i style="background:#2563e0"></i></div>
+    <h2>New game</h2>
+    <p class="lead">Each player starts with ₹15,000. Choose how many are playing, then give each seat a name and a colour. Pick CPU to let the computer play a seat.</p>
+    <fieldset class="field">
+      <legend>Players</legend>
+      <div class="seg" id="countSeg">
+        <button type="button" data-n="2" aria-pressed="false">2</button>
+        <button type="button" data-n="3" aria-pressed="false">3</button>
+        <button type="button" data-n="4" aria-pressed="true">4</button>
+      </div>
+    </fieldset>
+    <div id="rows"></div>
+    <details class="house">
+      <summary>House rules</summary>
+      <label class="tg"><span><b>Auctions</b><small>A city nobody buys goes up for auction to everyone.</small></span><input type="checkbox" id="rAuction"></label>
+      <label class="tg"><span><b>Pass Start before buying</b><small>Nobody can buy a city until they have gone round the board once.</small></span><input type="checkbox" id="rPass"></label>
+      <label class="tg"><span><b>Rest house skips a turn</b><small>Landing on the Rest house means missing your next turn.</small></span><input type="checkbox" id="rRest"></label>
+    </details>
+    <button class="primary" type="submit">Start game</button>
+    <button class="ghost" type="button" id="cancelSetup" hidden>Back to the game</button>
+  </form>
+</div>
+
+<div class="overlay" id="rules" hidden>
+  <div class="card rules" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <h2 id="rulesTitle">How to play</h2>
+    <p class="lead">Buy cities, charge rent and build. Players who can't pay their debts are out. The last player standing wins, or tap New game and choose Count up to crown the richest.</p>
+    <h3>Your turn</h3>
+    <ul>
+      <li style="--b:#e03a3e">Everyone starts with ₹15,000. Roll two dice and move clockwise.</li>
+      <li style="--b:#e03a3e">Passing or landing on Start pays you ₹1,500.</li>
+      <li style="--b:#e03a3e">Roll a double and you roll again. Three doubles in a row send you to jail.</li>
+    </ul>
+    <h3>Cities and rent</h3>
+    <ul>
+      <li style="--b:#1e9e57">Land on an unowned city, the Railway, the Airport, Power or Water and you may buy it. If you don't, it goes to auction: starting with the next player, everyone can raise the bid by ₹100, ₹500 or ₹1,000, or pass. The last bidder standing pays their bid.</li>
+      <li style="--b:#1e9e57">Land on someone else's and you pay them rent, even while they are in jail.</li>
+      <li style="--b:#1e9e57">Own every city of one colour and its rent doubles. Then you can build up to 4 houses and a hotel on each, evenly across the set.</li>
+      <li style="--b:#1e9e57">Railway and Airport rent is ₹250, or ₹500 if you own both. Power and Water charge 40 times the dice, or 100 times if you own both.</li>
+      <li style="--b:#1e9e57">Tap any square to see its price and rent. Tap a player to see their cities.</li>
+    </ul>
+    <h3>Trading and mortgages</h3>
+    <ul>
+      <li style="--b:#7b3fa0">On your turn, tap Trade to swap cities and cash with another player. You pass them the screen and they accept or decline. Cities in a set with buildings can't be traded until the buildings are sold.</li>
+      <li style="--b:#7b3fa0">Mortgage a city to borrow half its price from the bank. A mortgaged city earns no rent and shows stripes on the board. Pay back the loan plus 10% to lift the mortgage.</li>
+      <li style="--b:#7b3fa0">You can't build on a set while any of its cities is mortgaged. Buildings sell back to the bank for half what they cost.</li>
+    </ul>
+    <h3>Special squares</h3>
+    <ul>
+      <li style="--b:#f5b800">Income tax costs ₹1,500 and Wealth tax ₹1,000.</li>
+      <li style="--b:#f5b800">Club: you pay every other player ₹200.</li>
+      <li style="--b:#f5b800">Rest house: you miss your next turn.</li>
+      <li style="--b:#f5b800">Chance and Treasure: draw a card and do what it says.</li>
+    </ul>
+    <h3>Jail and debts</h3>
+    <ul>
+      <li style="--b:#2563e0">Cards or three doubles send you to jail. Landing there by roll is only a visit.</li>
+      <li style="--b:#2563e0">To get out, pay ₹500, use a get-out-of-jail card, or roll a double. After three failed tries you must pay the ₹500 and move.</li>
+      <li style="--b:#2563e0">If you can't pay, sell buildings, mortgage cities or trade until you can. If even that isn't enough, you are bankrupt and your cities go to whoever you owed.</li>
+      <li style="--b:#2563e0">Press <kbd>Space</kbd> for the main button: roll, roll again or end turn.</li>
+    </ul>
+    <button class="primary" type="button" id="closeRules" style="margin-top:22px">Got it</button>
+  </div>
+</div>
+
+<div class="overlay" id="confirm" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <h2 id="confirmTitle">End this game?</h2>
+    <p class="lead">Count up ends the game now and ranks everyone by cash plus the value of their cities and buildings. Mortgaged cities count at half.</p>
+    <div class="stackbtns">
+      <button class="primary" type="button" id="countUp">Count up and finish</button>
+      <button class="ghost" type="button" id="confirmNew">Start a new game</button>
+      <button class="ghost" type="button" id="keepPlaying">Keep playing</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="over" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="overTitle">
+    <div class="quad" aria-hidden="true"><i style="background:#e03a3e"></i><i style="background:#1e9e57"></i><i style="background:#f5b800"></i><i style="background:#2563e0"></i></div>
+    <h2 id="overTitle">Winner</h2>
+    <ol class="podium" id="podium"></ol>
+    <div class="btnrow">
+      <button class="ghost" type="button" id="changePlayers">Change players</button>
+      <button class="primary" type="button" id="rematch">Rematch</button>
+    </div>
+    <button class="ghost home2" type="button" data-home>All games</button>
+  </div>
+</div>
+
+<div class="overlay" id="trade" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="tradeTitle" id="tradeCard"></div>
+</div>
+
+<div class="overlay" id="port" hidden>
+  <div class="card port" role="dialog" aria-modal="true" aria-labelledby="portTitle">
+    <h2 id="portTitle">Cities</h2>
+    <p class="lead" id="portLead"></p>
+    <div id="portList"></div>
+    <button class="primary" type="button" id="closePort" style="margin-top:10px">Done</button>
+  </div>
+</div>
+
+<div class="overlay" id="info" hidden>
+  <div class="card info" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+    <h2 id="infoTitle" class="sr">Square details</h2>
+    <div id="infoBody"></div>
+    <button class="primary" type="button" id="closeInfo" style="margin-top:18px">Close</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<div class="confetti" id="confetti" aria-hidden="true"></div>
+</div>

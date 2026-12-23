@@ -164,6 +164,69 @@ CLASH = """() => {
   check('clash: the last card is announced', wild === 1);
 }"""
 
+CLASH_CALL = """() => {
+  const t = T('clash');
+  t.newGame(people(3), 2);
+  const G = t.S.game;
+  G.discard = ['R5.900'];
+  G.color = 'R';
+  G.hands = [['R1.901', 'R2.902'], ['G1.903', 'G2.904', 'G3.905'], ['Y3.906', 'Y4.907']];
+  G.turn = 0;
+  G.dir = 1;
+  const offer = t.phoneView(0).buttons.some(b => b.label === 'Last card!');
+  check('clash: with two cards you can call last card', offer);
+  t.phoneAct(0, { a: 'play', id: 'R1.901' });
+  check('clash: forgetting to call leaves you open to a catch', G.exposed === 0, G.exposed);
+  const catcher = t.phoneView(2).ask;
+  check('clash: other players get a Catch button', catcher && /Catch/.test(catcher.buttons[0].label), catcher);
+  t.phoneAct(2, { a: 'catch' });
+  check('clash: a caught player draws 2', G.hands[0].length === 3 && G.exposed === null, G.hands[0]);
+
+  t.newGame(people(3), 2);
+  const H = t.S.game;
+  H.discard = ['R5.900'];
+  H.color = 'R';
+  H.hands = [['R1.901', 'R2.902'], ['G1.903', 'G2.904'], ['Y3.906']];
+  H.turn = 0;
+  H.dir = 1;
+  t.phoneAct(0, { a: 'call' });
+  t.phoneAct(0, { a: 'play', id: 'R1.901' });
+  check('clash: calling first keeps you safe', H.exposed === null && H.hands[0].length === 1, H.exposed);
+
+  t.newGame(people(3), 2);
+  const K = t.S.game;
+  K.discard = ['R5.900'];
+  K.color = 'R';
+  K.hands = [['R1.901', 'R2.902'], ['R7.903', 'G2.904'], ['Y3.906']];
+  K.turn = 0;
+  K.dir = 1;
+  t.phoneAct(0, { a: 'play', id: 'R1.901' });
+  t.phoneAct(0, { a: 'call' });
+  check('clash: you can still call right after playing', K.exposed === null && K.called[0], K.called);
+  t.phoneAct(0, { a: 'play', id: 'R2.902' });
+  t.newGame(people(3), 2);
+  const L = t.S.game;
+  L.discard = ['R5.900'];
+  L.color = 'R';
+  L.hands = [['R1.901', 'R2.902'], ['R7.903', 'G2.904', 'G3.905'], ['Y3.906']];
+  L.turn = 0;
+  L.dir = 1;
+  t.phoneAct(0, { a: 'play', id: 'R1.901' });
+  t.phoneAct(1, { a: 'play', id: 'R7.903' });
+  check('clash: once the next player moves you are safe', L.exposed === null && L.hands[0].length === 1, L.exposed);
+}"""
+
+BLUFF_WORDS = """() => {
+  const t = T('bluff');
+  t.newGame(people(3), 2, { window: 12 });
+  const G = t.S.game;
+  G.hands = [['S7', 'H7', 'D6'], ['S13'], ['C9']];
+  G.turn = 0;
+  t.phoneAct(0, { a: 'play', cards: ['S7', 'H7'], rank: 7 });
+  check('bluff: claims read naturally', /says two 7s/.test(G.msg), G.msg);
+  check('bluff: the call window follows the house rule', G.window - Date.now() > 10000, G.window - Date.now());
+}"""
+
 TAMBOLA = """() => {
   const t = T('tambola');
   t.newGame(people(2), 2);
@@ -218,6 +281,8 @@ with sync_playwright() as p:
     page.evaluate(BLUFF)
     page.evaluate(BLUFF_PASS)
     page.evaluate(CLASH)
+    page.evaluate(CLASH_CALL)
+    page.evaluate(BLUFF_WORDS)
     page.evaluate(TAMBOLA)
     results = page.evaluate("checks")
     failed = 0

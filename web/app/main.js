@@ -1,0 +1,26 @@
+import { route } from '../online/routing.js';
+import { loadAllGames } from './loader.js';
+import { contextFor, currentView, setHash, showView } from './view.js';
+
+function openFromCard(e) {
+  e.preventDefault();
+  const id = e.currentTarget.dataset.game;
+  showView(id);
+  setHash(id);
+}
+
+function onHashChange() {
+  if (route()) return;
+  const id = location.hash.slice(1);
+  if (id !== currentView()) showView(id);
+}
+
+async function exposeTestHook() {
+  await loadAllGames();
+  window.__khelo = { ctx: contextFor };
+}
+
+document.querySelectorAll('[data-game]').forEach(card => card.addEventListener('click', openFromCard));
+window.addEventListener('hashchange', onHashChange);
+if (!route()) showView(location.hash.slice(1));
+if (new URLSearchParams(location.search).has('test')) exposeTestHook();
