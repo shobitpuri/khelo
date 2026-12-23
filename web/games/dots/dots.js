@@ -14,9 +14,7 @@ export function mount(root, ctx) {
     defaultCpus: 1,
     levels: true,
     hotseat: true,
-    cpuLabel: 'Computer players',
     note: 'Share this screen with family, play the computer, or both. In big picture mode everyone draws lines on their phone.',
-    startLabel: 'Start',
     options: [{ key: 'size', label: 'Board size', sub: 'Boxes across', choices: [['3 × 3', 3], ['4 × 4', 4], ['5 × 5', 5]], value: 4 }],
     rules: `<ul>
       <li>Take turns drawing one line between two dots that sit next to each other.</li>

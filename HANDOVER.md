@@ -67,6 +67,8 @@ The owner is building a polished, friction-free set of family games:
 16. **Second play-test round (Dec 2026).** Fixed: two exit buttons in the lobby; the Ludo die not animating on phones and the chess board jumping while scrolling (both caused by re-attaching the phone's board on every update); token numbers removed now that the board is on the phone; Colour Clash got a **Last card!** call that others can catch (the forgetter draws 2); Business lets you sell, mortgage or trade when you land on a city you can't afford; Bluff got a house rule for the call-bluff window and reads "Two 7s"; the menu lost its extra text; three more reactions.
 17. **Modular rewrite.** The owner rejected the single bundled `index.html` ("modularity to the max"). The build step is gone: the site is plain ES modules served as files, one folder per game, pure logic (rules, engines, AI, board data, word lists) in their own modules, shared helpers in `games/shared/`, and ESLint guarding undefined names and stray imports. See `CLAUDE.md`.
 18. **Six party games**: Name Place Animal Thing, Tic Tac Toe, Raja Mantri Chor Sipahi, Dots and Boxes, Hangman and Atlas. All run on the kit. The kit gained **hotseat** play (several people on one screen, the panel follows the turn), tappable tables, and shared phone widgets (grid, dots, keyboard, answer form, text box, secret role card).
+19. **Consistency round (Dec 2026).** Every setup screen now follows Ludo's: player-count tabs, one row per seat with a colour and an editable name, Person or CPU. All 11 kit games build it from `shared/seats.js`, and every game loads the same `shared/setup.css` and `shared/header.css`. Phone headers put the title on its own row. Duplicate controls removed (the phone's Roll button where the die is tappable). An automated layout audit (`tests/ui/layout_audit.py`, `tests/ui/audit.js`) now measures every screen at five sizes, plus every big picture screen, and the suite fails on any finding. It found and fixed a stray brace that had disabled the kit games' phone styles. A splash screen (animated logo) now covers the page until the server check and fonts are ready (at least 0.7 s, at most 2.5 s), so the big picture banner no longer pops in after the games.
+20. **Phones are remotes (Dec 2026).** After playing Ludo and Business, the owner reversed decision 15: a copy of the board on the phone made every phone screen scroll. The board now lives only on the TV and each phone shows only what that player needs, made to be fun: a 3D die that tumbles on the phone, big numbered Ludo tokens, a Snakes journey card, a Business wallet that counts, a Connect 4 column dropper. Chess and Chinese Checkers still need a board on the phone, but only the board. Every big picture phone screen must fit 390 × 844 without scrolling; `tests/ui/bigscreens.py` checks it. Big card hands fan into rows of overlapping cards.
 14. **Quality pass**, as requested: automated rule scenarios, CPU autoplay with reloads, online autoplay from phones, and screenshots of every screen at phone, laptop and TV sizes. Problems found and fixed are listed in section 7.
 
 ## 3. Code layout and building
@@ -131,14 +133,15 @@ There is no build step. `server/server.js` serves the `web/` folder as plain ES 
 
 | Game | Phone controls |
 | --- | --- |
-| Ludo | Tap the die on your own copy of the board, then tap a glowing token |
-| Snakes & Ladders | Roll |
-| Connect 4 | Seven column buttons |
-| Chess | Own board, turned for Black, with legal-move hints, promotion choice, draw offer (the opponent's phone answers) and resign |
+| Ludo | A 3D die that spins when tapped and tumbles onto the rolled number (rattle and buzz); your four tokens as big numbered buttons showing where each is, with hints on the movable ones (Out!, Cut!, Home!, Safe ★). The TV numbers the current player's tokens to match |
+| Snakes & Ladders | The same die; a card with your square, progress to 100, and the last ladder or snake (animated) |
+| Business | Your cash, counting up or down with each payment; the two dice when it's time to roll (also jail and doubles); Buy, Pay, End turn and the rest as buttons; your cities folded away until opened |
+| Connect 4 | Seven columns with a mini view of what's in each; tap one to drop |
+| Chess | Just the board (no move list or status),  turned for Black, with legal-move hints, promotion choice, draw offer (the opponent's phone answers) and resign |
 | Chinese Checkers | Own star board, turned so your home is at the bottom, with move targets |
 | Word Tiles | Own board and **private rack**. Placing tiles previews on the TV live with the score; also Play, Recall, Shuffle, Swap, Pass, and a letter for a blank. The TV never shows racks. |
 | Colour Clash | The top card and colour; your hand, where playable cards light up; tap to play (Wilds ask for a colour); Draw or Keep |
-| Bluff | Your hand: pick 1–4 cards, then say the rank (or play as the current rank, or pass). During the window everyone else gets a Bluff! button |
+| Bluff | Your hand (big hands fan into two rows): pick 1–4 cards, then tap the rank (or play as the current rank, or pass). During the window everyone else gets a Bluff! button |
 | Donkey | The round so far; your hand with only legal cards lit; tap to play |
 | Tambola | Your ticket (tap called numbers to mark), the last six numbers, and Claim buttons; won prizes are listed |
 | Seep | The floor (cards and houses); tap a card to see what it can do (capture, build, add, raise, throw); bid buttons for the bidder |
@@ -247,6 +250,8 @@ Server details:
 - Close codes 4000, 4001 and 4002 mean "replaced by another TV tab", "replaced by another tab of the same phone" and "removed".
 
 ## 7. Testing
+
+Layout: `tests/ui/layout_audit.py` must report 0 problems (it is part of the full run). `tests/offline/setup_screens.py` checks every setup screen follows the shared pattern.
 
 Start the server (`npm start` after `cd server && npm ci`), install ESLint once (`npm install`), then run everything with `CHROME=/usr/bin/google-chrome npm test` (`tests/run_everything.sh`). It lints, then runs:
 

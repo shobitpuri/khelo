@@ -11,9 +11,7 @@ export function mount(root, ctx) {
     max: 12,
     defaultCpus: 3,
     levels: false,
-    cpuLabel: 'Computer players',
     note: 'On one screen you play against the computer. To play with family, use online mode from the games menu: the TV calls the numbers and everyone marks a ticket on their phone.',
-    startLabel: 'Get my ticket',
     panelFirst: true,
     options: [{ key: 'pace', label: 'Calling speed', sub: 'Seconds between numbers', choices: [['Relaxed', 9], ['Normal', 6], ['Quick', 4]], value: 6 }],
     rules: `<ul>
@@ -273,7 +271,8 @@ export function mount(root, ctx) {
     const view = {
       me: { name: G.players[pi].name, color: colorOf(pi), sub: `${G.points[pi]} prize points` },
       turn: false,
-      status: G.msg,
+      status: '',
+      columns: 2,
       prompt: last ? `Last number: ${last}${CALLS[last] ? ` · ${CALLS[last]}` : ''}` : 'Waiting for the first number',
       board: { kind: 'ticket', cells: G.tickets[pi], marked: G.marked[pi], called: G.called, last: last || 0 },
       buttons: G.over ? [] : PRIZES.filter(p => G.won[p.key] === undefined).map(p => ({
@@ -283,7 +282,7 @@ export function mount(root, ctx) {
       }))
     };
     const won = PRIZES.filter(p => G.won[p.key] !== undefined);
-    if (won.length) view.list = { title: 'Prizes won', items: won.map(p => ({ label: p.label, sub: G.players[G.won[p.key]].name, color: colorOf(G.won[p.key]), buttons: [] })) };
+    if (won.length) view.list = { title: `Prizes won (${won.length})`, fold: 'tambola-prizes', items: won.map(p => ({ label: p.label, sub: G.players[G.won[p.key]].name, color: colorOf(G.won[p.key]), buttons: [] })) };
     return view;
   }
 

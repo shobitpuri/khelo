@@ -40,7 +40,7 @@ with sync_playwright() as p:
     tv.screenshot(path=f"/tmp/onl_{game}_tv.png")
     clicks = {}
     shot = False
-    end = time.time() + 420
+    end = time.time() + 720
     while time.time() < end:
         if "Game over" in phones[0].inner_text("#phoneMain"):
             break

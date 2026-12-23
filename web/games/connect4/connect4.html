@@ -1,17 +1,4 @@
 <div class="gamebody">
-<style>
-.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:1240px;margin:0 auto;padding:12px 16px}
-.brand{display:flex;align-items:center;gap:10px;flex:1}
-.brand > svg{width:38px;height:38px;flex:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}
-h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowrap}
-.actions{display:flex;gap:8px;flex:none}
-.btn{min-height:44px;min-width:44px;padding:0 16px;border-radius:999px;border:0;background:rgba(255,248,235,.1);font-weight:600;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:background .15s}
-.btn:hover{background:rgba(255,248,235,.2)}
-.btn:disabled{opacity:.4;cursor:default}
-.btn svg{width:20px;height:20px;flex:none}
-#homeBtn{flex:none}
-@media (max-width:640px){.brand{gap:8px}.btn{padding:0 12px}.btn .lbl{display:none}#homeBtn .lbl{display:inline}h1{font-size:18px}.brand > svg{display:none}}
-</style>
 <header class="bar">
   <div class="brand">
     <button class="btn" id="homeBtn" type="button" aria-label="All games"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg><span class="lbl">Games</span></button>
@@ -24,41 +11,6 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
     <button class="btn" id="newBtn" type="button" aria-label="New game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5"/></svg><span class="lbl">New game</span></button>
   </div>
 </header>
-
-<style>
-.layout{max-width:760px;margin:0 auto;padding:0 16px 28px;display:flex;flex-direction:column;align-items:center}
-.status{display:flex;align-items:center;justify-content:center;gap:10px;min-height:42px;margin:0 auto 12px;padding:6px 18px;width:fit-content;max-width:100%;border-radius:999px;background:rgba(0,0,0,.3);font-weight:600;line-height:1.25;text-align:center}
-.sdot{width:14px;height:14px;flex:none;border-radius:50%;background:var(--c,#fffaf0);box-shadow:0 0 0 2px rgba(255,250,240,.8)}
-.bars{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;width:100%;margin-bottom:14px}
-.pbar{display:flex;align-items:center;gap:10px;min-height:64px;padding:8px 14px;border-radius:20px;background:rgba(255,248,235,.07);box-shadow:inset 0 0 0 1px rgba(255,248,235,.12);transition:background .25s,box-shadow .25s,color .25s}
-.pbar.on{background:var(--c);color:var(--on);box-shadow:0 0 0 3px var(--paper),0 14px 30px -10px var(--c)}
-.pbar .disc{width:30px;height:30px;flex:none;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.7) 0 10%,transparent 11%),radial-gradient(circle,var(--c) 0 58%,var(--d) 100%);box-shadow:0 0 0 2px var(--paper)}
-.pbar b{display:block;font-size:18px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pbar small{display:block;font-size:13px;opacity:.85}
-.badge{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;background:rgba(255,248,235,.18);font-size:13px;font-weight:800;line-height:1.5;vertical-align:2px}
-.on .badge{background:rgba(0,0,0,.18)}
-.c4wrap{width:min(100%,620px,calc((100svh - 330px) * 7 / 6.9));min-width:min(100%,290px)}
-.drops{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;padding:0 2.2%;margin-bottom:4px}
-.drop{aspect-ratio:1;border:0;padding:12%;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.drop span{display:block;width:100%;height:100%;border-radius:50%;opacity:0;transform:translateY(-8%);transition:opacity .15s,transform .15s}
-.drop:hover span,.drop:focus-visible span{opacity:.85;transform:none}
-.drop:disabled{cursor:default}
-.drop:disabled span{opacity:0!important}
-.c4board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;padding:2.2%;border-radius:18px;background:linear-gradient(180deg,#2b5fe0,var(--frame));box-shadow:inset 0 -6px 0 var(--framed),0 0 0 3px #12307f,0 26px 50px rgba(0,0,0,.5);touch-action:manipulation;overflow:hidden}
-.slot{position:relative;aspect-ratio:1;padding:9%;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.slot::before{content:'';position:absolute;inset:9%;border-radius:50%;background:#0f2f8a;box-shadow:inset 0 4px 6px rgba(0,0,0,.45)}
-.chip{position:absolute;inset:9%;border-radius:50%;z-index:1;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.65) 0 9%,transparent 10%),radial-gradient(circle,var(--c) 0 55%,var(--d) 100%);box-shadow:inset 0 0 0 4px rgba(0,0,0,.12),inset 0 -3px 0 rgba(0,0,0,.18)}
-.chip.red,.drop .red{--c:var(--red);--d:var(--redd)}
-.chip.yellow,.drop .yellow{--c:var(--yel);--d:var(--yeld)}
-.drop .red,.drop .yellow{background:radial-gradient(circle,var(--c) 0 55%,var(--d) 100%)}
-.chip.fall{animation:fall var(--t,.4s) cubic-bezier(.45,0,.6,1.35)}
-@keyframes fall{from{transform:translateY(calc(var(--rows) * -112%))}}
-.chip.win{animation:glow 1s ease-in-out infinite alternate;box-shadow:0 0 0 4px #fffaf0,0 0 18px 6px rgba(255,250,240,.75)}
-@keyframes glow{to{transform:scale(.88)}}
-.chip.dim{opacity:.45}
-.ctrls{display:flex;gap:10px;justify-content:center;margin-top:16px}
-.ctrls .btn{border-radius:14px}
-</style>
 <main class="layout">
   <p class="status" id="status" aria-live="polite"><span class="sdot" id="sdot"></span><span id="stext">Set up a game to begin.</span></p>
   <div class="bars" id="bars"></div>
@@ -72,54 +24,10 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
   </div>
 </main>
 
-<style>
-.overlay{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;overflow:auto;background:rgba(24,14,7,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.overlay[hidden]{display:none}
-.card{width:min(100%,540px);padding:28px 24px 24px;border-radius:28px;background:var(--paper);color:var(--brown);box-shadow:0 30px 80px rgba(0,0,0,.5);animation:pop .28s cubic-bezier(.2,.9,.3,1.15)}
-.card :focus-visible{outline-color:#2563e0}
-.card h2{margin:4px 0 6px;font-size:40px;line-height:1.05;font-weight:800}
-.lead{margin:0 0 20px;color:var(--muted);font-size:16px}
-.field{border:0;padding:0;margin:0 0 18px}
-.field[hidden]{display:none}
-.field legend{padding:0;margin-bottom:8px;font-weight:700;font-size:17px}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:16px;background:#efe5d3}
-.seg button{min-height:46px;border:0;border-radius:12px;background:none;font-size:16px;font-weight:700;color:var(--muted);cursor:pointer}
-.seg button[aria-pressed=true]{background:var(--brown);color:var(--paper)}
-.prow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-bottom:10px;padding:12px;border-radius:20px;background:var(--paper2)}
-.prow .disc{width:44px;height:44px;flex:none;border-radius:50%;background:radial-gradient(circle,var(--c) 0 58%,var(--d) 100%)}
-.prow label{display:block;flex:1 1 150px}
-.prow small{display:block;font-weight:700;color:var(--muted);font-size:14px}
-.prow input{width:100%;min-height:48px;padding:0 14px;border:2px solid #e2d5bf;border-radius:14px;background:#fffdf8;color:var(--brown);font:600 17px 'Baloo 2',system-ui,sans-serif}
-.prow input:focus{outline:none;border-color:#2563e0}
-.prow input::placeholder{color:#a8977f}
-.kind{display:flex;gap:2px;padding:3px;border-radius:12px;background:#e7dcc7}
-.kind button{min-height:38px;padding:0 12px;border:0;border-radius:9px;background:none;color:var(--muted);font-size:15px;font-weight:700;cursor:pointer}
-.kind button[aria-pressed=true]{background:var(--brown);color:var(--paper)}
-.swap{display:flex;justify-content:center;margin:-4px 0 10px}
-.swap button{min-height:40px;padding:0 16px;border:0;border-radius:12px;background:#e7dcc7;color:var(--brown);font-weight:700;cursor:pointer}
-.backlink{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:-10px 0 4px -10px;padding:0 14px 0 6px;border:0;border-radius:12px;background:none;color:var(--muted);font-size:16px;font-weight:700;cursor:pointer}
-.backlink:hover{background:var(--paper2)}
-.backlink svg{width:22px;height:22px}
-.primary{width:100%;min-height:58px;border:0;border-radius:18px;background:var(--brown);color:var(--paper);font-size:21px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #000;transition:transform .1s,box-shadow .1s}
-.primary:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
-.ghost{width:100%;min-height:48px;margin-top:8px;border:0;border-radius:14px;background:none;color:var(--muted);font-size:17px;font-weight:700;cursor:pointer}
-.ghost:hover{background:var(--paper2)}
-.btnrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.btnrow .ghost{margin:0;background:var(--paper2)}
-.rules h3{margin:18px 0 6px;font-size:20px;line-height:1.2}
-.rules ul{margin:0;padding:0;list-style:none}
-.rules li{position:relative;padding-left:22px;margin-bottom:6px}
-.rules li::before{content:'';position:absolute;left:2px;top:.55em;width:10px;height:10px;border-radius:50%;background:var(--b,#e03a3e)}
-.toast{position:fixed;left:50%;bottom:24px;z-index:90;visibility:hidden;max-width:calc(100% - 32px);padding:12px 22px;border-radius:999px;background:var(--paper);color:var(--brown);font-weight:700;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.4);transform:translate(-50%,160%);transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}
-.toast.show{visibility:visible;transform:translate(-50%,0)}
-.confetti{position:fixed;inset:0;z-index:120;pointer-events:none;overflow:hidden}
-.confetti i{position:absolute;top:-16px;width:10px;height:15px;border-radius:2px;animation:drop linear forwards}
-@keyframes drop{to{transform:translate(var(--x),110vh) rotate(var(--r))}}
-</style>
-
 <div class="overlay" id="setup" hidden>
   <form class="card" id="setupForm" autocomplete="off">
     <button class="backlink" type="button" data-home><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>All games</button>
+    <div class="quad" aria-hidden="true"><i style="background:#e03a3e"></i><i style="background:#1e9e57"></i><i style="background:#f5b800"></i><i style="background:#2563e0"></i></div>
     <h2>New game</h2>
     <p class="lead">Red drops first. Play a friend on this screen, or pick CPU to play the computer.</p>
     <div class="prow" style="--c:var(--red);--d:var(--redd)"><span class="disc" aria-hidden="true"></span><label><small>Red</small><input id="name0" maxlength="16" placeholder="Player 1"></label><div class="kind" role="group" aria-label="Red is played by"><button type="button" data-p="0" data-kind="human">Person</button><button type="button" data-p="0" data-kind="cpu">CPU</button></div></div>

@@ -17,9 +17,7 @@ export function mount(root, ctx) {
     max: 4,
     defaultCpus: 3,
     levels: false,
-    cpuLabel: 'Computer players',
     note: 'Chits are secret, so on one screen you play with three computer players. To play with family, use big picture mode: everyone sees their own chit on their phone.',
-    startLabel: 'Deal the chits',
     options: [{ key: 'rounds', label: 'Rounds', sub: 'Chits dealt in the game', choices: [['5', 5], ['8', 8], ['12', 12]], value: 8 }],
     rules: `<ul>
       <li>Each round the four chits are shuffled and everyone secretly gets one: <b>Raja</b> 1000, <b>Mantri</b> 800, <b>Sipahi</b> 500 and <b>Chor</b> 0.</li>

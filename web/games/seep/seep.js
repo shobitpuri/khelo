@@ -13,7 +13,6 @@ export function mount(root, ctx) {
     defaultCpus: 3,
     levels: true,
     cpuDelay: 1000,
-    cpuLabel: 'Computer players (1 for a duel, 3 for two teams)',
     rules: `<ul>
       <li>Two players, or four in two teams (partners sit opposite). Cards count A = 1, numbers as shown, J = 11, Q = 12, K = 13.</li>
       <li><b>Bid:</b> the first player looks at 4 cards and bids 9 to 13 with a card they hold. Their first move must use that value.</li>

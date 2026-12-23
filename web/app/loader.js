@@ -21,9 +21,11 @@ async function fetchGame(id) {
   const kit = new URL('../games/kit/', import.meta.url);
   const shared = new URL('../games/shared/host.css', import.meta.url);
   const markupUrl = GAMES[id].kit ? new URL('kit.html', kit) : new URL(`${id}.html`, folder);
+  const setup = new URL('../games/shared/setup.css', import.meta.url);
   const widgets = new URL('../games/shared/widgets.css', import.meta.url);
-  const styleUrls = GAMES[id].kit ? [new URL('kit.css', kit), widgets] : [];
-  styleUrls.push(new URL(`${id}.css`, folder), shared);
+  const styleUrls = GAMES[id].kit ? [setup, new URL('kit.css', kit), widgets] : [setup];
+  const header = new URL('../games/shared/header.css', import.meta.url);
+  styleUrls.push(new URL(`${id}.css`, folder), shared, header);
   const [module, markup, ...styles] = await Promise.all([
     import(new URL(`${id}.js`, folder).href),
     readText(markupUrl),

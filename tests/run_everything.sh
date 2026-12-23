@@ -3,7 +3,7 @@
 cd "$(dirname "$0")/.."
 echo "== lint"
 npx eslint web || exit 1
-for test in tests/offline/menu_single.py tests/offline/new_games.py tests/offline/chess_ui.py tests/offline/business_scenarios.py tests/offline/party_games.py tests/rules/card_rules.py tests/rules/new_rules.py tests/online/bigpicture.py; do
+for test in tests/offline/setup_screens.py tests/ui/layout_audit.py tests/offline/menu_single.py tests/offline/new_games.py tests/offline/chess_ui.py tests/offline/business_scenarios.py tests/offline/party_games.py tests/rules/card_rules.py tests/rules/new_rules.py tests/online/bigpicture.py; do
   echo "== $test"
   python3 "$test"
 done
@@ -19,3 +19,5 @@ for spec in "clash|Colour Clash|1" "bluff|Bluff|1" "donkey|Donkey|1" "seep|Seep|
 done
 echo "== online party games"
 python3 tests/online/new_games_online.py
+echo "== big picture screens and layout audit"
+python3 tests/ui/bigscreens.py /tmp/big 1600x900

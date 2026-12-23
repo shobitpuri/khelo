@@ -1,3 +1,4 @@
+import { REMOTE_KINDS, remoteHtml } from './remote.js';
 import { esc } from './util.js';
 
 const drafts = {};
@@ -5,7 +6,7 @@ const sendTimers = {};
 let focusedField = '';
 let autofocused = '';
 
-export const WIDGET_KINDS = ['grid', 'dots', 'keys', 'form', 'text', 'role'];
+export const WIDGET_KINDS = ['grid', 'dots', 'keys', 'form', 'text', 'role', ...REMOTE_KINDS];
 
 export function widgetHtml(board, bind, send) {
   return timerHtml(board.timer) + bodyHtml(board, bind, send);
@@ -23,6 +24,7 @@ function bodyHtml(board, bind, send) {
   if (board.kind === 'form') return formHtml(board, bind, send);
   if (board.kind === 'text') return textHtml(board, bind, send);
   if (board.kind === 'role') return roleHtml(board);
+  if (REMOTE_KINDS.includes(board.kind)) return remoteHtml(board, bind, send);
   return '';
 }
 

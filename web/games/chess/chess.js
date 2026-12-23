@@ -806,6 +806,7 @@ export function mount(root, ctx) {
           { label: 'Offer a draw', alt: true, off: !G.moves.length || drawOffer === side, act: { a: 'draw' } },
           { label: 'Resign', warn: true, confirm: 'Resign this game? The other side wins.', act: { a: 'resign' } }
         ];
+        view.columns = 2;
       }
       if (live && drawOffer === opponent(side)) {
         view.ask = {

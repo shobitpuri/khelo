@@ -206,7 +206,7 @@ export function mount(root, ctx) {
     if (p.rest) {
       p.rest = false;
       G.phase = 'end';
-      say(`${p.name} is relaxing at the Rest house and misses this turn.`);
+      say(`${p.name}: relaxing at the Rest house, no move this turn.`);
       return;
     }
     if (p.jail) {
@@ -228,6 +228,8 @@ export function mount(root, ctx) {
     const G = game();
     const values = [rollDie(), rollDie()];
     G.dice = values;
+    G.rolled = G.rolled || {};
+    G.rolled[me().color] = (G.rolled[me().color] || 0) + 1;
     sfx.roll();
     showDice(values, true);
     render();
@@ -597,6 +599,8 @@ export function mount(root, ctx) {
     if (cash > 0) items.push(fmt(cash));
     return items.length ? items.join(', ') : 'Nothing';
   }
+
+  const inSentence = text => (text === 'Nothing' ? 'nothing' : text);
 
   function renderTrade() {
     const G = game();
@@ -1598,6 +1602,20 @@ export function mount(root, ctx) {
     return SQUARES[i].g ? GROUPS[SQUARES[i].g].c : '#6b5a48';
   }
 
+  const ROLL_ACTS = ['roll', 'jailRoll'];
+
+  function phoneBoard(pi, buttons) {
+    const G = game();
+    const p = G.players[pi];
+    const wallet = { kind: 'wallet', key: 'business-' + p.color, color: META[p.color].c, title: 'Your cash', cash: Math.round(p.cash), prefix: '₹' };
+    const rollButton = buttons.find(b => ROLL_ACTS.includes(b.act.a));
+    const rolling = G.turn === pi && G.phase === 'moving';
+    if (!rollButton && !rolling) return { kind: 'stack', parts: [wallet] };
+    const label = rollButton && rollButton.act.a === 'jailRoll' ? 'Tap to try for a double!' : rollButton && G.again ? 'Doubles! Tap to roll again!' : 'Tap to roll!';
+    const dice = { kind: 'dice', key: 'business-' + p.color, roll: (G.rolled || {})[p.color] || 0, values: G.dice || [3, 4], live: !!rollButton, act: rollButton ? rollButton.act : { a: 'roll' }, label };
+    return { kind: 'stack', parts: [wallet, dice] };
+  }
+
   function onlineButtons(pi) {
     const G = game();
     if (G.over || busy || G.phase === 'moving' || anyOpen() || actor() !== pi || G.players[pi].cpu) return [];
@@ -1668,7 +1686,7 @@ export function mount(root, ctx) {
     const from = G.players[G.turn];
     return {
       title: `${from.name} offers a trade`,
-      text: `You get ${listOf(draft.give, draft.giveCash)}. You give ${listOf(draft.get, draft.getCash)}.`,
+      text: `You get ${inSentence(listOf(draft.give, draft.giveCash))}. You give ${inSentence(listOf(draft.get, draft.getCash))}.`,
       buttons: [{ label: 'Accept deal', act: { a: 'tradeAnswer', yes: true } }, { label: 'Turn it down', alt: true, act: { a: 'tradeAnswer', yes: false } }]
     };
   }
@@ -1696,9 +1714,11 @@ export function mount(root, ctx) {
       const pi = G.players.findIndex(p => p.id === id);
       if (pi < 0) return view;
       const p = G.players[pi];
-      view.me = { name: p.name, color: META[p.color].c, sub: p.out ? 'Bankrupt' : `${fmt(p.cash)} cash` };
+      view.me = { name: p.name, color: META[p.color].c, sub: p.out ? 'Bankrupt' : `On ${SQUARES[p.pos].name}` };
       view.buttons = onlineButtons(pi);
       view.turn = view.buttons.length > 0;
+      view.board = phoneBoard(pi, view.buttons);
+      view.buttons = view.buttons.filter(b => !ROLL_ACTS.includes(b.act.a));
       view.ask = onlineTradeOffer(pi);
       if (draft && draft.step === 'confirm' && G.turn === pi && !view.ask) {
         view.prompt = `Waiting for ${G.players[draft.with].name} to answer your trade`;
@@ -1706,7 +1726,7 @@ export function mount(root, ctx) {
       }
       view.trade = onlineTrade(pi);
       const cities = onlineCities(pi);
-      if (cities.length) view.list = { title: 'Your cities', items: cities };
+      if (cities.length) view.list = { title: `Your cities (${cities.length})`, fold: 'business-cities', items: cities };
       if (notes[pi]) view.note = notes[pi];
       return view;
     },
@@ -1750,16 +1770,6 @@ export function mount(root, ctx) {
     { key: 'passStart', label: 'Pass Start before buying', sub: '', value: defaultState().rules.passStart },
     { key: 'restSkips', label: 'Rest house skips a turn', sub: '', value: defaultState().rules.restSkips }
   ];
-  online.adapter.snapshot = () => S;
-  online.adapter.watchOnly = true;
-  online.adapter.apply = state => {
-    const before = S.game;
-    S = { ...state, sound: false };
-    if (S.game && (!before || JSON.stringify(before.players.map(p => p.color)) !== JSON.stringify(S.game.players.map(p => p.color)))) buildTokens();
-    closeAll();
-    render();
-  };
-
   /* ---------- boot ---------- */
 
   function start(data) {

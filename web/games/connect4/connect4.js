@@ -54,11 +54,6 @@ export function mount(root, ctx) {
   }
 
   function drop(c, byCpu) {
-    if (online.mirror) {
-      const H = game();
-      if (H && !H.result && H.players[turn()].id === online.me) online.send({ a: 'drop', c });
-      return;
-    }
     const G = game();
     if (!G || G.result || anyOpen()) return;
     if (!byCpu && cpuToMove()) return;
@@ -347,7 +342,9 @@ export function mount(root, ctx) {
       view.me = { name: G.players[index].name, color: SIDES[index].c, sub: SIDES[index].label };
       const myTurn = !G.result && !G.players[index].cpu && turn() === index;
       view.turn = myTurn;
-      if (myTurn) view.prompt = 'Tap a column to drop your disc';
+      if (myTurn) view.prompt = 'Your turn! Pick a column';
+      const fill = grid.map(column => column.map(side => SIDES[side].c));
+      view.board = { kind: 'columns', color: SIDES[index].c, rows: ROWS, heights: grid.map(column => column.length), fill, live: myTurn, act: { a: 'drop' } };
       return view;
     },
     act(id, action) {
@@ -357,14 +354,6 @@ export function mount(root, ctx) {
       if (player.id !== id || player.cpu) return;
       if (Number.isInteger(action.c) && action.c >= 0 && action.c < COLS) drop(action.c, false);
     }
-  };
-
-  online.adapter.snapshot = () => S;
-  online.adapter.apply = state => {
-    S = { ...state, sound: false };
-    grid = gridFrom(S.game ? S.game.moves : []);
-    closeAll();
-    render();
   };
 
   /* ---------- boot ---------- */

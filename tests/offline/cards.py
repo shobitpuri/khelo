@@ -41,9 +41,7 @@ with sync_playwright() as p:
     page.reload()
     page.wait_for_function(f"document.getElementById('game-{game}')?.shadowRoot?.getElementById('setup')?.hidden === false")
     shadow = f"document.getElementById('game-{game}').shadowRoot"
-    while page.evaluate(f"{shadow}.getElementById('cpuCount').textContent") != str(cpus):
-        current = int(page.evaluate(f"{shadow}.getElementById('cpuCount').textContent"))
-        page.evaluate(f"{shadow}.getElementById('{'cpuMore' if current < cpus else 'cpuLess'}').click()")
+    page.evaluate(f"{shadow}.querySelector('#countSeg [data-n=\"{cpus + 1}\"]').click()")
     page.evaluate(f"{shadow}.getElementById('setupForm').requestSubmit()")
     counts = {}
     start = time.time()

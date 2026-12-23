@@ -4,7 +4,7 @@ import re
 import time
 from playwright.sync_api import sync_playwright
 
-BASE = "http://127.0.0.1:8080"
+BASE = os.environ.get("KHELO_URL", "http://127.0.0.1:8080")
 errors = []
 
 

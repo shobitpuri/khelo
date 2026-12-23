@@ -286,8 +286,9 @@ export function mount(root, ctx) {
     };
     if (myTurn && !G.claim) {
       view.prompt = 'Pick 1 to 4 cards, then say what they are';
-      view.board.multi = Array.from({ length: 13 }, (_, k) => ({ label: rankWord(k + 1, 2), act: { a: 'play', rank: k + 1 } }));
-      view.board.multiCols = 4;
+      const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+      view.board.multi = ranks.map((rank, k) => ({ label: rank, act: { a: 'play', rank: k + 1 } }));
+      view.board.multiCols = 7;
     }
     if (myTurn && G.claim) {
       view.prompt = `Play 1 to 4 ${rankWord(G.claim, 2)} (or pretend to), or pass`;

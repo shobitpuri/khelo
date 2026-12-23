@@ -9,5 +9,6 @@
 .nums span.on{background:#fffdf7;color:#2b1d12}
 .nums span.last{background:#f5b800}
 .prizes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.prizes span{padding:4px 14px;border-radius:99px;background:rgba(0,0,0,.3);font-weight:700;color:#fff}
-.prizes span.won{background:var(--c)}
+.prizes span{padding:2px 12px;border:2px dashed rgba(255,248,235,.35);border-radius:99px;font-size:14px;font-weight:600;color:rgba(255,248,235,.8)}
+.prizes span.won{border:2px solid var(--c);background:var(--c);color:#fff}
+.prizes span.won::before{content:'✓ '}

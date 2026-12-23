@@ -14,9 +14,7 @@ export function mount(root, ctx) {
     defaultCpus: 1,
     levels: true,
     hotseat: true,
-    cpuLabel: 'Computer players',
     note: 'Two people can share this screen, or play the computer. In big picture mode each player taps the board on their phone.',
-    startLabel: 'Start',
     options: [{ key: 'target', label: 'Play to', sub: 'Round wins needed', choices: [['1 win', 1], ['3 wins', 3], ['5 wins', 5]], value: 3 }],
     rules: `<ul>
       <li>One player is <b>X</b>, the other is <b>O</b>. Take turns putting your mark in an empty square.</li>

@@ -23,12 +23,12 @@ Rooms live in memory. **Run exactly one replica** (the Deployment uses `replicas
 
 1. Build and push the image from the repo root:
    ```sh
-   docker build --tag REGISTRY/khelo:2.0.0 .
-   docker push REGISTRY/khelo:2.0.0
+   docker build --tag REGISTRY/khelo:2.2.0 .
+   docker push REGISTRY/khelo:2.2.0
    ```
    For a single-node homelab without a registry, import the image into the node instead (for example `k3s ctr images import`, or `kind load docker-image`) and set `imagePullPolicy: IfNotPresent`.
 2. In `k8s/`, replace these placeholders:
-   - `REGISTRY/khelo:2.0.0` in `deployment.yaml`.
+   - `REGISTRY/khelo:2.2.0` in `deployment.yaml`.
    - `INGRESS_CLASS` in `ingress.yaml`: use the class the cluster's other `*.shobitpuri.com` apps use (`kubectl get ingressclass`).
    - `CLUSTER_ISSUER` in `ingress.yaml`: use the cert-manager issuer those apps use (`kubectl get clusterissuer`). If TLS ends at Cloudflare or a wildcard certificate is already in place, drop the annotation and the `tls` block, or point `secretName` at the existing wildcard secret, matching how the other apps do it.
 3. Apply:
@@ -52,6 +52,10 @@ curl https://khelo.shobitpuri.com/healthz      # prints ok
 ```
 
 Then open `https://khelo.shobitpuri.com/#big` on a laptop. A four-letter code and a QR code should appear. Scan the QR code with a phone, type a name and join: the name shows up on the laptop. If the code never appears, the WebSocket at `/ws` is blocked: check the ingress class, and the proxy's WebSocket settings.
+
+## Scaling
+
+Keep one replica. Rooms live in the server's memory, so a TV and its phones must reach the same pod, and with several replicas behind one Service they would land on different pods and fail to find each other. One pod measured 600 busy rooms (4,200 connections) at 22% of a core and 113 MB. The 256Mi memory limit allows roughly 1,500 such rooms. In practice your home connection's upload speed runs out first: a busy six-phone room sends about 10 KB/s.
 
 ## Updating
 
