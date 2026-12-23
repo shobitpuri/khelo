@@ -216,7 +216,7 @@ function serveHttp(req, res) {
   const headers = {
     'Content-Type': file.type,
     'Content-Length': body.length,
-    'Cache-Control': 'no-cache',
+    'Cache-Control': 'private, no-cache',
     'Vary': 'Accept-Encoding',
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'no-referrer'
