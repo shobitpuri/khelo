@@ -58,7 +58,10 @@ export function route() {
   }
   if (app.mode === 'tv') stopTv();
   if (app.mode === 'phone') stopPhoneLink();
-  if (app.mode) show('');
+  if (app.mode) {
+    show('');
+    showView(location.hash.slice(1));
+  }
   return false;
 }
 
