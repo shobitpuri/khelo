@@ -107,7 +107,9 @@ Every game loads `shared/setup.css` first, then its own CSS, then `shared/host.c
 
 ### Shared widgets
 
-**Phones are remotes.** The board lives on the TV. A phone shows only what its player needs, fits 390 × 844 without scrolling, and stays fun (things move on the phone too). Don't put a copy of the board on a phone unless the player must pick squares on it.
+**Phones are remotes.** The board lives on the TV. A phone shows only what its player needs, fits 390 × 844 without scrolling, and stays fun (things move on the phone too). Don't put a copy of the board on a phone unless the player must pick squares on it. Phones make no sound: only the TV plays sound (phones may vibrate).
+
+**Cards are drawn in one place.** `games/shared/cards.js` (`cardHtml(desc, extra)`) and `cards.css` draw every playing card, on the TV table, in one-screen play and on phones: corner indices, a big centre symbol, framed court cards, Colour Clash cards (`colr`, `wild` for the four-colour centre) and the patterned back (`desc` null). Size a card with `--cw`, never by restyling its insides. On the TV, kit games seat players around the table (`seatSpot` in kit.js) and scale everything with vh/vw. On phones a hand is rows of overlapping cards (`handHtml` in online/boards.js) and the table group is big and centred (`glow` sets a coloured halo).
 
 `games/shared/widgets.js` renders boards that work both in the kit panel and on phones: `grid`, `dots`, `keys`, `form`, `text`, `role`. `games/shared/remote.js` adds the phone remotes: `dice` (3D, spins on tap, tumbles when the view's `roll` counter changes), `tokens`, `journey`, `wallet` (counts up or down), `columns`, and `stack` to show several. A view's `board.kind` picks one. Text inputs keep their drafts and focus across re-renders. `board.onTable` means the table itself is the controller on one screen, so the panel hides; `board.public` lets spectators see it.
 

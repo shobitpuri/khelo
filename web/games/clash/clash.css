@@ -2,3 +2,7 @@
 .pile .count{display:block;margin-top:6px;text-align:center;font-weight:800;color:#d8f0e0}
 .ring{display:grid;place-items:center;padding:10px;border-radius:24px;background:var(--now);box-shadow:0 0 0 4px rgba(255,255,255,.85),0 0 40px var(--now)}
 .dir{font-size:28px;font-weight:800;color:#fff;opacity:.85}
+:host(.online) .pile{gap:3vw}
+:host(.online) .pile .count{margin-top:1.2vh;font-size:2.4vh}
+:host(.online) .ring{padding:1.4vh;border-radius:3vh;box-shadow:0 0 0 .6vh rgba(255,255,255,.85),0 0 7vh 1vh var(--now)}
+:host(.online) .dir{font-size:7vh}

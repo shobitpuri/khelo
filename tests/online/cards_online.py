@@ -7,7 +7,7 @@ AUTOPLAY = """() => {
   const main = document.getElementById('phoneMain');
   const clickable = sel => [...main.querySelectorAll(sel)].filter(b => !b.disabled);
   const ask = clickable('.phask .phbtn')[0];
-  if (ask && (!/Bluff/.test(ask.textContent) || Math.random() < 0.08)) { ask.click(); return 'ask'; }
+  if (ask && !/Bluff/.test(ask.textContent)) { ask.click(); return 'ask'; }
   const ticket = clickable('.phticket .tc.cl:not(.mk)')[0];
   if (ticket) { ticket.click(); return 'mark'; }
   const claim = clickable('.phbtns .phbtn:not(.alt)').find(b => /^Claim/.test(b.textContent));
@@ -15,7 +15,12 @@ AUTOPLAY = """() => {
   if (!main.querySelector('.phturn:not(.idle)')) return '';
   const selected = main.querySelector('.phhand button.sel');
   const buttons = clickable('.phbtns .phbtn');
-  if (selected && buttons.length) { buttons[0].click(); return 'move'; }
+  if (selected && buttons.length) {
+    const rank = selected.querySelector('.ix b').textContent;
+    const honest = buttons.find(b => b.textContent.trim() === rank);
+    (honest || buttons[0]).click();
+    return 'move';
+  }
   const primary = buttons.find(b => !b.classList.contains('alt') && !b.classList.contains('warn'));
   if (primary) { primary.click(); return 'button'; }
   const cards = clickable('.phhand button:not(.dim)');

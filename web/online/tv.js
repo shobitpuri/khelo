@@ -8,6 +8,7 @@ import { leave } from './routing.js';
 export const EMPTY_ROOM_MS = 45000;
 
 export const tv = {
+  joinedAt: {},
   link: null,
   code: '',
   key: '',
@@ -465,11 +466,21 @@ export function renderTv() {
     const classes = [p.online ? '' : 'off', p.online && !seated.includes(p.id) ? 'watch' : ''].join(' ');
     const tag = p.id === host ? ' 👑' : '';
     const note = !p.online ? '<small>offline</small>' : p.watch ? '<small>👀 watching</small>' : seated.includes(p.id) ? '' : '<small>watching</small>';
-    return `<li class="${classes}" style="--c:${SEAT_COLORS[i % SEAT_COLORS.length]}"><i></i>${esc(p.name)}${tag}${note}</li>`;
+    tv.joinedAt[p.id] = tv.joinedAt[p.id] || performance.now();
+    const fresh = performance.now() - tv.joinedAt[p.id] < 400 ? ' fresh' : '';
+    return `<li class="${classes}${fresh}" style="--c:${SEAT_COLORS[i % SEAT_COLORS.length]}"><i></i>${esc(p.name)}${tag}${note}</li>`;
   });
   if (!shown.length) items.push('<li class="empty">Nobody here yet</li>');
-  $o('tvPlayers').innerHTML = items.join('');
+  showPlayers(items.join(''));
   renderOffline();
+}
+
+function showPlayers(html) {
+  const list = $o('tvPlayers');
+  const same = html.replaceAll(' fresh', '');
+  if (list.dataset.html === same) return;
+  list.dataset.html = same;
+  list.innerHTML = html;
 }
 
 export function renderOffline() {

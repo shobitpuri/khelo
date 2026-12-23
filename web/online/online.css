@@ -26,7 +26,8 @@
 .tvgamecard p{margin:.6vh 0 0;font-size:clamp(14px,1.6vw,34px);color:#eadcc4}
 .tvstatus{margin:0;font-size:clamp(18px,2.2vw,46px);font-weight:700;line-height:1.2;color:#ffe9a8}
 .tvplayers{display:flex;flex-wrap:wrap;gap:1vw;margin:0;padding:0;list-style:none}
-.tvplayers li{display:flex;align-items:center;gap:.6vw;padding:.8vh 1.4vw;border-radius:99px;background:var(--paper);color:var(--brown);font-size:clamp(16px,2vw,42px);font-weight:800;animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
+.tvplayers li{display:flex;align-items:center;gap:.6vw;padding:.8vh 1.4vw;border-radius:99px;background:var(--paper);color:var(--brown);font-size:clamp(16px,2vw,42px);font-weight:800}
+.tvplayers li.fresh{animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
 .tvplayers li.off{opacity:.45}
 .tvplayers li.watch{background:#d9c9ad}
 .tvplayers li i{width:1.2em;height:1.2em;border-radius:50%;background:var(--c);flex:none}
@@ -196,26 +197,25 @@ details.phlist .phitem{margin:0 10px}
 .chips button[aria-pressed="true"]{background:var(--brown);color:var(--paper)}
 .chips .none{color:var(--muted)}
 
-.phtable{padding:10px 12px;border-radius:18px;background:#1f6b45;color:#d8f0e0}
-.phtable small{display:block;font-weight:700;margin-bottom:10px}
-.phtable em{font-style:normal;opacity:.7}
-.phrowcards{display:flex;flex-wrap:wrap;gap:6px;--cw:46px}
-.phhand{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;--cw:min(15vw,64px)}
-.phhand button{padding:0;border:0;background:none;border-radius:10px;cursor:pointer;transition:transform .15s;touch-action:manipulation}
-.phhand button.sel{transform:translateY(-10px)}
-.phhand.fan{flex-direction:column;flex-wrap:nowrap;gap:12px;padding-top:10px}
-.phfan{display:flex}
-.phfan button{flex:0 1 var(--cw);min-width:0;text-align:left}
+.phtable{display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 12px 12px;border-radius:22px;background:radial-gradient(ellipse at 50% 35%,#24794f,#165236);box-shadow:inset 0 0 0 4px rgba(0,0,0,.16),inset 0 8px 20px rgba(0,0,0,.35);color:#d8f0e0;text-align:center}
+.phtable small{font-size:16px;font-weight:700;line-height:1.2}
+.phrowcards{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.phtable.one{--cw:104px}
+.phtable.few{--cw:72px}
+.phtable.many{--cw:52px}
+.phtable.glow .phrowcards{padding:6px}
+.phtable.glow .crd{box-shadow:inset 0 0 0 calc(var(--cw) * .05) #fffaf0,0 0 0 4px #fffaf0,0 0 0 9px var(--glow),0 0 30px 8px var(--glow)}
+.phhand{display:flex;flex-direction:column;gap:10px;padding-top:12px;--cw:84px}
+.phhand.rows2{--cw:66px}
+.phhand.rows3,.phhand.rows4{--cw:60px}
+.phhand.rows3 .phfan + .phfan,.phhand.rows4 .phfan + .phfan{margin-top:calc(var(--cw) * -.42)}
+.phfan{display:flex;justify-content:center;gap:2px}
+.phfan button{flex:0 1 var(--cw);min-width:0;padding:0;border:0;background:none;text-align:left;cursor:pointer;transition:transform .15s;touch-action:manipulation}
 .phfan button:last-child{flex:none}
-.phhand.fan .crd{justify-content:flex-start;box-shadow:-2px 0 4px rgba(0,0,0,.25)}
-.phhand.fan .crd:not(.colr) i{align-self:flex-start;margin:3px 0 0;font-size:calc(var(--cw) * .3)}
-.phhand button.sel .crd{box-shadow:0 0 0 3px #2563e0,0 8px 16px rgba(0,0,0,.35)}
-.phhand button.dim .crd{filter:brightness(.7) saturate(.6)}
-.ph .crd{position:relative;display:inline-flex;flex-direction:column;justify-content:space-between;width:var(--cw);aspect-ratio:5/7;padding:3px 5px;border-radius:calc(var(--cw) * .12);background:var(--bg,#fffdf7);color:var(--ink2,#1b1b1b);box-shadow:0 0 0 1px rgba(0,0,0,.15),0 3px 8px rgba(0,0,0,.35);font-weight:800;line-height:1;flex:none;font-family:'Baloo 2',sans-serif}
-.ph .crd b{font-size:calc(var(--cw) * .3);text-align:left}
-.ph .crd i{align-self:center;margin:auto 0;font-style:normal;font-size:calc(var(--cw) * .46)}
-.ph .crd.colr{color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35)}
-.ph .crd.colr i{display:grid;place-items:center;width:78%;aspect-ratio:1/1.25;border-radius:50%;background:rgba(255,255,255,.95);color:var(--bg);text-shadow:none;transform:rotate(-24deg)}
+.phfan .crd{filter:drop-shadow(-3px 0 4px rgba(0,0,0,.3))}
+.phhand button.sel{transform:translateY(-14px)}
+.phhand button.sel .crd{box-shadow:0 0 0 3px #fffaf0,0 0 0 6px #2563e0,0 10px 18px rgba(0,0,0,.4)}
+.phhand button.dim .crd{filter:brightness(.62) saturate(.75) drop-shadow(-3px 0 4px rgba(0,0,0,.3))}
 .phrecent{display:flex;justify-content:center;gap:6px}
 .phrecent span{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.15);font-weight:800}
 .phrecent span.now{width:64px;height:64px;font-size:28px;background:#f5b800;color:#2b1d12}

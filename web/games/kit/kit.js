@@ -1,3 +1,4 @@
+import { cardHtml } from '../shared/cards.js';
 import { REDUCED, asCpu, esc, ordinal, sleep } from '../shared/util.js';
 import { createSound } from '../shared/sound.js';
 import { confetti as launchConfetti } from '../shared/confetti.js';
@@ -63,8 +64,7 @@ export function createKit(root, ctx, spec) {
   }
 
   function face(desc, extra) {
-    if (!desc) return `<span class="crd back ${extra || ''}"></span>`;
-    return `<span class="crd${desc.colr ? ' colr' : ''} ${extra || ''}" data-id="${esc(desc.id)}" style="--bg:${desc.bg};--ink2:${desc.c}"><b>${esc(desc.t)}</b><i>${esc(desc.s)}</i></span>`;
+    return cardHtml(desc, extra);
   }
 
   /* ---------- sound ---------- */
@@ -317,8 +317,22 @@ export function createKit(root, ctx, spec) {
       const badge = p.cpu && !/cpu/i.test(p.name) ? '<span class="tag">CPU</span>' : '';
       const tag = info.tag ? `<span class="tag">${esc(info.tag)}</span>` : '';
       const backs = info.count ? `<span class="fan">${'<span></span>'.repeat(Math.min(info.count, 5))}<em>${info.count}</em></span>` : '';
-      return `<div class="seat${info.on ? ' on' : ''}${info.out ? ' out' : ''}" style="--c:${colorOf(pi)}"><i></i><span><b>${esc(p.name)}${badge}${tag}</b><small>${esc(info.sub || '')}</small></span>${backs}</div>`;
+      return `<div class="seat${info.on ? ' on' : ''}${info.out ? ' out' : ''}" style="--c:${colorOf(pi)}${seatSpot(pi, G.players.length)}"><i>${esc(initialOf(p.name))}</i><span><b>${esc(p.name)}${badge}${tag}</b><small>${esc(info.sub || '')}</small></span>${backs}</div>`;
     }).join('');
+  }
+
+  function initialOf(name) {
+    const cpu = /^CPU (\d+)$/.exec(name);
+    if (cpu) return cpu[1];
+    return [...name.trim()][0].toUpperCase();
+  }
+
+  function seatSpot(pi, count) {
+    if (!online.active) return '';
+    const angle = (90 + (360 * pi) / count) * Math.PI / 180;
+    const x = 50 + 43 * Math.cos(angle);
+    const y = 50 + 41 * Math.sin(angle);
+    return `;--x:${x.toFixed(2)}%;--y:${y.toFixed(2)}%`;
   }
 
   /* ---------- motion: cards fly from the player who played them ---------- */

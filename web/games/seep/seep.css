@@ -5,3 +5,11 @@
 .score{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 .score span{padding:4px 16px;border-radius:99px;background:rgba(0,0,0,.3);font-weight:800;color:#fff}
 .bid{font-size:clamp(22px,3vw,34px);font-weight:800;color:#fff}
+:host(.online) .floor{gap:1.4vw;min-height:0}
+:host(.online) .floor .crd.big{--cw:clamp(70px,6.5vw,180px)}
+:host(.online) .house{gap:.8vh}
+:host(.online) .house .stack{padding:.8vh;border-radius:1.6vh;box-shadow:0 0 0 .4vh var(--c)}
+:host(.online) .house small{font-size:1.9vh}
+:host(.online) .score{gap:1vw}
+:host(.online) .score span{padding:.4vh 1.6vw;font-size:2.6vh}
+:host(.online) .bid{font-size:4.4vh}

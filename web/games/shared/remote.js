@@ -1,10 +1,8 @@
 import { FACE, PIPS } from './dice.js';
-import { createSound } from './sound.js';
 import { esc } from './util.js';
 
 export const REMOTE_KINDS = ['dice', 'tokens', 'journey', 'wallet', 'columns', 'stack'];
 
-const sound = createSound(() => true);
 const seenRolls = {};
 const waiting = {};
 const shownCash = {};
@@ -18,11 +16,6 @@ function sinceStart(key, ms) {
 
 function buzz(pattern) {
   if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(pattern);
-}
-
-function rattle() {
-  [0, 0.07, 0.15, 0.26, 0.4, 0.58].forEach((delay, k) => sound.tone(260 + k * 40, 0.05, 'square', 0.05, delay));
-  sound.tone(660, 0.12, 'triangle', 0.08, 0.72);
 }
 
 export function remoteHtml(board, bind, send) {
@@ -48,10 +41,7 @@ function diceHtml(board, bind, send) {
   if (fresh) {
     waiting[key] = false;
     startedAt['dice' + key] = performance.now();
-    if (board.mine !== false) {
-      rattle();
-      buzz([18, 40, 18, 40, 30]);
-    }
+    buzz([18, 40, 18, 40, 30]);
   }
   const elapsed = sinceStart('dice' + key, 1000);
   let state = waiting[key] ? 'spin' : '';
@@ -59,7 +49,6 @@ function diceHtml(board, bind, send) {
   const tap = () => {
     if (waiting[key]) return;
     waiting[key] = true;
-    sound.wakeAudio();
     document.querySelectorAll(`[data-dice="${key}"] .wdie`).forEach(die => { die.className = 'wdie spin'; });
     setTimeout(() => { waiting[key] = false; }, 4000);
     send(board.act);

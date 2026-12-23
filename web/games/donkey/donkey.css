@@ -4,3 +4,10 @@
 .trick .cut .crd{box-shadow:0 0 0 4px #e03a3e,0 4px 10px rgba(0,0,0,.35)}
 .trick .top .crd{box-shadow:0 0 0 4px #f5b800,0 4px 10px rgba(0,0,0,.35)}
 .suit{font-size:clamp(20px,3vw,30px);font-weight:800;color:#fff}
+:host(.online) .trick{gap:1.6vw}
+:host(.online) .trick .crd.big{--cw:clamp(80px,8vw,220px)}
+:host(.online) .trick figcaption{margin-top:.8vh;padding:0 1vw;font-size:2.2vh}
+:host(.online) .trick .cut .crd,:host(.online) .trick .top .crd{box-shadow:0 0 0 .7vh var(--ring),0 1vh 2vh rgba(0,0,0,.4)}
+:host(.online) .trick .cut{--ring:#e03a3e}
+:host(.online) .trick .top{--ring:#f5b800}
+:host(.online) .suit{font-size:4.4vh}

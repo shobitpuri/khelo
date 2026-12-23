@@ -14,7 +14,7 @@ export function mount(root, ctx) {
     cpuDelay: 900,
     rules: `<ul>
       <li>Everyone gets 7 cards. Play one card that matches the top card's <b>colour</b>, or its <b>number or symbol</b>.</li>
-      <li><b>Skip ⊘</b>: the next player misses a turn. <b>Reverse ⇄</b>: play changes direction (with two players it works like Skip).</li>
+      <li><b>Skip Ø</b>: the next player misses a turn. <b>Reverse ⇄</b>: play changes direction (with two players it works like Skip).</li>
       <li><b>+2</b>: the next player draws two cards and misses their turn.</li>
       <li><b>Wild ★</b>: play it on anything and choose the colour. <b>Wild +4</b>: choose the colour, and the next player draws four and misses their turn.</li>
       <li>Can't or don't want to play? Draw a card. If it fits, you can play it straight away.</li>
@@ -24,7 +24,7 @@ export function mount(root, ctx) {
   };
   const COLOURS = { R: '#e03a3e', Y: '#f5b800', G: '#1e9e57', B: '#2563e0', K: '#1b1b1b' };
   const COLOUR_NAMES = { R: 'Red', Y: 'Yellow', G: 'Green', B: 'Blue' };
-  const SYMBOLS = { S: '\u2298', R: '\u21C4', D: '+2', W: '\u2605', F: '+4' };
+  const SYMBOLS = { S: '\u00D8', R: '\u21C4', D: '+2', W: '\u2605', F: '+4' };
   const VALUE_NAMES = { S: 'Skip', R: 'Reverse', D: 'Draw Two', W: 'Wild', F: 'Wild +4' };
   const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, restoreGame });
   const { colorOf, face, finish, game, randomInt, render, save, say, sfx, shuffle, toast, winsText } = kit;
@@ -57,7 +57,7 @@ export function mount(root, ctx) {
   function clashFace(id) {
     const v = valueOf(id);
     const symbol = SYMBOLS[v] || v;
-    return { id, t: symbol, s: symbol, c: '#fff', bg: COLOURS[colourOf(id)], colr: true, name: clashName(id) };
+    return { id, t: symbol, s: symbol, c: '#fff', bg: COLOURS[colourOf(id)], colr: true, wild: v === 'W' || v === 'F', name: clashName(id) };
   }
 
   function clashName(id) {
@@ -337,7 +337,7 @@ export function mount(root, ctx) {
       prompt: myTurn ? (G.drawn ? 'You drew a card that fits. Play it or keep it.' : 'Your turn: play a card or draw') : '',
       board: {
         kind: 'cards',
-        table: [{ title: `Top card · colour ${COLOUR_NAMES[G.color]}`, cards: [clashFace(topCard(G))] }],
+        table: [{ title: `Colour: ${COLOUR_NAMES[G.color]}`, glow: COLOURS[G.color], cards: [clashFace(topCard(G))] }],
         hand: { pick: 'one', quick: true, cards }
       },
       buttons: []

@@ -12,3 +12,4 @@
 @keyframes tttmark{from{transform:scale(.2) rotate(-30deg);opacity:0}}
 @keyframes tttwin{to{transform:scale(1.05)}}
 .tttnote{margin:0;text-align:center;opacity:.8;font-weight:600}
+:host(.online) .ttt{width:min(40vh,34vw)}

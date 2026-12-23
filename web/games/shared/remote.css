@@ -5,7 +5,7 @@
 .wdicelabel{min-height:1.3em;font-size:22px;font-weight:800;line-height:1.3}
 .wdice.live .wdicelabel{color:#ffe27a;animation:wpulse 1.3s ease-in-out infinite}
 .wdice.live:active .wdicerow{transform:scale(.92)}
-.wdie{--tilt:rotateX(-16deg) rotateY(20deg);position:relative;width:var(--s);height:var(--s);transform-style:preserve-3d;transform:var(--tilt) rotateX(var(--x)) rotateY(var(--y))}
+.wdie{position:relative;width:var(--s);height:var(--s);transform-style:preserve-3d;transform:rotateX(var(--x)) rotateY(var(--y))}
 .wdie i{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:13%;border-radius:20%;background:linear-gradient(145deg,#fffdf7,#eadfca);box-shadow:inset 0 0 0 2px rgba(0,0,0,.06),inset 0 -6px 10px rgba(0,0,0,.08)}
 .wdie i b{width:64%;aspect-ratio:1;margin:auto;border-radius:50%}
 .wdie i b.on{background:#2b1d12;box-shadow:inset 0 2px 2px rgba(0,0,0,.55)}
@@ -19,7 +19,7 @@
 .wdie.spin{animation:wspin .45s linear infinite}
 .wdie.tumble{animation:wtumble 1s cubic-bezier(.2,.7,.3,1)}
 @keyframes wspin{from{transform:translateY(-14px) rotateX(0) rotateY(0)}to{transform:translateY(-14px) rotateX(360deg) rotateY(720deg)}}
-@keyframes wtumble{0%{transform:translateY(-80px) var(--tilt) rotateX(calc(var(--x) + 900deg)) rotateY(calc(var(--y) + 720deg))}55%{transform:translateY(10px) var(--tilt) rotateX(calc(var(--x) + 90deg)) rotateY(calc(var(--y) + 45deg))}75%{transform:translateY(-14px) var(--tilt) rotateX(var(--x)) rotateY(var(--y))}100%{transform:translateY(0) var(--tilt) rotateX(var(--x)) rotateY(var(--y))}}
+@keyframes wtumble{0%{transform:translateY(-80px) rotateX(calc(var(--x) + 900deg)) rotateY(calc(var(--y) + 720deg))}55%{transform:translateY(10px) rotateX(calc(var(--x) + 90deg)) rotateY(calc(var(--y) + 45deg))}75%{transform:translateY(-14px) rotateX(var(--x)) rotateY(var(--y))}100%{transform:translateY(0) rotateX(var(--x)) rotateY(var(--y))}}
 @keyframes whop{50%{transform:translateY(-8px)}}
 @keyframes wpulse{50%{opacity:.55}}
 

@@ -256,7 +256,7 @@ export function mount(root, ctx) {
       parts.push(`<p class="label">Turned over: ${G.reveal.liar ? 'a bluff!' : 'all true'}</p><div class="reveal">${G.reveal.ids.map(id => face(stdFace(id))).join('')}</div>`);
     }
     const heap = Array.from({ length: Math.min(G.pile.length, 6) }, (_, k) => `<span class="crd back" style="transform:rotate(${(k * 37) % 30 - 15}deg)"></span>`).join('');
-    parts.push(`<div class="row"><div class="heap">${heap}</div><p class="label">${G.pile.length} cards in the pile</p></div>`);
+    parts.push(`<div class="pilebox"><div class="heap">${heap}</div><p class="label">${G.pile.length} cards in the pile</p></div>`);
     if (G.claim && G.last) {
       parts.push(`<p class="claim"><small>${esc(G.players[G.last.pi].name)} says</small>${capital(claimText(G.last.n, G.claim))}</p>`);
     } else if (G.claim) {

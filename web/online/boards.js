@@ -1,3 +1,4 @@
+import { cardHtml } from '../games/shared/cards.js';
 import { WIDGET_KINDS, widgetHtml } from '../games/shared/widgets.js';
 import { esc } from './core.js';
 import { act, buttonHtml, handler, phone, renderPhone } from './phone.js';
@@ -16,16 +17,23 @@ export function boardHtml(board) {
 }
 
 export function faceHtml(d, fresh) {
-  return `<span class="crd${d.colr ? ' colr' : ''}${fresh ? ' fresh' : ''}" style="--bg:${d.bg};--ink2:${d.c}"><b>${esc(d.t)}</b><i>${esc(d.s)}</i></span>`;
+  return cardHtml(d, fresh ? 'fresh' : '');
 }
 
 function handHtml(buttons) {
-  if (buttons.length <= 10) return `<div class="phhand">${buttons.join('')}</div>`;
-  const rows = Math.ceil(buttons.length / 13);
+  const rows = Math.max(1, Math.ceil(buttons.length / 9));
   const perRow = Math.ceil(buttons.length / rows);
   const fans = [];
   for (let start = 0; start < buttons.length; start += perRow) fans.push(`<div class="phfan">${buttons.slice(start, start + perRow).join('')}</div>`);
-  return `<div class="phhand fan">${fans.join('')}</div>`;
+  return `<div class="phhand rows${rows}">${fans.join('')}</div>`;
+}
+
+function tableHtml(group, seen) {
+  const size = group.cards.length === 1 ? 'one' : group.cards.length <= 4 ? 'few' : 'many';
+  const glow = group.glow ? ` style="--glow:${group.glow}"` : '';
+  const cards = group.cards.map(c => faceHtml(c, phone.seenTable && !seen.has(c.id))).join('');
+  const caption = group.title ? `<small>${esc(group.title)}</small>` : '';
+  return `<div class="phtable ${size}${group.glow ? ' glow' : ''}"${glow}>${cards ? `<div class="phrowcards">${cards}</div>` : ''}${caption}</div>`;
 }
 
 export function cardsHtml(board) {
@@ -43,7 +51,7 @@ export function cardsHtml(board) {
   const tableIds = new Set();
   for (const group of board.table || []) {
     group.cards.forEach(c => tableIds.add(c.id));
-    parts.push(`<div class="phtable"><small>${esc(group.title)}</small><div class="phrowcards">${group.cards.map(c => faceHtml(c, phone.seenTable && !seenTable.has(c.id))).join('') || '<em>Nothing here</em>'}</div></div>`);
+    parts.push(tableHtml(group, seenTable));
   }
   phone.seenTable = tableIds;
   phone.seenHand = new Set(hand.cards.map(c => c.id));

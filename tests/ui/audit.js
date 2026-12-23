@@ -112,6 +112,7 @@
   }
 
   const controls = shown.filter(el => el.matches('button, a[href], input, select, textarea, [role=button]'));
+  const sameHand = (a, b) => !!a.closest('.phhand') && a.closest('.phhand') === b.closest('.phhand');
   for (let i = 0; i < controls.length; i++) {
     const a = controls[i];
     const ra = a.getBoundingClientRect();
@@ -119,7 +120,7 @@
     if (ra.right > vw + 1) report('off-screen', a, `ends at ${Math.round(ra.right)}px`);
     for (let j = i + 1; j < controls.length; j++) {
       const b = controls[j];
-      if (a.contains(b) || b.contains(a) || acrossBar(a, b)) continue;
+      if (a.contains(b) || b.contains(a) || acrossBar(a, b) || sameHand(a, b)) continue;
       const rb = b.getBoundingClientRect();
       const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
       const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
@@ -144,7 +145,7 @@
   const labels = {};
   for (const el of controls.filter(c => c.matches('button, [role=button], a[href]'))) {
     const label = (el.textContent || '').trim().replace(/\s+/g, ' ');
-    if (label.length < 3 || inGrid(el) || el.closest('.seg, .kind, .sw, .hand')) continue;
+    if (label.length < 3 || inGrid(el) || el.closest('.seg, .kind, .sw, .hand, .phhand')) continue;
     const scope = el.getRootNode();
     const key = label.toLowerCase();
     labels[key] = labels[key] || [];
@@ -164,7 +165,7 @@
   };
   const boxes = shown.filter(el => {
     const r = el.getBoundingClientRect();
-    return r.width * r.height > 1200 && r.width < vw * 0.98 && solid(el) && !el.matches('input, svg *, i, b, span.sq, .cell, .swatch, .swatch *');
+    return r.width * r.height > 1200 && r.width < vw * 0.98 && solid(el) && !el.matches('input, svg *, i, b, span.sq, .cell, .swatch, .swatch *, .crd *');
   });
   const blocks = shown.filter(el => {
     const r = el.getBoundingClientRect();

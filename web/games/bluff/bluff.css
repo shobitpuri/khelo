@@ -6,3 +6,10 @@
 .heap{position:relative;width:calc(var(--cw) * 2.2);height:calc(var(--cw) * 1.7)}
 .heap .crd{position:absolute;left:50%;top:50%;margin:calc(var(--cw) * -.7) 0 0 calc(var(--cw) * -.5)}
 .reveal{display:flex;gap:8px;justify-content:center}
+:host(.online) .claim{font-size:7vh}
+:host(.online) .timer{width:min(40vw,700px);height:1.6vh}
+:host(.online) .reveal{gap:1vw}
+.pilebox{display:flex;flex-direction:column;align-items:center;gap:8px}
+.pilebox .label{margin:0}
+.heap:empty::after{content:'';position:absolute;left:50%;top:50%;width:var(--cw);aspect-ratio:5/7;border:3px dashed rgba(216,240,224,.45);border-radius:calc(var(--cw) * .1);transform:translate(-50%,-50%)}
+:host(.online) .pilebox{gap:1.2vh}
