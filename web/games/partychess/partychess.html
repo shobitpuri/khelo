@@ -1,0 +1,112 @@
+<div class="gamebody">
+<header class="bar">
+  <div class="brand">
+    <button class="btn" id="homeBtn" type="button" aria-label="All games"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg><span class="lbl">Games</span></button>
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="9" fill="#2563e0"/><path d="M12 33h16a1 1 0 0 0 1-1v-1.5a2 2 0 0 0-2-2H13a2 2 0 0 0-2 2V32a1 1 0 0 0 1 1z" fill="#fffaf0"/><path d="M13.5 28.5c0-5 2.5-8 5-10-2.5.5-5.5 1-7-.5-1.3-1 0-3 1.5-4.5 2-2 4-3.5 5.2-6l.8-2.8 1.8 2.4c5 .4 9.7 4.6 9.7 11.8v9.6z" fill="#fffaf0"/></svg>
+    <h1>Party Chess</h1>
+  </div>
+  <div class="actions">
+    <button class="btn" id="rulesBtn" type="button" aria-label="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 1-1 1.7"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg><span class="lbl">Rules</span></button>
+    <button class="btn" id="soundBtn" type="button" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path id="waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path id="mute" d="M16 9.5l5 5M21 9.5l-5 5" hidden/></svg><span class="lbl" id="soundLbl">Sound on</span></button>
+    <button class="btn" id="newBtn" type="button" aria-label="New game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5"/></svg><span class="lbl">New game</span></button>
+  </div>
+</header>
+<main class="layout">
+  <div class="play">
+    <p class="status" id="status" aria-live="polite"><span class="sdot" id="sdot"></span><span id="stext">Set up a game to begin.</span></p>
+    <div class="pboard" id="pboard" role="group" aria-label="Party Chess board"></div>
+    <div class="ctrls">
+      <button class="btn" id="undoBtn" type="button" aria-label="Take back the last move"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span class="lbl2">Undo</span></button>
+      <button class="btn" id="flipBtn" type="button" aria-label="Turn the board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7L20 8.5"/><path d="M20 4v4.5h-4.5"/></svg><span class="lbl2">Turn</span></button>
+      <button class="btn" id="resignBtn" type="button" aria-label="Resign"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg><span class="lbl2">Resign</span></button>
+    </div>
+  </div>
+  <aside class="side">
+    <h2>Players</h2>
+    <div class="players" id="players"></div>
+  </aside>
+</main>
+
+<div class="overlay" id="setup" hidden>
+  <form class="card" id="setupForm" autocomplete="off">
+    <button class="backlink" type="button" data-home><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>All games</button>
+    <div class="quad" aria-hidden="true"><i style="background:#e03a3e"></i><i style="background:#1e9e57"></i><i style="background:#f5b800"></i><i style="background:#2563e0"></i></div>
+    <h2>New game</h2>
+    <p class="lead">Every army for itself. The last king standing wins.</p>
+    <fieldset class="field">
+      <legend>Players</legend>
+      <div class="seg" id="countSeg" style="grid-template-columns:repeat(2,1fr)">
+        <button type="button" data-n="3">3</button>
+        <button type="button" data-n="4">4</button>
+      </div>
+    </fieldset>
+    <div id="rows"></div>
+    <fieldset class="field" id="levelField">
+      <legend>Computer strength</legend>
+      <div class="seg" id="levelSeg">
+        <button type="button" data-level="1">Easy</button>
+        <button type="button" data-level="2">Medium</button>
+        <button type="button" data-level="3">Hard</button>
+      </div>
+    </fieldset>
+    <button class="primary" type="submit">Start game</button>
+    <button class="ghost" type="button" id="cancelSetup" hidden>Back to the game</button>
+  </form>
+</div>
+
+<div class="overlay" id="rules" hidden>
+  <div class="card rules" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <h2 id="rulesTitle">How to play</h2>
+    <p class="lead">Chess for three or four armies on one big board. Pieces move just as they do in chess.</p>
+    <h3>Taking turns</h3>
+    <ul>
+      <li>Turns go clockwise. With three players, one side of the board is closed.</li>
+      <li>Pawns walk away from their own side. After six squares, just past the middle, a pawn becomes a queen.</li>
+      <li>Castling and en passant work as usual.</li>
+    </ul>
+    <h3>Going out</h3>
+    <ul>
+      <li style="--b:#e03a3e">Checkmate is judged when your turn comes, so another player may save you first, even by accident.</li>
+      <li style="--b:#e03a3e">If someone opens a line onto your king, the next player may capture it before you can move.</li>
+      <li style="--b:#e03a3e">You are also out if you have no legal move. When only two are left, that is a draw.</li>
+      <li style="--b:#e03a3e">The pieces of a player who is out turn grey. They block the way, never attack, and can be captured.</li>
+    </ul>
+    <h3>Winning</h3>
+    <ul>
+      <li style="--b:#1e9e57">The last king standing wins.</li>
+      <li style="--b:#1e9e57">It is a draw if a position comes up three times, nobody can checkmate, or 50 rounds pass without a capture or pawn move.</li>
+    </ul>
+    <button class="primary" type="button" id="closeRules" style="margin-top:22px">Got it</button>
+  </div>
+</div>
+
+<div class="overlay" id="ask" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="askTitle">
+    <h2 id="askTitle"></h2>
+    <p class="lead" id="askText"></p>
+    <div class="btnrow">
+      <button class="ghost" type="button" id="askNo">Keep playing</button>
+      <button class="primary" type="button" id="askYes"></button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="over" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="overTitle">
+    <h2 id="overTitle">Winner</h2>
+    <p class="lead" id="overText"></p>
+    <ol class="podium" id="podium"></ol>
+    <div class="btnrow">
+      <button class="ghost" type="button" id="changePlayers">Change players</button>
+      <button class="primary" type="button" id="rematch">Rematch</button>
+    </div>
+    <div class="btnrow" style="margin-top:10px">
+      <button class="ghost" type="button" id="seeBoard">See the board</button>
+      <button class="ghost" type="button" data-home>All games</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<div class="confetti" id="confetti" aria-hidden="true"></div>
+</div>

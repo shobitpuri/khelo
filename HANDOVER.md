@@ -1,6 +1,6 @@
 # Khelo: handover
 
-Khelo is a family games web app: eighteen games (seven board games, four card games, Tambola and six party games), playable on one screen (pass and play, or against the computer), or in **online mode**, where a TV or laptop shows the game and everyone plays from their own phone. This file covers everything decided and built so far, so that the next person or agent can carry on without the original conversation.
+Khelo is a family games web app: nineteen games (eight board games, four card games, Tambola and six party games), playable on one screen (pass and play, or against the computer), or in **online mode**, where a TV or laptop shows the game and everyone plays from their own phone. This file covers everything decided and built so far, so that the next person or agent can carry on without the original conversation.
 
 - Working on the code: see `CLAUDE.md` (layout, commands, contracts, quality bar).
 - Deploying: see `DEPLOY.md`.
@@ -97,6 +97,7 @@ There is no build step. `server/server.js` serves the `web/` folder as plain ES 
 | Snakes & Ladders | 2–4 | rolls | drama dice |
 | Business | 2–4 | buys, bids, builds, mortgages, pays debts, offers and judges trades (`cpuValue`, `cpuBid`, `cpuManage`, `cpuPayDebt`, `tradeIsFair`, `cpuTryTrade`) | ₹15,000 start, ₹500 jail fine, 36 squares, auctions, trades, mortgages, bankruptcy |
 | Chess | 2 | alpha-beta negamax with piece-square tables, Easy, Medium and Hard | perft-verified moves, clocks, draw offers, promotion |
+| Party Chess | 3 or 4 | best-reply search (rivals share one reply), Easy, Medium and Hard | 14×14 cross board, last king standing, pawns queen on their 8th row, grey blockers for players who are out |
 | Word Tiles | 2–4 | full move generator (Appel–Jacobson style with cross-checks), 3 levels | ENABLE list, blanks, swaps, bingo +50 |
 | Chinese Checkers | 2, 3, 4 or 6 | greedy two-ply | star board, chain jumps, a rule against blocking a home triangle |
 | Connect 4 | 2 | negamax with iterative deepening, 3 levels | undo, play again with sides swapped |
@@ -138,6 +139,7 @@ There is no build step. `server/server.js` serves the `web/` folder as plain ES 
 | Business | Your cash, counting up or down with each payment; the two dice when it's time to roll (also jail and doubles); Buy, Pay, End turn and the rest as buttons; your cities folded away until opened |
 | Connect 4 | Seven columns with a mini view of what's in each; tap one to drop |
 | Chess | Just the board (no move list or status),  turned for Black, with legal-move hints, promotion choice, draw offer (the opponent's phone answers) and resign |
+| Party Chess | Own board, turned so your army is at the bottom, with move hints and resign |
 | Chinese Checkers | Own star board, turned so your home is at the bottom, with move targets |
 | Word Tiles | Own board and **private rack**. Placing tiles previews on the TV live with the score; also Play, Recall, Shuffle, Swap, Pass, and a letter for a blank. The TV never shows racks. |
 | Colour Clash | The top card and colour; your hand, where playable cards light up; tap to play (Wilds ask for a colour); Draw or Keep |

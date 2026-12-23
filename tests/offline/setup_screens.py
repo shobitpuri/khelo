@@ -7,7 +7,7 @@ import sys
 from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get("KHELO_URL", "http://127.0.0.1:8080")
-CLASSIC = ["ludo", "snakes", "business", "chess", "checkers", "connect4", "wordtiles"]
+CLASSIC = ["ludo", "snakes", "business", "chess", "partychess", "checkers", "connect4", "wordtiles"]
 KIT = ["clash", "bluff", "donkey", "tambola", "seep", "npat", "tictactoe", "rmcs", "dots", "hangman", "atlas"]
 HOTSEAT = {"tictactoe", "dots", "hangman", "atlas"}
 
