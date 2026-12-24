@@ -1,3 +1,4 @@
+import { cpuPace } from '../shared/pace.js';
 import { REDUCED, esc, ordinal } from '../shared/util.js';
 import { createSound } from '../shared/sound.js';
 import { confetti as launchConfetti } from '../shared/confetti.js';
@@ -178,7 +179,7 @@ export function mount(root, ctx) {
       if (!H || H.over || busy || anyOpen() || !current().cpu) return;
       const move = bestMove(H, H.turn);
       if (move) makeMove(move.from, move.to, move.path);
-    }, REDUCED ? 250 : 550);
+    }, (REDUCED ? 250 : 550) * cpuPace());
   }
 
   /* ---------- rendering ---------- */

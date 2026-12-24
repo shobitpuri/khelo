@@ -1,3 +1,4 @@
+import { cpuPace } from '../shared/pace.js';
 import { REDUCED, asCpu, esc } from '../shared/util.js';
 import { createSound } from '../shared/sound.js';
 import { confetti as launchConfetti } from '../shared/confetti.js';
@@ -206,7 +207,7 @@ export function mount(root, ctx) {
     if (!ctx.active()) return;
     const G = game();
     if (!G || G.result || anyOpen() || thinking || !cpuToMove()) return;
-    cpuTimer = setTimeout(cpuMove, 450);
+    cpuTimer = setTimeout(cpuMove, 450 * cpuPace());
   }
 
   function cpuMove() {

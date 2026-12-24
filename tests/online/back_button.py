@@ -35,7 +35,7 @@ with sync_playwright() as p:
     page = browser.new_context(viewport={"width": 1280, "height": 800}).new_page()
 
     open_menu(page)
-    page.click("text=Start big picture mode")
+    page.click('text="Big picture mode"')
     page.wait_for_function("document.getElementById('tvCode').textContent.length === 4")
     page.go_back()
     settle(page)
@@ -50,13 +50,13 @@ with sync_playwright() as p:
     shown = screen(page)
     check("back again shows the menu", shown["menu"] and not shown["tv"], shown)
 
-    page.click("text=Start big picture mode")
+    page.click('text="Big picture mode"')
     page.go_back()
     settle(page)
     shown = screen(page)
     check("back while big picture is still loading shows the menu", shown["menu"] and not shown["tv"] and not shown["splash"], shown)
 
-    page.click("text=Join from my phone")
+    page.click("text=Join a game")
     page.wait_for_selector("#phName")
     page.go_back()
     settle(page)
@@ -67,7 +67,7 @@ with sync_playwright() as p:
     page.wait_for_selector("#game-ludo")
     page.go_back()
     settle(page)
-    page.click("text=Start big picture mode")
+    page.click('text="Big picture mode"')
     page.wait_for_function("document.getElementById('tvCode').textContent.length === 4")
     page.go_back()
     settle(page)

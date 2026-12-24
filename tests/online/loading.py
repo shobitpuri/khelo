@@ -66,7 +66,7 @@ with sync_playwright() as p:
     tv.goto(BASE + "/")
     splash_gone(tv)
     tv.evaluate(WATCH, TV_READY)
-    tv.click("text=Start big picture mode")
+    tv.click('text="Big picture mode"')
     tv.wait_for_function("document.getElementById('tvCode').textContent.length === 4", timeout=20000)
     splash_gone(tv)
     check("big picture: the loading screen stays up until the QR code is drawn", gaps(tv) == 0)

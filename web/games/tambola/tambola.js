@@ -1,3 +1,4 @@
+import { cpuPace } from '../shared/pace.js';
 import { createKit } from '../kit/kit.js';
 
 export function mount(root, ctx) {
@@ -11,9 +12,9 @@ export function mount(root, ctx) {
     max: 12,
     defaultCpus: 3,
     levels: false,
-    note: 'On one screen you play against the computer. To play with family, use online mode from the games menu: the TV calls the numbers and everyone marks a ticket on their phone.',
+    note: 'On one screen you play against the computer. Or play online from the games menu.',
     panelFirst: true,
-    options: [{ key: 'pace', label: 'Calling speed', sub: 'Seconds between numbers', choices: [['Relaxed', 9], ['Normal', 6], ['Quick', 4]], value: 6 }],
+    options: [{ key: 'pace', label: 'Calling speed', sub: 'Seconds between numbers', choices: [['9 seconds', 9], ['6 seconds', 6], ['4 seconds', 4]], value: 6 }],
     rules: `<ul>
       <li>Everyone gets a ticket with 15 numbers in 3 rows. Numbers 1 to 90 are called one at a time.</li>
       <li>Tap a called number on your ticket to mark it.</li>
@@ -234,7 +235,7 @@ export function mount(root, ctx) {
         if (G.won[prize.key] !== undefined || !hasPrize(G.tickets[pi], G.marked[pi], prize.key)) continue;
         claimTimers.push(setTimeout(() => {
           if (game() === G && G.players[pi].cpu) claim(G, pi, prize.key);
-        }, 1200 + randomInt(2500)));
+        }, (1200 + randomInt(2500)) * cpuPace()));
       }
     });
   }

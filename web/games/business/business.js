@@ -1,3 +1,4 @@
+import { cpuPace } from '../shared/pace.js';
 import { FACE, PIPS } from '../shared/dice.js';
 import { REDUCED, asCpu, esc, ordinal, sleep } from '../shared/util.js';
 import { createSound } from '../shared/sound.js';
@@ -932,7 +933,7 @@ export function mount(root, ctx) {
     if (!ctx.active()) return;
     const G = game();
     if (!G || G.over || busy || anyOpen() || G.phase === 'moving' || !G.players[actor()].cpu) return;
-    cpuTimer = setTimeout(cpuAct, 900);
+    cpuTimer = setTimeout(cpuAct, 900 * cpuPace());
   }
 
   async function cpuAct() {
@@ -1770,6 +1771,16 @@ export function mount(root, ctx) {
     { key: 'passStart', label: 'Pass Start before buying', sub: '', value: defaultState().rules.passStart },
     { key: 'restSkips', label: 'Rest house skips a turn', sub: '', value: defaultState().rules.restSkips }
   ];
+  online.adapter.snapshot = () => S;
+  online.adapter.tableOnly = true;
+  online.adapter.apply = state => {
+    const before = S.game;
+    S = { ...state, sound: false };
+    if (S.game && (!before || JSON.stringify(before.players.map(p => p.color)) !== JSON.stringify(S.game.players.map(p => p.color)))) buildTokens();
+    closeAll();
+    render();
+  };
+
   /* ---------- boot ---------- */
 
   function start(data) {

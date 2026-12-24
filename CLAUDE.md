@@ -1,6 +1,6 @@
 # Khelo
 
-Family games web app: 19 games, played on one screen or in **big picture mode** (a TV or laptop shows the live board and phones are the controllers). No accounts, no ads, no build step. Live at https://khelo.shobitpuri.com on the owner's Kubernetes homelab behind Cloudflare.
+Family games web app: 19 games, played on one screen, in **big picture mode** (a TV or laptop shows the live board and phones are the controllers), or **on our phones** (no TV: one phone hosts, everyone plays on their own phone). No accounts, no ads, no build step. Live at https://khelo.shobitpuri.com on the owner's Kubernetes homelab behind Cloudflare.
 
 Read `HANDOVER.md` for product decisions and history, `DEPLOY.md` for shipping.
 
@@ -39,7 +39,7 @@ web/
     phone.js            phone: join, lobby, host controls, controller screen, board mirror (chess, Party Chess, star board)
     boards.js           phone boards: chess, star board, Word Tiles, cards, ticket, shared widgets
     sheets.js           phone pop-up sheets: confirm, host menu, Business trade builder
-    routing.js          #big, #join, ?room=CODE and ?frame routes
+    routing.js          #big, #join, #table, ?room=CODE and ?frame routes
     vendor/qrcode.js    qrcode-generator (MIT)
     online.css
   games/
@@ -47,6 +47,7 @@ web/
     <id>/<id>.html      markup (classic games); kit games share kit/kit.html
     <id>/<id>.css       styles, scoped by the game's shadow root
     <id>/*.js           pure logic split out: rules, engine, ai, board data, word lists
+    shared/pace.js      CPU speed: cpuPace() multiplies every CPU delay; addPaceField(root) adds the setup choice
     kit/                card-table kit for turn-based party and card games
     shared/             util, dice, sound, toast, overlays, confetti, places, widgets, seats, remote (phone remotes),
                         and the shared stylesheets: setup.css, header.css, host.css, widgets.css, remote.css (loaded by index.html)
@@ -65,7 +66,7 @@ Games by kind:
 
 - `active()`: whether this instance is the one on screen. Timers and keyboard handlers must check it.
 - `home()`: go back to the menu.
-- `online` (big picture only): `{ active, mirror, me, send, changed, event, speak, adapter }`.
+- `online` (big picture only): `{ active, mirror, table, me, send, changed, event, speak, adapter }`. `table` is true in phone-only play.
 
 Every game starts with `const online = ctx.online || { active: false, changed() {}, event() {} };` and stores under `STORE_KEY = '<key>' + (online.mirror ? '-mirror' : online.active ? '-online' : '')`.
 
@@ -81,6 +82,7 @@ online.adapter = {
   view(id) {},                 // JSON for that phone: me, turn, prompt, status, buttons, board, ask, list, note
   act(id, action) {},          // validate and apply an intent; ignore anything invalid
   snapshot() {}, apply(state) {}, watchOnly   // optional: phones run a mirror of the board (only chess, Party Chess and Chinese Checkers, where the phone must pick squares)
+  tableOnly                    // mirror only in phone-only play, as a picture (Ludo, Snakes, Business)
 };
 ```
 
@@ -93,7 +95,7 @@ const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCen
 ```
 
 - `GAME`: title, logo, lead, rules, min, max, defaultCpus, levels, options, plus optional note, startLabel, cpuLabel, counts, panelFirst, and `hotseat` (several people share one screen; the panel follows whoever's turn it is).
-- `cpuTurn(G)` returns the seat that should act now or -1. The kit calls `cpuPlay(G, pi)` after `cpuDelay(G)`. Games also use this for their own clock: return any seat and handle round breaks or timeouts in `cpuPlay`.
+- `cpuTurn(G)` returns the seat that should act now or -1. The kit calls `cpuPlay(G, pi)` after `cpuDelay(G)`. Every CPU delay, kit or classic, is multiplied by `cpuPace()` from `shared/pace.js` (Relaxed 2.2×, the default; Quick 1×). The loader adds the setup choice to every game; on the TV the host picks it in the lobby. Games also use this for their own clock: return any seat and handle round breaks or timeouts in `cpuPlay`.
 - `phoneView(pi)` drives both the phone controller and the panel on one screen, so each decision is written once.
 - `finish(order, title, note)`, `say(text)`, `winsText(name)`; the kit fixes "You starts" into "You start".
 - `renderCenter` may include `data-act='{"a":…}'` elements: on one screen, tapping them sends that action for the current player.
@@ -104,10 +106,17 @@ Every game loads `shared/setup.css` first, then its own CSS, then `shared/host.c
 
 - **Setup screen:** `.quad` colour dots, `<h2>New game</h2>`, a Players tab strip (`.seg`), one `.prow` per seat with number chip, name, colour swatches and Person/CPU toggle, then options, then `.primary` "Start game". Kit games get this from `shared/seats.js` (`countTabsHtml`, `seatRowsHtml`, `swapColor`).
 - **Header:** `header.bar > .brand > #homeBtn, logo, h1` plus `.actions`. Up to 900px wide the title moves to its own row.
+- **Layers:** overlays (setup, game over) sit at z-index 100, toasts at 110, confetti at 120, so a message is never hidden behind the setup card.
 
 ### Shared widgets
 
-**Phones are remotes.** The board lives on the TV. A phone shows only what its player needs, fits 390 × 844 without scrolling, and stays fun (things move on the phone too). Don't put a copy of the board on a phone unless the player must pick squares on it. Phones make no sound: only the TV plays sound (phones may vibrate).
+**Any device, any role.** In code and in these docs, "TV" is shorthand for the big screen and "phone" for a player's device. Both can be a phone, tablet, laptop or TV. Text that players see never assumes a device: say "big screen", "your device", "your own screen".
+
+**Short text.** Labels and headings stay short. An explanation goes behind an ⓘ: `<details class="info"><summary><h2>Title</h2><span class="i">i</span></summary><p>…</p></details>` (styles in online.css). Don't add explanatory paragraphs to screens.
+
+**Phones are remotes.** The board lives on the TV. A phone shows only what its player needs, fits 390 × 844 without scrolling, and stays fun (things move on the phone too). Don't put a copy of the board on a phone unless the player must pick squares on it, or there is no TV (phone-only play). Phones make no sound: only the TV plays sound (phones may vibrate).
+
+**Phone-only play** (`#table`). One phone opens `/?table#big` in a hidden iframe (`iframe.tablehost`), so the normal TV code runs there unchanged and that phone joins its own room as a player. Its wake lock keeps the screen on; if it sleeps, the game pauses for everyone. With `tv.table` set, the TV page saves under its own key, makes no sound and posts the room code to the parent. Phones then get `seats` in the view (kit games: a strip of everyone's names and counts) and, for `tableOnly` games, a picture of the board above their remote. Every phone must still fit 390 × 844 (`tests/online/table.py`). It goes through the same relay as big picture, so it works on Wi-Fi and mobile data alike.
 
 **Cards are drawn in one place.** `games/shared/cards.js` (`cardHtml(desc, extra)`) and `cards.css` draw every playing card, on the TV table, in one-screen play and on phones: corner indices, a big centre symbol, framed court cards, Colour Clash cards (`colr`, `wild` for the four-colour centre) and the patterned back (`desc` null). Size a card with `--cw`, never by restyling its insides. On the TV, kit games seat players around the table (`seatSpot` in kit.js) and scale everything with vh/vw. On phones a hand is rows of overlapping cards (`handHtml` in online/boards.js) and the table group is big and centred (`glow` sets a coloured halo).
 

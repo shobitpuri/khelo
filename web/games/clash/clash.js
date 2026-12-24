@@ -1,3 +1,4 @@
+import { cpuPace } from '../shared/pace.js';
 import { createKit } from '../kit/kit.js';
 
 export function mount(root, ctx) {
@@ -11,14 +12,14 @@ export function mount(root, ctx) {
     max: 8,
     defaultCpus: 3,
     levels: true,
-    cpuDelay: 900,
+    options: [{ key: 'catch', label: 'Forgot "Last card!"', sub: 'Cards to draw when caught', choices: [['Off', 0], ['2 cards', 2], ['4 cards', 4]], value: 2 }],
     rules: `<ul>
       <li>Everyone gets 7 cards. Play one card that matches the top card's <b>colour</b>, or its <b>number or symbol</b>.</li>
       <li><b>Skip Ø</b>: the next player misses a turn. <b>Reverse ⇄</b>: play changes direction (with two players it works like Skip).</li>
       <li><b>+2</b>: the next player draws two cards and misses their turn.</li>
       <li><b>Wild ★</b>: play it on anything and choose the colour. <b>Wild +4</b>: choose the colour, and the next player draws four and misses their turn.</li>
       <li>Can't or don't want to play? Draw a card. If it fits, you can play it straight away.</li>
-      <li>When you're about to have one card left, tap <b>Last card!</b> (that's the famous call). Forget, and anyone who taps <b>Catch</b> before the next player moves makes you draw 2.</li>
+      <li>When you're about to have one card left, tap <b>Last card!</b> (that's the famous call). Forget, and anyone who taps <b>Catch</b> before the next player moves makes you draw 2 (or 4, or nothing: it's a house rule you pick before the game).</li>
       <li>First to empty their hand wins.</li>
     </ul>`
   };
@@ -26,7 +27,7 @@ export function mount(root, ctx) {
   const COLOUR_NAMES = { R: 'Red', Y: 'Yellow', G: 'Green', B: 'Blue' };
   const SYMBOLS = { S: '\u00D8', R: '\u21C4', D: '+2', W: '\u2605', F: '+4' };
   const VALUE_NAMES = { S: 'Skip', R: 'Reverse', D: 'Draw Two', W: 'Wild', F: 'Wild +4' };
-  const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, restoreGame });
+  const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, restoreGame, cpuDelay });
   const { colorOf, face, finish, game, randomInt, render, save, say, sfx, shuffle, toast, winsText } = kit;
 
 
@@ -168,7 +169,7 @@ export function mount(root, ctx) {
       finish(order, winsText(me.name), i => (G.hands[i].length ? `${G.hands[i].length} cards left` : 'Out of cards'));
       return true;
     }
-    if (hand.length === 1) {
+    if (hand.length === 1 && penalty(G)) {
       if (G.called[pi]) announceLastCard(G, pi);
       else exposeLastCard(G, pi);
     }
@@ -212,6 +213,16 @@ export function mount(root, ctx) {
   /* ---------- last card call ---------- */
 
   let catchTimers = [];
+  const CATCH_WINDOW = 3200;
+
+  function penalty(G) {
+    return G.rules && G.rules.catch !== undefined ? G.rules.catch : 2;
+  }
+
+  function cpuDelay(G) {
+    const think = 900 * cpuPace();
+    return G.exposed !== null ? Math.max(CATCH_WINDOW, think) : think;
+  }
 
   function announceLastCard(G, pi) {
     const me = G.players[pi];
@@ -245,7 +256,7 @@ export function mount(root, ctx) {
       if (!p.cpu || k === pi || randomInt(100) >= [0, 40, 65, 85][G.level]) return;
       catchTimers.push(setTimeout(() => {
         if (game() === G && G.exposed === pi) catchLastCard(G, k);
-      }, 1500 + randomInt(2500)));
+      }, 700 + randomInt(1800)));
     });
     if (G.players[pi].cpu && randomInt(100) < [0, 70, 90, 100][G.level]) {
       catchTimers.push(setTimeout(() => {
@@ -259,11 +270,12 @@ export function mount(root, ctx) {
     if (pi === null || catcher === pi || G.over) return;
     G.exposed = null;
     catchTimers.forEach(clearTimeout);
-    drawCards(G, pi, 2);
+    const count = penalty(G);
+    drawCards(G, pi, count);
     delete G.called[pi];
     const caught = G.players[pi].name;
-    online.event({ big: 'CAUGHT!', text: `${G.players[catcher].name} caught ${caught}: draw 2`, color: colorOf(catcher), ids: [G.players[pi].id, G.players[catcher].id] });
-    say(`${G.players[catcher].name} caught ${caught} not calling last card! ${caught} draws 2.`);
+    online.event({ big: 'CAUGHT!', text: `${G.players[catcher].name} caught ${caught}: draw ${count}`, color: colorOf(catcher), ids: [G.players[pi].id, G.players[catcher].id] });
+    say(`${G.players[catcher].name} caught ${caught} not calling last card! ${caught} draws ${count}.`);
     sfx.bad();
     render();
     save();
@@ -342,11 +354,11 @@ export function mount(root, ctx) {
       },
       buttons: []
     };
-    if (myTurn && hand.length === 2 && !G.called[pi]) view.buttons.push({ label: 'Last card!', warn: true, act: { a: 'call' } });
+    if (myTurn && penalty(G) && hand.length === 2 && !G.called[pi]) view.buttons.push({ label: 'Last card!', warn: true, act: { a: 'call' } });
     if (G.exposed === pi) {
       view.ask = { title: 'You have one card left!', text: 'Call it before someone catches you.', buttons: [{ label: 'Last card!', warn: true, act: { a: 'call' } }] };
     } else if (G.exposed !== null && !G.over) {
-      view.ask = { title: `${G.players[G.exposed].name} didn't call last card!`, text: 'Catch them and they draw 2.', buttons: [{ label: `Catch ${G.players[G.exposed].name}!`, warn: true, act: { a: 'catch' } }] };
+      view.ask = { title: `${G.players[G.exposed].name} didn't call last card!`, text: `Catch them and they draw ${penalty(G)}.`, buttons: [{ label: `Catch ${G.players[G.exposed].name}!`, warn: true, act: { a: 'catch' } }] };
     }
     if (myTurn && G.drawn) view.buttons.push({ label: 'Keep it', alt: true, act: { a: 'keep' } });
     if (myTurn && !G.drawn) view.buttons.push({ label: 'Draw a card', alt: true, act: { a: 'draw' } });

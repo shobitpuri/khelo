@@ -2,7 +2,7 @@
   "name": "khelo",
   "version": "1.0.0",
   "private": true,
-  "description": "Board games with a TV screen and phone controllers",
+  "description": "Khelo: family games with a TV screen and phone controllers",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

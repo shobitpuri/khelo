@@ -1,3 +1,4 @@
+import { cpuPace } from '../shared/pace.js';
 import { FACE, PIPS } from '../shared/dice.js';
 import { REDUCED, esc, ordinal, sleep } from '../shared/util.js';
 import { createSound } from '../shared/sound.js';
@@ -19,7 +20,7 @@ export function mount(root, ctx) {
   function defaultState() {
     return {
       setup: { count: 4, players: COLORS.map(color => ({ name: '', color })) },
-      rules: { luckyDice: true, threeSixes: true, homeBonus: true, oneEnters: false },
+      rules: { luckyDice: false, threeSixes: true, homeBonus: true, oneEnters: false },
       sound: true,
       lastRoll: 6,
       game: null
@@ -433,7 +434,7 @@ export function mount(root, ctx) {
     if (!ctx.active()) return;
     const G = game();
     if (!G || G.over || busy || anyOpen() || !current().cpu) return;
-    cpuTimer = setTimeout(cpuAct, G.awaiting ? 550 : 800);
+    cpuTimer = setTimeout(cpuAct, (G.awaiting ? 550 : 800) * cpuPace());
   }
 
   function cpuAct() {
@@ -886,6 +887,17 @@ export function mount(root, ctx) {
     { key: 'homeBonus', label: 'Extra roll for getting home', sub: '', value: defaultState().rules.homeBonus },
     { key: 'oneEnters', label: 'A 1 also leaves the yard', sub: '', value: defaultState().rules.oneEnters }
   ];
+
+  online.adapter.snapshot = () => S;
+  online.adapter.tableOnly = true;
+  online.adapter.apply = state => {
+    const before = S.game;
+    S = { ...state, sound: false };
+    if (!before || !S.game || JSON.stringify(before.players) !== JSON.stringify(S.game.players)) buildTokens();
+    closeAll();
+    render();
+    if (S.game && S.game.dice !== null && (!before || before.dice === null)) showFace(S.game.dice, true);
+  };
 
   /* ---------- boot ---------- */
 

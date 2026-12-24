@@ -1,3 +1,4 @@
+import { cpuPace } from '../shared/pace.js';
 import { createKit } from '../kit/kit.js';
 import { dotsSvg } from '../shared/widgets.js';
 import { chooseLine, drawLine, isFinished, isOpen, newBoard } from './rules.js';
@@ -14,7 +15,7 @@ export function mount(root, ctx) {
     defaultCpus: 1,
     levels: true,
     hotseat: true,
-    note: 'Share this screen with family, play the computer, or both. In big picture mode everyone draws lines on their phone.',
+    note: 'Share this screen with family, play the computer, or both. Or play online from the games menu.',
     options: [{ key: 'size', label: 'Board size', sub: 'Boxes across', choices: [['3 × 3', 3], ['4 × 4', 4], ['5 × 5', 5]], value: 4 }],
     rules: `<ul>
       <li>Take turns drawing one line between two dots that sit next to each other.</li>
@@ -87,7 +88,7 @@ export function mount(root, ctx) {
   }
 
   function cpuDelay(G) {
-    return G.chain ? 420 : 650 + randomInt(450);
+    return (G.chain ? 420 : 650 + randomInt(450)) * cpuPace();
   }
 
   function cpuPlay(G, pi) {

@@ -16,7 +16,7 @@ export function mount(root, ctx) {
     max: 8,
     defaultCpus: 2,
     levels: true,
-    note: 'Answers are secret until the round ends, so on one screen you play the computer. To play with family, use big picture mode: everyone writes on their phone.',
+    note: 'Answers are secret until the round ends, so on one screen you play the computer. Or play online from the games menu.',
     options: [
       { key: 'rounds', label: 'Rounds', sub: 'Letters in the game', choices: [['3', 3], ['5', 5], ['8', 8]], value: 5 },
       { key: 'time', label: 'Time per letter', sub: 'Seconds to write', choices: [['45 s', 45], ['60 s', 60], ['90 s', 90]], value: 60 },

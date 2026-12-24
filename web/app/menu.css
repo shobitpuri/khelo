@@ -2,7 +2,7 @@
 .menu[hidden]{display:none}
 .top{display:flex;align-items:center;gap:12px;margin-bottom:20px}
 .top svg{width:44px;height:44px;flex:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4))}
-.top b{font-size:22px;font-weight:800}
+.top b{font-size:24px;font-weight:800}
 h1{margin:18px 0 6px;font-size:clamp(36px,6vw,52px);line-height:1.05;font-weight:800}
 .lead{margin:0 0 28px;max-width:40em;font-size:17px;color:#eadcc4}
 .games{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}

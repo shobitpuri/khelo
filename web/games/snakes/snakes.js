@@ -1,3 +1,4 @@
+import { cpuPace } from '../shared/pace.js';
 import { FACE, PIPS } from '../shared/dice.js';
 import { REDUCED, esc, ordinal, sleep } from '../shared/util.js';
 import { createSound } from '../shared/sound.js';
@@ -420,7 +421,7 @@ export function mount(root, ctx) {
     if (!G || G.over || busy || anyOpen() || !current().cpu || G.dice !== null) return;
     cpuTimer = setTimeout(() => {
       if (!anyOpen() && game() && !game().over && current().cpu) roll(true);
-    }, 800);
+    }, 800 * cpuPace());
   }
 
   /* ---------- rendering ---------- */
@@ -750,6 +751,17 @@ export function mount(root, ctx) {
     { key: 'bounce', label: 'Bounce back from 100', sub: '', value: defaultState().rules.bounce },
     { key: 'threeSixes', label: 'Three 6s don\'t count', sub: '', value: defaultState().rules.threeSixes }
   ];
+  online.adapter.snapshot = () => S;
+  online.adapter.tableOnly = true;
+  online.adapter.apply = state => {
+    const before = S.game;
+    S = { ...state, sound: false };
+    if (S.game && (!before || JSON.stringify(before.players.map(p => p.color)) !== JSON.stringify(S.game.players.map(p => p.color)))) buildTokens();
+    closeAll();
+    render();
+    if (S.game && S.game.dice !== null && (!before || before.dice === null)) showFace(S.game.dice, true);
+  };
+
   /* ---------- boot ---------- */
 
   function start(data) {

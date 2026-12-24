@@ -14,3 +14,6 @@
 :host(.mirror) .status,:host(.mirror) .pbar,:host(.mirror) .side{display:none!important}
 :host(.mirror) .layout,:host(.mirror) .play{display:block!important;margin:0!important;padding:4px 6px!important}
 .gamebody{display:block}
+.toast{z-index:110}
+:host(.mirror) .panel{display:none!important}
+:host(.mirror) .table{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"board"!important;padding:0 4px!important}

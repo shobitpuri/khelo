@@ -4,7 +4,7 @@ Khelo is a family games web app: nineteen games (eight board games, four card ga
 
 - Working on the code: see `CLAUDE.md` (layout, commands, contracts, quality bar).
 - Deploying: see `DEPLOY.md`.
-- Live offline version (no online mode, because that preview can't open WebSockets): the claude.ai artifact "Board games", https://claude.ai/artifact/TLiSihSZJjb7gYAzod28UM (artifact slug `d54e46f7-479d-4b76-b95b-1b916565d516`).
+- Live offline version (no online mode, because that preview can't open WebSockets): the claude.ai artifact "Khelo", https://claude.ai/artifact/TLiSihSZJjb7gYAzod28UM (artifact slug `d54e46f7-479d-4b76-b95b-1b916565d516`).
 - Target address for the deployed app: `https://khelo.shobitpuri.com`.
 
 ---
@@ -15,8 +15,8 @@ The owner is building a polished, friction-free set of family games:
 
 - **No accounts, no ads, nothing to install.** Anyone should be able to play straight away.
 - **Excellent UI and UX**, mobile-first and fully responsive. Every screen has an obvious way back.
-- **Exciting play.** Ludo's dice are deliberately "lucky" to create chaos and cuts. Big moments on the TV must be "massive, loud and fun, really visible on the TV".
-- **Online mode is TV mode, Jackbox style.** A browser on a TV or laptop is the shared live feed of the real game board. Phones join by QR code and act as controllers. The owner chose a TV-only online mode on purpose, to keep it simple: anyone without a TV uses a laptop or a spare phone as "the TV".
+- **Exciting play.** Ludo's dice can be "lucky" to create chaos and cuts (a house rule, off by default since Dec 2026 at the owner's request). Big moments on the TV must be "massive, loud and fun, really visible on the TV".
+- **Online mode is TV mode, Jackbox style.** A browser on a TV or laptop is the shared live feed of the real game board. Phones join by QR code and act as controllers. The owner first chose a TV-only online mode to keep it simple; in Dec 2026 they asked for play with "just a bunch of devices" too (decision 23).
 - **Hidden-hand games** (cards) should be online or against the CPU only, never pass-and-play. That is why online mode came before card games.
 - When choosing between options, pick **the simplest one with the least friction**.
 
@@ -71,6 +71,14 @@ The owner is building a polished, friction-free set of family games:
 20. **Phones are remotes (Dec 2026).** After playing Ludo and Business, the owner reversed decision 15: a copy of the board on the phone made every phone screen scroll. The board now lives only on the TV and each phone shows only what that player needs, made to be fun: a 3D die that tumbles on the phone, big numbered Ludo tokens, a Snakes journey card, a Business wallet that counts, a Connect 4 column dropper. Chess and Chinese Checkers still need a board on the phone, but only the board. Every big picture phone screen must fit 390 × 844 without scrolling; `tests/ui/bigscreens.py` checks it. Big card hands fan into rows of overlapping cards.
 21. **Server fixes and no pop-in (Dec 2026).** Three server fixes made live on GitHub main are now part of the code and tested (`tests/server/hardening.mjs`): a request for `//` and a malformed WebSocket message used to stop the server and every game with it; files are sent with `Cache-Control: private, no-cache` so Cloudflare doesn't keep old files in browsers for 4 hours. From here on, work starts from GitHub main. The owner saw big picture open with an empty QR box: the TV's hidden game frame downloaded all 19 games (188 files, 7 s on a slow link) before connecting. The frame now loads only the game being played (fetched when the host picks it) and the rest in the background, and the splash became a shared loading screen (`app/splash.js`) that covers opening big picture, a phone joining, a game's first open and a phone board's download. The menu prefetches games after it opens. Phones prefetch a picked game that draws a board on them. Menu cards had two picture heights (a square drawing stretched its band past 16:10); every band is now square with the drawing fitted inside, and `tests/offline/menu_single.py` checks they match. The online card-game test only acts on its own turn now (it used to toggle cards while waiting, which made Bluff run past its time limit). Leaving big picture with the browser's back button left a blank screen (menu and TV both hidden); routing now shows the screen the URL points to, and `tests/online/back_button.py` covers back and forward around big picture, the join page and games.
 22. **Card games redrawn (Dec 2026).** The owner found the cards small and plain on both screens. Cards now come from one renderer (`games/shared/cards.js`, `cards.css`) with real corner indices, court frames, Colour Clash cards with an inset border and four-colour wilds, and a patterned back. On the TV the felt fills the screen, players sit around it in turn order with their colour, initial and card backs, and the centre cards are about three times larger. On phones the top card or trick sits big and centred on felt (the Clash top card glows in the current colour) and the hand is rows of large overlapping cards. The party games share the kit, so they gained the around-the-table seats too. Also: phones are silent now (the dice rattle moved off them; only the TV makes sound), the phone die lands face-on, and the TV lobby no longer re-pops every name when the CPU count changes (only a newcomer pops in; `tests/online/lobby_steady.py`).
+23. **CPU speed, phones without a TV, and a new name (Dec 2026).**
+   - **CPU speed.** Families said CPUs moved too fast to follow. Every CPU delay is now multiplied by `cpuPace()` (`games/shared/pace.js`): Relaxed (2.2×, the default) or Quick. The choice sits under CPU strength on every setup screen while a CPU is playing, is remembered on the device, and the host can change it in the big picture lobby.
+   - **Colour Clash: forgetting "Last card!".** A player down to one card who doesn't call it can be caught by anyone (CPUs too, after a short delay) and draws cards. It's a lobby and setup house rule: Off, 2 cards (default) or 4 cards.
+   - **Phones without a TV ("Host a game").** Options weighed: (a) LAN only, phones talking directly over WebRTC: no server cost, but browsers can't find each other on a LAN without a signalling server anyway, and it breaks on guest Wi-Fi and mobile data; (b) a server-side game engine: the most robust, but every game's rules would have to be rewritten for Node; (c) one phone runs the normal TV page in a hidden frame and everyone joins through the existing relay. Chose (c): it reuses all nineteen games unchanged, works over the internet and on the same Wi-Fi alike (the relay is on the internet either way), and costs no extra server work. The owner asked that wording never assume phones: the big screen and every player's screen can be any device, so player-facing text says "big screen" and "your own device". They also asked for short text: the menu strip is "Play online" with one line and the buttons Big picture mode, Host a game, Join a game (named the way multiplayer games name hosting), and explanations sit behind an ⓘ (`details.info`). Limits: the host phone must keep Khelo open (it holds a wake lock; if it sleeps, the game pauses, and saved state resumes it); closing it ends the room. Ludo, Snakes and Business show a picture of the board above each phone's remote; card games show a strip of seats.
+   - **Lucky dice off by default.** The owner asked for it; it stays as a Ludo house rule.
+   - **Join code always visible.** The TV's corner code used to show for 12 seconds after someone joined and then hide, which read as "sometimes it disappears". It now stays in the corner for the whole game.
+   - **Messages on setup screens** were drawn under the setup card's blur. Toasts now sit above overlays (`tests/offline/setup_screens.py` checks it).
+   - **Name.** "Board games" became **Khelo** as a placeholder. The owner wants something more creative, with the feel of bored kids at home in an Indian household finding a game, but without naming that moment; they turned down Lalten, Mombatti, Chaupal, Light Gayi!, Ek Aur!, Khel Pitara, Dhamaal and Khelkood. The name lives in `index.html` (title, splash, menu top), `app/view.js` (`document.title`) and `server/package.json`.
 14. **Quality pass**, as requested: automated rule scenarios, CPU autoplay with reloads, online autoplay from phones, and screenshots of every screen at phone, laptop and TV sizes. Problems found and fixed are listed in section 7.
 
 ## 3. Code layout and building
@@ -119,7 +127,7 @@ There is no build step. `server/server.js` serves the `web/` folder as plain ES 
 
 ### How it plays
 
-1. On the TV or laptop, open the site and choose **"Start big picture mode"** (`/#big`). A big QR code and a four-letter room code appear.
+1. On the TV or laptop, open the site and choose **"Big picture mode"** under Play online (`/#big`). A big QR code and a four-letter room code appear.
 2. Phones scan the code (it opens `/?room=CODE`) or open the site and choose **"Join from my phone"**, then type a name. The name and an id are remembered on the phone.
 3. **The first phone in is the host (👑).** If the host leaves, the next connected phone becomes host automatically.
 4. The host picks the game, the number of CPU players and their strength (Chess, Word Tiles and Connect 4 have Easy, Medium and Hard), then taps Start. House rules stay at their defaults online.
@@ -159,7 +167,7 @@ There is no build step. `server/server.js` serves the `web/` folder as plain ES 
 
 ### Big picture mode (what changed after the first live test)
 
-- **Name and entry.** It is called "big picture mode" everywhere: the menu strip says "Start big picture mode" (`/#big`; the old `/#tv` still works).
+- **Name and entry.** It is called "big picture mode" everywhere: the menu strip button says "Big picture mode" (`/#big`; the old `/#tv` still works).
 - **Getting out.**
   - In the lobby, a big "✕ Close the room and exit big picture" button.
   - During a game, an "✕ Exit big picture" button appears when the mouse moves; Esc does the same.

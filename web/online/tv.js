@@ -1,5 +1,6 @@
 import { GAMES } from '../app/registry.js';
 import { hideLoading, showLoading } from '../app/splash.js';
+import { setCpuSpeed } from '../games/shared/pace.js';
 import { $o, REACTIONS, RULES, SEAT_COLORS, TV_KEY, app, createLink, esc, joinUrl, qrSvg, readJson, show, tvEl, writeJson } from './core.js';
 import { leave } from './routing.js';
 
@@ -7,13 +8,16 @@ import { leave } from './routing.js';
 
 export const EMPTY_ROOM_MS = 45000;
 
+const storeKey = () => (tv.table ? TV_KEY + '-table' : TV_KEY);
+
 export const tv = {
-  joinedAt: {},
+  table: false,
+  seen: {},
   link: null,
   code: '',
   key: '',
   players: [],
-  settings: { game: '', cpus: 0, level: 2, rules: {} },
+  settings: { game: '', cpus: 0, level: 2, speed: 'slow', rules: {} },
   phase: 'lobby',
   playing: '',
   round: 0,
@@ -32,7 +36,7 @@ export const tv = {
 };
 
 export function saveTv() {
-  writeJson(TV_KEY, { code: tv.code, key: tv.key, settings: tv.settings, phase: tv.phase, playing: tv.playing, round: tv.round, seats: tv.seats, players: tv.players.map(p => ({ id: p.id, name: p.name, watch: !!p.watch })) });
+  writeJson(storeKey(), { code: tv.code, key: tv.key, settings: tv.settings, phase: tv.phase, playing: tv.playing, round: tv.round, seats: tv.seats, players: tv.players.map(p => ({ id: p.id, name: p.name, watch: !!p.watch })) });
 }
 
 export function hostId() {
@@ -115,6 +119,7 @@ export function ensureInstance(id) {
     home: () => {},
     online: {
       active: true,
+      table: tv.table,
       changed: scheduleSync,
       event: e => { if (tv.phase === 'game' && tv.playing === id) queueBanner(e); },
       speak: text => { if (tv.phase === 'game' && tv.playing === id) speak(text); },
@@ -150,19 +155,9 @@ export function showGame() {
   $o('tvLobby').hidden = inGame;
   $o('tvGame').hidden = !inGame;
   $o('tvExit').hidden = !inGame;
-  if (inGame) {
-    flashHud();
-    tv.instances[tv.playing].ctx.resume();
-  } else {
-    $o('tvHud').hidden = true;
-  }
+  $o('tvHud').hidden = !inGame;
+  if (inGame) tv.instances[tv.playing].ctx.resume();
   renderTv();
-}
-
-export function flashHud() {
-  $o('tvHud').hidden = false;
-  clearTimeout(tv.hudTimer);
-  tv.hudTimer = setTimeout(() => { $o('tvHud').hidden = true; }, 12000);
 }
 
 export function startGame() {
@@ -242,6 +237,10 @@ export function hostCommand(command) {
     tv.settings.cpus = Math.max(0, Math.min(command.n, RULES[game].max - humansFor(game).length));
   }
   if (command.cmd === 'level' && [1, 2, 3].includes(command.level)) tv.settings.level = command.level;
+  if (command.cmd === 'speed' && ['slow', 'fast'].includes(command.speed)) {
+    tv.settings.speed = command.speed;
+    setCpuSpeed(command.speed);
+  }
   if (command.cmd === 'rule' && tv.phase === 'lobby' && game) {
     const option = optionsFor(game).find(o => o.key === command.key);
     const allowed = option && (option.choices ? option.choices.some(c => c[1] === command.value) : typeof command.value === 'boolean');
@@ -302,6 +301,7 @@ export function tvMessage(m) {
     hideNote();
     drawQr();
     doneLoading();
+    if (tv.table && window.parent !== window) window.parent.postMessage({ khelo: 'room', code: tv.code }, location.origin);
     showGame();
     saveTv();
     scheduleSync();
@@ -314,7 +314,6 @@ export function tvMessage(m) {
     }
     player.name = m.name;
     player.online = true;
-    if (tv.phase === 'game') flashHud();
     if (tv.phase === 'lobby' && tv.settings.game) fitCpus(tv.settings.game);
     delete tv.sent[m.id];
     renderTv();
@@ -345,11 +344,12 @@ export function phoneState(id) {
   const game = tv.settings.game;
   const state = {
     code: tv.code,
+    table: tv.table,
     phase: tv.phase,
     host: id === host,
     hostName: (tv.players.find(p => p.id === host) || {}).name || '',
     players: tv.players.filter(p => p.online || tv.phase === 'game').map(p => ({ name: p.name, online: !!p.online, host: p.id === host })),
-    settings: { game, cpus: tv.settings.cpus, level: tv.settings.level },
+    settings: { game, cpus: tv.settings.cpus, level: tv.settings.level, speed: tv.settings.speed },
     rule: game ? RULES[game] : null,
     options: tv.phase === 'lobby' ? optionsFor(game) : [],
     humans: humansFor(game).length,
@@ -367,7 +367,7 @@ export function phoneState(id) {
       const view = current.view('');
       state.status = view ? view.status : '';
     }
-    if (current.snapshot) state.mirror = { game: tv.playing, watch: !!current.watchOnly, S: current.snapshot() };
+    if (current.snapshot && (!current.tableOnly || tv.table)) state.mirror = { game: tv.playing, watch: !!(current.watchOnly || current.tableOnly), S: current.snapshot() };
     if (id === host) {
       state.seats = tv.seats.filter(s => !s.cpu).map(s => {
         const player = tv.players.find(p => p.id === s.id);
@@ -450,15 +450,15 @@ export function renderTv() {
     const seatsText = humans ? `${humans} ${humans === 1 ? 'player' : 'players'}${tv.settings.cpus ? ` + ${tv.settings.cpus} CPU` : ''}` : `${rule.min === rule.max ? rule.min : rule.min + ' to ' + rule.max} players`;
     $o('tvGameCard').innerHTML = `${art ? art.outerHTML : ''}<div><h1>${esc(GAMES[game].title)}</h1><p>${seatsText}</p></div>`;
   } else {
-    $o('tvGameCard').innerHTML = `<div><h1>Big picture</h1><p>${hostPlayer ? `${esc(hostPlayer.name)} is picking a game` : 'The first phone to join picks the game'}</p></div>`;
+    $o('tvGameCard').innerHTML = `<div><h1>Big picture</h1><p>${hostPlayer ? `${esc(hostPlayer.name)} is picking a game` : 'The first person to join picks the game'}</p></div>`;
   }
   const problem = startProblem();
   let status;
   if (!hostPlayer && tv.players.some(p => p.online)) status = 'Everyone is watching. Someone needs to join to play.';
-  else if (!hostPlayer) status = 'Scan the code to join. The first phone in is the host.';
-  else if (!game) status = `${hostPlayer.name} is the host and picks the game on their phone.`;
+  else if (!hostPlayer) status = 'Scan the code to join. The first one in is the host.';
+  else if (!game) status = `${hostPlayer.name} is the host and picks the game on their device.`;
   else if (problem) status = problem;
-  else status = `Ready! ${hostPlayer.name} starts the game from their phone.`;
+  else status = `Ready! ${hostPlayer.name} starts the game from their device.`;
   $o('tvStatus').textContent = status;
   const seated = humansFor(game).map(p => p.id);
   const shown = tv.phase === 'lobby' ? tv.players.filter(p => p.online) : tv.players;
@@ -466,8 +466,8 @@ export function renderTv() {
     const classes = [p.online ? '' : 'off', p.online && !seated.includes(p.id) ? 'watch' : ''].join(' ');
     const tag = p.id === host ? ' 👑' : '';
     const note = !p.online ? '<small>offline</small>' : p.watch ? '<small>👀 watching</small>' : seated.includes(p.id) ? '' : '<small>watching</small>';
-    tv.joinedAt[p.id] = tv.joinedAt[p.id] || performance.now();
-    const fresh = performance.now() - tv.joinedAt[p.id] < 400 ? ' fresh' : '';
+    const fresh = tv.seen[p.id] ? '' : ' fresh';
+    tv.seen[p.id] = true;
     return `<li class="${classes}${fresh}" style="--c:${SEAT_COLORS[i % SEAT_COLORS.length]}"><i></i>${esc(p.name)}${tag}${note}</li>`;
   });
   if (!shown.length) items.push('<li class="empty">Nobody here yet</li>');
@@ -519,6 +519,7 @@ export function fanfare(win) {
 }
 
 export function speak(text) {
+  if (tv.table) return;
   try {
     if (!('speechSynthesis' in window)) return;
     speechSynthesis.cancel();
@@ -584,7 +585,7 @@ export async function keepAwake() {
 /* ---------- open and close ---------- */
 
 function restoreSaved() {
-  const saved = readJson(TV_KEY);
+  const saved = readJson(storeKey());
   if (!saved || !saved.code) return;
   Object.assign(tv, { code: saved.code, key: saved.key, settings: { ...tv.settings, ...saved.settings, rules: saved.settings.rules || {} }, phase: saved.phase, playing: saved.playing, round: saved.round || 0, seats: saved.seats || [] });
   tv.players = (saved.players || []).map(p => ({ id: p.id, name: p.name, watch: !!p.watch, online: false }));
@@ -605,11 +606,14 @@ async function resumeSavedGame() {
 }
 
 export async function startTv() {
+  tv.table = new URLSearchParams(location.search).has('table');
+  if (tv.table) window.closeTable = stopTv;
   show('tv');
   tv.loading = true;
   showLoading('Big picture');
   setTimeout(doneLoading, 10000);
   restoreSaved();
+  setCpuSpeed(tv.settings.speed);
   const resumeAs = tv.phase;
   tv.phase = 'lobby';
   showGame();
@@ -639,8 +643,8 @@ export function stopTv() {
   tv.phase = 'lobby';
   tv.emptySince = 0;
   for (const id in tv.instances) tv.instances[id].host.hidden = true;
-  writeJson(TV_KEY, null);
-  Object.assign(tv, { code: '', key: '', players: [], seats: [], playing: '', settings: { game: '', cpus: 0, level: 2, rules: {} } });
+  writeJson(storeKey(), null);
+  Object.assign(tv, { code: '', key: '', players: [], seats: [], playing: '', settings: { game: '', cpus: 0, level: 2, speed: 'slow', rules: {} } });
   hideNote();
   doneLoading();
   $o('tvConfirm').hidden = true;

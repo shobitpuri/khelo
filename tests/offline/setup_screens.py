@@ -78,6 +78,31 @@ def last_person(browser):
     root_eval(page, "dots", "root.querySelector('[data-kind=cpu][data-i=\"0\"]').click();")
     pressed = root_eval(page, "dots", "return root.querySelector('[data-kind=human][data-i=\"0\"]').getAttribute('aria-pressed');")
     check("dots: the last person cannot be switched to CPU", pressed == "true", pressed)
+    page.wait_for_timeout(500)
+    on_top = root_eval(page, "dots", """
+      const toast = root.querySelector('.toast');
+      const box = toast.getBoundingClientRect();
+      const hit = root.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return toast.classList.contains('show') && (hit === toast || toast.contains(hit));
+    """)
+    check("dots: the message about it shows on top of the setup card", on_top)
+    page.close()
+
+
+def cpu_speed(browser):
+    page = open_setup(browser, "connect4")
+    relaxed = root_eval(page, "connect4", "return root.querySelector('#paceField [data-pace=slow]').getAttribute('aria-pressed');")
+    check("CPU speed starts on Relaxed", relaxed == "true", relaxed)
+    hidden = root_eval(page, "connect4", "return root.getElementById('paceField').hidden;")
+    check("CPU speed hides when nobody is a CPU", hidden)
+    root_eval(page, "connect4", "root.querySelector('[data-kind=cpu][data-p=\"1\"]').click();")
+    shown = root_eval(page, "connect4", "return !root.getElementById('paceField').hidden;")
+    check("CPU speed shows once a CPU plays", shown)
+    root_eval(page, "connect4", "root.querySelector('#paceField [data-pace=fast]').click();")
+    page.reload()
+    page.wait_for_function("document.getElementById('game-connect4')?.shadowRoot?.getElementById('paceField')")
+    quick = root_eval(page, "connect4", "return root.querySelector('#paceField [data-pace=fast]').getAttribute('aria-pressed');")
+    check("choosing Quick is remembered", quick == "true", quick)
     page.close()
 
 
@@ -93,6 +118,7 @@ with sync_playwright() as p:
             kit_flow(page, game)
         page.close()
     last_person(browser)
+    cpu_speed(browser)
     failed = 0
     for name, ok, detail in checks:
         print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  {detail}"))

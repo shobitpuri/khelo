@@ -1,3 +1,4 @@
+import { cpuPace } from '../shared/pace.js';
 import { createKit } from '../kit/kit.js';
 import { findPlace, lastLetter, placeKey, placesStartingWith } from '../shared/places.js';
 
@@ -14,7 +15,7 @@ export function mount(root, ctx) {
     defaultCpus: 2,
     levels: true,
     hotseat: true,
-    note: 'Share this screen and pass it round, or play the computer. In big picture mode everyone types on their phone.',
+    note: 'Share this screen and pass it round, or play the computer. Or play online from the games menu.',
     options: [
       { key: 'time', label: 'Time per turn', sub: 'Seconds to answer', choices: [['15 s', 15], ['25 s', 25], ['40 s', 40]], value: 25 },
       { key: 'lives', label: 'Lives', sub: 'Misses before you are out', choices: [['1', 1], ['2', 2], ['3', 3]], value: 2 }
@@ -135,7 +136,7 @@ export function mount(root, ctx) {
   function cpuDelay(G) {
     const left = Math.max(0, G.deadline - Date.now());
     if (!G.players[G.turn].cpu) return left;
-    return Math.min(left, 1500 + randomInt(2500));
+    return Math.min(left, (1500 + randomInt(2500)) * cpuPace());
   }
 
   function cpuPlay(G, pi) {

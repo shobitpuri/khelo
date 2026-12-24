@@ -1,3 +1,4 @@
+import { cpuPace } from '../shared/pace.js';
 import { createKit } from '../kit/kit.js';
 import { bestSquares, isFull, openSquares, winningLine } from './rules.js';
 
@@ -14,7 +15,7 @@ export function mount(root, ctx) {
     defaultCpus: 1,
     levels: true,
     hotseat: true,
-    note: 'Two people can share this screen, or play the computer. In big picture mode each player taps the board on their phone.',
+    note: 'Two people can share this screen, or play the computer. Or play online from the games menu.',
     options: [{ key: 'target', label: 'Play to', sub: 'Round wins needed', choices: [['1 win', 1], ['3 wins', 3], ['5 wins', 5]], value: 3 }],
     rules: `<ul>
       <li>One player is <b>X</b>, the other is <b>O</b>. Take turns putting your mark in an empty square.</li>
@@ -97,7 +98,7 @@ export function mount(root, ctx) {
   }
 
   function cpuDelay(G) {
-    return G.phase === 'break' ? 1800 : 550 + randomInt(500);
+    return G.phase === 'break' ? 1800 : (550 + randomInt(500)) * cpuPace();
   }
 
   function cpuSquare(G, pi) {

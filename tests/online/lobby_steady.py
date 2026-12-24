@@ -48,6 +48,12 @@ with sync_playwright() as p:
     pops = tv.evaluate(POPS)
     check("only the newcomer pops in when someone joins", len(pops) == 1 and pops[0].startswith("Ravi"), pops)
 
+    tap(asha, "Start Ludo")
+    tv.wait_for_selector("#tvGame:not([hidden])")
+    time.sleep(13)
+    corner = tv.evaluate("(() => { const hud = document.getElementById('tvHud'); return !hud.hidden && document.getElementById('tvMiniCode').textContent; })()")
+    check("the join code stays in the corner during the game", corner == code, corner)
+
     print("\n".join(e for e in errors if "ERR_TUNNEL" not in e) or "no errors")
     browser.close()
 

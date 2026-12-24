@@ -1,3 +1,4 @@
+import { addPaceField } from '../games/shared/pace.js';
 import { GAMES } from './registry.js';
 
 const loading = {};
@@ -52,6 +53,7 @@ export function mountGame(host, id, ctx) {
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `<style>${game.css}</style>${game.markup}`;
   game.module.mount(root, ctx);
+  addPaceField(root);
   ctx.boot();
   return root;
 }

@@ -1,3 +1,4 @@
+import { cpuPace } from '../shared/pace.js';
 import { createKit } from '../kit/kit.js';
 
 export function mount(root, ctx) {
@@ -17,7 +18,7 @@ export function mount(root, ctx) {
     max: 4,
     defaultCpus: 3,
     levels: false,
-    note: 'Chits are secret, so on one screen you play with three computer players. To play with family, use big picture mode: everyone sees their own chit on their phone.',
+    note: 'Chits are secret, so on one screen you play with three computer players. Or play online from the games menu.',
     options: [{ key: 'rounds', label: 'Rounds', sub: 'Chits dealt in the game', choices: [['5', 5], ['8', 8], ['12', 12]], value: 8 }],
     rules: `<ul>
       <li>Each round the four chits are shuffled and everyone secretly gets one: <b>Raja</b> 1000, <b>Mantri</b> 800, <b>Sipahi</b> 500 and <b>Chor</b> 0.</li>
@@ -114,7 +115,7 @@ export function mount(root, ctx) {
 
   function cpuDelay(G) {
     if (G.phase === 'deal') return 3200;
-    if (G.phase === 'guess') return 2200 + randomInt(1600);
+    if (G.phase === 'guess') return (2200 + randomInt(1600)) * cpuPace();
     return 4200;
   }
 

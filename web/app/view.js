@@ -83,7 +83,7 @@ export function showView(id) {
     document.title = GAMES[current].title;
     openGame(current);
   } else {
-    document.title = 'Board games';
+    document.title = 'Khelo';
     markSaved();
   }
 }

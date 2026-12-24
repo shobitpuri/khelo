@@ -214,6 +214,45 @@ CLASH_CALL = """() => {
   t.phoneAct(0, { a: 'play', id: 'R1.901' });
   t.phoneAct(1, { a: 'play', id: 'R7.903' });
   check('clash: once the next player moves you are safe', L.exposed === null && L.hands[0].length === 1, L.exposed);
+
+  t.newGame(people(3), 2, { catch: 4 });
+  const M = t.S.game;
+  M.discard = ['R5.900'];
+  M.color = 'R';
+  M.hands = [['R1.901', 'R2.902'], ['G1.903', 'G2.904', 'G3.905'], ['Y3.906', 'Y4.907']];
+  M.turn = 0;
+  M.dir = 1;
+  t.phoneAct(0, { a: 'play', id: 'R1.901' });
+  t.phoneAct(2, { a: 'catch' });
+  check('clash: with the house rule at 4, a caught player draws 4', M.hands[0].length === 5, M.hands[0].length);
+
+  t.newGame(people(3), 2, { catch: 0 });
+  const N = t.S.game;
+  N.discard = ['R5.900'];
+  N.color = 'R';
+  N.hands = [['R1.901', 'R2.902'], ['G1.903', 'G2.904', 'G3.905'], ['Y3.906', 'Y4.907']];
+  N.turn = 0;
+  N.dir = 1;
+  const noCall = !t.phoneView(0).buttons.some(b => b.label === 'Last card!');
+  t.phoneAct(0, { a: 'play', id: 'R1.901' });
+  check('clash: with the house rule off there is no call and no catch', noCall && N.exposed === null && !t.phoneView(2).ask, N.exposed);
+}"""
+
+CLASH_CPU_CATCH = """async () => {
+  location.hash = 'clash';
+  await new Promise(resolve => setTimeout(resolve, 800));
+  const t = T('clash');
+  const cpus = Array.from({ length: 4 }, (_, k) => ({ id: 'c' + k, name: 'CPU ' + (k + 1), cpu: true }));
+  t.newGame([{ id: 'p0', name: 'P0', cpu: false }, ...cpus], 3);
+  const G = t.S.game;
+  G.discard = ['R5.900'];
+  G.color = 'R';
+  G.hands = [['R1.901', 'R2.902'], ['G1.903', 'G2.904', 'G3.905'], ['G4.906', 'G5.907'], ['G6.908', 'G7.909'], ['G8.910', 'G9.911']];
+  G.turn = 0;
+  G.dir = 1;
+  t.phoneAct(0, { a: 'play', id: 'R1.901' });
+  await new Promise(resolve => setTimeout(resolve, 3000));
+  check('clash: CPUs catch a forgotten last card before the next turn', t.S.game.hands[0].length === 3, t.S.game.hands[0].length);
 }"""
 
 BLUFF_WORDS = """() => {
@@ -282,6 +321,7 @@ with sync_playwright() as p:
     page.evaluate(BLUFF_PASS)
     page.evaluate(CLASH)
     page.evaluate(CLASH_CALL)
+    page.evaluate(CLASH_CPU_CATCH)
     page.evaluate(BLUFF_WORDS)
     page.evaluate(TAMBOLA)
     results = page.evaluate("checks")

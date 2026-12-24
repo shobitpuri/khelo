@@ -1,3 +1,4 @@
+import { cpuPace } from '../shared/pace.js';
 import { REDUCED, asCpu, esc, ordinal } from '../shared/util.js';
 import { createSound } from '../shared/sound.js';
 import { confetti as launchConfetti } from '../shared/confetti.js';
@@ -191,7 +192,7 @@ export function mount(root, ctx) {
   function scheduleCpu() {
     clearTimeout(cpuTimer);
     if (online.mirror || !ctx.active() || !cpuToMove() || anyOpen() || thinking) return;
-    cpuTimer = setTimeout(cpuMove, REDUCED ? 100 : 450);
+    cpuTimer = setTimeout(cpuMove, (REDUCED ? 100 : 450) * cpuPace());
   }
 
   function cpuMove() {

@@ -1,3 +1,4 @@
+import { cpuPace } from '../shared/pace.js';
 import { createKit } from '../kit/kit.js';
 import { CATEGORIES } from './words.js';
 import { MAX_MISSES, bestLetter, candidates, frequentLetter, isSolved, lettersIn, pattern, sameAnswer } from './rules.js';
@@ -14,7 +15,7 @@ export function mount(root, ctx) {
     defaultCpus: 2,
     levels: true,
     hotseat: true,
-    note: 'Share this screen and pass it round, or play the computer. In big picture mode everyone guesses from their phone.',
+    note: 'Share this screen and pass it round, or play the computer. Or play online from the games menu.',
     options: [{ key: 'rounds', label: 'Words', sub: 'Rounds in the game', choices: [['3', 3], ['5', 5], ['8', 8]], value: 5 }],
     rules: `<ul>
       <li>Everyone guesses the same hidden word. You know its category and how many letters it has.</li>
@@ -147,7 +148,7 @@ export function mount(root, ctx) {
   }
 
   function cpuDelay(G) {
-    return G.phase === 'break' ? 3200 : 900 + randomInt(700);
+    return G.phase === 'break' ? 3200 : (900 + randomInt(700)) * cpuPace();
   }
 
   function cpuPlay(G, pi) {

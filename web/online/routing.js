@@ -2,7 +2,7 @@ import { isLoaded, loadAllGames, loadGame, mountGame } from '../app/loader.js';
 import { showView } from '../app/view.js';
 import { app, show, strip } from './core.js';
 import { keepAwake, startTv, stopTv, tv } from './tv.js';
-import { phone, startPhone, stopPhoneLink } from './phone.js';
+import { holdAwake, phone, startPhone, startTable, stopPhoneLink, stopTable } from './phone.js';
 
 /* ---------- routing ---------- */
 
@@ -40,11 +40,14 @@ export function route() {
   }
   const room = params.get('room');
   const hash = location.hash.slice(1) === 'tv' ? 'big' : location.hash.slice(1);
-  if (hash === 'big' || room || hash === 'join') {
+  if (hash === 'big' || room || hash === 'join' || hash === 'table') {
     checked.then(ok => {
       if (ok) return;
       if (app.mode === 'tv') stopTv();
-      if (app.mode === 'phone') stopPhoneLink();
+      if (app.mode === 'phone') {
+        stopPhoneLink();
+        stopTable();
+      }
       leave();
     });
   }
@@ -52,12 +55,19 @@ export function route() {
     if (app.mode !== 'tv') startTv();
     return true;
   }
+  if (hash === 'table') {
+    if (app.mode !== 'phone') startTable();
+    return true;
+  }
   if (room || hash === 'join') {
     if (app.mode !== 'phone') startPhone(room && /^[a-zA-Z]{4}$/.test(room) ? room : '');
     return true;
   }
   if (app.mode === 'tv') stopTv();
-  if (app.mode === 'phone') stopPhoneLink();
+  if (app.mode === 'phone') {
+    stopPhoneLink();
+    stopTable();
+  }
   if (app.mode) {
     show('');
     showView(location.hash.slice(1));
@@ -72,6 +82,7 @@ document.addEventListener('visibilitychange', () => {
     if (tv.link) tv.link.wake();
   }
   if (app.mode === 'phone' && phone.link) phone.link.wake();
+  if (app.mode === 'phone') holdAwake();
 });
 
 export const checked = fetch('/healthz', { cache: 'no-store' })

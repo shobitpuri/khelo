@@ -3,7 +3,7 @@ import { countUp } from '../games/shared/remote.js';
 import { keepFocus, restoreFocus } from '../games/shared/widgets.js';
 import { isLoaded, loadGame, mountGame } from '../app/loader.js';
 import { GAMES } from '../app/registry.js';
-import { $o, LEVELS, PHONE_KEY, REACTIONS, RULES, app, createLink, esc, readJson, show, writeJson } from './core.js';
+import { $o, LEVELS, PHONE_KEY, REACTIONS, RULES, app, createLink, esc, joinUrl, readJson, show, writeJson } from './core.js';
 
 import { boardHtml, wordsControls } from './boards.js';
 import { confirmLeave, confirmSheet, openHostSheet, openTrade } from './sheets.js';
@@ -112,10 +112,10 @@ export function phoneMessage(m) {
   }
   if (m.t === 'error') {
     const reasons = {
-      'no-room': `There's no room with the code ${phone.code}. Check the code on the big screen.`,
+      'no-room': `There's no room with the code ${phone.code}. Check the code with the host.`,
       'room-full': 'That room is full.',
       removed: 'The host removed you from the room.',
-      closed: 'The room was closed on the big screen. Thanks for playing!'
+      closed: 'The room was closed. Thanks for playing!'
     };
     phone.error = reasons[m.reason] || 'Couldn\u2019t join that room.';
     doneLoading();
@@ -183,6 +183,119 @@ export function startPhone(code) {
   else renderJoin(target);
 }
 
+export function startTable() {
+  show('phone');
+  const saved = readJson(PHONE_KEY) || {};
+  phone.id = saved.id || randomId();
+  phone.name = saved.name || '';
+  phone.watch = false;
+  savePhone();
+  renderTableStart();
+}
+
+function renderTableStart() {
+  $o('phoneSheet').hidden = true;
+  $o('phoneMain').innerHTML = `<div class="phtop"><button class="phicon" type="button" id="phBack">‹ Games</button></div>
+    <form class="phcard" id="phTable">
+      <details class="info"><summary><h1>Host a game</h1><span class="i" title="More info">i</span></summary><p>This device hosts. Others join with the room code from any device, anywhere. Keep Khelo open here while you play.</p></details>
+      <label class="phfield"><span>Your name</span><input id="phName" maxlength="16" autocomplete="nickname" value="${esc(phone.name)}" required></label>
+      <button class="phbtn" type="submit">Host</button>
+      ${phone.error ? `<p class="pherr" role="alert">${esc(phone.error)}</p>` : ''}
+    </form>`;
+  $o('phBack').addEventListener('click', () => leave());
+  $o('phTable').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $o('phName').value.trim();
+    if (!name) return;
+    phone.name = name;
+    phone.error = '';
+    savePhone();
+    hostTable();
+  });
+}
+
+function hostTable() {
+  stopTable();
+  showLoading('Setting up');
+  const frame = document.createElement('iframe');
+  frame.className = 'tablehost';
+  frame.title = 'Game host';
+  frame.tabIndex = -1;
+  frame.setAttribute('aria-hidden', 'true');
+  frame.src = '/?table#big';
+  document.body.appendChild(frame);
+  phone.table = { frame, waiting: true, timer: setTimeout(tableFailed, 15000) };
+}
+
+function tableFailed() {
+  if (!phone.table || !phone.table.waiting) return;
+  stopTable();
+  hideLoading();
+  phone.error = 'Couldn\u2019t start the table. Check the connection and try again.';
+  renderTableStart();
+}
+
+function onTableMessage(e) {
+  const table = phone.table;
+  if (!table || e.origin !== location.origin || e.source !== table.frame.contentWindow) return;
+  if (!e.data || e.data.khelo !== 'room' || !/^[A-Z]{4}$/.test(e.data.code)) return;
+  if (phone.code === e.data.code && phone.link) return;
+  joinRoom(e.data.code, phone.name);
+  if (table.waiting) {
+    table.waiting = false;
+    clearTimeout(table.timer);
+    hideLoading();
+  }
+  holdAwake();
+}
+
+export async function holdAwake() {
+  try {
+    if (phone.table && navigator.wakeLock && document.visibilityState === 'visible') phone.lock = await navigator.wakeLock.request('screen');
+  } catch (e) {
+    return;
+  }
+}
+
+export function stopTable() {
+  if (!phone.table) return;
+  const frame = phone.table.frame;
+  clearTimeout(phone.table.timer);
+  if (phone.table.waiting) hideLoading();
+  phone.table = null;
+  try {
+    frame.contentWindow.closeTable();
+  } catch (e) {
+    frame.remove();
+    return;
+  }
+  setTimeout(() => frame.remove(), 400);
+}
+
+function inviteHtml(s) {
+  if (!s.table) return '';
+  return `<div class="phcard phinvite"><details class="info"><summary><small>Room code</small><span class="i" title="More info">i</span></summary><p>Others open ${esc(location.host)} and enter this code.</p></details><b>${esc(phone.code)}</b><button class="phbtn" type="button" ${handler(shareInvite)}>Share invite</button></div>`;
+}
+
+async function shareInvite() {
+  const url = joinUrl(phone.code);
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: 'Khelo', text: `Join my game on Khelo: room ${phone.code}`, url });
+      return;
+    }
+    await navigator.clipboard.writeText(url);
+    flash({ big: 'Link copied', text: url });
+  } catch (e) {
+    return;
+  }
+}
+
+function seatsHtml(seats) {
+  if (!seats) return '';
+  return `<div class="phseats">${seats.map(p => `<span class="${p.on ? 'on' : ''}${p.out ? ' out' : ''}" style="--c:${p.color}"><b>${esc(p.name)}</b><small>${esc(p.sub)}</small></span>`).join('')}</div>`;
+}
+
 export function renderJoin(code) {
   $o('phoneSheet').hidden = true;
   $o('phoneMain').innerHTML = `<div class="phtop"><button class="phicon" type="button" id="phBack">‹ Games</button></div>
@@ -201,7 +314,7 @@ export function renderJoin(code) {
     const codeValue = $o('phCode').value.trim().toUpperCase();
     const name = $o('phName').value.trim();
     if (!/^[A-Z]{4}$/.test(codeValue)) {
-      phone.error = 'The code is the four letters on the TV.';
+      phone.error = 'The room code is four letters.';
       renderJoin(codeValue);
       return;
     }
@@ -223,8 +336,9 @@ export function renderPhone() {
   if (!s) {
     parts.push(`<div class="phcard phwait"><h2>${phone.connected ? 'Joining…' : 'Connecting…'}</h2><p>Hold on a moment.</p></div>`);
   } else {
-    if (phone.tvGone || !phone.connected) parts.push(`<div class="phask"><h2>${phone.connected ? 'The big screen disconnected' : 'Reconnecting…'}</h2><p>${phone.connected ? 'Waiting for it to come back. Your seat is saved.' : 'Your seat is saved.'}</p></div>`);
-    if (s.phase === 'lobby') parts.push(lobbyHtml(s));
+    const screen = s.table ? 'The host\u2019s device' : 'The big screen';
+    if (phone.tvGone || !phone.connected) parts.push(`<div class="phask"><h2>${phone.connected ? `${screen} disconnected` : 'Reconnecting…'}</h2><p>${phone.connected ? 'Waiting for it to come back. Your seat is saved.' : 'Your seat is saved.'}</p></div>`);
+    if (s.phase === 'lobby') parts.push(inviteHtml(s) + lobbyHtml(s));
     else if (!s.seated) parts.push(watchHtml(s));
     else parts.push(controllerHtml(s));
     parts.push(`<div class="phreacts">${REACTIONS.map((emoji, i) => `<button type="button" aria-label="React ${emoji}" ${handler(() => up({ t: 'react', i }))}>${emoji}</button>`).join('')}</div>`);
@@ -232,6 +346,7 @@ export function renderPhone() {
   const marker = '<div id="mirrorSlot" class="phmirror"></div>';
   const [top, bottom] = parts.join('').split(marker);
   if (!$o('phTop')) $o('phoneMain').innerHTML = '<div id="phTop" class="phpart"></div><div id="phMirror" class="phmirror" hidden></div><div id="phBottom" class="phpart"></div>';
+  $o('phoneMain').classList.toggle('tablemode', !!(s && s.table));
   keepFocus($o('phTop'));
   $o('phTop').innerHTML = top;
   countUp($o('phTop'));
@@ -245,6 +360,11 @@ function watchFolds(container) {
   container.querySelectorAll('details[data-fold]').forEach(details => {
     details.addEventListener('toggle', () => { phone.folds[details.dataset.fold] = details.open; });
   });
+}
+
+function speedHtml(s) {
+  const choices = [['Relaxed', 'slow'], ['Quick', 'fast']];
+  return `<div class="phrow"><b>CPU speed</b></div><div class="phseg">${choices.map(([label, speed]) => `<button type="button" aria-pressed="${s.settings.speed === speed}" ${handler(() => command('speed', { speed }))}>${label}</button>`).join('')}</div>`;
 }
 
 function loadMirror(id) {
@@ -336,7 +456,7 @@ export function lobbyHtml(s) {
     return `<button class="phgame" type="button" aria-pressed="${id === s.settings.game}" ${handler(() => command('game', { game: id }))}>${esc(GAMES[id].title)}<small>${range}</small></button>`;
   }).join('');
   if (!s.rule) {
-    return `<div class="phcard"><h1>You're the host</h1><p>Pick a game. Everyone sees it on the big screen.</p><div class="phgames">${games}</div><h2>Players</h2>${who}${watchToggle()}</div>`;
+    return `<div class="phcard"><h1>You're the host</h1><p>Pick a game.</p><div class="phgames">${games}</div><h2>Players</h2>${who}${watchToggle()}</div>`;
   }
   const room = s.rule.max - s.humans;
   const levels = s.rule.levels ? `<div class="phrow"><b>CPU strength</b></div><div class="phseg">${LEVELS.map(([label, level]) => `<button type="button" aria-pressed="${s.settings.level === level}" ${handler(() => command('level', { level }))}>${label}</button>`).join('')}</div>` : '';
@@ -347,7 +467,7 @@ export function lobbyHtml(s) {
       <output>${s.settings.cpus}</output>
       <button type="button" aria-label="One more CPU player" ${s.settings.cpus >= room ? 'disabled' : ''} ${handler(() => command('cpus', { n: s.settings.cpus + 1 }))}>+</button>
     </div></div>
-    ${s.settings.cpus ? levels : ''}
+    ${s.settings.cpus ? levels + speedHtml(s) : ''}
     ${optionsHtml(s)}
     <h2>Players</h2>${who}
     ${watchToggle()}
@@ -368,7 +488,7 @@ export function buttonHtml(b, extraClass) {
 export function controllerHtml(s) {
   const v = s.view || { status: '', buttons: [] };
   const parts = [];
-  if (v.me) parts.push(`<div class="phme" style="--c:${v.me.color}"><i></i><span><b>${esc(v.me.name)}</b><small>${esc(v.me.sub || '')}</small></span></div>`);
+  if (v.me && !(s.table && (s.mirror || v.seats))) parts.push(`<div class="phme" style="--c:${v.me.color}"><i></i><span><b>${esc(v.me.name)}</b><small>${esc(v.me.sub || '')}</small></span></div>`);
   if (s.cpuPlaying) {
     parts.push(`<div class="phask"><h2>The computer is playing for you</h2><p>The host handed your seat to the CPU while you were away.</p><div class="phbtns"><button class="phbtn" type="button" ${handler(() => up({ t: 'reclaim' }))}>Take my seat back</button></div></div>`);
   }
@@ -377,6 +497,7 @@ export function controllerHtml(s) {
   }
   const waiting = v.prompt || (s.mirror ? v.status : '') || 'Waiting for your turn';
   parts.push(`<div class="phturn${v.turn ? '' : ' idle'}">${esc(v.turn ? v.prompt || 'Your turn!' : waiting)}</div>`);
+  parts.push(seatsHtml(v.seats));
   if (v.status && !s.mirror) parts.push(`<p class="phstatus">${esc(v.status)}</p>`);
   if (s.mirror) parts.push('<div id="mirrorSlot" class="phmirror"></div>');
   if (v.board && !(s.mirror && (v.board.kind === 'chess' || v.board.kind === 'points'))) parts.push(boardHtml(v.board));
@@ -400,3 +521,5 @@ export function controllerHtml(s) {
   }
   return parts.join('');
 }
+
+window.addEventListener('message', onTableMessage);

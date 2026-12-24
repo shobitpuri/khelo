@@ -1,3 +1,4 @@
+import { cpuPace } from '../shared/pace.js';
 import { cardHtml } from '../shared/cards.js';
 import { REDUCED, asCpu, esc, ordinal, sleep } from '../shared/util.js';
 import { createSound } from '../shared/sound.js';
@@ -321,6 +322,14 @@ export function createKit(root, ctx, spec) {
     }).join('');
   }
 
+  function tableSeats(G) {
+    if (!online.table) return undefined;
+    return G.players.map((p, pi) => {
+      const info = seatInfo(G, pi);
+      return { name: p.name, color: colorOf(pi), sub: info.sub || '', on: !!info.on, out: !!info.out };
+    });
+  }
+
   function initialOf(name) {
     const cpu = /^CPU (\d+)$/.exec(name);
     if (cpu) return cpu[1];
@@ -500,7 +509,7 @@ export function createKit(root, ctx, spec) {
       if (H !== G || H.over || busy || anyOpen() || cpuTurn(H) !== pi) return;
       if (!ctx.active()) return;
       cpuPlay(H, pi);
-    }, typeof cpuDelay === 'function' ? cpuDelay(G) : GAME.cpuDelay || 900);
+    }, typeof cpuDelay === 'function' ? cpuDelay(G) : (GAME.cpuDelay || 900) * cpuPace());
   }
 
   /* ---------- online play ---------- */
@@ -525,9 +534,9 @@ export function createKit(root, ctx, spec) {
         const sample = phoneView(0);
         let table = sample.board && sample.board.kind === 'cards' ? { kind: 'cards', table: sample.board.table } : null;
         if (sample.board && sample.board.public) table = { ...sample.board, live: false };
-        return { status: G.msg, board: table, buttons: [] };
+        return { status: G.msg, board: table, buttons: [], seats: tableSeats(G) };
       }
-      return phoneView(pi);
+      return { ...phoneView(pi), seats: tableSeats(G) };
     },
     act(id, action) {
       const G = game();
