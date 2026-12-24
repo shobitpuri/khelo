@@ -80,3 +80,11 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 .confetti{position:fixed;inset:0;z-index:120;pointer-events:none;overflow:hidden}
 .confetti i{position:absolute;top:-16px;width:10px;height:15px;border-radius:2px;animation:fall linear forwards}
 @keyframes fall{to{transform:translate(var(--x),110vh) rotate(var(--r))}}
+@media (max-width:560px){
+  .side h2{display:none}
+  .players{grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px}
+  .pl{min-height:0;padding:5px 8px 5px 12px;border-radius:14px;box-shadow:inset 4px 0 0 var(--c),inset 0 0 0 1px rgba(255,248,235,.12)}
+  .pl .dot{display:none}
+  .pl b{font-size:14px}
+  .pl small{font-size:12px;line-height:1.2}
+}

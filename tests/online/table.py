@@ -15,12 +15,17 @@ def check(name, ok, detail=""):
 
 
 def fits(page):
-    height, screen = page.evaluate("(() => { const o = document.getElementById('online'); return [o.scrollHeight, o.clientHeight]; })()")
-    return height <= screen
+    bottom, room, scrolled = page.evaluate("""(() => {
+      const o = document.getElementById('online');
+      o.scrollTop = 500;
+      const reserve = parseFloat(getComputedStyle(document.getElementById('phoneMain')).paddingBottom);
+      return [document.getElementById('phFit').getBoundingClientRect().bottom, innerHeight - reserve, o.scrollTop];
+    })()""")
+    return bottom <= room + 1 and scrolled == 0
 
 
 def new_phone(browser):
-    page = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True).new_page()
+    page = browser.new_context(viewport={"width": 390, "height": 664}, is_mobile=True, has_touch=True).new_page()
     page.on("pageerror", lambda e: errors.append(str(e)))
     return page
 
@@ -44,6 +49,11 @@ with sync_playwright() as p:
     host = new_phone(browser)
     host.goto(BASE + "/#table")
     host.wait_for_selector("#phTable")
+    tip = "#phoneMain .info .tip"
+    host.tap("#phoneMain .info")
+    shown = host.is_visible(tip)
+    host.tap("#phName")
+    check("the ⓘ explains on tap and closes on the next tap", shown and not host.is_visible(tip))
     host.fill("#phName", "Asha")
     host.click('button.phbtn:text-is("Host")')
     wait_text(host, "You're the host", timeout=20000)
@@ -62,13 +72,13 @@ with sync_playwright() as p:
     start(host, "Colour Clash")
     check("card games show everyone's seats on each phone", guest.locator(".phseats span").count() == 2)
     check("the card table is on the phone", guest.locator(".phtable .crd").count() == 1)
-    check("card game phones fit without scrolling", fits(host) and fits(guest))
+    check("card game phones fit and stay put", fits(host) and fits(guest))
     back_to_lobby(host)
 
     start(host, "Ludo")
     check("Ludo shows the board on each phone", guest.evaluate("!document.getElementById('phMirror').hidden && !!document.querySelector('#phMirror .gamehost')"))
     check("and the dice and tokens to play with", guest.locator(".wdice").count() == 1 and guest.locator(".wtoken").count() == 4)
-    check("Ludo phones fit without scrolling", fits(host) and fits(guest))
+    check("Ludo phones fit and stay put", fits(host) and fits(guest))
     roller = next(page for page in (host, guest) if page.locator(".wdice.live").count())
     roller.locator(".wdice.live").click()
     roller.wait_for_selector(".wdie.tumble", timeout=5000)

@@ -367,8 +367,9 @@ export function createKit(root, ctx, spec) {
       $('center').querySelectorAll('[data-id]').forEach((el, k) => {
         if (seen.center.has(el.dataset.id)) return;
         const to = el.getBoundingClientRect();
-        const dx = from ? from.x - (to.left + to.width / 2) : 0;
-        const dy = from ? from.y - (to.top + to.height / 2) : -80;
+        const scale = $('tbl').getBoundingClientRect().height / $('tbl').offsetHeight || 1;
+        const dx = from ? (from.x - (to.left + to.width / 2)) / scale : 0;
+        const dy = from ? (from.y - (to.top + to.height / 2)) / scale : -80;
         el.animate([
           { transform: `translate(${dx}px, ${dy}px) rotate(-25deg) scale(.55)`, opacity: 0.4 },
           { transform: 'translate(0, 0) rotate(4deg) scale(1.12)', opacity: 1, offset: 0.75 },
@@ -421,7 +422,7 @@ export function createKit(root, ctx, spec) {
   function handHtml(hand, live) {
     const fresh = hand.cards.filter(c => !seen.hand.has(c.id)).map(c => c.id);
     seen.hand = new Set(hand.cards.map(c => c.id));
-    return `<div class="hand">${hand.cards.map((card, k) => {
+    return `<div class="hand" style="--n:${hand.cards.length}">${hand.cards.map((card, k) => {
       const selected = pick.one === card.id || pick.many.has(card.id);
       const classes = [selected ? 'sel' : '', card.off && live ? 'dim' : '', fresh.includes(card.id) ? 'fresh' : ''].join(' ');
       const delay = fresh.includes(card.id) ? ` style="animation-delay:${Math.min(k, 12) * 45}ms"` : '';

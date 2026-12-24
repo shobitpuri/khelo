@@ -1,6 +1,7 @@
 import { hideLoading, showLoading } from '../app/splash.js';
 import { countUp } from '../games/shared/remote.js';
 import { keepFocus, restoreFocus } from '../games/shared/widgets.js';
+import { keepInside } from '../games/shared/fit.js';
 import { isLoaded, loadGame, mountGame } from '../app/loader.js';
 import { GAMES } from '../app/registry.js';
 import { $o, LEVELS, PHONE_KEY, REACTIONS, RULES, app, createLink, esc, joinUrl, readJson, show, writeJson } from './core.js';
@@ -195,9 +196,10 @@ export function startTable() {
 
 function renderTableStart() {
   $o('phoneSheet').hidden = true;
+  $o('phoneMain').className = 'phmain';
   $o('phoneMain').innerHTML = `<div class="phtop"><button class="phicon" type="button" id="phBack">‹ Games</button></div>
     <form class="phcard" id="phTable">
-      <details class="info"><summary><h1>Host a game</h1><span class="i" title="More info">i</span></summary><p>This device hosts. Others join with the room code from any device, anywhere. Keep Khelo open here while you play.</p></details>
+      <div class="infohead"><h1>Host a game</h1><span class="info" tabindex="0" aria-label="This device hosts. Others join with the room code from any device, anywhere. Keep Khelo open here while you play.">i<span class="tip">This device hosts. Others join with the room code from any device, anywhere. Keep Khelo open here while you play.</span></span></div>
       <label class="phfield"><span>Your name</span><input id="phName" maxlength="16" autocomplete="nickname" value="${esc(phone.name)}" required></label>
       <button class="phbtn" type="submit">Host</button>
       ${phone.error ? `<p class="pherr" role="alert">${esc(phone.error)}</p>` : ''}
@@ -274,7 +276,7 @@ export function stopTable() {
 
 function inviteHtml(s) {
   if (!s.table) return '';
-  return `<div class="phcard phinvite"><details class="info"><summary><small>Room code</small><span class="i" title="More info">i</span></summary><p>Others open ${esc(location.host)} and enter this code.</p></details><b>${esc(phone.code)}</b><button class="phbtn" type="button" ${handler(shareInvite)}>Share invite</button></div>`;
+  return `<div class="phcard phinvite"><div class="infohead"><small>Room code</small><span class="info" tabindex="0" aria-label="Others open ${esc(location.host)} and enter this code.">i<span class="tip">Others open ${esc(location.host)} and enter this code.</span></span></div><b>${esc(phone.code)}</b><button class="phbtn" type="button" ${handler(shareInvite)}>Share invite</button></div>`;
 }
 
 async function shareInvite() {
@@ -298,6 +300,7 @@ function seatsHtml(seats) {
 
 export function renderJoin(code) {
   $o('phoneSheet').hidden = true;
+  $o('phoneMain').className = 'phmain';
   $o('phoneMain').innerHTML = `<div class="phtop"><button class="phicon" type="button" id="phBack">‹ Games</button></div>
     <form class="phcard" id="phJoin">
       <h1>Join the game</h1>
@@ -341,19 +344,27 @@ export function renderPhone() {
     if (s.phase === 'lobby') parts.push(inviteHtml(s) + lobbyHtml(s));
     else if (!s.seated) parts.push(watchHtml(s));
     else parts.push(controllerHtml(s));
-    parts.push(`<div class="phreacts">${REACTIONS.map((emoji, i) => `<button type="button" aria-label="React ${emoji}" ${handler(() => up({ t: 'react', i }))}>${emoji}</button>`).join('')}</div>`);
   }
+  const reacts = s ? `<div class="phreacts">${REACTIONS.map((emoji, i) => `<button type="button" aria-label="React ${emoji}" ${handler(() => up({ t: 'react', i }))}>${emoji}</button>`).join('')}</div>` : '';
   const marker = '<div id="mirrorSlot" class="phmirror"></div>';
   const [top, bottom] = parts.join('').split(marker);
-  if (!$o('phTop')) $o('phoneMain').innerHTML = '<div id="phTop" class="phpart"></div><div id="phMirror" class="phmirror" hidden></div><div id="phBottom" class="phpart"></div>';
+  if (!$o('phTop')) startRemote();
   $o('phoneMain').classList.toggle('tablemode', !!(s && s.table));
+  $o('phoneMain').classList.toggle('inplay', !!(s && s.phase !== 'lobby'));
   keepFocus($o('phTop'));
   $o('phTop').innerHTML = top;
   countUp($o('phTop'));
   watchFolds($o('phTop'));
   restoreFocus($o('phTop'));
   $o('phBottom').innerHTML = bottom || '';
+  $o('phReacts').innerHTML = reacts;
   placeMirror(s && bottom !== undefined ? s : null);
+  phone.fit();
+}
+
+function startRemote() {
+  $o('phoneMain').innerHTML = '<div id="phFit" class="phfit"><div id="phTop" class="phpart"></div><div id="phMirror" class="phmirror" hidden></div><div id="phBottom" class="phpart"></div></div><div id="phReacts"></div>';
+  phone.fit = keepInside($o('online'), $o('phFit'), () => $o('phoneMain').classList.contains('inplay'));
 }
 
 function watchFolds(container) {

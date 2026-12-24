@@ -17,3 +17,6 @@
 .toast{z-index:110}
 :host(.mirror) .panel{display:none!important}
 :host(.mirror) .table{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"board"!important;padding:0 4px!important}
+:host(.fit) .gamebody{height:100dvh;overflow:clip}
+:host(.fit) .gamebody > main{transform-origin:top center}
+input,textarea{-webkit-user-select:text;user-select:text}

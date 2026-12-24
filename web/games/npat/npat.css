@@ -23,3 +23,7 @@
 .npreview td.five{background:rgba(245,184,0,.25)}
 .npreview td.struck span{text-decoration:line-through;opacity:.6}
 .npreview td.sum{font-size:22px;font-weight:800;text-align:center;background:none}
+@media (max-width:560px){
+  .npletter b{width:72px;border-radius:20px;font-size:50px}
+  .npcats{display:none}
+}

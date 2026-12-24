@@ -12,3 +12,13 @@
 .prizes span{padding:2px 12px;border:2px dashed rgba(255,248,235,.35);border-radius:99px;font-size:14px;font-weight:600;color:rgba(255,248,235,.8)}
 .prizes span.won{border:2px solid var(--c);background:var(--c);color:#fff}
 .prizes span.won::before{content:'✓ '}
+@media (max-width:560px){
+  .callrow{gap:12px}
+  .ball{width:76px;font-size:38px}
+  .phrase{font-size:18px}
+  .prizes{display:none}
+  .nums{gap:3px}
+  .nums span{aspect-ratio:2;border-radius:5px;font-size:11px}
+  .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .act{min-height:44px;padding:2px 6px;font-size:14px;line-height:1.1}
+}

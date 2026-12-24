@@ -48,6 +48,7 @@ web/
     <id>/<id>.css       styles, scoped by the game's shadow root
     <id>/*.js           pure logic split out: rules, engine, ai, board data, word lists
     shared/pace.js      CPU speed: cpuPace() multiplies every CPU delay; addPaceField(root) adds the setup choice
+    shared/fit.js       phones: lock the screen during play and scale the play area to fit (fitToScreen, keepInside)
     kit/                card-table kit for turn-based party and card games
     shared/             util, dice, sound, toast, overlays, confetti, places, widgets, seats, remote (phone remotes),
                         and the shared stylesheets: setup.css, header.css, host.css, widgets.css, remote.css (loaded by index.html)
@@ -112,7 +113,11 @@ Every game loads `shared/setup.css` first, then its own CSS, then `shared/host.c
 
 **Any device, any role.** In code and in these docs, "TV" is shorthand for the big screen and "phone" for a player's device. Both can be a phone, tablet, laptop or TV. Text that players see never assumes a device: say "big screen", "your device", "your own screen".
 
-**Short text.** Labels and headings stay short. An explanation goes behind an ⓘ: `<details class="info"><summary><h2>Title</h2><span class="i">i</span></summary><p>…</p></details>` (styles in online.css). Don't add explanatory paragraphs to screens.
+**Games feel like games on phones.** On a touch screen, play never scrolls: `html.playing` locks the page (no pull-to-refresh, rubber-banding, double-tap or pinch zoom, text selection or long-press menus) and `fitToScreen` scales the game's `main` down only as far as the visible height (`100dvh`) needs. The phone remote does the same in play (`.phmain.inplay`, `keepInside`). Scaling is a safety net, not the layout: keep each game near full size at 360×640, 390×664 and 411×760 by compacting it on phones (one-row seats, fanned hands, hidden duplicates). `tests/offline/game_feel.py` fails if any game drops below 78% or can scroll. Menus and setup forms still scroll. Anything inside `main` that measures the screen must divide by the scale (see the kit's card flight).
+
+**Works offline and installs as an app.** `manifest.webmanifest`, `icons/`, and `sw.js` (network first, then the saved copy, so online is always the newest version). The Baloo 2 font is in `fonts/` (OFL), declared in `app/base.css`, so nothing loads from Google. The first visit saves every loaded file (`app/offline.js`). New file types need a content type in `server/server.js`.
+
+**Short text.** Labels and headings stay short. An explanation goes behind an ⓘ that shows on hover, tap or focus (not a button): `<div class="infohead"><h2>Title</h2><span class="info" tabindex="0" aria-label="…">i<span class="tip">…</span></span></div>` (styles in online.css). Don't add explanatory paragraphs to screens.
 
 **Phones are remotes.** The board lives on the TV. A phone shows only what its player needs, fits 390 × 844 without scrolling, and stays fun (things move on the phone too). Don't put a copy of the board on a phone unless the player must pick squares on it, or there is no TV (phone-only play). Phones make no sound: only the TV plays sound (phones may vibrate).
 

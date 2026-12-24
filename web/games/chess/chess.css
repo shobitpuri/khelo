@@ -114,3 +114,6 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 .confetti{position:fixed;inset:0;z-index:120;pointer-events:none;overflow:hidden}
 .confetti i{position:absolute;top:-16px;width:10px;height:15px;border-radius:2px;animation:fall linear forwards}
 @keyframes fall{to{transform:translate(var(--x),110vh) rotate(var(--r))}}
+@media (max-width:560px){
+  .side{display:none}
+}

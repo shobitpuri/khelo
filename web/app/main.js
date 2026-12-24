@@ -1,6 +1,7 @@
 import { app } from '../online/core.js';
 import { checked, route } from '../online/routing.js';
 import { loadAllGames } from './loader.js';
+import { registerOffline, saveForOffline } from './offline.js';
 import { hideLoading } from './splash.js';
 import { contextFor, currentView, setHash, showView } from './view.js';
 
@@ -26,7 +27,7 @@ function revealWhenReady() {
 
 function prefetchGames() {
   setTimeout(() => {
-    if (!app.mode) loadAllGames().catch(() => {});
+    if (!app.mode) loadAllGames().then(saveForOffline).catch(() => {});
   }, 1500);
 }
 
@@ -41,3 +42,4 @@ if (new URLSearchParams(location.search).has('frame')) hideLoading();
 else revealWhenReady();
 if (!route()) showView(location.hash.slice(1));
 if (new URLSearchParams(location.search).has('test')) exposeTestHook();
+registerOffline();

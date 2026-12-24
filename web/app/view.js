@@ -1,10 +1,12 @@
 import { GAMES } from './registry.js';
 import { isLoaded, loadGame, mountGame } from './loader.js';
 import { hideLoading, showLoading } from './splash.js';
+import { fitToScreen } from '../games/shared/fit.js';
 
 const hosts = {};
 const contexts = {};
 let current = '';
+const bigScreenFrame = new URLSearchParams(location.search).has('frame');
 
 function inProgress(key) {
   try {
@@ -51,6 +53,7 @@ export function mountLocal(id) {
   };
   hosts[id] = host;
   mountGame(host, id, contexts[id]);
+  if (!bigScreenFrame) fitToScreen(host);
   return contexts[id];
 }
 
@@ -78,6 +81,7 @@ export function showView(id) {
   current = GAMES[id] ? id : '';
   for (const key in hosts) hosts[key].hidden = key !== current;
   document.getElementById('menu').hidden = !!current;
+  document.documentElement.classList.toggle('playing', !!current && !bigScreenFrame);
   window.scrollTo(0, 0);
   if (current) {
     document.title = GAMES[current].title;

@@ -92,17 +92,18 @@ h1{font-size:32px;line-height:1;margin:4px 0 0;font-weight:800;white-space:nowra
 :host(.online) .label{font-size:2.4vh}
 :host(.online) .row{gap:1.4vw}
 @media (max-width:640px){
-  .hand{--cw:52px;gap:6px}
+  .hand{--cw:60px;flex-wrap:nowrap;gap:0}
+  .hand > button + button{margin-left:min(6px,(100% - var(--n) * var(--cw)) / (var(--n) - 1))}
   .center{min-height:180px;padding:16px;border-radius:26px;gap:10px}
   :host{display:block;--cw:50px}
-  .tbl{gap:10px;padding:0 10px 20px}
-  .seats{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-  .seat{min-width:0;padding:6px 10px;gap:8px;border-radius:16px}
-  .seat > i{width:18px;height:18px;font-size:11px}
-  .seat b{font-size:15px}
+  .tbl{gap:8px;padding:0 10px 8px}
+  .seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px}
+  .seat{min-width:0;padding:5px 8px 5px 12px;gap:6px;border-radius:14px;box-shadow:inset 4px 0 0 var(--c),inset 0 0 0 1px rgba(255,248,235,.12)}
+  .seat > i{display:none}
+  .seat b{font-size:14px}
   .seat small{font-size:12px}
-  .fan span{display:none}
-  .fan em{font-size:16px}
+  .fan{display:none}
+  .crd.big{--cw:72px}
   .panel{padding:12px;border-radius:22px}
   .panel .prompt{font-size:17px}
   .act{min-height:46px;padding:0 14px;font-size:16px}

@@ -112,7 +112,7 @@
   }
 
   const controls = shown.filter(el => el.matches('button, a[href], input, select, textarea, [role=button]'));
-  const sameHand = (a, b) => !!a.closest('.phhand') && a.closest('.phhand') === b.closest('.phhand');
+  const sameHand = (a, b) => !!a.closest('.hand, .phhand') && a.closest('.hand, .phhand') === b.closest('.hand, .phhand');
   for (let i = 0; i < controls.length; i++) {
     const a = controls[i];
     const ra = a.getBoundingClientRect();

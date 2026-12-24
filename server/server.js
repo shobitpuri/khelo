@@ -22,9 +22,11 @@ const TYPES = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
-  '.txt': 'text/plain; charset=utf-8'
+  '.txt': 'text/plain; charset=utf-8',
+  '.webmanifest': 'application/manifest+json',
+  '.woff2': 'font/woff2'
 };
-const COMPRESS = new Set(['.html', '.js', '.css', '.svg', '.txt']);
+const COMPRESS = new Set(['.html', '.js', '.css', '.svg', '.txt', '.webmanifest']);
 
 function filesIn(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
