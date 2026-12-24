@@ -1,6 +1,6 @@
 import { isLoaded, loadAllGames, loadGame, mountGame } from '../app/loader.js';
 import { showView } from '../app/view.js';
-import { app, show, strip } from './core.js';
+import { app, onlineParts, show } from './core.js';
 import { keepAwake, startTv, stopTv, tv } from './tv.js';
 import { holdAwake, phone, startPhone, startTable, stopPhoneLink, stopTable } from './phone.js';
 
@@ -91,6 +91,6 @@ export const checked = fetch('/healthz', { cache: 'no-store' })
   .catch(() => false)
   .then(ok => {
     app.available = ok;
-    if (strip) strip.hidden = !ok;
+    for (const part of onlineParts) part.hidden = !ok;
     return ok;
   });

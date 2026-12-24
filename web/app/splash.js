@@ -1,5 +1,6 @@
 const MIN_SHOWN = 700;
 const FADE = 450;
+const LONG_NAME = 16;
 
 const splash = document.getElementById('splash');
 const label = splash.querySelector('b');
@@ -12,6 +13,7 @@ let waiting = document.documentElement.classList.contains('booting') ? 1 : 0;
 function reveal(text) {
   clearTimeout(hideTimer);
   label.textContent = text || title;
+  label.classList.toggle('long', label.textContent.length > LONG_NAME);
   if (!splash.hidden && !splash.classList.contains('done')) return;
   splash.hidden = false;
   splash.classList.remove('done');

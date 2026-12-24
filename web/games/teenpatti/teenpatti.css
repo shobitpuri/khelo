@@ -1,0 +1,10 @@
+.stakes{display:flex;gap:.5em;margin:0;font-weight:600}
+.stakes span{padding:.1em .7em;border:3px solid var(--ink);border-radius:4px}
+.stakes b{font-weight:800}
+@container play (max-aspect-ratio:1/1){.hand{--cw:clamp(64px,min(25cqw,12.4cqh),190px)}}
+@container play (min-aspect-ratio:1/1) and (max-height:460px){
+  .acts:has(:nth-child(4)){display:grid;grid-template-columns:1fr 1fr;gap:.3em}
+  .acts:has(:nth-child(4)) .act{min-height:44px;padding:0 .8em}
+  .acts:has(:nth-child(5)){grid-template-columns:repeat(3,auto)}
+  .acts:has(:nth-child(5)) .act{padding:0 .5em}
+}

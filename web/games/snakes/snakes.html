@@ -12,39 +12,37 @@
   </div>
 </header>
 <main class="table" id="table">
-  <div class="wrap">
-    <p class="status" id="status" aria-live="polite"><span class="sdot" id="sdot"></span><span id="stext">Set up a game to begin.</span></p>
+  <div class="boardbox">
     <div class="board" id="board">
-      <svg id="boardSvg" viewBox="0 0 10 10" aria-hidden="true"></svg>
+      <svg class="print" id="boardSvg" viewBox="0 0 10 10" aria-hidden="true"></svg>
       <div id="tokens"></div>
+    </div>
+  </div>
+  <div class="side" id="side">
+    <div class="dock" id="dock">
+      <p class="status" id="status" aria-live="polite"><span id="stext">Set up a game to begin.</span></p>
     </div>
   </div>
 </main>
 
 <div class="overlay" id="setup" hidden>
-  <form class="card" id="setupForm" autocomplete="off">
-    <button class="backlink" type="button" data-home><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>All games</button>
-    <div class="quad" aria-hidden="true"><i style="background:#e03a3e"></i><i style="background:#1e9e57"></i><i style="background:#f5b800"></i><i style="background:#2563e0"></i></div>
-    <h2>New game</h2>
-    <p class="lead">Choose how many are playing, then give each seat a name and a colour. Pick CPU to let the computer play a seat.</p>
-    <fieldset class="field">
-      <legend>Players</legend>
+  <form id="setupForm" autocomplete="off">
+    <div class="count" role="group" aria-label="Players">
+      <span>Players</span>
       <div class="seg" id="countSeg">
-        <button type="button" data-n="2" aria-pressed="false">2</button>
-        <button type="button" data-n="3" aria-pressed="false">3</button>
-        <button type="button" data-n="4" aria-pressed="true">4</button>
+        <button type="button" data-n="2">2</button>
+        <button type="button" data-n="3">3</button>
+        <button type="button" data-n="4">4</button>
       </div>
-    </fieldset>
+    </div>
     <div id="rows"></div>
-    <details class="house">
-      <summary>House rules</summary>
+    <details id="options">
+      <summary>Game options</summary>
       <label class="tg"><span><b>Drama dice</b><small>Leans toward rolls that land on ladders, and sometimes snakes, and away from repeats. Off gives a plain fair die.</small></span><input type="checkbox" id="rDrama"></label>
       <label class="tg"><span><b>Roll a 6 to start</b><small>Tokens wait off the board until their player rolls a 6.</small></span><input type="checkbox" id="rStart"></label>
       <label class="tg"><span><b>Bounce back from 100</b><small>A roll that goes past 100 bounces back instead of being wasted.</small></span><input type="checkbox" id="rBounce"></label>
       <label class="tg"><span><b>Three 6s don't count</b><small>A third 6 in a row is void and the turn passes.</small></span><input type="checkbox" id="rThree"></label>
     </details>
-    <button class="primary" type="submit">Start game</button>
-    <button class="ghost" type="button" id="cancelSetup" hidden>Back to the game</button>
   </form>
 </div>
 
@@ -54,28 +52,28 @@
     <p class="lead">Be the first to reach square 100. Ladders lift you up and snakes drag you down.</p>
     <h3>Moving</h3>
     <ul>
-      <li style="--b:#e03a3e">Everyone starts just off the board. Roll the die and move forward that many squares, snaking left to right and right to left up the rows.</li>
-      <li style="--b:#e03a3e">A 6 gives you another roll. A third 6 in a row doesn't count and your turn passes.</li>
-      <li style="--b:#e03a3e">Any number of players can share a square.</li>
+      <li>Everyone starts just off the board. Roll the die and move forward that many squares, snaking left to right and right to left up the rows.</li>
+      <li>A 6 gives you another roll. A third 6 in a row doesn't count and your turn passes.</li>
+      <li>Any number of players can share a square.</li>
     </ul>
     <h3>Ladders and snakes</h3>
     <ul>
-      <li style="--b:#1e9e57">Stop at the foot of a ladder and you climb straight to its top.</li>
-      <li style="--b:#1e9e57">Stop on a snake's head and you slide down to its tail.</li>
-      <li style="--b:#1e9e57">Passing over a ladder or snake does nothing. Only the square you stop on counts.</li>
+      <li>Stop at the foot of a ladder and you climb straight to its top.</li>
+      <li>Stop on a snake's head and you slide down to its tail.</li>
+      <li>Passing over a ladder or snake does nothing. Only the square you stop on counts.</li>
     </ul>
     <h3>Finishing</h3>
     <ul>
-      <li style="--b:#f5b800">You need the exact number to land on 100. If your roll is too big you stay where you are, though a 6 still gives another roll.</li>
-      <li style="--b:#f5b800">The first player on 100 wins. The others are ranked by how far they got.</li>
+      <li>You need the exact number to land on 100. If your roll is too big you stay where you are, though a 6 still gives another roll.</li>
+      <li>The first player on 100 wins. The others are ranked by how far they got.</li>
     </ul>
     <h3>Dice and controls</h3>
     <ul>
-      <li style="--b:#2563e0">Drama dice is on unless you switch it off. It leans toward numbers that land on a ladder, sometimes on a snake, and rarely repeats the last number. Any number can still come up.</li>
-      <li style="--b:#2563e0">Tap the die, or press <kbd>Space</kbd>, to roll.</li>
-      <li style="--b:#2563e0">Change drama dice, roll-a-6-to-start, bouncing back from 100 and the three-6s rule under House rules when you start a game.</li>
+      <li>Drama dice is off unless you switch it on. Then the die leans toward numbers that land on a ladder, sometimes on a snake, and rarely repeats the last number. Any number can still come up.</li>
+      <li>Tap the die, or press <kbd>Space</kbd>, to roll.</li>
+      <li>Change drama dice, roll-a-6-to-start, bouncing back from 100 and the three-6s rule under Game options when you start a game.</li>
     </ul>
-    <button class="primary" type="button" id="closeRules" style="margin-top:22px">Got it</button>
+    <button class="primary" type="button" id="closeRules">Got it</button>
   </div>
 </div>
 
@@ -87,19 +85,6 @@
       <button class="ghost" type="button" id="keepPlaying">Keep playing</button>
       <button class="primary" type="button" id="confirmNew">New game</button>
     </div>
-  </div>
-</div>
-
-<div class="overlay" id="over" hidden>
-  <div class="card" role="dialog" aria-modal="true" aria-labelledby="overTitle">
-    <div class="quad" aria-hidden="true"><i style="background:#e03a3e"></i><i style="background:#1e9e57"></i><i style="background:#f5b800"></i><i style="background:#2563e0"></i></div>
-    <h2 id="overTitle">Winner</h2>
-    <ol class="podium" id="podium"></ol>
-    <div class="btnrow">
-      <button class="ghost" type="button" id="changePlayers">Change players</button>
-      <button class="primary" type="button" id="rematch">Rematch</button>
-    </div>
-    <button class="ghost" type="button" data-home style="margin-top:10px">All games</button>
   </div>
 </div>
 

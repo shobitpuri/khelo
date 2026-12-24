@@ -1,8 +1,14 @@
 # Khelo
 
-Family games web app: 19 games, played on one screen, in **big picture mode** (a TV or laptop shows the live board and phones are the controllers), or **on our phones** (no TV: one phone hosts, everyone plays on their own phone). No accounts, no ads, no build step. Live at https://khelo.shobitpuri.com on the owner's Kubernetes homelab behind Cloudflare.
+Family games web app: 22 games, played on one screen, in **big picture mode** (a TV or laptop shows the live board and phones are the controllers), or **on our phones** (no TV: one phone hosts, everyone plays on their own phone). No accounts, no ads, no build step. Live at https://khelo.shobitpuri.com on the owner's Kubernetes homelab behind Cloudflare.
 
 Read `HANDOVER.md` for product decisions and history, `DEPLOY.md` for shipping.
+
+## The redesign: read this first, keep it current
+
+A redesign is under way across many sessions. The file below says where it stands, what the owner decided and rejected in their own words, and what comes next. It loads with this file; if you can't see its contents below, open it before doing anything else. Trust it over a conversation summary, and update it in the same commit as any work, decision, rejection or open question.
+
+@docs/redesign/STATE.md
 
 ## Commands
 
@@ -30,14 +36,18 @@ web/
     registry.js         GAMES: id → { title, key, kit }
     loader.js           loadGame(id) fetches a game's js, html and css; mountGame(host, id, ctx)
     view.js             showView(id): menu or a game, mounted lazily into #stage
-    base.css, menu.css
+    home.js, home.css    the menu: shelves of matchbox labels; progress.js reads saved games
+    labels.js           LABELS: colour and drawing per game; labelArt(id)
+    sheets.js, about.js  dressSheets(root, id): the setup box, rules and results around every game's own fields
+    base.css, fonts.css
     splash.css          splash screen: the page stays hidden (html.booting) until the server check and fonts are ready
     splash.js           showLoading(label) / hideLoading(): the same splash as a loading screen, counted, shown at least 0.7 s
   online/               big picture mode (runs on the TV page and on phones)
     core.js             RULES (player counts per game), storage, WebSocket link, QR helper
     tv.js               TV: room, lobby, seats, house rules, running the game, syncing phones, banners
-    phone.js            phone: join, lobby, host controls, controller screen, board mirror (chess, Party Chess, star board)
-    boards.js           phone boards: chess, star board, Word Tiles, cards, ticket, shared widgets
+    phone.js            phone: join, lobby, host controls, remote
+    device.js           phone: the real game on every device; playback.js plays moves in order
+    boards.js           remote parts: card hands, ticket, shared widgets
     sheets.js           phone pop-up sheets: confirm, host menu, Business trade builder
     routing.js          #big, #join, #table, ?room=CODE and ?frame routes
     vendor/qrcode.js    qrcode-generator (MIT)
@@ -48,16 +58,16 @@ web/
     <id>/<id>.css       styles, scoped by the game's shadow root
     <id>/*.js           pure logic split out: rules, engine, ai, board data, word lists
     shared/pace.js      CPU speed: cpuPace() multiplies every CPU delay; addPaceField(root) adds the setup choice
-    shared/fit.js       phones: lock the screen during play and scale the play area to fit (fitToScreen, keepInside)
+    shared/fit.js       remote: scale it to fit (keepInside)
     kit/                card-table kit for turn-based party and card games
-    shared/             util, dice, sound, toast, overlays, confetti, places, widgets, seats, remote (phone remotes),
-                        and the shared stylesheets: setup.css, header.css, host.css, widgets.css, remote.css (loaded by index.html)
+    shared/             util, die, sounds, moments, match timers, players, results, seats, widgets, remote (phone remotes),
+                        and the shared stylesheets: label.css (colours and parts), play.css, board.css, sheets.css, cards.css, widgets.css, remote.css
 ```
 
 Games by kind:
 
 - **Classic** (own markup and flow): ludo, snakes, business, chess, partychess, wordtiles, checkers, connect4.
-- **Kit** (`createKit`): clash, bluff, donkey, tambola, seep, npat, tictactoe, rmcs, dots, hangman, atlas.
+- **Kit** (`createKit`): clash, bluff, donkey, tambola, seep, teendopaanch, teenpatti, poker, npat, tictactoe, rmcs, dots, hangman, atlas.
 
 ## Contracts
 
@@ -67,7 +77,7 @@ Games by kind:
 
 - `active()`: whether this instance is the one on screen. Timers and keyboard handlers must check it.
 - `home()`: go back to the menu.
-- `online` (big picture only): `{ active, mirror, table, me, send, changed, event, speak, adapter }`. `table` is true in phone-only play.
+- `online` (rooms only). On the host: `{ active, table, changed, event, speak, move, hold, adapter }`. On a device showing the real game: `{ active: false, mirror: true, device: true, me, send, clock }`. `table` is true without a big screen.
 
 Every game starts with `const online = ctx.online || { active: false, changed() {}, event() {} };` and stores under `STORE_KEY = '<key>' + (online.mirror ? '-mirror' : online.active ? '-online' : '')`.
 
@@ -82,12 +92,14 @@ online.adapter = {
   setCpu(id, cpu) {},
   view(id) {},                 // JSON for that phone: me, turn, prompt, status, buttons, board, ask, list, note
   act(id, action) {},          // validate and apply an intent; ignore anything invalid
-  snapshot() {}, apply(state) {}, watchOnly   // optional: phones run a mirror of the board (only chess, Party Chess and Chinese Checkers, where the phone must pick squares)
-  tableOnly                    // mirror only in phone-only play, as a picture (Ludo, Snakes, Business)
+  snapshot(id) {},             // the state as that player may see it: never send another player's cards
+  apply(state, view) {},       // on a device: show that state
+  play(move) {},               // on a device: play one move, with the same function the host used
+  tableOnly                    // devices get a remote when there is a big screen (Ludo, Snakes, Business, Connect 4)
 };
 ```
 
-Call `online.changed()` at the end of every render and `online.event({ big, text, color, ids, win })` for big moments.
+Call `online.move(move)` before showing a move, so every device plays it. `online.hold(true)` keeps new states waiting while a move plays. Call `online.changed()` at the end of every render and `online.event({ big, text, color, ids, win })` for big moments. The same banner (`app/announce.js`) shows on one screen, on every device and on the big screen. `online.event({ sound })` and `{ toast }` reach every device too: use them in code that only the host runs. `ctx.online` always exists. Check with `python3 tools/same_feel.py <game>`.
 
 ### Kit games
 
@@ -95,35 +107,37 @@ Call `online.changed()` at the end of every render and `online.event({ big, text
 const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, restoreGame, cpuDelay });
 ```
 
-- `GAME`: title, logo, lead, rules, min, max, defaultCpus, levels, options, plus optional note, startLabel, cpuLabel, counts, panelFirst, and `hotseat` (several people share one screen; the panel follows whoever's turn it is).
+- `GAME`: title, rules, min, max, defaultCpus, levels, options, plus optional startLabel, cpuLabel, counts, panelFirst, and `hotseat` (several people share one screen; the panel follows whoever's turn it is).
 - `cpuTurn(G)` returns the seat that should act now or -1. The kit calls `cpuPlay(G, pi)` after `cpuDelay(G)`. Every CPU delay, kit or classic, is multiplied by `cpuPace()` from `shared/pace.js` (Relaxed 2.2×, the default; Quick 1×). The loader adds the setup choice to every game; on the TV the host picks it in the lobby. Games also use this for their own clock: return any seat and handle round breaks or timeouts in `cpuPlay`.
 - `phoneView(pi)` drives both the phone controller and the panel on one screen, so each decision is written once.
+- `hideSecrets(G, seat)` blanks everyone else's cards in what a device receives. `moment(seat, text)` stamps the best moments.
 - `finish(order, title, note)`, `say(text)`, `winsText(name)`; the kit fixes "You starts" into "You start".
 - `renderCenter` may include `data-act='{"a":…}'` elements: on one screen, tapping them sends that action for the current player.
 
 ### Shared UI
 
-Every game loads `shared/setup.css` first, then its own CSS, then `shared/host.css` and `shared/header.css`. So the setup screen, the header and the `hidden` rule look the same everywhere, and a game's own CSS cannot break them. Build new UI from these, not by copying markup from another game:
+The look is Indian matchbox labels; the design is `docs/superpowers/specs/2026-12-24-khelo-redesign-design.md`. The loader gives every game `label.css`, `host.css` and `play.css`, then the card table or `board.css`, then its own CSS, then `sheets.css`. Build new UI from these:
 
-- **Setup screen:** `.quad` colour dots, `<h2>New game</h2>`, a Players tab strip (`.seg`), one `.prow` per seat with number chip, name, colour swatches and Person/CPU toggle, then options, then `.primary` "Start game". Kit games get this from `shared/seats.js` (`countTabsHtml`, `seatRowsHtml`, `swapColor`).
-- **Header:** `header.bar > .brand > #homeBtn, logo, h1` plus `.actions`. Up to 900px wide the title moves to its own row.
-- **Layers:** overlays (setup, game over) sit at z-index 100, toasts at 110, confetti at 120, so a message is never hidden behind the setup card.
+- **Setup, rules, results:** `app/sheets.js` wraps the game's own fields in the matchbox. Seats come from `shared/seats.js`, results from `shared/results.js`.
+- **Play:** `.gamebody` is a size container called `play`. Lay out with `@container play`, never the window: tall, wide, and wide but short. Player rows (`shared/players.js`) lift on their turn; `.dock` holds the status and actions.
+- **Timers** are burning matches: `<khelo-match left total>`.
+- **Sounds** are recordings, listed in `shared/sounds.js`. Never make a sound with code.
 
 ### Shared widgets
 
 **Any device, any role.** In code and in these docs, "TV" is shorthand for the big screen and "phone" for a player's device. Both can be a phone, tablet, laptop or TV. Text that players see never assumes a device: say "big screen", "your device", "your own screen".
 
-**Games feel like games on phones.** On a touch screen, play never scrolls: `html.playing` locks the page (no pull-to-refresh, rubber-banding, double-tap or pinch zoom, text selection or long-press menus) and `fitToScreen` scales the game's `main` down only as far as the visible height (`100dvh`) needs. The phone remote does the same in play (`.phmain.inplay`, `keepInside`). Scaling is a safety net, not the layout: keep each game near full size at 360×640, 390×664 and 411×760 by compacting it on phones (one-row seats, fanned hands, hidden duplicates). `tests/offline/game_feel.py` fails if any game drops below 78% or can scroll. Menus and setup forms still scroll. Anything inside `main` that measures the screen must divide by the scale (see the kit's card flight).
+**Games feel like games on phones.** On a touch screen, play never scrolls: `html.playing` locks the page (no pull-to-refresh, rubber-banding, double-tap or pinch zoom, text selection or long-press menus) and the game's own layout fits its container. Only the remote scales down as a safety net (`.phmain.inplay`, `keepInside`). `tests/offline/game_feel.py` fails if a game can scroll. Menus and setup forms still scroll.
 
-**Works offline and installs as an app.** `manifest.webmanifest`, `icons/`, and `sw.js` (network first, then the saved copy, so online is always the newest version). The Baloo 2 font is in `fonts/` (OFL), declared in `app/base.css`, so nothing loads from Google. The first visit saves every loaded file (`app/offline.js`). New file types need a content type in `server/server.js`.
+**Works offline and installs as an app.** `manifest.webmanifest`, `icons/`, and `sw.js` (network first, then the saved copy, so online is always the newest version). The fonts, Mukta and Shrikhand, are in `fonts/` (OFL), declared in `app/fonts.css`, so nothing loads from Google. The first visit saves every loaded file (`app/offline.js`). New file types need a content type in `server/server.js`.
 
 **Short text.** Labels and headings stay short. An explanation goes behind an ⓘ that shows on hover, tap or focus (not a button): `<div class="infohead"><h2>Title</h2><span class="info" tabindex="0" aria-label="…">i<span class="tip">…</span></span></div>` (styles in online.css). Don't add explanatory paragraphs to screens.
 
 **Phones are remotes.** The board lives on the TV. A phone shows only what its player needs, fits 390 × 844 without scrolling, and stays fun (things move on the phone too). Don't put a copy of the board on a phone unless the player must pick squares on it, or there is no TV (phone-only play). Phones make no sound: only the TV plays sound (phones may vibrate).
 
-**Phone-only play** (`#table`). One phone opens `/?table#big` in a hidden iframe (`iframe.tablehost`), so the normal TV code runs there unchanged and that phone joins its own room as a player. Its wake lock keeps the screen on; if it sleeps, the game pauses for everyone. With `tv.table` set, the TV page saves under its own key, makes no sound and posts the room code to the parent. Phones then get `seats` in the view (kit games: a strip of everyone's names and counts) and, for `tableOnly` games, a picture of the board above their remote. Every phone must still fit 390 × 844 (`tests/online/table.py`). It goes through the same relay as big picture, so it works on Wi-Fi and mobile data alike.
+**Phone-only play** (`#table`). One phone opens `/?table#big` in a hidden iframe (`iframe.tablehost`), so the normal TV code runs there unchanged and that phone joins its own room as a player. Its wake lock keeps the screen on; if it sleeps, the game pauses for everyone. With `tv.table` set, the TV page saves under its own key, makes no sound and posts the room code to the parent. Every device then shows the real game (`online/device.js`), at any size (`tests/online/devices.py`). It goes through the same relay as big picture, so it works on Wi-Fi and mobile data alike.
 
-**Cards are drawn in one place.** `games/shared/cards.js` (`cardHtml(desc, extra)`) and `cards.css` draw every playing card, on the TV table, in one-screen play and on phones: corner indices, a big centre symbol, framed court cards, Colour Clash cards (`colr`, `wild` for the four-colour centre) and the patterned back (`desc` null). Size a card with `--cw`, never by restyling its insides. On the TV, kit games seat players around the table (`seatSpot` in kit.js) and scale everything with vh/vw. On phones a hand is rows of overlapping cards (`handHtml` in online/boards.js) and the table group is big and centred (`glow` sets a coloured halo).
+**Cards are drawn in one place.** `games/shared/cards.js` (`cardHtml(desc, extra)`) and `cards.css` draw every playing card, on the TV table, in one-screen play and on phones: corner indices, a big centre symbol, court cards, Colour Clash cards (`colr`, `wild` for the four-colour centre) and the patterned back (`desc` null). Size a card with `--cw`, never by restyling its insides. On remotes a hand is rows of overlapping cards (`handHtml` in online/boards.js) and the table group is big and centred (`glow` colours its caption).
 
 `games/shared/widgets.js` renders boards that work both in the kit panel and on phones: `grid`, `dots`, `keys`, `form`, `text`, `role`. `games/shared/remote.js` adds the phone remotes: `dice` (3D, spins on tap, tumbles when the view's `roll` counter changes), `tokens`, `journey`, `wallet` (counts up or down), `columns`, and `stack` to show several. A view's `board.kind` picks one. Text inputs keep their drafts and focus across re-renders. `board.onTable` means the table itself is the controller on one screen, so the panel hides; `board.public` lets spectators see it.
 

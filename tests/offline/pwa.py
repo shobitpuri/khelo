@@ -54,6 +54,11 @@ with sync_playwright() as p:
     page.goto(BASE + "/")
     page.wait_for_selector("#card-ludo", timeout=10000)
     check("the menu opens offline", True)
+    fonts = page.evaluate("""Promise.all(['500 16px Mukta', '800 16px Mukta', '400 40px Shrikhand']
+      .map(font => document.fonts.load(font, 'Khelo ₹'))).then(found => found.map(faces => faces.length))""")
+    check("both fonts work offline", all(count > 0 for count in fonts), fonts)
+    recorded = page.evaluate("fetch('/sounds/stamp-3.mp3').then(r => r.ok, () => false)")
+    check("the recordings are saved for offline", recorded)
     check("Ludo plays offline", start_game(page, "ludo", "#board"))
     check("Colour Clash plays offline", start_game(page, "clash", ".hand .crd"))
     check("nothing loads from other sites", outside == [], outside[:3])

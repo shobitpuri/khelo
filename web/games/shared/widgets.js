@@ -1,3 +1,4 @@
+import './match.js';
 import { REMOTE_KINDS, remoteHtml } from './remote.js';
 import { esc } from './util.js';
 
@@ -14,7 +15,7 @@ export function widgetHtml(board, bind, send) {
 
 function timerHtml(timer) {
   if (!timer) return '';
-  return `<div class="wtimer"><i style="--from:${(timer.left / timer.total).toFixed(3)};animation-duration:${timer.left}s"></i></div>`;
+  return `<khelo-match class="wtimer" left="${timer.left}" total="${timer.total}"></khelo-match>`;
 }
 
 function bodyHtml(board, bind, send) {
@@ -32,27 +33,72 @@ function gridHtml(board, bind, send) {
   const cells = board.cells.map(cell => {
     const tap = board.live && cell.act ? bind(() => send(cell.act)) : 'disabled';
     const style = cell.color ? ` style="--c:${cell.color}"` : '';
-    return `<button type="button" class="wcell${cell.win ? ' win' : ''}"${style} ${tap} aria-label="${esc(cell.name || cell.label || 'Empty square')}">${esc(cell.label || '')}</button>`;
+    return `<button type="button" class="wcell${cell.win ? ' win' : ''}${cell.faded ? ' faded' : ''}"${style} ${tap} aria-label="${esc(cell.name || cell.label || 'Empty square')}">${esc(cell.label || '')}</button>`;
   }).join('');
   return `<div class="wgrid" style="--cols:${board.cols}">${cells}</div>`;
 }
 
+const PENCIL_MS = 260;
+const SHADE_MS = 620;
+let pencil = { drawn: '', at: -1e9, boxes: new Set(), next: new Set() };
+
+function followPencil(board) {
+  const drawn = JSON.stringify(board.last);
+  const owned = board.boxes.flatMap((owner, i) => (owner < 0 ? [] : [i]));
+  if (drawn === pencil.drawn) return;
+  const before = pencil.next;
+  const next = new Set(owned);
+  pencil = { drawn, at: board.last && pencil.drawn ? performance.now() : -1e9, boxes: new Set(owned.filter(i => !before.has(i))), next };
+}
+
+const wobble = seed => Math.sin(seed * 12.9898) * 0.5;
+
+function pencilPath(seed, x1, y1, x2, y2) {
+  const across = y1 === y2;
+  const bend = [1, 2].map(k => {
+    const off = wobble(seed + k * 7);
+    const at = k / 3;
+    return `${(x1 + (x2 - x1) * at + (across ? 0 : off)).toFixed(2)} ${(y1 + (y2 - y1) * at + (across ? off : 0)).toFixed(2)}`;
+  });
+  return `M${x1} ${y1}C${bend[0]} ${bend[1]} ${x2} ${y2}`;
+}
+
+function shadingPath(x, y, size) {
+  const rows = 6;
+  const step = size / rows;
+  let path = `M${x + 0.8} ${y + step}`;
+  for (let k = 1; k < rows * 2; k++) {
+    const along = Math.min(k * step, size - 0.4);
+    const back = Math.max(k * step - size, 0.4);
+    path += k % 2 ? `L${(x + along).toFixed(2)} ${(y + back).toFixed(2)}` : `L${(x + back).toFixed(2)} ${(y + along).toFixed(2)}`;
+  }
+  return path;
+}
+
 export function dotsSvg(board, tapAttr) {
+  followPencil(board);
   const gap = 10;
   const width = board.cols * gap;
   const height = board.rows * gap;
+  const since = Math.round(performance.now() - pencil.at);
   const parts = [];
   board.boxes.forEach((owner, i) => {
     if (owner < 0) return;
     const x = (i % board.cols) * gap;
     const y = Math.floor(i / board.cols) * gap;
-    parts.push(`<rect class="dbox" x="${x + 0.9}" y="${y + 0.9}" width="${gap - 1.8}" height="${gap - 1.8}" rx="1.4" fill="${board.colors[owner]}"/>`);
-    if (board.initials) parts.push(`<text class="dinit" x="${x + gap / 2}" y="${y + gap / 2 + 1.4}">${esc(board.initials[owner])}</text>`);
+    const fresh = pencil.boxes.has(i) && since < PENCIL_MS + SHADE_MS;
+    const delay = `style="animation-delay:${PENCIL_MS - since}ms"`;
+    parts.push(`<path class="dshade${fresh ? ' fresh' : ''}" ${fresh ? delay : ''} d="${shadingPath(x + 1, y + 1, gap - 2)}" pathLength="1" stroke="${board.colors[owner]}"/>`);
+    if (board.initials) parts.push(`<text class="dinit${fresh ? ' fresh' : ''}" ${fresh ? delay : ''} x="${x + gap / 2}" y="${y + gap / 2 + 1.4}">${esc(board.initials[owner])}</text>`);
   });
   const edge = (kind, i, x1, y1, x2, y2) => {
     const owner = board[kind][i];
-    const last = board.last && board.last.d === kind && board.last.i === i;
-    if (owner >= 0) return `<line class="dline${last ? ' last' : ''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${board.colors[owner]}"/>`;
+    if (owner >= 0) {
+      const last = board.last && board.last.d === kind && board.last.i === i;
+      const fresh = last && since < PENCIL_MS;
+      const seed = i + (kind === 'h' ? 0 : 100);
+      return `<path class="dline${last ? ' last' : ''}${fresh ? ' fresh' : ''}"${fresh ? ` style="animation-delay:${-since}ms"` : ''} d="${pencilPath(seed, x1, y1, x2, y2)}" pathLength="1" stroke="${board.colors[owner]}"/>`;
+    }
     const tap = tapAttr ? tapAttr({ a: 'line', d: kind, i }) : '';
     return `<line class="dopen" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>${tap ? `<line class="dhit" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${tap}/>` : ''}`;
   };

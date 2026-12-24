@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Khelo parts</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app/fonts.css">
+<link rel="stylesheet" href="games/shared/label.css">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100dvh}
+main{display:grid;gap:40px;max-width:1240px;margin:0 auto;padding:24px 16px 64px}
+h1,h2,p{margin:0}
+h1{font-size:44px}
+h2{margin-bottom:14px;font-size:24px;line-height:1.2}
+section > p{max-width:60ch;margin-bottom:14px}
+.top{display:grid;gap:40px;justify-items:center}
+.top > *{width:100%;max-width:400px}
+#box{height:460px;margin-bottom:84px}
+.dots{display:flex;gap:14px;justify-content:center;padding:6px}
+.dots .m-piece{width:36px;height:36px}
+#labels{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+#labels .m-label{aspect-ratio:3/4}
+.colours{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.colours .m-page{display:grid;gap:12px;padding:16px;border:4px solid var(--paper);border-radius:6px;font-weight:700}
+.pieces{display:flex;flex-wrap:wrap;gap:12px}
+.lines{display:grid;gap:28px;max-width:560px;padding-top:18px}
+.burn{padding:88px 30px 30px;border-radius:6px}
+.lines > khelo-match{margin:64px 14px 10px}
+.lines p{display:grid;gap:14px;font-weight:700}
+.moment{display:grid;place-items:center;height:140px;margin-bottom:14px}
+.next{margin-top:24px}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.confetti i{position:absolute;top:-16px;width:10px;height:15px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translate(var(--x),110vh) rotate(var(--r))}}
+.row{display:flex;flex-wrap:wrap;gap:22px 24px;align-items:center}
+</style>
+</head>
+<body class="m-page on-navy">
+<main>
+  <h1 class="m-display">Khelo parts</h1>
+  <div class="top">
+    <section>
+      <div class="m-box" id="box"></div>
+      <button class="m-go" id="openBox" type="button" style="width:100%">Open the box</button>
+    </section>
+  </div>
+  <section><h2>Labels</h2><div id="labels"></div></section>
+  <section><h2>Colours and buttons</h2><div class="colours" id="colours"></div></section>
+  <section><h2>Players, always on paper</h2><div class="m-sheet pieces" id="pieces"></div></section>
+  <section>
+    <h2>Matches</h2>
+    <div class="m-sheet lines">
+      <div class="m-page on-rani burn"><khelo-match id="timer" left="0" total="15"></khelo-match></div>
+      <khelo-match left="600" total="800"></khelo-match>
+      <p>Asha, 75 points<khelo-match share=".9" head="#2563e0"></khelo-match></p>
+      <p>Rohan, 60 points<khelo-match share=".72" head="#1e9e57"></khelo-match></p>
+      <button class="m-go" id="light" type="button">Light a 15 second match</button>
+    </div>
+  </section>
+  <section><h2>Stamps</h2><div class="m-sheet row"><span class="m-stamp">10</span><span class="m-stamp low">5</span><span class="m-stamp">Home!</span><span class="m-stamp low">SOLD</span></div></section>
+  <section>
+    <h2>Moments</h2>
+    <div class="m-sheet moment"><span class="m-stamp" id="moment">Cut!</span></div>
+    <div class="row" id="moments"></div>
+    <h2 class="next">Your sounds</h2>
+    <div class="row" id="sounds"></div>
+  </section>
+</main>
+<div class="confetti" id="confetti" aria-hidden="true"></div>
+<script type="module" src="app/parts.js"></script>
+</body>
+</html>

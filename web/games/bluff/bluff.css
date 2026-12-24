@@ -1,15 +1,19 @@
-.claim{font-size:clamp(26px,4vw,48px);font-weight:800;color:#fff;text-align:center;line-height:1.1}
-.claim small{display:block;font-size:.45em;color:#d8f0e0}
-.timer{width:min(320px,80%);height:12px;border-radius:99px;background:rgba(0,0,0,.3);overflow:hidden}
-.timer i{display:block;height:100%;background:#f5b800;animation:shrink var(--t) linear forwards}
-@keyframes shrink{from{width:100%}to{width:0}}
-.heap{position:relative;width:calc(var(--cw) * 2.2);height:calc(var(--cw) * 1.7)}
-.heap .crd{position:absolute;left:50%;top:50%;margin:calc(var(--cw) * -.7) 0 0 calc(var(--cw) * -.5)}
-.reveal{display:flex;gap:8px;justify-content:center}
-:host(.online) .claim{font-size:7vh}
-:host(.online) .timer{width:min(40vw,700px);height:1.6vh}
-:host(.online) .reveal{gap:1vw}
-.pilebox{display:flex;flex-direction:column;align-items:center;gap:8px}
-.pilebox .label{margin:0}
-.heap:empty::after{content:'';position:absolute;left:50%;top:50%;width:var(--cw);aspect-ratio:5/7;border:3px dashed rgba(216,240,224,.45);border-radius:calc(var(--cw) * .1);transform:translate(-50%,-50%)}
-:host(.online) .pilebox{gap:1.2vh}
+.center{grid-template:"reveal reveal" auto "pile claim" auto "match match" auto/auto auto;justify-content:center;align-items:center;gap:.4em 1em}
+.center > .label,.reveal{grid-column:1/-1}
+.reveal{display:flex;justify-content:center;gap:.4em;--cw:min(15cqw,19cqh)}
+.reveal.new .crd{animation:unmask 420ms var(--arrive) backwards}
+.reveal.new .crd:nth-child(2){animation-delay:80ms}
+.reveal.new .crd:nth-child(3){animation-delay:160ms}
+.reveal.new .crd:nth-child(4){animation-delay:240ms}
+.pilebox{display:grid;justify-items:center;gap:.4em}
+.heap{--cw:min(17cqw,24cqh);position:relative;width:calc(var(--cw)*1.7);height:calc(var(--cw)*1.6)}
+.heap span:not(.crd){position:absolute;inset:0;display:grid;place-items:center;transform:rotate(var(--turn))}
+.heap:empty::after{content:'';position:absolute;inset:8% 22%;border:3px dashed var(--ink);border-radius:8px;opacity:.4}
+.claim{margin:0;font:400 min(9cqw,15cqh)/1.05 Shrikhand,serif;text-align:center;text-wrap:balance}
+.claim small{display:block;margin-bottom:.3em;font:600 max(15px,.4em)/1.2 Mukta,sans-serif}
+.center khelo-match{grid-column:1/-1}
+@keyframes unmask{from{transform:rotateY(90deg)}}
+@container play (max-aspect-ratio:1/1){
+  .tbl.hands{grid-template-rows:auto minmax(8em,27cqh) minmax(min-content,1fr)}
+  .hand:has(> :nth-child(3)){--cw:clamp(40px,min(13.5cqw,6.6cqh),120px)}
+}

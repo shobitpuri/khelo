@@ -38,3 +38,33 @@ export function bestSquares(cells, me) {
   }
   return squares;
 }
+
+/* ---------- endless: only the last three marks stay ---------- */
+
+export const KEEP = 3;
+
+export function placeEndless(marks, who, square) {
+  const mine = [...marks[who], square].slice(-KEEP);
+  return who === 0 ? [mine, marks[1]] : [marks[0], mine];
+}
+
+export function cellsOf(marks) {
+  const cells = Array(9).fill(-1);
+  marks.forEach((squares, who) => squares.forEach(square => { cells[square] = who; }));
+  return cells;
+}
+
+function endlessScore(marks, me, turn, depth) {
+  const cells = cellsOf(marks);
+  const line = winningLine(cells);
+  if (line) return cells[line[0]] === me ? 10 + depth : -10 - depth;
+  if (!depth) return 0;
+  const results = openSquares(cells).map(square => endlessScore(placeEndless(marks, turn, square), me, 1 - turn, depth - 1));
+  return turn === me ? Math.max(...results) : Math.min(...results);
+}
+
+export function bestEndless(marks, me, depth = 5) {
+  const scored = openSquares(cellsOf(marks)).map(square => ({ square, value: endlessScore(placeEndless(marks, me, square), me, 1 - me, depth) }));
+  const best = Math.max(...scored.map(option => option.value));
+  return scored.filter(option => option.value === best).map(option => option.square);
+}

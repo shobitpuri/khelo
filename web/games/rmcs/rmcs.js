@@ -12,13 +12,10 @@ export function mount(root, ctx) {
   ];
   const GAME = {
     title: 'Raja Mantri Chor Sipahi',
-    logo: '<svg viewBox="0 0 40 40" width="38" height="38"><g transform="rotate(-12 14 22)"><rect x="5" y="10" width="17" height="22" rx="3" fill="#fffaf0"/><text x="13.5" y="26" font-size="12" text-anchor="middle">👑</text></g><g transform="rotate(10 26 20)"><rect x="18" y="8" width="17" height="22" rx="3" fill="#f5b800"/><text x="26.5" y="23" font-size="12" font-weight="800" text-anchor="middle" fill="#2b1d00" font-family="Baloo 2,sans-serif">?</text></g></svg>',
-    lead: 'Four secret chits: Raja, Mantri, Chor and Sipahi. The Mantri has to catch the Chor.',
     min: 4,
     max: 4,
     defaultCpus: 3,
     levels: false,
-    note: 'Chits are secret, so on one screen you play with three computer players. Or play online from the games menu.',
     options: [{ key: 'rounds', label: 'Rounds', sub: 'Chits dealt in the game', choices: [['5', 5], ['8', 8], ['12', 12]], value: 8 }],
     rules: `<ul>
       <li>Each round the four chits are shuffled and everyone secretly gets one: <b>Raja</b> 1000, <b>Mantri</b> 800, <b>Sipahi</b> 500 and <b>Chor</b> 0.</li>
@@ -28,8 +25,8 @@ export function mount(root, ctx) {
       <li>Highest total after the last round wins.</li>
     </ul>`
   };
-  const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, cpuDelay });
-  const { colorOf, esc, finish, game, randomInt, render, save, say, sfx, shuffle, winsText } = kit;
+  const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, cpuDelay, hideSecrets });
+  const { colorOf, esc, finish, game, moment, randomInt, render, save, say, sfx, shuffle, winsText } = kit;
 
   const rounds = G => (G.rules && G.rules.rounds) || 8;
   const roleOf = (G, pi) => ROLES[G.roles[pi]];
@@ -37,6 +34,11 @@ export function mount(root, ctx) {
   const pointsText = n => `${n.toLocaleString('en-IN')} pts`;
 
   /* ---------- rules ---------- */
+
+  function hideSecrets(G, pi) {
+    const chits = G.players.map((p, k) => shownRole(G, k, pi));
+    return { roles: G.roles.map((role, k) => (chits[k] ? role : -1)), mayBeChor: G.phase === 'guess' ? suspects(G) : [] };
+  }
 
   function setupGame(G) {
     G.totals = G.players.map(() => 0);
@@ -89,12 +91,12 @@ export function mount(root, ctx) {
     G.history.push(earned);
     if (G.caught) {
       say(`${mantri.name} caught the Chor: ${G.players[chor].name}!`);
-      online.event({ big: 'CAUGHT!', text: `${G.players[chor].name} was the Chor`, color: ROLES[1].color, ids: [mantri.id] });
-      sfx.good();
+      online.event({ big: 'CAUGHT!', mood: 'good', text: `${G.players[chor].name} was the Chor`, color: ROLES[1].color, ids: [mantri.id] });
+      moment(chor, 'Caught!');
     } else {
       say(`Wrong! ${G.players[target].name} is the Sipahi. ${G.players[chor].name} the Chor takes the Mantri's 800.`);
-      online.event({ big: 'ESCAPED!', text: `${G.players[chor].name} was the Chor`, color: ROLES[2].color, ids: [G.players[chor].id] });
-      sfx.bad();
+      online.event({ big: 'ESCAPED!', mood: 'bad', text: `${G.players[chor].name} was the Chor`, color: ROLES[2].color, ids: [G.players[chor].id] });
+      moment(chor, 'Escaped!');
     }
     if (G.round >= rounds(G)) {
       const order = G.players.map((p, k) => k).sort((a, b) => G.totals[b] - G.totals[a]);
@@ -133,7 +135,7 @@ export function mount(root, ctx) {
 
   function shownRole(G, pi, viewer) {
     if (G.phase === 'result' || pi === viewer) return roleOf(G, pi);
-    if (G.phase === 'guess' && ['raja', 'mantri'].includes(roleOf(G, pi).key)) return roleOf(G, pi);
+    if (G.phase === 'guess' && G.roles[pi] >= 0 && ['raja', 'mantri'].includes(roleOf(G, pi).key)) return roleOf(G, pi);
     return null;
   }
 
@@ -146,7 +148,7 @@ export function mount(root, ctx) {
     const me = kit.viewer();
     const chits = G.players.map((p, pi) => {
       const role = shownRole(G, pi, me);
-      const suspect = G.phase === 'guess' && !role && suspects(G).includes(pi);
+      const suspect = G.phase === 'guess' && !role && (G.mayBeChor || suspects(G)).includes(pi);
       const picked = G.phase === 'result' && G.pick === pi ? (G.caught ? ' caught' : ' wrong') : '';
       const earned = G.phase === 'result' ? `<em>+${G.history[G.history.length - 1][pi]}</em>` : '';
       const face = role

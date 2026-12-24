@@ -1,12 +1,3 @@
-const touchScreen = matchMedia('(pointer: coarse)');
-
-export function fitToScreen(host) {
-  if (!touchScreen.matches) return;
-  const body = host.shadowRoot.querySelector('.gamebody');
-  host.classList.add('fit');
-  keepInside(body, body.querySelector(':scope > main'), () => true);
-}
-
 export function keepInside(frame, content, active) {
   const fit = () => {
     if (!content.offsetHeight) return;

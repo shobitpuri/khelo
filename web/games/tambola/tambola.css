@@ -1,24 +1,33 @@
-.callrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:22px}
-.ball{display:grid;place-items:center;width:clamp(110px,16vw,200px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 12%,#f5b800 13% 60%,#b07f00 100%);color:#2b1d12;font-size:clamp(52px,8vw,110px);font-weight:800;box-shadow:0 12px 30px rgba(0,0,0,.45)}
-.ball.fresh{animation:roll .6s cubic-bezier(.2,1.4,.4,1)}
-@keyframes roll{from{transform:scale(.3) rotate(-200deg)}}
-.phrase{max-width:16em;font-size:clamp(20px,2.6vw,34px);font-weight:800;color:#fff;line-height:1.15;text-align:center}
-.phrase small{display:block;font-size:.55em;color:#d8f0e0}
-.nums{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;width:min(100%,560px)}
-.nums span{display:grid;place-items:center;aspect-ratio:1.3;border-radius:8px;background:rgba(0,0,0,.25);color:rgba(255,255,255,.45);font-weight:800;font-size:clamp(11px,1.6vw,20px)}
-.nums span.on{background:#fffdf7;color:#2b1d12}
-.nums span.last{background:#f5b800}
-.prizes{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.prizes span{padding:2px 12px;border:2px dashed rgba(255,248,235,.35);border-radius:99px;font-size:14px;font-weight:600;color:rgba(255,248,235,.8)}
-.prizes span.won{border:2px solid var(--c);background:var(--c);color:#fff}
-.prizes span.won::before{content:'✓ '}
-@media (max-width:560px){
-  .callrow{gap:12px}
-  .ball{width:76px;font-size:38px}
-  .phrase{font-size:18px}
+.center{align-content:space-evenly;gap:.4em;padding-top:2.6em}
+.callrow{display:flex;align-items:center;justify-content:center;gap:1em}
+.ball{display:grid;flex:none;place-items:center;width:min(24cqw,24cqh);aspect-ratio:1;border:max(4px,1.6cqh) solid var(--red);outline:3px solid var(--ink);border-radius:50%;background:var(--paper);box-shadow:inset 0 0 0 3px var(--ink);font-size:min(11cqw,11.5cqh);font-weight:800;line-height:1}
+.ball.fresh{animation:drop 420ms var(--arrive)}
+.phrase{margin:0;max-width:12em;font-size:1.25em;font-weight:800;line-height:1.15}
+.phrase small{display:block;font-size:max(14px,.72em);font-weight:600}
+.nums{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));width:min(96cqw,96cqh);border:2px solid var(--ink)}
+.nums span{display:grid;place-items:center;aspect-ratio:1.15;font-size:clamp(11px,2.6cqw,20px);font-weight:600;line-height:1;color:#6b6179}
+.nums span.on{background:var(--gold);color:var(--ink);font-weight:800}
+.nums span.last{background:var(--red);color:var(--paper)}
+.prizes{display:flex;flex-wrap:wrap;justify-content:center;gap:.3em .4em}
+.prizes span{padding:.05em .5em;border:2px solid var(--ink);border-radius:4px;font-size:max(13px,.85em);font-weight:600}
+.prizes span.won{background:color-mix(in srgb,var(--c) 45%,var(--paper));font-weight:800}
+.ticket{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));width:100%;max-width:34em;margin:0 auto;border:3px solid var(--ink);border-radius:6px;overflow:hidden;background:var(--ink);gap:2px}
+.ticket .tc{display:grid;place-items:center;height:clamp(36px,6.6cqh,72px);padding:0;border:0;background:var(--paper);font-size:1.25em;font-weight:800;line-height:1;cursor:pointer}
+.ticket .tc.blank{background:#f0d9a8;cursor:default}
+.ticket .tc.cl{box-shadow:inset 0 0 0 3px var(--leaf)}
+.ticket .tc.mk{box-shadow:none;background:var(--red);color:var(--paper)}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35em}
+.act{min-height:44px;padding:.1em .3em;font-size:max(14px,.9em)}
+@container play (max-aspect-ratio:1/1){.prizes{display:none}}
+@container play (max-aspect-ratio:1/1) and (max-height:700px){.nums{width:96cqw}.nums span{aspect-ratio:1.9}.ball{width:min(18cqw,24cqh)}}
+@container play (min-aspect-ratio:1/1){.acts{grid-template-columns:repeat(6,minmax(0,1fr));max-width:60em;margin:0 auto}.nums{width:min(92cqw,120cqh)}.nums span{aspect-ratio:1.5}}
+@container play (min-aspect-ratio:1/1) and (max-height:460px){
+  .center{padding-top:1.6em}
   .prizes{display:none}
-  .nums{gap:3px}
-  .nums span{aspect-ratio:2;border-radius:5px;font-size:11px}
-  .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-  .act{min-height:44px;padding:2px 6px;font-size:14px;line-height:1.1}
+  .ball{width:22cqh;font-size:10cqh}
+  .nums{width:96cqw}
+  .nums span{aspect-ratio:auto;height:9cqh;font-size:12px}
+  .panel{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+  .acts{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+@keyframes drop{from{opacity:0;transform:translateY(-60%) rotate(-140deg)}}

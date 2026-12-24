@@ -10,13 +10,11 @@ export function mount(root, ctx) {
   const REVIEW_MS = 30000;
   const GAME = {
     title: 'Name Place Animal Thing',
-    logo: '<svg viewBox="0 0 40 40" width="38" height="38"><rect x="6" y="3" width="28" height="34" rx="4" fill="#fffaf0"/><path d="M11 12h18M11 19h18M11 26h18M11 33h12" stroke="#c9b89a" stroke-width="2" stroke-linecap="round"/><circle cx="30" cy="9" r="7" fill="#e03a3e"/><text x="30" y="12.5" text-anchor="middle" font-size="10" font-weight="800" fill="#fff" font-family="Baloo 2,sans-serif">M</text></svg>',
-    lead: 'A letter is drawn. Write a name, a place, an animal and a thing that start with it, fast.',
+    sides: true,
     min: 2,
     max: 8,
     defaultCpus: 2,
     levels: true,
-    note: 'Answers are secret until the round ends, so on one screen you play the computer. Or play online from the games menu.',
     options: [
       { key: 'rounds', label: 'Rounds', sub: 'Letters in the game', choices: [['3', 3], ['5', 5], ['8', 8]], value: 5 },
       { key: 'time', label: 'Time per letter', sub: 'Seconds to write', choices: [['45 s', 45], ['60 s', 60], ['90 s', 90]], value: 60 },
@@ -30,8 +28,8 @@ export function mount(root, ctx) {
       <li>Most points after the last letter wins.</li>
     </ul>`
   };
-  const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, restoreGame, cpuDelay });
-  const { colorOf, esc, finish, game, randomInt, render, save, say, sfx, winsText } = kit;
+  const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, restoreGame, cpuDelay, hideSecrets });
+  const { colorOf, esc, finish, game, matchHtml, moment, randomInt, render, save, say, sfx, winsText } = kit;
 
   const rounds = G => (G.rules && G.rules.rounds) || 5;
   const seconds = G => (G.rules && G.rules.time) || 60;
@@ -42,6 +40,12 @@ export function mount(root, ctx) {
   const pointsText = n => (n === 1 ? '1 point' : `${n} points`);
 
   /* ---------- rounds ---------- */
+
+  function hideSecrets(G, pi) {
+    if (G.phase === 'review') return { cpuStops: [] };
+    const covered = answers => Object.fromEntries(Object.keys(answers).map(key => [key, fits(answers[key], G.letter) ? G.letter.repeat(3) : '']));
+    return { cpuStops: [], answers: G.answers.map((answers, k) => (k === pi ? answers : G.players[k].cpu ? {} : covered(answers))) };
+  }
 
   function setupGame(G) {
     G.totals = G.players.map(() => 0);
@@ -103,7 +107,7 @@ export function mount(root, ctx) {
     G.deadline = Date.now() + GRACE_MS;
     say(`${G.players[pi].name} says STOP! Five seconds left.`);
     online.event({ big: 'STOP!', text: `${G.players[pi].name} finished first`, color: colorOf(pi), ids: [G.players[pi].id] });
-    sfx.bad();
+    moment(pi, 'Stop!');
     render();
     save();
   }
@@ -206,7 +210,7 @@ export function mount(root, ctx) {
     if (G.phase === 'review') return { sub: `${pointsText(G.totals[pi] + roundTotal(G, pi))} (+${roundTotal(G, pi)})`, count: 0, on: false, tag: G.ready[pi] && !G.players[pi].cpu ? 'Ready' : '' };
     const filled = G.players[pi].cpu ? 0 : filledCount(G, pi);
     const progress = G.players[pi].cpu ? 'writing…' : `${filled} of ${categoriesOf(G).length}`;
-    return { sub: `${progress} · ${pointsText(G.totals[pi])}`, count: 0, on: G.stopper === pi };
+    return { sub: G.round > 1 ? `${progress} · ${G.totals[pi]}` : progress, count: 0, on: G.stopper === pi };
   }
 
   function writeCenter(G) {
@@ -214,7 +218,7 @@ export function mount(root, ctx) {
     const chips = categoriesOf(G).map(c => `<span>${c.label}</span>`).join('');
     const stopped = G.phase === 'stopping' ? `<p class="npstop">STOP! called by ${esc(G.players[G.stopper].name)}</p>` : '';
     return `<div class="npletter"><b>${G.letter}</b></div>
-      <div class="nptimer${G.phase === 'stopping' ? ' hurry' : ''}"><i style="--from:${(timer.left / timer.total).toFixed(3)};animation-duration:${timer.left}s"></i></div>
+      ${matchHtml(G.deadline, timer.total)}
       ${stopped}<div class="npcats">${chips}</div><p class="npround">Round ${G.round} of ${rounds(G)}</p>`;
   }
 

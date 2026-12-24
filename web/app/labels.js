@@ -1,0 +1,211 @@
+const PAPER = 'var(--paper)';
+const INK = 'var(--ink)';
+const ACCENT = 'var(--accent)';
+const LABEL = 'var(--label)';
+const RED = '#cf2a1a';
+const TEAL = '#00706d';
+const NAVY = '#23236b';
+const RANI = '#c4156b';
+const LINE = `stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"`;
+const PAWN = 'M0-34a13 13 0 0 1 8 23c2 12 6 20 13 28v9h-42v-9c7-8 11-16 13-28a13 13 0 0 1 8-23Z';
+
+const spread = (count, draw) => Array.from({ length: count }, (_, i) => draw(i)).join('');
+
+function text(x, y, size, value, fill = INK) {
+  return `<text x="${x}" y="${y}" text-anchor="middle" font-family="Mukta,sans-serif" font-weight="800" font-size="${size}" fill="${fill}">${value}</text>`;
+}
+
+function pawn(x, y, scale, fill) {
+  return `<path transform="translate(${x} ${y}) scale(${scale})" d="${PAWN}" fill="${fill}" stroke="${INK}" stroke-width="${3.6 / scale}" stroke-linejoin="round"/>`;
+}
+
+function card(x, y, turn, scale, fill, value, valueFill) {
+  return `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${scale})">
+    <rect x="-20" y="-29" width="40" height="58" rx="6" fill="${fill}" stroke="${INK}" stroke-width="3"/>
+    ${text(0, 10, 28, value, valueFill)}
+  </g>`;
+}
+
+function tile(x, y, turn, fill, letter) {
+  return `<g transform="translate(${x} ${y}) rotate(${turn})">
+    <rect x="-23" y="-23" width="46" height="46" rx="7" fill="${fill}" ${LINE}/>
+    ${text(0, 12, 34, letter)}
+  </g>`;
+}
+
+function starPoints(outer, inner) {
+  const points = spread(12, i => {
+    const radius = i % 2 ? inner : outer;
+    const angle = Math.PI * i / 6;
+    const x = 60 + radius * Math.sin(angle);
+    const y = 60 - radius * Math.cos(angle);
+    return `${x.toFixed(1)},${y.toFixed(1)} `;
+  });
+  return points.trim();
+}
+
+function marble([x, y, fill]) {
+  return `<circle cx="${x}" cy="${y}" r="7" fill="${fill}" stroke="${INK}" stroke-width="2"/>`;
+}
+
+function disc(i) {
+  const column = i % 4;
+  const row = Math.floor(i / 4);
+  const winning = column === 3 - row;
+  const taken = row > 1 && (column + row) % 2 === 1;
+  const fill = winning ? ACCENT : taken ? INK : LABEL;
+  return `<circle cx="${24 + 24 * column}" cy="${24 + 24 * row}" r="9.5" fill="${fill}"/>`;
+}
+
+function dot(i) {
+  return `<circle cx="${24 + 36 * (i % 3)}" cy="${24 + 36 * Math.floor(i / 3)}" r="7" fill="${PAPER}"/>`;
+}
+
+const MARBLES = [
+  [60, 60, ACCENT], [77, 60, TEAL], [43, 60, TEAL],
+  [69, 75, RANI], [51, 75, RANI], [51, 45, NAVY], [69, 45, NAVY]
+];
+const SNAKE = 'M22 100c26 12 44-2 38-20S28 62 34 44s34-6 48-16';
+
+export const LABELS = {
+  ludo: {
+    colour: 'red',
+    art: `${pawn(46, 66, 1.45, ACCENT)}
+      <g transform="translate(88 82) rotate(14)">
+        <rect x="-20" y="-20" width="40" height="40" rx="8" fill="${PAPER}" ${LINE}/>
+        ${spread(6, i => `<circle cx="${i % 2 ? 9 : -9}" cy="${(Math.floor(i / 2) - 1) * 10}" r="4" fill="${INK}"/>`)}
+      </g>`
+  },
+  snakes: {
+    colour: 'leaf',
+    art: `<path transform="rotate(14 60 60)" d="M44 10v100M74 10v100M44 28h30M44 48h30M44 68h30M44 88h30" stroke="${PAPER}" stroke-width="7" stroke-linecap="round"/>
+      <path d="${SNAKE}" fill="none" stroke="${INK}" stroke-width="21" stroke-linecap="round"/>
+      <path d="${SNAKE}" fill="none" stroke="${ACCENT}" stroke-width="14" stroke-linecap="round"/>
+      <circle cx="84" cy="25" r="3.4" fill="${INK}"/>
+      <path d="m92 22 14-6m-14 6 14 4" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`
+  },
+  business: {
+    colour: 'gold',
+    art: `<path d="M14 58 50 26l36 32v48H14Z" fill="${PAPER}" ${LINE}/>
+      <path d="M40 106V80h20v26" fill="${INK}"/>
+      <circle cx="84" cy="50" r="25" fill="${ACCENT}" ${LINE}/>
+      ${text(84, 61, 34, '₹', PAPER)}`
+  },
+  chess: {
+    colour: 'navy',
+    art: `<path d="M32 104h58v-10c0-6-6-8-7-14 4-26 2-50-22-58l-7-10-5 13C36 32 28 46 24 58c-2 8 8 14 14 9l10-8c4 3 9 2 12 0-2 14-20 20-21 35-3 1-7 3-7 10Z" fill="${PAPER}" ${LINE}/>
+      <circle cx="52" cy="42" r="4" fill="${INK}"/>
+      <path d="M68 28c10 8 14 24 10 46" fill="none" stroke="${ACCENT}" stroke-width="6" stroke-linecap="round"/>`
+  },
+  partychess: {
+    colour: 'rani',
+    art: `${pawn(30, 66, 1.05, PAPER)}${pawn(90, 66, 1.05, '#2ba39c')}${pawn(60, 74, 1.4, ACCENT)}`
+  },
+  wordtiles: {
+    colour: 'teal',
+    art: `${tile(34, 40, -10, PAPER, 'W')}${tile(82, 46, 8, ACCENT, 'O')}${tile(56, 86, -4, PAPER, 'W')}`
+  },
+  checkers: {
+    colour: 'gold',
+    art: `<polygon points="${starPoints(54, 31)}" fill="${PAPER}" ${LINE}/>
+      ${MARBLES.map(marble).join('')}`
+  },
+  connect4: {
+    colour: 'navy',
+    art: `<rect x="8" y="8" width="104" height="104" rx="14" fill="${PAPER}" ${LINE}/>
+      ${spread(16, disc)}`
+  },
+  clash: {
+    colour: 'red',
+    art: `${card(34, 64, -18, 1, TEAL, '7', PAPER)}${card(60, 58, 0, 1, ACCENT, '2')}${card(88, 64, 18, 1, INK, '+4', PAPER)}`
+  },
+  bluff: {
+    colour: 'rani',
+    art: `${card(60, 60, -6, 1.6, PAPER, '')}
+      <path d="M16 46c14-8 28-6 44 2 16-8 30-10 44-2 2 24-8 34-22 32-12-2-16-10-22-10s-10 8-22 10c-14 2-24-8-22-32Z" fill="${ACCENT}" ${LINE}/>
+      <ellipse cx="39" cy="60" rx="9" ry="6" fill="${INK}"/>
+      <ellipse cx="81" cy="60" rx="9" ry="6" fill="${INK}"/>`
+  },
+  donkey: {
+    colour: 'teal',
+    art: `<path d="M40 46C22 38 18 18 24 6c14 4 24 18 26 34ZM80 46c18-8 22-28 16-40-14 4-24 18-26 34Z" fill="${PAPER}" ${LINE}/>
+      <path d="M36 48c4-16 44-16 48 0 2 16-4 30-6 42-2 16-34 16-36 0-2-12-8-26-6-42Z" fill="${PAPER}" ${LINE}/>
+      <path d="M42 84c4-8 32-8 36 0 2 26-38 26-36 0Z" fill="${ACCENT}" ${LINE}/>
+      <path d="M52 24c4 8 12 8 16 0l-2 22H54Z" fill="${INK}"/>
+      <g fill="${INK}"><circle cx="48" cy="60" r="4.5"/><circle cx="72" cy="60" r="4.5"/><circle cx="53" cy="88" r="3"/><circle cx="67" cy="88" r="3"/></g>`
+  },
+  tambola: {
+    colour: 'gold',
+    art: `<circle cx="60" cy="60" r="48" fill="${ACCENT}" ${LINE}/>
+      <circle cx="60" cy="60" r="31" fill="${PAPER}" ${LINE}/>
+      ${text(60, 73, 38, '90')}`
+  },
+  seep: {
+    colour: 'leaf',
+    art: `<path d="M96 12 60 58" stroke="${INK}" stroke-width="13" stroke-linecap="round"/>
+      <path d="M96 12 60 58" stroke="${PAPER}" stroke-width="7" stroke-linecap="round"/>
+      <path d="M52 48 70 63 60 112 8 88Z" fill="${ACCENT}" ${LINE}/>
+      <path d="M56 58 24 92M61 62 40 102M48 54l26 21" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`
+  },
+  npat: {
+    colour: 'rani',
+    art: `<g transform="rotate(45 60 60)" ${LINE}>
+        <path d="M46 14h28v68L60 108 46 82Z" fill="${ACCENT}"/>
+        <path d="M46 82h28L60 108ZM46 14h28v14H46Z" fill="${PAPER}"/>
+        <path d="M56 101h8l-4 8Z" fill="${INK}"/>
+        <path d="M60 28v54" fill="none"/>
+      </g>`
+  },
+  teendopaanch: {
+    colour: 'rani',
+    art: `${card(32, 66, -20, 1.05, ACCENT, '3')}${card(60, 58, 0, 1.05, PAPER, '2')}${card(88, 66, 20, 1.05, NAVY, '5', PAPER)}`
+  },
+  teenpatti: {
+    colour: 'teal',
+    art: `${card(34, 66, -22, 1.05, PAPER, 'A')}${card(60, 58, 0, 1.05, ACCENT, 'A')}${card(86, 66, 22, 1.05, PAPER, 'A')}`
+  },
+  poker: {
+    colour: 'red',
+    art: `<circle cx="60" cy="60" r="48" fill="${ACCENT}" ${LINE}/>
+      <g stroke="${INK}" stroke-width="3.6">${spread(8, i => `<path d="M60 12v14" stroke-width="12" stroke="${PAPER}" transform="rotate(${i * 45} 60 60)"/>`)}</g>
+      <circle cx="60" cy="60" r="48" fill="none" ${LINE}/><circle cx="60" cy="60" r="32" fill="${PAPER}" ${LINE}/>
+      <path d="M60 38c10 12 20 17 20 27 0 9-11 12-17 5 0 6 2 10 5 13H52c3-3 5-7 5-13-6 7-17 4-17-5 0-10 10-15 20-27Z" fill="${INK}"/>`
+  },
+  tictactoe: {
+    colour: 'navy',
+    art: `<path d="M66 10v36M10 72h36" stroke="${PAPER}" stroke-width="4" stroke-linecap="round" opacity=".55"/>
+      <path d="m16 18 38 38m0-38L16 56" stroke="${ACCENT}" stroke-width="14" stroke-linecap="round"/>
+      <circle cx="82" cy="80" r="22" fill="none" stroke="${PAPER}" stroke-width="13"/>`
+  },
+  rmcs: {
+    colour: 'red',
+    art: `<path d="m14 38 24 22 22-38 22 38 24-22-10 58H24Z" fill="${ACCENT}" ${LINE}/>
+      <path d="M24 88h72v16H24Z" fill="${PAPER}" ${LINE}/>
+      <g fill="${PAPER}" ${LINE}><circle cx="14" cy="34" r="7"/><circle cx="60" cy="19" r="8"/><circle cx="106" cy="34" r="7"/></g>`
+  },
+  dots: {
+    colour: 'teal',
+    art: `<path d="M24 24h36v36H24Z" fill="${ACCENT}"/>
+      <path d="M24 24h36v36H24Zm36 36h36M60 60v36" fill="none" stroke="${PAPER}" stroke-width="6" stroke-linejoin="round"/>
+      ${spread(9, dot)}`
+  },
+  hangman: {
+    colour: 'gold',
+    art: `<path d="M18 108h52M32 108V14h46v16" fill="none" stroke="${INK}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+      <g fill="none" stroke="${RED}" stroke-width="6.5" stroke-linecap="round">
+        <circle cx="78" cy="43" r="12"/>
+        <path d="M78 56v24M78 62 64 72m14-10 14 10M78 80 67 95m11-15 11 15"/>
+      </g>`
+  },
+  atlas: {
+    colour: 'leaf',
+    art: `<circle cx="56" cy="64" r="46" fill="${PAPER}" ${LINE}/>
+      <path d="M56 18c-28 26-28 66 0 92 28-26 28-66 0-92ZM10 64h92M18 40h76M18 88h76" fill="none" stroke="${INK}" stroke-width="2.6"/>
+      <path d="M88 8a20 20 0 0 1 20 20c0 14-20 32-20 32S68 42 68 28A20 20 0 0 1 88 8Z" fill="${ACCENT}" ${LINE}/>
+      <circle cx="88" cy="28" r="7" fill="${INK}"/>`
+  }
+};
+
+export function labelArt(id) {
+  return `<svg viewBox="0 0 120 120" aria-hidden="true">${LABELS[id].art}</svg>`;
+}

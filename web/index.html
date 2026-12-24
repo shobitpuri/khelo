@@ -2,16 +2,18 @@
 <html lang="en" class="booting">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Khelo</title>
-<meta name="claude:search" content="A family games collection: Ludo, Snakes and Ladders, Business (the Indian property trading game), Chess, Party Chess (for 3 or 4 players), Word Tiles, Chinese Checkers, Connect 4, and the card games Colour Clash, Bluff, Donkey (Gadha), Tambola (Housie) and Seep, plus party games: Name Place Animal Thing, Tic Tac Toe, Raja Mantri Chor Sipahi, Dots and Boxes, Hangman and Atlas. Play on one screen, against the computer, or together on a big screen and everyone's own phone, tablet or laptop.">
+<meta name="claude:search" content="A family games collection: Ludo, Snakes and Ladders, Business (the Indian property trading game), Chess, Party Chess (for 3 or 4 players), Word Tiles, Chinese Checkers, Connect 4, and the card games Colour Clash, Bluff, Donkey (Gadha), Tambola (Housie), Seep, Teen Do Paanch (3-2-5), Teen Patti and Poker, plus party games: Name Place Animal Thing, Tic Tac Toe, Raja Mantri Chor Sipahi, Dots and Boxes, Hangman and Atlas. Play on one screen, against the computer, or together on a big screen and everyone's own phone, tablet or laptop.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="theme-color" content="#2a1b11">
+<meta name="theme-color" content="#871f1f">
+<link rel="stylesheet" href="app/fonts.css">
 <link rel="stylesheet" href="app/base.css">
+<link rel="stylesheet" href="games/shared/label.css">
 <link rel="stylesheet" href="app/splash.css">
-<link rel="stylesheet" href="app/menu.css">
+<link rel="stylesheet" href="app/home.css">
 <link rel="stylesheet" href="online/online.css">
 <link rel="stylesheet" href="games/shared/widgets.css">
 <link rel="stylesheet" href="games/shared/remote.css">
@@ -19,225 +21,43 @@
 <script type="module" src="app/main.js"></script>
 </head>
 <body>
-<div id="splash" role="status" aria-label="Loading">
-  <svg viewBox="0 0 40 40" aria-hidden="true"><rect class="sq1" x="1" y="1" width="18" height="18" rx="5" fill="#e03a3e"/><rect class="sq2" x="21" y="1" width="18" height="18" rx="5" fill="#1e9e57"/><rect class="sq3" x="21" y="21" width="18" height="18" rx="5" fill="#f5b800"/><rect class="sq4" x="1" y="21" width="18" height="18" rx="5" fill="#2563e0"/><circle class="dot" cx="20" cy="20" r="6.5" fill="#fffaf0"/></svg>
-  <b>Khelo</b>
+<div id="splash" class="on-red" role="status" aria-label="Loading">
+  <div class="m-box">
+    <div class="m-tray"><div class="m-sheet"><i class="m-piece" style="--c:#e03a3e"></i><i class="m-piece" style="--c:#1e9e57"></i><i class="m-piece" style="--c:#f5b800"></i><i class="m-piece" style="--c:#2563e0"></i></div></div>
+    <div class="m-sleeve"><div class="m-label"><div class="m-pic"><svg viewBox="0 0 120 120" aria-hidden="true"><path transform="translate(46 66) scale(1.45)" d="M0-34a13 13 0 0 1 8 23c2 12 6 20 13 28v9h-42v-9c7-8 11-16 13-28a13 13 0 0 1 8-23Z" fill="var(--accent)" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/><g transform="translate(88 82) rotate(14)"><rect x="-20" y="-20" width="40" height="40" rx="8" fill="var(--paper)" stroke="var(--ink)" stroke-width="3.6"/><path d="M-9-10h0M9-10h0M-9 0h0M9 0h0M-9 10h0M9 10h0" stroke="var(--ink)" stroke-width="8" stroke-linecap="round"/></g></svg></div><div class="m-words"><b class="m-name">Khelo</b></div></div></div>
+  </div>
 </div>
 
-<main class="menu" id="menu">
-  <div class="top">
-    <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5" fill="#e03a3e"/><rect x="21" y="1" width="18" height="18" rx="5" fill="#1e9e57"/><rect x="21" y="21" width="18" height="18" rx="5" fill="#f5b800"/><rect x="1" y="21" width="18" height="18" rx="5" fill="#2563e0"/><circle cx="20" cy="20" r="6.5" fill="#fffaf0"/></svg>
-    <b>Khelo</b>
+<main class="home on-red" id="menu">
+  <header class="home-top">
+    <h1 class="m-display">Khelo</h1>
+    <a class="home-join" href="#join" data-online hidden>Join a game</a>
+  </header>
+  <div class="home-players" id="players" role="group" aria-labelledby="playersTitle">
+    <h2 id="playersTitle">Players</h2>
+    <button type="button" data-seats="1" aria-pressed="true">1 or 2</button>
+    <button type="button" data-seats="3" aria-pressed="false">3 or 4</button>
+    <button type="button" data-seats="5" aria-pressed="false">5 or more</button>
   </div>
-
-  <section class="olstrip" id="onlineStrip" hidden>
-    <div><div class="infohead"><h2>Play online</h2><span class="info" tabindex="0" aria-label="Big picture mode: a TV, laptop or tablet shows the game and everyone plays on their own device. Host a game: no big screen, everyone plays on their own device.">i<span class="tip">Big picture mode: a TV, laptop or tablet shows the game and everyone plays on their own device. Host a game: no big screen, everyone plays on their own device.</span></span></div><p>Big screen optional. No sign-up.</p></div>
-    <div class="olbtns"><a class="olbtn" href="#big">Big picture mode</a><a class="olbtn" href="#table">Host a game</a><a class="olbtn alt" href="#join">Join a game</a></div>
+  <section class="m-box" id="box" aria-label="Chosen game">
+    <div class="m-tray">
+      <div class="m-sheet home-pieces" aria-hidden="true"><i class="m-piece" style="--c:#e03a3e"></i><i class="m-piece" style="--c:#1e9e57"></i><i class="m-piece" style="--c:#f5b800"></i><i class="m-piece" style="--c:#2563e0"></i></div>
+      <div class="home-choices" inert>
+        <a href="#big"><b>Big picture mode</b><span>The game on a big screen, everyone on their own device</span></a>
+        <a href="#table"><b>Host a game</b><span>No big screen, everyone on their own device</span></a>
+      </div>
+    </div>
+    <div class="m-sleeve"><div class="m-label"><div class="m-pic"></div><div class="m-words" aria-live="polite"><h2 class="m-name"></h2><span class="m-meta"></span></div></div></div>
   </section>
-  <div class="games">
-    <a class="game" id="card-ludo" href="#ludo" data-game="ludo" style="--f:#e03a3e;--on:#fff">
-      <span class="art">
-        <svg viewBox="0 0 150 150" aria-hidden="true"><rect width="150" height="150" rx="10" fill="#fffaf0"/><rect width="60" height="60" fill="#e03a3e"/><rect x="90" width="60" height="60" fill="#1e9e57"/><rect x="90" y="90" width="60" height="60" fill="#f5b800"/><rect y="90" width="60" height="60" fill="#2563e0"/><rect x="10" y="10" width="40" height="40" rx="6" fill="#fffaf0"/><rect x="100" y="10" width="40" height="40" rx="6" fill="#fffaf0"/><rect x="100" y="100" width="40" height="40" rx="6" fill="#fffaf0"/><rect x="10" y="100" width="40" height="40" rx="6" fill="#fffaf0"/><circle cx="23" cy="23" r="7" fill="#e03a3e"/><circle cx="37" cy="37" r="7" fill="#e03a3e"/><circle cx="127" cy="23" r="7" fill="#1e9e57"/><circle cx="113" cy="37" r="7" fill="#1e9e57"/><circle cx="127" cy="127" r="7" fill="#f5b800"/><circle cx="23" cy="127" r="7" fill="#2563e0"/><rect x="10" y="70" width="50" height="10" fill="#e03a3e"/><rect x="70" y="10" width="10" height="50" fill="#1e9e57"/><rect x="90" y="70" width="50" height="10" fill="#f5b800"/><rect x="70" y="90" width="10" height="50" fill="#2563e0"/><path d="M60 60L75 75L60 90Z" fill="#e03a3e"/><path d="M60 60L90 60L75 75Z" fill="#1e9e57"/><path d="M90 60L90 90L75 75Z" fill="#f5b800"/><path d="M60 90L90 90L75 75Z" fill="#2563e0"/><circle cx="85" cy="25" r="7" fill="#e03a3e" stroke="#fffaf0" stroke-width="2"/></svg>
-      </span>
-      <span class="body">
-        <h2>Ludo</h2>
-        <p>Race four tokens round the board and home, cutting rivals on the way. Lucky dice keep it chaotic.</p>
-        <span class="foot"><small>2 to 4 players, people or CPU</small><span class="play" data-label>Play</span></span>
-      </span>
-    </a>
-
-    <a class="game" id="card-snakes" href="#snakes" data-game="snakes" style="--f:#1e9e57;--on:#fff">
-      <span class="art">
-        <svg viewBox="0 0 150 150" aria-hidden="true"><rect width="150" height="150" rx="10" fill="#fffaf0"/><g fill="#fff1c2"><rect x="30" width="30" height="30"/><rect x="90" width="30" height="30"/><rect y="30" width="30" height="30"/><rect x="60" y="30" width="30" height="30"/><rect x="120" y="30" width="30" height="30"/><rect x="30" y="60" width="30" height="30"/><rect x="90" y="60" width="30" height="30"/><rect y="90" width="30" height="30"/><rect x="60" y="90" width="30" height="30"/><rect x="120" y="90" width="30" height="30"/><rect x="30" y="120" width="30" height="30"/><rect x="90" y="120" width="30" height="30"/></g><g stroke-linecap="round"><path d="M22 140L62 24M42 146L82 30" stroke="#8a5a2b" stroke-width="6"/><path d="M30 120l20 7M36 102l20 7M42 84l20 7M48 66l20 7M54 48l20 7" stroke="#c98d4f" stroke-width="5"/></g><path d="M112 22c16 10-14 26 4 40s-18 26 0 40 -6 30 -14 34" stroke="#7b3fa0" stroke-width="12" fill="none" stroke-linecap="round"/><circle cx="112" cy="22" r="11" fill="#7b3fa0"/><circle cx="108" cy="19" r="3" fill="#fff"/><circle cx="116" cy="19" r="3" fill="#fff"/><circle cx="108" cy="19" r="1.4" fill="#000"/><circle cx="116" cy="19" r="1.4" fill="#000"/></svg>
-      </span>
-      <span class="body">
-        <h2>Snakes &amp; Ladders</h2>
-        <p>Climb the ladders, dodge the snakes and land exactly on 100 first. Drama dice love a big climb.</p>
-        <span class="foot"><small>2 to 4 players, people or CPU</small><span class="play" data-label>Play</span></span>
-      </span>
-    </a>
-
-    <a class="game" id="card-business" href="#business" data-game="business" style="--f:#f5b800;--on:#2b1d00">
-      <span class="art">
-        <svg viewBox="0 0 150 150" aria-hidden="true"><rect width="150" height="150" rx="10" fill="#cdbfa6"/><rect x="2" y="2" width="146" height="146" rx="9" fill="#fffaf0"/><rect x="28" y="28" width="94" height="94" fill="#fdf5e4" stroke="#cdbfa6" stroke-width="2"/><g><rect x="30" y="2" width="20" height="6" fill="#d63a2f"/><rect x="52" y="2" width="20" height="6" fill="#d63a2f"/><rect x="78" y="2" width="20" height="6" fill="#e0a800"/><rect x="100" y="2" width="20" height="6" fill="#e0a800"/><rect x="142" y="30" width="6" height="20" fill="#2b8a3e"/><rect x="142" y="52" width="6" height="20" fill="#2b8a3e"/><rect x="142" y="100" width="6" height="20" fill="#2a3f9d"/><rect x="30" y="142" width="20" height="6" fill="#3fa7dd"/><rect x="52" y="142" width="20" height="6" fill="#3fa7dd"/><rect x="100" y="142" width="20" height="6" fill="#8d5a3b"/><rect x="2" y="30" width="6" height="20" fill="#ec7f1f"/><rect x="2" y="78" width="6" height="20" fill="#d6467f"/><rect x="2" y="100" width="6" height="20" fill="#d6467f"/></g><circle cx="75" cy="75" r="28" fill="#1e9e57"/><circle cx="75" cy="75" r="22" fill="none" stroke="#fffaf0" stroke-width="2.5" opacity=".6"/><path d="M64 63h22M64 71h22M64 63c14 0 14 16 0 16l16 13" stroke="#fffaf0" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="128" cy="134" r="7" fill="#2563e0" stroke="#fffaf0" stroke-width="2"/><circle cx="16" cy="16" r="7" fill="#e03a3e" stroke="#fffaf0" stroke-width="2"/></svg>
-      </span>
-      <span class="body">
-        <h2>Business</h2>
-        <p>Buy Indian cities from Patna to Mumbai, charge rent, build hotels and bankrupt your friends.</p>
-        <span class="foot"><small>2 to 4 players, people or CPU</small><span class="play" data-label>Play</span></span>
-      </span>
-    </a>
-
-    <a class="game" id="card-chess" href="#chess" data-game="chess" style="--f:#2563e0;--on:#fff">
-      <span class="art">
-        <svg viewBox="0 0 150 150" aria-hidden="true"><rect width="150" height="150" rx="10" fill="#b07d52"/><g fill="#f3e3c3"><rect width="37.5" height="37.5"/><rect x="75" width="37.5" height="37.5"/><rect x="37.5" y="37.5" width="37.5" height="37.5"/><rect x="112.5" y="37.5" width="37.5" height="37.5"/><rect y="75" width="37.5" height="37.5"/><rect x="75" y="75" width="37.5" height="37.5"/><rect x="37.5" y="112.5" width="37.5" height="37.5"/><rect x="112.5" y="112.5" width="37.5" height="37.5"/></g><g stroke="#2b1d12" stroke-width="2.2" stroke-linejoin="round" fill="#fffaf0" transform="translate(20 28) scale(1.55)"><path d="M11 38.5h23a1.5 1.5 0 0 0 1.5-1.5v-1.5a2 2 0 0 0-2-2h-22a2 2 0 0 0-2 2V37a1.5 1.5 0 0 0 1.5 1.5z"/><path d="M14 34c0-5 2.5-8.5 6-11.5-3 .5-6.5 1.5-8.5 0-1.5-1.2-1-3.2.5-4.7 2.5-2.5 5-4.5 6.5-7.5l1-3.5 2.2 3c6 .5 11.8 5.5 11.8 14.2V34z"/></g><g stroke="#120b06" stroke-width="2.2" stroke-linejoin="round" fill="#2b1d12" transform="translate(72 8) scale(1.45)"><path d="M11 38.5h23a1.5 1.5 0 0 0 1.5-1.5v-1.5a2 2 0 0 0-2-2h-22a2 2 0 0 0-2 2V37a1.5 1.5 0 0 0 1.5 1.5z"/><path d="M14.5 34l2.5-8.5h11l2.5 8.5z"/><path d="M14 25.5c-2-4-1.5-9 3-9.5 2.5-.3 4.5 1 5.5 3 1-2 3-3.3 5.5-3 4.5.5 5 5.5 3 9.5z"/><path d="M21.3 3.5h2.4v4h3.4v2.4h-3.4v6h-2.4v-6h-3.4V7.5h3.4z"/></g></svg>
-      </span>
-      <span class="body">
-        <h2>Chess</h2>
-        <p>Two players, one board. Legal move hints, castling, promotion, a move list and an optional chess clock.</p>
-        <span class="foot"><small>2 players, people or CPU</small><span class="play" data-label>Play</span></span>
-      </span>
-    </a>
-
-    <a class="game" id="card-partychess" href="#partychess" data-game="partychess" style="--f:#d6467f;--on:#fff">
-      <span class="art">
-        <svg viewBox="0 0 150 150" aria-hidden="true"><g transform="translate(5 5) scale(10)"><path d="M3 0h8v3h3v8h-3v3H3v-3H0V3h3z" fill="#b07d52"/><path d="M4 0h1v1h-1zM6 0h1v1h-1zM8 0h1v1h-1zM10 0h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM7 1h1v1h-1zM9 1h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM5 3h1v1h-1zM7 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM1 5h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM7 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM13 5h1v1h-1zM0 6h1v1h-1zM2 6h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM1 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM7 7h1v1h-1zM9 7h1v1h-1zM11 7h1v1h-1zM13 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM1 9h1v1h-1zM3 9h1v1h-1zM5 9h1v1h-1zM7 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM13 9h1v1h-1zM0 10h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM6 10h1v1h-1zM8 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM3 11h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM9 11h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM10 12h1v1h-1zM3 13h1v1h-1zM5 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1z" fill="#f3e3c3"/></g><g stroke="#2b1d12" stroke-width="2.2" stroke-linejoin="round"><g fill="#f5b800" transform="translate(52.5 4)"><path d="M11 38.5h23a1.5 1.5 0 0 0 1.5-1.5v-1.5a2 2 0 0 0-2-2h-22a2 2 0 0 0-2 2V37a1.5 1.5 0 0 0 1.5 1.5z"/><path d="M14.5 34l2.5-8.5h11l2.5 8.5z"/><path d="M14 25.5c-2-4-1.5-9 3-9.5 2.5-.3 4.5 1 5.5 3 1-2 3-3.3 5.5-3 4.5.5 5 5.5 3 9.5z"/><path d="M21.3 3.5h2.4v4h3.4v2.4h-3.4v6h-2.4v-6h-3.4V7.5h3.4z"/></g><g fill="#2563e0" transform="translate(4 53)"><path d="M11 38.5h23a1.5 1.5 0 0 0 1.5-1.5v-1.5a2 2 0 0 0-2-2h-22a2 2 0 0 0-2 2V37a1.5 1.5 0 0 0 1.5 1.5z"/><path d="M14.5 34l2.5-8.5h11l2.5 8.5z"/><path d="M14 25.5c-2-4-1.5-9 3-9.5 2.5-.3 4.5 1 5.5 3 1-2 3-3.3 5.5-3 4.5.5 5 5.5 3 9.5z"/><path d="M21.3 3.5h2.4v4h3.4v2.4h-3.4v6h-2.4v-6h-3.4V7.5h3.4z"/></g><g fill="#1e9e57" transform="translate(101 53)"><path d="M11 38.5h23a1.5 1.5 0 0 0 1.5-1.5v-1.5a2 2 0 0 0-2-2h-22a2 2 0 0 0-2 2V37a1.5 1.5 0 0 0 1.5 1.5z"/><path d="M14.5 34l2.5-8.5h11l2.5 8.5z"/><path d="M14 25.5c-2-4-1.5-9 3-9.5 2.5-.3 4.5 1 5.5 3 1-2 3-3.3 5.5-3 4.5.5 5 5.5 3 9.5z"/><path d="M21.3 3.5h2.4v4h3.4v2.4h-3.4v6h-2.4v-6h-3.4V7.5h3.4z"/></g><g fill="#e03a3e" transform="translate(52.5 102)"><path d="M11 38.5h23a1.5 1.5 0 0 0 1.5-1.5v-1.5a2 2 0 0 0-2-2h-22a2 2 0 0 0-2 2V37a1.5 1.5 0 0 0 1.5 1.5z"/><path d="M14.5 34l2.5-8.5h11l2.5 8.5z"/><path d="M14 25.5c-2-4-1.5-9 3-9.5 2.5-.3 4.5 1 5.5 3 1-2 3-3.3 5.5-3 4.5.5 5 5.5 3 9.5z"/><path d="M21.3 3.5h2.4v4h3.4v2.4h-3.4v6h-2.4v-6h-3.4V7.5h3.4z"/></g></g></svg>
-      </span>
-      <span class="body">
-        <h2>Party Chess</h2>
-        <p>Chess for three or four on one big board. Every army for itself, and the last king standing wins.</p>
-        <span class="foot"><small>3 or 4 players, people or CPU</small><span class="play" data-label>Play</span></span>
-      </span>
-    </a>
-
-    <a class="game" id="card-wordtiles" href="#wordtiles" data-game="wordtiles" style="--f:#f0781e;--on:#fff">
-      <span class="art">
-        <svg viewBox="0 0 150 150" aria-hidden="true"><rect width="150" height="150" rx="10" fill="#cdbfa6"/><rect x="2" y="2" width="146" height="146" rx="9" fill="#f3e9d2"/><g fill="none" stroke="#e2d4b8" stroke-width="1.5"><path d="M2 31h146M2 60h146M2 89h146M2 118h146M31 2v146M60 2v146M89 2v146M118 2v146"/></g><rect x="3" y="3" width="27" height="27" fill="#e8594a"/><rect x="119" y="119" width="28" height="28" fill="#e8594a"/><rect x="119" y="3" width="28" height="27" fill="#3f8fd8"/><rect x="3" y="119" width="27" height="28" fill="#f3a6b6"/><g font-family="Baloo 2, sans-serif" font-weight="800" font-size="20" text-anchor="middle" fill="#2b1d12"><g><rect x="4" y="62" width="25" height="25" rx="4" fill="#f6dc9e"/><text x="16.5" y="81">P</text><rect x="33" y="62" width="25" height="25" rx="4" fill="#f6dc9e"/><text x="45.5" y="81">L</text><rect x="62" y="62" width="25" height="25" rx="4" fill="#f6dc9e"/><text x="74.5" y="81">A</text><rect x="91" y="62" width="25" height="25" rx="4" fill="#f6dc9e"/><text x="103.5" y="81">Y</text></g><g><rect x="33" y="4" width="25" height="25" rx="4" fill="#f6dc9e"/><text x="45.5" y="23">T</text><rect x="33" y="33" width="25" height="25" rx="4" fill="#f6dc9e"/><text x="45.5" y="52">I</text><rect x="33" y="91" width="25" height="25" rx="4" fill="#f6dc9e"/><text x="45.5" y="110">E</text></g></g></svg>
-      </span>
-      <span class="body">
-        <h2>Word Tiles</h2>
-        <p>Build crossing words from seven letter tiles and chase the bonus squares. Every word is checked as you play.</p>
-        <span class="foot"><small>2 to 4 players, people or CPU</small><span class="play" data-label>Play</span></span>
-      </span>
-    </a>
-
-    <a class="game" id="card-checkers" href="#checkers" data-game="checkers" style="--f:#8b45c7;--on:#fff">
-      <span class="art">
-        <svg viewBox="0 0 150 120" aria-hidden="true"><polygon points="119.8,85.8 75.0,8.4 30.2,85.8" fill="#c9965f" stroke="#c9965f" stroke-width="9" stroke-linejoin="round"/><polygon points="30.2,34.2 75.0,111.6 119.8,34.2" fill="#c9965f" stroke="#c9965f" stroke-width="9" stroke-linejoin="round"/><polygon points="119.8,85.8 75.0,8.4 30.2,85.8" fill="#fffaf0" stroke="#fffaf0" stroke-width="4" stroke-linejoin="round"/><polygon points="30.2,34.2 75.0,111.6 119.8,34.2" fill="#fffaf0" stroke="#fffaf0" stroke-width="4" stroke-linejoin="round"/><circle cx="35.4" cy="82.9" r="2.9" fill="#2563e0"/><circle cx="38.7" cy="77.1" r="2.9" fill="#2563e0"/><circle cx="42.0" cy="82.9" r="2.9" fill="#2563e0"/><circle cx="42.0" cy="71.4" r="2.9" fill="#2563e0"/><circle cx="45.3" cy="77.1" r="2.9" fill="#2563e0"/><circle cx="48.6" cy="82.9" r="2.9" fill="#2563e0"/><circle cx="45.3" cy="65.7" r="2.9" fill="#2563e0"/><circle cx="48.6" cy="71.4" r="2.9" fill="#2563e0"/><circle cx="51.9" cy="77.1" r="2.9" fill="#2563e0"/><circle cx="55.2" cy="82.9" r="2.9" fill="#2563e0"/><circle cx="35.4" cy="37.1" r="2.9" fill="#f5b800"/><circle cx="38.7" cy="42.9" r="2.9" fill="#f5b800"/><circle cx="42.0" cy="48.6" r="2.9" fill="#f5b800"/><circle cx="45.3" cy="54.3" r="2.9" fill="#f5b800"/><circle cx="48.6" cy="60.0" r="1.6" fill="#e0cfae"/><circle cx="51.9" cy="65.7" r="1.6" fill="#e0cfae"/><circle cx="55.2" cy="71.4" r="1.6" fill="#e0cfae"/><circle cx="58.5" cy="77.1" r="1.6" fill="#e0cfae"/><circle cx="61.8" cy="82.9" r="1.6" fill="#e0cfae"/><circle cx="65.1" cy="88.5" r="2.9" fill="#8b45c7"/><circle cx="68.4" cy="94.3" r="2.9" fill="#8b45c7"/><circle cx="71.7" cy="100.0" r="2.9" fill="#8b45c7"/><circle cx="75.0" cy="105.7" r="2.9" fill="#8b45c7"/><circle cx="42.0" cy="37.1" r="2.9" fill="#f5b800"/><circle cx="45.3" cy="42.9" r="2.9" fill="#f5b800"/><circle cx="48.6" cy="48.6" r="2.9" fill="#f5b800"/><circle cx="51.9" cy="54.3" r="1.6" fill="#e0cfae"/><circle cx="55.2" cy="60.0" r="1.6" fill="#e0cfae"/><circle cx="58.5" cy="65.7" r="1.6" fill="#e0cfae"/><circle cx="61.8" cy="71.4" r="1.6" fill="#e0cfae"/><circle cx="65.1" cy="77.1" r="1.6" fill="#e0cfae"/><circle cx="68.4" cy="82.9" r="1.6" fill="#e0cfae"/><circle cx="71.7" cy="88.5" r="2.9" fill="#8b45c7"/><circle cx="75.0" cy="94.3" r="2.9" fill="#8b45c7"/><circle cx="78.3" cy="100.0" r="2.9" fill="#8b45c7"/><circle cx="48.6" cy="37.1" r="2.9" fill="#f5b800"/><circle cx="51.9" cy="42.9" r="2.9" fill="#f5b800"/><circle cx="55.2" cy="48.6" r="1.6" fill="#e0cfae"/><circle cx="58.5" cy="54.3" r="1.6" fill="#e0cfae"/><circle cx="61.8" cy="60.0" r="1.6" fill="#e0cfae"/><circle cx="65.1" cy="65.7" r="1.6" fill="#e0cfae"/><circle cx="68.4" cy="71.4" r="1.6" fill="#e0cfae"/><circle cx="71.7" cy="77.1" r="1.6" fill="#e0cfae"/><circle cx="75.0" cy="82.9" r="1.6" fill="#e0cfae"/><circle cx="78.3" cy="88.5" r="2.9" fill="#8b45c7"/><circle cx="81.6" cy="94.3" r="2.9" fill="#8b45c7"/><circle cx="55.2" cy="37.1" r="2.9" fill="#f5b800"/><circle cx="58.5" cy="42.9" r="1.6" fill="#e0cfae"/><circle cx="61.8" cy="48.6" r="1.6" fill="#e0cfae"/><circle cx="65.1" cy="54.3" r="1.6" fill="#e0cfae"/><circle cx="68.4" cy="60.0" r="1.6" fill="#e0cfae"/><circle cx="71.7" cy="65.7" r="1.6" fill="#e0cfae"/><circle cx="75.0" cy="71.4" r="1.6" fill="#e0cfae"/><circle cx="78.3" cy="77.1" r="1.6" fill="#e0cfae"/><circle cx="81.6" cy="82.9" r="1.6" fill="#e0cfae"/><circle cx="84.9" cy="88.5" r="2.9" fill="#8b45c7"/><circle cx="61.8" cy="37.1" r="1.6" fill="#e0cfae"/><circle cx="65.1" cy="42.9" r="1.6" fill="#e0cfae"/><circle cx="68.4" cy="48.6" r="1.6" fill="#e0cfae"/><circle cx="71.7" cy="54.3" r="1.6" fill="#e0cfae"/><circle cx="75.0" cy="60.0" r="1.6" fill="#e0cfae"/><circle cx="78.3" cy="65.7" r="1.6" fill="#e0cfae"/><circle cx="81.6" cy="71.4" r="1.6" fill="#e0cfae"/><circle cx="84.9" cy="77.1" r="1.6" fill="#e0cfae"/><circle cx="88.2" cy="82.9" r="1.6" fill="#e0cfae"/><circle cx="65.1" cy="31.5" r="2.9" fill="#1e9e57"/><circle cx="68.4" cy="37.1" r="1.6" fill="#e0cfae"/><circle cx="71.7" cy="42.9" r="1.6" fill="#e0cfae"/><circle cx="75.0" cy="48.6" r="1.6" fill="#e0cfae"/><circle cx="78.3" cy="54.3" r="1.6" fill="#e0cfae"/><circle cx="81.6" cy="60.0" r="1.6" fill="#e0cfae"/><circle cx="84.9" cy="65.7" r="1.6" fill="#e0cfae"/><circle cx="88.2" cy="71.4" r="1.6" fill="#e0cfae"/><circle cx="91.5" cy="77.1" r="1.6" fill="#e0cfae"/><circle cx="94.8" cy="82.9" r="2.9" fill="#f0781e"/><circle cx="68.4" cy="25.7" r="2.9" fill="#1e9e57"/><circle cx="71.7" cy="31.5" r="2.9" fill="#1e9e57"/><circle cx="75.0" cy="37.1" r="1.6" fill="#e0cfae"/><circle cx="78.3" cy="42.9" r="1.6" fill="#e0cfae"/><circle cx="81.6" cy="48.6" r="1.6" fill="#e0cfae"/><circle cx="84.9" cy="54.3" r="1.6" fill="#e0cfae"/><circle cx="88.2" cy="60.0" r="1.6" fill="#e0cfae"/><circle cx="91.5" cy="65.7" r="1.6" fill="#e0cfae"/><circle cx="94.8" cy="71.4" r="1.6" fill="#e0cfae"/><circle cx="98.1" cy="77.1" r="2.9" fill="#f0781e"/><circle cx="101.4" cy="82.9" r="2.9" fill="#f0781e"/><circle cx="71.7" cy="20.0" r="2.9" fill="#1e9e57"/><circle cx="75.0" cy="25.7" r="2.9" fill="#1e9e57"/><circle cx="78.3" cy="31.5" r="2.9" fill="#1e9e57"/><circle cx="81.6" cy="37.1" r="1.6" fill="#e0cfae"/><circle cx="84.9" cy="42.9" r="1.6" fill="#e0cfae"/><circle cx="88.2" cy="48.6" r="1.6" fill="#e0cfae"/><circle cx="91.5" cy="54.3" r="1.6" fill="#e0cfae"/><circle cx="94.8" cy="60.0" r="1.6" fill="#e0cfae"/><circle cx="98.1" cy="65.7" r="1.6" fill="#e0cfae"/><circle cx="101.4" cy="71.4" r="2.9" fill="#f0781e"/><circle cx="104.7" cy="77.1" r="2.9" fill="#f0781e"/><circle cx="108.0" cy="82.9" r="2.9" fill="#f0781e"/><circle cx="75.0" cy="14.3" r="2.9" fill="#1e9e57"/><circle cx="78.3" cy="20.0" r="2.9" fill="#1e9e57"/><circle cx="81.6" cy="25.7" r="2.9" fill="#1e9e57"/><circle cx="84.9" cy="31.5" r="2.9" fill="#1e9e57"/><circle cx="88.2" cy="37.1" r="1.6" fill="#e0cfae"/><circle cx="91.5" cy="42.9" r="1.6" fill="#e0cfae"/><circle cx="94.8" cy="48.6" r="1.6" fill="#e0cfae"/><circle cx="98.1" cy="54.3" r="1.6" fill="#e0cfae"/><circle cx="101.4" cy="60.0" r="1.6" fill="#e0cfae"/><circle cx="104.7" cy="65.7" r="2.9" fill="#f0781e"/><circle cx="108.0" cy="71.4" r="2.9" fill="#f0781e"/><circle cx="111.3" cy="77.1" r="2.9" fill="#f0781e"/><circle cx="114.6" cy="82.9" r="2.9" fill="#f0781e"/><circle cx="94.8" cy="37.1" r="2.9" fill="#e03a3e"/><circle cx="98.1" cy="42.9" r="2.9" fill="#e03a3e"/><circle cx="101.4" cy="48.6" r="2.9" fill="#e03a3e"/><circle cx="104.7" cy="54.3" r="2.9" fill="#e03a3e"/><circle cx="101.4" cy="37.1" r="2.9" fill="#e03a3e"/><circle cx="104.7" cy="42.9" r="2.9" fill="#e03a3e"/><circle cx="108.0" cy="48.6" r="2.9" fill="#e03a3e"/><circle cx="108.0" cy="37.1" r="2.9" fill="#e03a3e"/><circle cx="111.3" cy="42.9" r="2.9" fill="#e03a3e"/><circle cx="114.6" cy="37.1" r="2.9" fill="#e03a3e"/></svg>
-      </span>
-      <span class="body">
-        <h2>Chinese Checkers</h2>
-        <p>Hop marbles across the star in long chains of jumps and fill the point opposite your start.</p>
-        <span class="foot"><small>2 to 6 players, people or CPU</small><span class="play" data-label>Play</span></span>
-      </span>
-    </a>
-
-    <a class="game" id="card-connect4" href="#connect4" data-game="connect4" style="--f:#0b7285;--on:#fff">
-      <span class="art">
-        <svg viewBox="0 -10 150 150" aria-hidden="true"><rect x="2" y="2" width="146" height="126" rx="12" fill="#1f4fd1"/><g fill="#0f2f8a"><circle cx="20" cy="20" r="8"/><circle cx="40" cy="20" r="8"/><circle cx="60" cy="20" r="8"/><circle cx="80" cy="20" r="8"/><circle cx="100" cy="20" r="8"/><circle cx="120" cy="20" r="8"/><circle cx="20" cy="40" r="8"/><circle cx="40" cy="40" r="8"/><circle cx="60" cy="40" r="8"/><circle cx="80" cy="40" r="8"/><circle cx="100" cy="40" r="8"/><circle cx="120" cy="40" r="8"/><circle cx="20" cy="60" r="8"/><circle cx="40" cy="60" r="8"/><circle cx="60" cy="60" r="8"/><circle cx="100" cy="60" r="8"/><circle cx="120" cy="60" r="8"/><circle cx="20" cy="80" r="8"/><circle cx="40" cy="80" r="8"/><circle cx="120" cy="80" r="8"/><circle cx="20" cy="100" r="8"/><circle cx="120" cy="100" r="8"/></g><g><circle cx="80" cy="60" r="8" fill="#e03a3e"/><circle cx="60" cy="80" r="8" fill="#e03a3e"/><circle cx="40" cy="100" r="8" fill="#e03a3e"/><circle cx="100" cy="40" r="8" fill="#e03a3e"/><circle cx="80" cy="80" r="8" fill="#f5b800"/><circle cx="80" cy="100" r="8" fill="#f5b800"/><circle cx="100" cy="80" r="8" fill="#f5b800"/><circle cx="60" cy="100" r="8" fill="#e03a3e"/><circle cx="100" cy="100" r="8" fill="#f5b800"/><circle cx="140" cy="100" r="0"/></g><circle cx="140" cy="20" r="0"/></svg>
-      </span>
-      <span class="body">
-        <h2>Connect 4</h2>
-        <p>Drop red and yellow discs and be first to line up four in a row, across, down or diagonally.</p>
-        <span class="foot"><small>2 players, people or CPU</small><span class="play" data-label>Play</span></span>
-      </span>
-    </a>
-    <a class="game" id="card-clash" href="#clash" data-game="clash" style="--f:#e03a3e;--on:#fff">
-      <span class="art">
-        <svg viewBox="0 0 150 120" aria-hidden="true"><g transform="rotate(-14 50 70)"><rect x="22" y="22" width="56" height="80" rx="9" fill="#2563e0" stroke="#fff" stroke-width="4"/><ellipse cx="50" cy="62" rx="20" ry="28" fill="#fff" transform="rotate(-24 50 62)"/><text x="50" y="72" text-anchor="middle" font-size="28" font-weight="800" fill="#2563e0" font-family="Baloo 2,sans-serif">7</text></g><rect x="50" y="16" width="56" height="80" rx="9" fill="#f5b800" stroke="#fff" stroke-width="4"/><ellipse cx="78" cy="56" rx="20" ry="28" fill="#fff" transform="rotate(-24 78 56)"/><text x="78" y="66" text-anchor="middle" font-size="26" font-weight="800" fill="#f5b800" font-family="Baloo 2,sans-serif">+2</text><g transform="rotate(14 106 70)"><rect x="78" y="22" width="56" height="80" rx="9" fill="#1b1b1b" stroke="#fff" stroke-width="4"/><ellipse cx="106" cy="62" rx="20" ry="28" fill="#fff" transform="rotate(-24 106 62)"/><text x="106" y="72" text-anchor="middle" font-size="26" font-weight="800" fill="#e03a3e" font-family="Baloo 2,sans-serif">+4</text></g></svg>
-      </span>
-      <span class="body">
-        <h2>Colour Clash</h2>
-        <p>Match colour or number, slam down Skip, Reverse, +2 and Wild +4, and be first to empty your hand.</p>
-        <span class="foot"><small>2 to 8 players, online or you vs CPU</small><span class="play" data-label>Play</span></span>
-      </span>
-    </a>
-    <a class="game" id="card-bluff" href="#bluff" data-game="bluff" style="--f:#8b45c7;--on:#fff">
-      <span class="art">
-        <svg viewBox="0 0 150 120" aria-hidden="true"><g transform="rotate(-12 55 64)"><rect x="30" y="22" width="52" height="76" rx="8" fill="#b32b30" stroke="#fff" stroke-width="4"/></g><rect x="62" y="18" width="52" height="76" rx="8" fill="#fffdf7" stroke="#2b1d12" stroke-width="2"/><text x="72" y="40" font-size="20" font-weight="800" fill="#d32f2f" font-family="Baloo 2,sans-serif">K</text><text x="88" y="74" text-anchor="middle" font-size="30" fill="#d32f2f">♥</text><circle cx="116" cy="34" r="22" fill="#f5b800" stroke="#2b1d12" stroke-width="3"/><text x="116" y="45" text-anchor="middle" font-size="30" font-weight="800" fill="#2b1d12" font-family="Baloo 2,sans-serif">?</text></svg>
-      </span>
-      <span class="body">
-        <h2>Bluff</h2>
-        <p>Play cards face down and say what they are. Lie if you dare, and call out anyone you think is bluffing.</p>
-        <span class="foot"><small>2 to 6 players, online or you vs CPU</small><span class="play" data-label>Play</span></span>
-      </span>
-    </a>
-    <a class="game" id="card-donkey" href="#donkey" data-game="donkey" style="--f:#8d5a3b;--on:#fff">
-      <span class="art">
-        <svg viewBox="0 0 150 120" aria-hidden="true"><g transform="rotate(-16 60 70)"><rect x="34" y="24" width="50" height="72" rx="8" fill="#fffdf7" stroke="#2b1d12" stroke-width="2"/><text x="44" y="46" font-size="20" font-weight="800" fill="#1b1b1b" font-family="Baloo 2,sans-serif">A</text><text x="59" y="80" text-anchor="middle" font-size="30" fill="#1b1b1b">♠</text></g><g transform="rotate(10 90 66)"><rect x="64" y="22" width="50" height="72" rx="8" fill="#fffdf7" stroke="#2b1d12" stroke-width="2"/><text x="74" y="44" font-size="20" font-weight="800" fill="#d32f2f" font-family="Baloo 2,sans-serif">7</text><text x="89" y="78" text-anchor="middle" font-size="30" fill="#d32f2f">♦</text></g><text x="122" y="104" text-anchor="middle" font-size="40">&#x1FACF;</text></svg>
-      </span>
-      <span class="body">
-        <h2>Donkey</h2>
-        <p>The Indian card game Gadha. Follow suit, cut when you can't, and don't be the last one holding cards.</p>
-        <span class="foot"><small>3 to 6 players, online or you vs CPU</small><span class="play" data-label>Play</span></span>
-      </span>
-    </a>
-    <a class="game" id="card-tambola" href="#tambola" data-game="tambola" style="--f:#f0781e;--on:#fff">
-      <span class="art">
-        <svg viewBox="0 0 150 120" aria-hidden="true"><rect x="10" y="30" width="130" height="62" rx="10" fill="#f5b800"/><g fill="#fffdf7"><rect x="18" y="38" width="20" height="20" rx="4"/><rect x="62" y="38" width="20" height="20" rx="4"/><rect x="106" y="38" width="20" height="20" rx="4"/><rect x="40" y="64" width="20" height="20" rx="4"/><rect x="84" y="64" width="20" height="20" rx="4"/></g><g font-family="Baloo 2,sans-serif" font-weight="800" font-size="13" fill="#2b1d12" text-anchor="middle"><text x="28" y="53">7</text><text x="72" y="53">42</text><text x="116" y="53">88</text><text x="50" y="79">25</text><text x="94" y="79">61</text></g><circle cx="118" cy="24" r="20" fill="#e03a3e" stroke="#fff" stroke-width="3"/><text x="118" y="31" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="800" font-size="20" fill="#fff">90</text></svg>
-      </span>
-      <span class="body">
-        <h2>Tambola</h2>
-        <p>Housie! The numbers are called out loud, you mark your ticket and race to claim lines and Full House.</p>
-        <span class="foot"><small>2 to 12 players, online or you vs CPU</small><span class="play" data-label>Play</span></span>
-      </span>
-    </a>
-    <a class="game" id="card-seep" href="#seep" data-game="seep" style="--f:#1e9e57;--on:#fff">
-      <span class="art">
-        <svg viewBox="0 0 150 120" aria-hidden="true"><ellipse cx="75" cy="70" rx="68" ry="40" fill="#1f6b45" stroke="#6b4423" stroke-width="6"/><g transform="rotate(-10 52 66)"><rect x="34" y="42" width="34" height="48" rx="6" fill="#fffdf7"/><text x="42" y="60" font-size="15" font-weight="800" fill="#1b1b1b" font-family="Baloo 2,sans-serif">K</text><text x="51" y="82" text-anchor="middle" font-size="20" fill="#1b1b1b">♠</text></g><g transform="rotate(8 96 66)"><rect x="78" y="40" width="34" height="48" rx="6" fill="#fffdf7"/><text x="86" y="58" font-size="15" font-weight="800" fill="#d32f2f" font-family="Baloo 2,sans-serif">10</text><text x="95" y="80" text-anchor="middle" font-size="20" fill="#d32f2f">♦</text></g><path d="M30 104c28-14 62-14 90 0" stroke="#f5b800" stroke-width="5" fill="none" stroke-linecap="round"/></svg>
-      </span>
-      <span class="body">
-        <h2>Seep</h2>
-        <p>The Punjabi fishing game. Capture by value, build houses from 9 to 13, and sweep the floor for 50.</p>
-        <span class="foot"><small>2 players or 2 teams of 2, online or you vs CPU</small><span class="play" data-label>Play</span></span>
-      </span>
-    </a>
-    <a class="game" id="card-npat" href="#npat" data-game="npat" style="--f:#e03a3e;--on:#fff">
-      <span class="art">
-        <svg viewBox="0 0 150 120" aria-hidden="true"><g transform="rotate(-6 70 62)"><rect x="34" y="14" width="78" height="96" rx="10" fill="#fffaf0"/><path d="M46 40h54M46 58h54M46 76h54M46 94h36" stroke="#d9c9ad" stroke-width="4" stroke-linecap="round"/><text x="48" y="36" font-size="13" font-weight="800" fill="#2b1d12" font-family="Baloo 2,sans-serif">Meera</text><text x="48" y="54" font-size="13" font-weight="800" fill="#2b1d12" font-family="Baloo 2,sans-serif">Mysuru</text><text x="48" y="72" font-size="13" font-weight="800" fill="#2b1d12" font-family="Baloo 2,sans-serif">Monkey</text></g><circle cx="124" cy="24" r="18" fill="#f5b800" stroke="#fffaf0" stroke-width="4"/><text x="124" y="32" text-anchor="middle" font-size="23" font-weight="800" fill="#2b1d00" font-family="Baloo 2,sans-serif">M</text></svg>
-      </span>
-      <span class="body">
-        <h2>Name Place Animal Thing</h2>
-        <p>A letter is drawn and the race is on. Unique answers score 10, shared ones 5.</p>
-        <span class="foot"><small>2 to 8 players, online or you vs CPU</small><span class="play" data-label>Play</span></span>
-      </span>
-    </a>
-    <a class="game" id="card-tictactoe" href="#tictactoe" data-game="tictactoe" style="--f:#2563e0;--on:#fff">
-      <span class="art">
-        <svg viewBox="0 0 150 120" aria-hidden="true"><rect x="27" y="12" width="96" height="96" rx="16" fill="#2b1d12"/><g fill="#fffaf0"><rect x="33" y="18" width="26" height="26" rx="6"/><rect x="62" y="18" width="26" height="26" rx="6"/><rect x="91" y="18" width="26" height="26" rx="6"/><rect x="33" y="47" width="26" height="26" rx="6"/><rect x="62" y="47" width="26" height="26" rx="6"/><rect x="91" y="47" width="26" height="26" rx="6"/><rect x="33" y="76" width="26" height="26" rx="6"/><rect x="62" y="76" width="26" height="26" rx="6"/><rect x="91" y="76" width="26" height="26" rx="6"/></g><g stroke="#e03a3e" stroke-width="5" stroke-linecap="round"><path d="M39 24l14 14M53 24l-14 14M68 53l14 14M82 53l-14 14M97 82l14 14M111 82l-14 14"/></g><g fill="none" stroke="#1e9e57" stroke-width="5"><circle cx="104" cy="31" r="7"/><circle cx="46" cy="89" r="7"/></g></svg>
-      </span>
-      <span class="body">
-        <h2>Tic Tac Toe</h2>
-        <p>Three in a row wins. Play the match to 1, 3 or 5 against family or a computer that never blinks.</p>
-        <span class="foot"><small>2 players, same screen, online or vs CPU</small><span class="play" data-label>Play</span></span>
-      </span>
-    </a>
-    <a class="game" id="card-rmcs" href="#rmcs" data-game="rmcs" style="--f:#f5b800;--on:#2b1d00">
-      <span class="art">
-        <svg viewBox="0 0 150 120" aria-hidden="true"><g transform="rotate(-14 50 64)"><rect x="24" y="28" width="46" height="62" rx="8" fill="#fffaf0" stroke="#d99a00" stroke-width="4"/><text x="47" y="66" text-anchor="middle" font-size="28">👑</text></g><g transform="rotate(10 100 60)"><rect x="78" y="24" width="46" height="62" rx="8" fill="#e03a3e" stroke="#fffaf0" stroke-width="4"/><text x="101" y="66" text-anchor="middle" font-size="34" font-weight="800" fill="#fffaf0" font-family="Baloo 2,sans-serif">?</text></g></svg>
-      </span>
-      <span class="body">
-        <h2>Raja Mantri Chor Sipahi</h2>
-        <p>Four secret chits. The Mantri must catch the Chor, or lose 800 points to them.</p>
-        <span class="foot"><small>4 players, online or you vs 3 CPUs</small><span class="play" data-label>Play</span></span>
-      </span>
-    </a>
-    <a class="game" id="card-dots" href="#dots" data-game="dots" style="--f:#1e9e57;--on:#fff">
-      <span class="art">
-        <svg viewBox="0 0 150 120" aria-hidden="true"><rect x="22" y="10" width="106" height="100" rx="14" fill="#fffaf0"/><rect x="40" y="27" width="31" height="31" rx="4" fill="#e03a3e" opacity=".85"/><rect x="79" y="62" width="31" height="31" rx="4" fill="#2563e0" opacity=".85"/><path d="M37 24h37v37H37zM76 59h37v37H76z" fill="none" stroke="#2b1d12" stroke-width="4" stroke-linejoin="round"/><path d="M76 24h37M37 61v35" stroke="#1e9e57" stroke-width="4" stroke-linecap="round"/><g fill="#2b1d12"><circle cx="37" cy="24" r="4.5"/><circle cx="74" cy="24" r="4.5"/><circle cx="113" cy="24" r="4.5"/><circle cx="37" cy="61" r="4.5"/><circle cx="74" cy="61" r="4.5"/><circle cx="113" cy="61" r="4.5"/><circle cx="37" cy="96" r="4.5"/><circle cx="76" cy="96" r="4.5"/><circle cx="113" cy="96" r="4.5"/></g></svg>
-      </span>
-      <span class="body">
-        <h2>Dots and Boxes</h2>
-        <p>Join the dots, close a box, go again. Leave a third side open and someone pounces.</p>
-        <span class="foot"><small>2 to 4 players, same screen, online or vs CPU</small><span class="play" data-label>Play</span></span>
-      </span>
-    </a>
-    <a class="game" id="card-hangman" href="#hangman" data-game="hangman" style="--f:#8b45c7;--on:#fff">
-      <span class="art">
-        <svg viewBox="0 0 150 120" aria-hidden="true"><path d="M20 104h50M34 104V16h40v14" stroke="#c7a27a" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="74" cy="40" r="10" fill="none" stroke="#fffaf0" stroke-width="5"/><path d="M74 50v24M74 58l-11 9M74 58l11 9" stroke="#fffaf0" stroke-width="5" stroke-linecap="round"/><g font-family="Baloo 2,sans-serif" font-size="18" font-weight="800" fill="#2b1d12"><rect x="92" y="78" width="18" height="24" rx="4" fill="#fffaf0"/><rect x="113" y="78" width="18" height="24" rx="4" fill="#fffaf0"/><text x="101" y="96" text-anchor="middle">A</text></g></svg>
-      </span>
-      <span class="body">
-        <h2>Hangman</h2>
-        <p>Guess the hidden word letter by letter. Right letters score, seven wrong ones and it is gone.</p>
-        <span class="foot"><small>2 to 8 players, same screen, online or vs CPU</small><span class="play" data-label>Play</span></span>
-      </span>
-    </a>
-    <a class="game" id="card-atlas" href="#atlas" data-game="atlas" style="--f:#0b7285;--on:#fff">
-      <span class="art">
-        <svg viewBox="0 0 150 120" aria-hidden="true"><circle cx="75" cy="60" r="46" fill="#2563e0" stroke="#fffaf0" stroke-width="5"/><path d="M42 44c10 3 16-5 25 0s3 16 13 16 13-8 21-3M36 74c8-3 16 2 21 10M86 92c5-8 14-8 22-16" stroke="#5fd38a" stroke-width="9" stroke-linecap="round" fill="none"/><rect x="92" y="8" width="44" height="30" rx="10" fill="#f5b800"/><text x="114" y="30" text-anchor="middle" font-size="20" font-weight="800" fill="#2b1d00" font-family="Baloo 2,sans-serif">A→</text></svg>
-      </span>
-      <span class="body">
-        <h2>Atlas</h2>
-        <p>Delhi, India, Agra, Amsterdam… Name a place that starts with the last letter before time runs out.</p>
-        <span class="foot"><small>2 to 8 players, same screen, online or vs CPU</small><span class="play" data-label>Play</span></span>
-      </span>
-    </a>
+  <ul class="home-strip" id="strip" aria-label="All games"></ul>
+  <div class="home-go">
+    <button class="m-go" id="play" type="button">Play</button>
+    <button class="m-go quiet" id="together" type="button" aria-expanded="false" aria-controls="box" data-online hidden>Play together</button>
   </div>
-
 </main>
 
 <div id="stage"></div>
-<section class="ol" id="online" hidden>
+<section class="ol on-navy" id="online" hidden>
   <div class="tv" id="tv" hidden>
     <button class="tvexit" id="tvExit" type="button">✕ Exit big picture</button>
     <div class="tvlobby" id="tvLobby">
@@ -252,6 +72,7 @@
         <div class="tvgamecard" id="tvGameCard"></div>
         <p class="tvstatus" id="tvStatus"></p>
         <ul class="tvplayers" id="tvPlayers"></ul>
+        <button class="tvclose tvsound" id="tvSound" type="button" hidden>Turn on sound</button>
         <button class="tvclose" id="tvClose" type="button">✕ Close the room and exit big picture</button>
       </div>
     </div>
@@ -260,7 +81,6 @@
       <div class="tvmini"><span class="tvminiqr" id="tvMiniQr" aria-hidden="true"></span><span><small>Join</small><b id="tvMiniCode"></b></span></div>
     </div>
     <div class="tvoffline" id="tvOffline" hidden></div>
-    <div class="tvbanner" id="tvBanner" hidden aria-live="assertive"><div class="tvrays"></div><b id="tvBig"></b><span id="tvText"></span></div>
     <div class="tvreacts" id="tvReacts" aria-hidden="true"></div>
     <div class="tvnote" id="tvNote" hidden></div>
     <div class="tvconfirm" id="tvConfirm" hidden role="dialog" aria-modal="true" aria-labelledby="tvConfirmTitle">
@@ -273,6 +93,12 @@
   </div>
   <div class="ph" id="phone" hidden>
     <div class="phmain" id="phoneMain"></div>
+    <div class="device" id="device" hidden>
+      <div class="devicegame" id="deviceGame"></div>
+      <div class="devicenote" id="deviceNote" hidden></div>
+      <div class="devicereacts" id="deviceReacts"></div>
+    </div>
+    <div class="devicefloat" id="deviceFloat" aria-hidden="true"></div>
     <div class="phsheet" id="phoneSheet" hidden></div>
     <div class="phflash" id="phoneFlash" hidden><b></b><span></span></div>
     <div class="phtoast" id="phoneToast" hidden></div>

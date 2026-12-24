@@ -40,7 +40,7 @@ def open_phone(browser, code, name):
     page.goto(f"{BASE}/?room={code}")
     page.fill("#phName", name)
     page.click("#phJoin button[type=submit]")
-    page.wait_for_selector(".phcard h1, .phcard h2")
+    page.wait_for_selector(".phcard h1, .phcard h2, .gamehost.device")
     return page
 
 
@@ -52,3 +52,7 @@ def tap(page, text, timeout=15000):
 
 def wait_text(page, text, timeout=15000):
     page.wait_for_function("t => document.body.innerText.includes(t)", arg=text, timeout=timeout)
+
+
+def wait_game(page, text, timeout=15000):
+    page.wait_for_function("t => { const h = document.querySelector('.gamehost.device'); return h && h.shadowRoot.querySelector('#status').textContent.includes(t); }", arg=text, timeout=timeout)

@@ -23,8 +23,13 @@ with sync_playwright() as p:
         time.sleep(0.5)
     asha.wait_for_selector(".phturn")
     asha.locator(".wcol[data-c='0']:not([disabled])").click()
-    wait_text(tv, "FOUR IN A ROW")
-    tv.screenshot(path="/tmp/c4_banner.png")
+    game = next(f for f in tv.frames if "frame" in f.url)
+    game.wait_for_function("""() => {
+      const root = [...document.querySelectorAll('.gamehost')].find(host => !host.hidden).shadowRoot;
+      return !root.getElementById('over').hidden && root.querySelector('.s-winner').checkVisibility() && root.getElementById('over').textContent.includes('Asha');
+    }""", timeout=6000)
+    print("PASS the big screen shows the winner")
+    tv.screenshot(path="/tmp/c4_winner.png")
     wait_text(asha, "Play again", 10000)
     print("PASS connect4 win + play again offered")
     print("\n".join(errors) or "no errors")

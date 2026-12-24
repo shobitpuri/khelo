@@ -5,8 +5,6 @@ export function mount(root, ctx) {
   const STORE_KEY = 'bluff-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
   const GAME = {
     title: 'Bluff',
-    logo: '<svg viewBox="0 0 40 40" width="38" height="38"><rect x="4" y="8" width="20" height="28" rx="3" fill="#fffdf7" transform="rotate(-10 14 22)"/><rect x="16" y="6" width="20" height="28" rx="3" fill="#b32b30" stroke="#fff" stroke-width="2"/><text x="26" y="26" text-anchor="middle" font-size="16" font-weight="800" fill="#fff" font-family="Baloo 2,sans-serif">?</text></svg>',
-    lead: 'Play cards face down and say what they are. Lie if you like, but get caught and you pick up the pile.',
     min: 2,
     max: 6,
     defaultCpus: 3,
@@ -21,8 +19,8 @@ export function mount(root, ctx) {
       <li>First to get rid of all their cards, without being caught on their last play, wins.</li>
     </ul>`
   };
-  const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, restoreGame });
-  const { SUITS, cardName, colorOf, esc, face, finish, fullDeck, game, randomInt, rankOf, render, save, say, sfx, shuffle, stdFace, suitOf, toast, winsText } = kit;
+  const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, restoreGame, hideSecrets });
+  const { cardName, colorOf, esc, face, finish, fullDeck, game, matchHtml, moment, randomInt, rankOf, render, save, say, sfx, shuffle, stdFace, suitOf, SUITS, winsText } = kit;
 
 
   let windowTimer = 0;
@@ -32,6 +30,11 @@ export function mount(root, ctx) {
 
   function sortHand(hand) {
     hand.sort((a, b) => rankOf(a) - rankOf(b) || SUITS.indexOf(suitOf(a)) - SUITS.indexOf(suitOf(b)));
+  }
+
+  function hideSecrets(G, pi) {
+    const blank = cards => cards.map(() => '');
+    return { hands: G.hands.map((hand, k) => (k === pi ? hand : blank(hand))), pile: blank(G.pile), last: G.last && { ...G.last, ids: [] } };
   }
 
   function setupGame(G) {
@@ -109,7 +112,6 @@ export function mount(root, ctx) {
       G.last = null;
       G.passes = 0;
       G.turn = starter;
-      toast('Pile cleared');
     } else {
       G.turn = nextWithCards(G, pi);
       say(`${G.players[pi].name} passes. ${G.players[G.turn].name}, play ${rankWord(G.claim, 2)} or pass.`);
@@ -162,12 +164,12 @@ export function mount(root, ctx) {
     const callerName = G.players[caller].name;
     const playerName = G.players[player].name;
     if (liar) {
-      sfx.good();
-      online.event({ big: 'CAUGHT!', text: `${callerName} caught ${playerName} bluffing. ${playerName} picks up ${cardsText(count)}`, color: colorOf(caller), ids: [G.players[caller].id, G.players[player].id] });
+      moment(player, 'Caught!');
+      online.event({ big: 'CAUGHT!', mood: 'bad', text: `${callerName} caught ${playerName} bluffing. ${playerName} picks up ${cardsText(count)}`, color: colorOf(caller), ids: [G.players[caller].id, G.players[player].id] });
       say(`${callerName} called bluff and was right! ${playerName} picks up ${cardsText(count)}.`);
     } else {
-      sfx.bad();
-      online.event({ big: 'HONEST!', text: `${playerName} told the truth. ${callerName} picks up ${cardsText(count)}`, color: colorOf(player), ids: [G.players[caller].id, G.players[player].id] });
+      moment(player, 'True!');
+      online.event({ big: 'HONEST!', mood: 'good', text: `${playerName} told the truth. ${callerName} picks up ${cardsText(count)}`, color: colorOf(player), ids: [G.players[caller].id, G.players[player].id] });
       say(`${callerName} called bluff, but ${playerName} was honest. ${callerName} picks up ${cardsText(count)}.`);
     }
     G.last = null;
@@ -250,12 +252,15 @@ export function mount(root, ctx) {
     return { sub: count ? `${count} cards` : 'Out of cards', count, on: !G.over && G.turn === pi && !G.window };
   }
 
+  let revealed = '';
+
   function renderCenter(G) {
     const parts = [];
     if (G.reveal) {
-      parts.push(`<p class="label">Turned over: ${G.reveal.liar ? 'a bluff!' : 'all true'}</p><div class="reveal">${G.reveal.ids.map(id => face(stdFace(id))).join('')}</div>`);
+      parts.push(`<p class="label">Turned over: ${G.reveal.liar ? 'a bluff!' : 'all true'}</p><div class="reveal${revealed === G.reveal.ids.join() ? '' : ' new'}">${G.reveal.ids.map(id => face(stdFace(id))).join('')}</div>`);
     }
-    const heap = Array.from({ length: Math.min(G.pile.length, 6) }, (_, k) => `<span class="crd back" style="transform:rotate(${(k * 37) % 30 - 15}deg)"></span>`).join('');
+    revealed = G.reveal ? G.reveal.ids.join() : '';
+    const heap = Array.from({ length: Math.min(G.pile.length, 6) }, (_, k) => `<span style="--turn:${(k * 37) % 30 - 15}deg">${face(null)}</span>`).join('');
     parts.push(`<div class="pilebox"><div class="heap">${heap}</div><p class="label">${G.pile.length} cards in the pile</p></div>`);
     if (G.claim && G.last) {
       parts.push(`<p class="claim"><small>${esc(G.players[G.last.pi].name)} says</small>${capital(claimText(G.last.n, G.claim))}</p>`);
@@ -264,7 +269,7 @@ export function mount(root, ctx) {
     } else {
       parts.push(`<p class="claim"><small>New pile</small>${esc(G.players[G.turn].name)} picks the rank</p>`);
     }
-    if (G.window) parts.push(`<div class="timer"><i style="--t:${Math.max(0, G.window - Date.now())}ms"></i></div>`);
+    if (G.window) parts.push(matchHtml(G.window, windowMs(G) / 1000));
     return parts.join('');
   }
 

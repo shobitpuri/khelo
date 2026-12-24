@@ -6,17 +6,6 @@
 :host(.online) #hint,:host(.online) #drops,:host(.online) #acts{visibility:hidden}
 :host(.online) #rack,:host(.online) .ctrls{display:none}
 :host(.online) #undoBtn,:host(.online) #againBtn,:host(.online) #flipBtn,:host(.online) #drawBtn,:host(.online) #resignBtn{display:none!important}
-:host(.mirror) header,:host(.mirror) .bar{display:none!important}
-:host(.mirror) #setup,:host(.mirror) #over,:host(.mirror) #rules,:host(.mirror) #ask,:host(.mirror) .toast,:host(.mirror) #confetti{display:none!important}
-:host(.mirror) #undoBtn,:host(.mirror) #againBtn,:host(.mirror) #flipBtn,:host(.mirror) #drawBtn,:host(.mirror) #resignBtn,:host(.mirror) #acts{display:none!important}
-:host(.mirror.watch) .gamebody{pointer-events:none}
-:host(.mirror) .gamebody{min-height:0!important}
-:host(.mirror) .status,:host(.mirror) .pbar,:host(.mirror) .side{display:none!important}
-:host(.mirror) .layout,:host(.mirror) .play{display:block!important;margin:0!important;padding:4px 6px!important}
 .gamebody{display:block}
 .toast{z-index:110}
-:host(.mirror) .panel{display:none!important}
-:host(.mirror) .table{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"board"!important;padding:0 4px!important}
-:host(.fit) .gamebody{height:100dvh;overflow:clip}
-:host(.fit) .gamebody > main{transform-origin:top center}
 input,textarea{-webkit-user-select:text;user-select:text}

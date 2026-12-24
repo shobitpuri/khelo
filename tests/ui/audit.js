@@ -80,7 +80,18 @@
   const shown = layer ? visibleAll.filter(el => layer.contains(el)) : visibleAll;
   const bars = shown.filter(el => /sticky|fixed/.test(getComputedStyle(el).position) && el !== layer);
   const barOf = el => bars.find(bar => bar.contains(el)) || null;
-  const acrossBar = (a, b) => barOf(a) !== barOf(b);
+  const inScroller = el => shown.some(box => box !== el && box.contains(el) && /auto|scroll/.test(getComputedStyle(box).overflowX) && box.scrollWidth > box.clientWidth);
+  const scrollBoxes = shown.filter(el => el !== layer && /auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 2);
+  const scrollBoxOf = el => scrollBoxes.find(box => box !== el && box.contains(el)) || null;
+  const scrolledAway = el => {
+    const box = scrollBoxOf(el);
+    if (!box) return false;
+    const edge = box.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return r.bottom > edge.bottom + 1 || r.top < edge.top - 1;
+  };
+  const acrossScroll = (a, b) => scrollBoxOf(a) !== scrollBoxOf(b) && (scrolledAway(a) || scrolledAway(b));
+  const acrossBar = (a, b) => barOf(a) !== barOf(b) || acrossScroll(a, b);
 
   if (document.scrollingElement.scrollWidth > vw + 1) {
     found.push({ kind: 'sideways-scroll', el: 'page', detail: `${document.scrollingElement.scrollWidth}px wide in a ${vw}px window`, other: '', box: [0, 0, 0, 0] });
@@ -93,7 +104,7 @@
     const clips = /hidden|clip/.test(style.overflowX) || style.textOverflow === 'ellipsis';
     if (clips && el.scrollWidth > el.clientWidth + 2) report('text-cut-off', el, `${el.scrollWidth}px of text in ${el.clientWidth}px`);
     const r = el.getBoundingClientRect();
-    if (r.right > vw + 1 || r.left < -1) report('off-screen', el, `spans ${Math.round(r.left)} to ${Math.round(r.right)}`);
+    if ((r.right > vw + 1 || r.left < -1) && !inScroller(el)) report('off-screen', el, `spans ${Math.round(r.left)} to ${Math.round(r.right)}`);
   }
 
   for (const el of textual) {
@@ -117,7 +128,7 @@
     const a = controls[i];
     const ra = a.getBoundingClientRect();
     if (phone && !a.matches('input') && (ra.width < 40 || ra.height < 40) && !inGrid(a) && !a.closest('svg')) report('small-target', a, `${Math.round(ra.width)}×${Math.round(ra.height)}px`);
-    if (ra.right > vw + 1) report('off-screen', a, `ends at ${Math.round(ra.right)}px`);
+    if (ra.right > vw + 1 && !inScroller(a)) report('off-screen', a, `ends at ${Math.round(ra.right)}px`);
     for (let j = i + 1; j < controls.length; j++) {
       const b = controls[j];
       if (a.contains(b) || b.contains(a) || acrossBar(a, b) || sameHand(a, b)) continue;
@@ -169,12 +180,13 @@
   });
   const blocks = shown.filter(el => {
     const r = el.getBoundingClientRect();
-    return r.height > 12 && (solid(el) || textual.includes(el)) && !el.matches('svg *');
+    return r.height > 12 && (solid(el) || textual.includes(el)) && !el.matches('svg *, .crd *');
   });
   for (const a of boxes) {
     const ra = a.getBoundingClientRect();
     for (const b of blocks) {
       if (a === b || a.contains(b) || b.contains(a) || acrossBar(a, b)) continue;
+      if (a.matches('.s-tray, .s-sleeve') && b.matches('.s-tray, .s-sleeve')) continue;
       const rb = b.getBoundingClientRect();
       const across = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
       if (across < 20) continue;

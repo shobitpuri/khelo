@@ -38,17 +38,13 @@ function showWhenCpuPlays(field, form) {
   update();
 }
 
-export function addPaceField(root) {
-  const start = root.querySelector('form button.primary[type="submit"]');
-  if (!start) return;
-  const form = start.closest('form');
+export function addPaceField(form) {
   const field = document.createElement('fieldset');
   field.className = 'field';
   field.id = 'paceField';
   field.innerHTML = fieldHtml();
-  const level = form.querySelector('#levelField');
-  if (level) level.after(field);
-  else start.before(field);
+  const above = form.querySelector('#levelField') || form.querySelector('#options summary');
+  above.after(field);
   field.addEventListener('click', event => {
     const button = event.target.closest('[data-pace]');
     if (!button) return;

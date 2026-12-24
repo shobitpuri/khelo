@@ -1,0 +1,117 @@
+"""Runs the whole suite side by side. Failures run again alone, to rule out a busy computer.
+
+python3 tools/run_parallel.py [part of a name ...]
+"""
+import os
+import re
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LOGS = "C:/tmp/khelo-tests" if os.name == "nt" else "/tmp/khelo-tests"
+STATE = "docs/redesign/STATE.md"
+GAMES = "ludo snakes business chess partychess wordtiles checkers connect4 clash bluff donkey tambola seep teendopaanch teenpatti poker npat tictactoe rmcs dots hangman atlas".split()
+PARTY = "tictactoe dots rmcs hangman atlas npat".split()
+SCRIPTS = """offline/party_games online/bigpicture offline/game_feel offline/new_games offline/setup_screens offline/menu_single
+offline/chess_ui offline/business_scenarios rules/card_rules rules/new_rules rules/betting_games online/loading online/back_button online/lobby_steady
+online/table online/join_card online/room_look offline/pwa offline/notch offline/nitpicks online/connect4 online/resilience online/business_trade""".split()
+BAD = re.compile(r"FAIL|Traceback|\bFalse\b|Error:|not ok|✗|^\s*[1-9]\d* problem", re.MULTILINE)
+
+
+def python(script, *args):
+    return ["python3", f"tests/{script}.py", *args]
+
+
+def all_jobs():
+    jobs = {script.split("/")[1]: python(script) for script in SCRIPTS}
+    jobs["cardsonline-bluff"] = python("online/cards_online", "bluff", "Bluff", "1")
+    jobs["cardsonline-clash"] = python("online/cards_online", "clash", "Colour Clash", "1")
+    jobs["cardsonline-donkey"] = python("online/cards_online", "donkey", "Donkey", "1")
+    jobs["cardsonline-seep"] = python("online/cards_online", "seep", "Seep", "2")
+    jobs["bigscreens"] = python("ui/bigscreens", f"{LOGS}/big", "1600x900")
+    for n in range(5):
+        jobs[f"layout_audit-{n}"] = python("ui/layout_audit", *GAMES[n::5])
+    for n in range(3):
+        jobs[f"new_games_online-{n}"] = python("online/new_games_online", *PARTY[n::3])
+    for title in ("Ludo", "Snakes & Ladders", "Business", "Chess", "Chinese Checkers", "Word Tiles"):
+        jobs["online-" + title.replace(" ", "").lower()] = python("online/games", title)
+    for spec in ("clash 3", "bluff 2", "donkey 3", "tambola 3", "seep 1", "seep 3", "teendopaanch 2"):
+        jobs["cards-" + spec.replace(" ", "-")] = python("offline/cards", *spec.split())
+    for section in ("looks", "sounds", "match", "box", "moments", "unseen"):
+        jobs[f"parts-{section}"] = python("ui/parts", section)
+    for section in ("fits", "choosing", "colours", "playing", "together"):
+        jobs[f"home-{section}"] = python("offline/home", section)
+    for section in ("looks", "rules", "results"):
+        jobs[f"setup-{section}"] = python("offline/setup", section)
+    for n in range(3):
+        jobs[f"setup-players-{n}"] = python("offline/setup", "players", *GAMES[n::3])
+    for game in ("ludo", "snakes", "connect4", "chess", "partychess", "checkers", "wordtiles", "business", "clash", "full", "bluff", "donkey", "seep", "teendopaanch", "teenpatti", "poker", "tambola", *PARTY):
+        jobs[f"devices-{game}"] = python("online/devices", game)
+    for title in ("Ludo", "Colour Clash", "Word Tiles", "Chinese Checkers", "Tic Tac Toe", "button"):
+        jobs["sound-" + title.replace(" ", "").lower()] = python("online/sound", title)
+    for game in ("clash", "bluff", "donkey", "seep", "teendopaanch", "teenpatti", "poker"):
+        jobs[f"steady-{game}"] = python("offline/steady", game)
+    jobs["setup-many"] = python("offline/setup", "many")
+    jobs["lint"] = ["node", "node_modules/eslint/bin/eslint.js", "web"]
+    jobs["hardening"] = ["node", "tests/server/hardening.mjs"]
+    jobs["partychess_sim"] = ["node", "tests/engine/partychess_sim.js"]
+    jobs["teendopaanch"] = ["node", "tests/engine/teendopaanch.js"]
+    jobs["betting"] = ["node", "tests/engine/betting.js"]
+    jobs["tictactoe"] = ["node", "tests/engine/tictactoe.js"]
+    jobs["wording"] = ["node", "tests/engine/wording.js"]
+    jobs["labels"] = ["node", "tests/engine/labels.js"]
+    jobs["playback"] = ["node", "tests/engine/playback.js"]
+    return jobs
+
+
+def slow_first(name):
+    order = ["party_games", "cardsonline", "bigpicture", "new_games_online", "bigscreens", "layout_audit", "game_feel", "online-", "new_games"]
+    return next((i for i, start in enumerate(order) if name.startswith(start)), len(order))
+
+
+def run(name, command, tag=""):
+    started = time.time()
+    try:
+        result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900)
+        output, code = result.stdout + result.stderr, result.returncode
+    except subprocess.TimeoutExpired as error:
+        output, code = f"Error: timed out\n{error.stdout}", -1
+    with open(f"{LOGS}/{name}{tag}.log", "w", encoding="utf-8") as log:
+        log.write(output)
+    passed = code == 0 and not BAD.search(output)
+    print(f"{'ok  ' if passed else 'BAD '} {name}{tag} {time.time() - started:.0f}s", flush=True)
+    return passed
+
+
+def git(*args):
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+
+
+def warn_if_state_is_old():
+    written = git("log", "-1", "--format=%H", "--", STATE)
+    behind = git("rev-list", "--count", f"{written}..HEAD") if written else "all"
+    if behind != "0":
+        print(f"NOTE {STATE} is {behind} commits behind. Update it.")
+
+
+def main():
+    os.makedirs(LOGS, exist_ok=True)
+    wanted = sys.argv[1:]
+    jobs = {name: command for name, command in all_jobs().items() if not wanted or any(word in name for word in wanted)}
+    names = sorted(jobs, key=slow_first)
+    workers = max(2, min(8, (os.cpu_count() or 4) * 2 // 3))
+    with ThreadPoolExecutor(workers) as pool:
+        passed = list(pool.map(lambda name: run(name, jobs[name]), names))
+    failed = [name for name, ok in zip(names, passed) if not ok]
+    still_failing = [name for name in failed if not run(name, jobs[name], "-alone")]
+    print(f"{len(names) - len(still_failing)}/{len(names)} passed, logs in {LOGS}")
+    if failed:
+        print(f"ran twice: {failed}, still failing: {still_failing}")
+    warn_if_state_is_old()
+    sys.exit(1 if still_failing else 0)
+
+
+if __name__ == "__main__":
+    main()

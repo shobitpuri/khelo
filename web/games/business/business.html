@@ -11,42 +11,37 @@
     <button class="btn" id="newBtn" type="button" aria-label="New game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5"/></svg><span class="lbl">New game</span></button>
   </div>
 </header>
-<main class="layout">
-  <div class="bwrap">
+<main class="table" id="table">
+  <div class="boardbox">
     <div class="bboard" id="bboard"></div>
   </div>
-  <aside class="side" id="side">
+  <div class="side" id="side">
     <div class="players" id="players"></div>
-    <section class="recent">
-      <h2>Recent</h2>
-      <ol id="log"></ol>
-    </section>
-  </aside>
+    <div class="dock" id="dock">
+      <p class="status msg" id="msg" aria-live="polite">Set up a game to begin.</p>
+      <div class="acts" id="acts"></div>
+    </div>
+    <ol class="log" id="log" aria-label="Recent moves"></ol>
+  </div>
 </main>
 
 <div class="overlay" id="setup" hidden>
-  <form class="card" id="setupForm" autocomplete="off">
-    <button class="backlink" type="button" data-home><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>All games</button>
-    <div class="quad" aria-hidden="true"><i style="background:#e03a3e"></i><i style="background:#1e9e57"></i><i style="background:#f5b800"></i><i style="background:#2563e0"></i></div>
-    <h2>New game</h2>
-    <p class="lead">Each player starts with ₹15,000. Choose how many are playing, then give each seat a name and a colour. Pick CPU to let the computer play a seat.</p>
-    <fieldset class="field">
-      <legend>Players</legend>
+  <form id="setupForm" autocomplete="off">
+    <div class="count" role="group" aria-label="Players">
+      <span>Players</span>
       <div class="seg" id="countSeg">
-        <button type="button" data-n="2" aria-pressed="false">2</button>
-        <button type="button" data-n="3" aria-pressed="false">3</button>
-        <button type="button" data-n="4" aria-pressed="true">4</button>
+        <button type="button" data-n="2">2</button>
+        <button type="button" data-n="3">3</button>
+        <button type="button" data-n="4">4</button>
       </div>
-    </fieldset>
+    </div>
     <div id="rows"></div>
-    <details class="house">
-      <summary>House rules</summary>
+    <details id="options">
+      <summary>Game options</summary>
       <label class="tg"><span><b>Auctions</b><small>A city nobody buys goes up for auction to everyone.</small></span><input type="checkbox" id="rAuction"></label>
       <label class="tg"><span><b>Pass Start before buying</b><small>Nobody can buy a city until they have gone round the board once.</small></span><input type="checkbox" id="rPass"></label>
       <label class="tg"><span><b>Rest house skips a turn</b><small>Landing on the Rest house means missing your next turn.</small></span><input type="checkbox" id="rRest"></label>
     </details>
-    <button class="primary" type="submit">Start game</button>
-    <button class="ghost" type="button" id="cancelSetup" hidden>Back to the game</button>
   </form>
 </div>
 
@@ -56,39 +51,39 @@
     <p class="lead">Buy cities, charge rent and build. Players who can't pay their debts are out. The last player standing wins, or tap New game and choose Count up to crown the richest.</p>
     <h3>Your turn</h3>
     <ul>
-      <li style="--b:#e03a3e">Everyone starts with ₹15,000. Roll two dice and move clockwise.</li>
-      <li style="--b:#e03a3e">Passing or landing on Start pays you ₹1,500.</li>
-      <li style="--b:#e03a3e">Roll a double and you roll again. Three doubles in a row send you to jail.</li>
+      <li>Everyone starts with ₹15,000. Roll two dice and move clockwise.</li>
+      <li>Passing or landing on Start pays you ₹1,500.</li>
+      <li>Roll a double and you roll again. Three doubles in a row send you to jail.</li>
     </ul>
     <h3>Cities and rent</h3>
     <ul>
-      <li style="--b:#1e9e57">Land on an unowned city, the Railway, the Airport, Power or Water and you may buy it. If you don't, it goes to auction: starting with the next player, everyone can raise the bid by ₹100, ₹500 or ₹1,000, or pass. The last bidder standing pays their bid.</li>
-      <li style="--b:#1e9e57">Land on someone else's and you pay them rent, even while they are in jail.</li>
-      <li style="--b:#1e9e57">Own every city of one colour and its rent doubles. Then you can build up to 4 houses and a hotel on each, evenly across the set.</li>
-      <li style="--b:#1e9e57">Railway and Airport rent is ₹250, or ₹500 if you own both. Power and Water charge 40 times the dice, or 100 times if you own both.</li>
-      <li style="--b:#1e9e57">Tap any square to see its price and rent. Tap a player to see their cities.</li>
+      <li>Land on an unowned city, the Railway, the Airport, Power or Water and you may buy it. If you don't, it goes to auction: starting with the next player, everyone can raise the bid by ₹100, ₹500 or ₹1,000, or pass. The last bidder standing pays their bid.</li>
+      <li>Land on someone else's and you pay them rent, even while they are in jail.</li>
+      <li>Own every city of one colour and its rent doubles. Then you can build up to 4 houses and a hotel on each, evenly across the set.</li>
+      <li>Railway and Airport rent is ₹250, or ₹500 if you own both. Power and Water charge 40 times the dice, or 100 times if you own both.</li>
+      <li>Tap any square to see its price and rent. Tap a player to see their cities.</li>
     </ul>
     <h3>Trading and mortgages</h3>
     <ul>
-      <li style="--b:#7b3fa0">On your turn, tap Trade to swap cities and cash with another player. You pass them the screen and they accept or decline. Cities in a set with buildings can't be traded until the buildings are sold.</li>
-      <li style="--b:#7b3fa0">Mortgage a city to borrow half its price from the bank. A mortgaged city earns no rent and shows stripes on the board. Pay back the loan plus 10% to lift the mortgage.</li>
-      <li style="--b:#7b3fa0">You can't build on a set while any of its cities is mortgaged. Buildings sell back to the bank for half what they cost.</li>
+      <li>On your turn, tap Trade to swap cities and cash with another player. You pass them the screen and they accept or decline. Cities in a set with buildings can't be traded until the buildings are sold.</li>
+      <li>Mortgage a city to borrow half its price from the bank. A mortgaged city earns no rent and shows stripes on the board. Pay back the loan plus 10% to lift the mortgage.</li>
+      <li>You can't build on a set while any of its cities is mortgaged. Buildings sell back to the bank for half what they cost.</li>
     </ul>
     <h3>Special squares</h3>
     <ul>
-      <li style="--b:#f5b800">Income tax costs ₹1,500 and Wealth tax ₹1,000.</li>
-      <li style="--b:#f5b800">Club: you pay every other player ₹200.</li>
-      <li style="--b:#f5b800">Rest house: you miss your next turn.</li>
-      <li style="--b:#f5b800">Chance and Treasure: draw a card and do what it says.</li>
+      <li>Income tax costs ₹1,500 and Wealth tax ₹1,000.</li>
+      <li>Club: you pay every other player ₹200.</li>
+      <li>Rest house: you miss your next turn.</li>
+      <li>Chance and Treasure: draw a card and do what it says.</li>
     </ul>
     <h3>Jail and debts</h3>
     <ul>
-      <li style="--b:#2563e0">Cards or three doubles send you to jail. Landing there by roll is only a visit.</li>
-      <li style="--b:#2563e0">To get out, pay ₹500, use a get-out-of-jail card, or roll a double. After three failed tries you must pay the ₹500 and move.</li>
-      <li style="--b:#2563e0">If you can't pay, sell buildings, mortgage cities or trade until you can. If even that isn't enough, you are bankrupt and your cities go to whoever you owed.</li>
-      <li style="--b:#2563e0">Press <kbd>Space</kbd> for the main button: roll, roll again or end turn.</li>
+      <li>Cards or three doubles send you to jail. Landing there by roll is only a visit.</li>
+      <li>To get out, pay ₹500, use a get-out-of-jail card, or roll a double. After three failed tries you must pay the ₹500 and move.</li>
+      <li>If you can't pay, sell buildings, mortgage cities or trade until you can. If even that isn't enough, you are bankrupt and your cities go to whoever you owed.</li>
+      <li>Press <kbd>Space</kbd> for the main button: roll, roll again or end turn.</li>
     </ul>
-    <button class="primary" type="button" id="closeRules" style="margin-top:22px">Got it</button>
+    <button class="primary" type="button" id="closeRules">Got it</button>
   </div>
 </div>
 
@@ -101,19 +96,6 @@
       <button class="ghost" type="button" id="confirmNew">Start a new game</button>
       <button class="ghost" type="button" id="keepPlaying">Keep playing</button>
     </div>
-  </div>
-</div>
-
-<div class="overlay" id="over" hidden>
-  <div class="card" role="dialog" aria-modal="true" aria-labelledby="overTitle">
-    <div class="quad" aria-hidden="true"><i style="background:#e03a3e"></i><i style="background:#1e9e57"></i><i style="background:#f5b800"></i><i style="background:#2563e0"></i></div>
-    <h2 id="overTitle">Winner</h2>
-    <ol class="podium" id="podium"></ol>
-    <div class="btnrow">
-      <button class="ghost" type="button" id="changePlayers">Change players</button>
-      <button class="primary" type="button" id="rematch">Rematch</button>
-    </div>
-    <button class="ghost home2" type="button" data-home>All games</button>
   </div>
 </div>
 

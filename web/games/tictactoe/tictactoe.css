@@ -1,15 +1,15 @@
-.tttscore{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
-.tttscore > span{display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:16px;background:rgba(255,248,235,.08);font-weight:700}
-.tttscore b{color:var(--c);font-size:26px;line-height:1}
-.tttscore em{font-style:normal;font-size:24px;font-weight:800;margin-left:4px}
-.tttscore .draws{opacity:.75}
-.ttt{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:10px;width:min(86vw,58vh,440px);aspect-ratio:1;margin:14px auto 6px;padding:10px;border-radius:24px;background:rgba(0,0,0,.25)}
-.sq{display:grid;place-items:center;border:0;border-radius:16px;background:var(--paper);color:var(--c,var(--brown));font:800 clamp(46px,10vw,104px)/1 'Baloo 2',system-ui,sans-serif;box-shadow:inset 0 -5px 0 rgba(43,29,18,.12)}
+.tttscore{display:flex;flex-wrap:wrap;justify-content:center;gap:.2em 1.2em;font-weight:600}
+.tttscore > span{display:flex;align-items:center;gap:.35em}
+.tttscore b{color:var(--c);font-size:1.3em;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
+.tttscore em{font-size:1.2em;font-style:normal;font-weight:800}
+.ttt{position:relative;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:5px;width:min(84cqw,70cqh);aspect-ratio:1;background:var(--ink)}
+.sq{display:grid;place-items:center;padding:0;border:0;background:var(--paper);color:var(--c);font-size:min(24cqw,20cqh);font-weight:800;line-height:1}
 .sq.open{cursor:pointer}
-.sq.open:hover{background:#fff3d6}
-.sq.win{background:var(--c);color:var(--paper);animation:tttwin .9s ease-in-out infinite alternate}
-.sq b.new{animation:tttmark .35s cubic-bezier(.3,1.7,.5,1)}
-@keyframes tttmark{from{transform:scale(.2) rotate(-30deg);opacity:0}}
-@keyframes tttwin{to{transform:scale(1.05)}}
-.tttnote{margin:0;text-align:center;opacity:.8;font-weight:600}
-:host(.online) .ttt{width:min(40vh,34vw)}
+.mark{width:84%;height:84%;fill:none;stroke:var(--c);stroke-width:11;stroke-linecap:round}
+.mark .edge{stroke:var(--ink);stroke-width:18}
+.mark.fading{opacity:.32;transition:opacity 200ms ease}
+.mark.fresh path{stroke-dasharray:1 2;animation:mark 230ms cubic-bezier(.45,.05,.4,1) var(--since) backwards}
+.mark.fresh path + path{animation-delay:calc(var(--since) + 230ms)}
+.tttnote{margin:0;font-weight:600}
+@media (hover:hover) and (pointer:fine){.sq.open:hover{background:#ffe7ac}}
+@keyframes mark{from{stroke-dashoffset:1}}

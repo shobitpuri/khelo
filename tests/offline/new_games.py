@@ -1,7 +1,11 @@
 import os
+import sys
 import json
 import time
 from playwright.sync_api import sync_playwright
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from setup_help import everyone_plays, open_options
 
 FAST = """
 const realTimeout = window.setTimeout;
@@ -38,6 +42,7 @@ with sync_playwright() as p:
     fresh(page, "connect4", "connect4-v1")
     page.fill("#name0", "Asha")
     page.fill("#name1", "Ravi")
+    everyone_plays(page, 2)
     page.click("text=Start game")
     for c in [0, 1, 0, 1, 0, 1, 0]:
         page.click(f".slot[data-c='{c}']")
@@ -52,7 +57,7 @@ with sync_playwright() as p:
 
     # Connect 4: CPU blocks a threat
     fresh(page, "connect4", "connect4-v1")
-    page.click('[data-p="1"][data-kind="cpu"]')
+    open_options(page)
     page.click('[data-level="2"]')
     page.click("text=Start game")
     for c in [3, 3]:
@@ -103,6 +108,11 @@ with sync_playwright() as p:
     page.click(".sq[data-sq='0']")
     checks.append(("word tiles: a disconnected tile is explained", "Join your word" in page.text_content("#game-wordtiles #status")))
     page.click("#recallBtn")
+    page.click("#swapBtn")
+    for i in range(3):
+        page.click(f".rtile[data-i='{i}']")
+    checks.append(("word tiles: tapping chooses tiles to swap", page.text_content("#playBtn") == "Swap 3 tiles"))
+    page.click("#recallBtn")
 
     # Word Tiles: two people hide racks
     fresh(page, "wordtiles", "words-v1")
@@ -121,6 +131,7 @@ with sync_playwright() as p:
     fresh(fast, "connect4", "connect4-v1")
     fast.click('[data-p="0"][data-kind="cpu"]')
     fast.click('[data-p="1"][data-kind="cpu"]')
+    open_options(fast)
     fast.click('[data-level="3"]')
     fast.click("text=Start game")
     g, took = wait_over(fast, "connect4-v1", "result", 120)
@@ -146,7 +157,7 @@ with sync_playwright() as p:
     fast.screenshot(path="/tmp/wt-desktop-over.png")
     fast.click("#game-wordtiles #over .ghost >> text=Change players")
     fast.wait_for_timeout(200)
-    fast.locator("#game-wordtiles #setup .backlink").click()
+    fast.locator("#game-wordtiles #setup .s-back").click()
     fast.wait_for_timeout(200)
     fast.screenshot(path="/tmp/menu-desktop.png", full_page=True)
     browser.close()

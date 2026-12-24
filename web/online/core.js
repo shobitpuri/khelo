@@ -1,4 +1,5 @@
 import { showView } from '../app/view.js';
+import { LABELS } from '../app/labels.js';
 import qrcode from './vendor/qrcode.js';
 
 export const RULES = {
@@ -15,6 +16,9 @@ export const RULES = {
   donkey: { min: 3, max: 6, levels: true },
   tambola: { min: 2, max: 12 },
   seep: { min: 2, max: 4, counts: [2, 4], levels: true },
+  teendopaanch: { min: 3, max: 3, levels: true },
+  teenpatti: { min: 2, max: 6, levels: true },
+  poker: { min: 2, max: 6, levels: true },
   tictactoe: { min: 2, max: 2, levels: true },
   dots: { min: 2, max: 4, levels: true },
   hangman: { min: 2, max: 8, levels: true },
@@ -28,13 +32,13 @@ export const SEAT_COLORS = ['#e03a3e', '#1e9e57', '#f5b800', '#2563e0', '#8b45c7
 export const TV_KEY = 'khelo-tv';
 export const PHONE_KEY = 'khelo-phone';
 
-export const strip = document.getElementById('onlineStrip');
+export const onlineParts = document.querySelectorAll('[data-online]');
 export const shellEl = document.getElementById('online');
 export const tvEl = document.getElementById('tv');
 export const phoneEl = document.getElementById('phone');
 export const $o = id => document.getElementById(id);
 export const esc = s => String(s).replace(/[&<>"']/g, ch => '&#' + ch.charCodeAt(0) + ';');
-export const app = { mode: '', available: false };
+export const app = { mode: '', available: false, wanted: '' };
 
 export function readJson(key) {
   try {
@@ -125,4 +129,8 @@ export function show(which) {
     showView('');
     document.getElementById('menu').hidden = true;
   }
+}
+
+export function wearColour(game) {
+  shellEl.className = `ol on-${game ? LABELS[game].colour : 'navy'}`;
 }

@@ -1,30 +1,26 @@
 import { cpuPace } from '../shared/pace.js';
-import { cardHtml } from '../shared/cards.js';
+import { cardHtml, deckHtml, pileHtml } from '../shared/cards.js';
 import { REDUCED, asCpu, esc, ordinal, sleep } from '../shared/util.js';
-import { createSound } from '../shared/sound.js';
-import { confetti as launchConfetti } from '../shared/confetti.js';
+import '../shared/match.js';
+import { createMoments } from '../shared/moments.js';
+import { createSounds } from '../shared/sounds.js';
 import { createToast } from '../shared/toast.js';
 import { createOverlays } from '../shared/overlays.js';
 import { WIDGET_KINDS, keepFocus, restoreFocus, watchInputs, widgetHtml } from '../shared/widgets.js';
-import { PALETTE, countTabsHtml, seatRowsHtml, swapColor } from '../shared/seats.js';
+import { youGrammar } from '../shared/wording.js';
+import { showResults } from '../shared/results.js';
+import { PALETTE, bindSeats, countTabsHtml, cpuName, seatRowsHtml } from '../shared/seats.js';
+
+const CARDS_IN_A_ROW = 9;
 
 export function createKit(root, ctx, spec) {
-  const { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, restoreGame, cpuDelay } = spec;
+  const { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, restoreGame, cpuDelay, hideSecrets } = spec;
 
   /* ---------- shared card-table kit ---------- */
 
   const $ = id => root.getElementById(id);
   const winsText = name => (name === 'You' ? 'You win!' : `${name} wins!`);
 
-  function youGrammar(text) {
-    return String(text)
-      .replace(/\bYou's\b/g, 'Your')
-      .replace(/\bYou is\b/g, 'You are')
-      .replace(/\bYou has\b/g, 'You have')
-      .replace(/\bYou was\b/g, 'You were')
-      .replace(/\bYou (go|pass)es\b/g, 'You $1')
-      .replace(/\bYou ([a-z]+[^s'])s\b/g, 'You $1');
-  }
   const SEAT_COLORS = PALETTE.map(p => p.c);
 
   function randomInt(n) {
@@ -70,18 +66,20 @@ export function createKit(root, ctx, spec) {
 
   /* ---------- sound ---------- */
 
-  const sound = createSound(() => S.sound);
-  const wakeAudio = sound.wakeAudio;
-
-  const tone = sound.tone;
+  const sounds = createSounds(() => S.sound && !online.table);
+  const moments = createMoments({ play: sounds.play, confettiBox: $('confetti') });
+  const wakeAudio = sounds.wake;
 
   const sfx = {
-    card: () => tone(520, 0.08, 'triangle', 0.07),
-    deal: () => [0, 0.06, 0.12].forEach(d => tone(440, 0.05, 'triangle', 0.05, d)),
-    good: () => [523, 659, 784].forEach((f, k) => tone(f, 0.16, 'triangle', 0.08, k * 0.08)),
-    bad: () => [330, 262].forEach((f, k) => tone(f, 0.22, 'sawtooth', 0.05, k * 0.12)),
-    nope: () => tone(160, 0.15, 'square', 0.05),
-    win: () => [523, 659, 784, 1047].forEach((f, k) => tone(f, 0.28, 'triangle', 0.09, k * 0.12))
+    card: () => online.event({ sound: 'card' }),
+    deal: () => online.event({ sound: 'card' }),
+    good: () => online.event({ sound: 'good' }),
+    bad: () => online.event({ sound: 'bad' }),
+    chip: () => online.event({ sound: 'chip' }),
+    tap: () => online.event({ sound: 'piece' }),
+    pencil: () => online.event({ sound: 'pencil' }),
+    nope() {},
+    win: () => online.event({ sound: 'win' })
   };
 
   /* ---------- state ---------- */
@@ -99,9 +97,29 @@ export function createKit(root, ctx, spec) {
   const game = () => S.game;
   function viewer() {
     const G = S.game;
+    if (online.device && G) return G.players.findIndex(p => p.id === online.me);
     if (online.active || !G) return -1;
     if (GAME.hotseat && !G.over && G.players[G.turn] && !G.players[G.turn].cpu) return G.turn;
     return G.players.findIndex(p => !p.cpu);
+  }
+
+  const viewOf = pi => (online.device ? S.view : phoneView(pi));
+
+  function doAct(pi, action) {
+    if (online.device) online.send(action);
+    else phoneAct(pi, action);
+  }
+
+  const clock = () => (online.clock ? online.clock() : Date.now());
+
+  function matchHtml(deadline, seconds) {
+    const left = Math.max(0, (deadline - clock()) / 1000);
+    return `<khelo-match left="${left.toFixed(1)}" total="${seconds}"></khelo-match>`;
+  }
+
+  function canTap(G) {
+    if (online.active || G.over || G.players[G.turn].cpu) return false;
+    return !online.device || G.turn === viewer();
   }
 
   const humanCount = () => (S.game ? S.game.players.filter(p => !p.cpu).length : 0);
@@ -157,7 +175,7 @@ export function createKit(root, ctx, spec) {
     };
     setupGame(S.game);
     pick = { key: '', one: null, many: new Set() };
-    seen = { center: new Set(), counts: [], hand: new Set() };
+    seen = { center: new Set(), counts: [], hand: new Set(), moment: undefined };
     closeAll();
     render();
     save();
@@ -207,19 +225,13 @@ export function createKit(root, ctx, spec) {
   function showOver() {
     const G = game();
     if (!G || !G.over) return;
-    $('overTitle').textContent = G.overTitle || 'Game over';
-    $('overText').textContent = youGrammar(G.msg);
-    $('podium').innerHTML = G.podium.map((row, place) => `<li style="--c:${colorOf(row.pi)}"><span class="place">${ordinal(place + 1)}</span><span class="pc"></span><b>${esc(G.players[row.pi].name)}</b><small>${esc(row.note)}</small></li>`).join('');
+    const rows = G.podium.map(({ pi, note }) => ({ name: G.players[pi].name, colour: colorOf(pi), note }));
+    showResults(root, { title: G.overTitle || 'Game over', text: youGrammar(G.msg), colour: rows.length ? rows[0].colour : '', rows });
     openOverlay('over');
-    confetti();
-    sfx.win();
+    moments.win(root.querySelector('.s-winner'), { colour: rows.length ? rows[0].colour : '#ffb81c' });
   }
 
   const toast = createToast($('toast'), youGrammar);
-  function confetti() {
-    launchConfetti($('confetti'), SEAT_COLORS, 80);
-  }
-
   function renderSound() {
     $('soundBtn').setAttribute('aria-pressed', String(S.sound));
     $('soundLbl').textContent = S.sound ? 'Sound on' : 'Sound off';
@@ -243,10 +255,8 @@ export function createKit(root, ctx, spec) {
   function visibleSeats() {
     const seats = S.setup.players.slice(0, S.setup.count);
     const people = seats.filter(p => !p.cpu).length;
-    let cpus = 0;
     return seats.map((p, i) => {
-      if (p.cpu) cpus += 1;
-      const placeholder = p.cpu ? `CPU ${cpus}` : people === 1 ? 'You' : `Player ${i + 1}`;
+      const placeholder = p.cpu ? cpuName(i) : people === 1 ? 'You' : `Player ${i + 1}`;
       return { ...p, placeholder, locked: !GAME.hotseat };
     });
   }
@@ -268,29 +278,11 @@ export function createKit(root, ctx, spec) {
     openOverlay('setup');
   }
 
-  function chooseKind(i, cpu) {
+  function allowKind(i, cpu) {
     const seats = S.setup.players.slice(0, S.setup.count);
     const lastPerson = cpu && seats.filter(p => !p.cpu).length === 1 && !seats[i].cpu;
-    if (lastPerson) {
-      toast('At least one person has to play');
-      return;
-    }
-    S.setup.players[i].cpu = cpu;
-    renderSetup();
-    save();
-  }
-
-  function onSeatClick(e) {
-    const swatch = e.target.closest('.swatch');
-    if (swatch) {
-      swapColor(S.setup.players, +swatch.dataset.i, +swatch.dataset.c);
-      renderSetup();
-      const again = $('rows').querySelector(`.swatch[data-i="${swatch.dataset.i}"][data-c="${swatch.dataset.c}"]`);
-      if (again) again.focus();
-      save();
-    }
-    const kind = e.target.closest('[data-kind]');
-    if (kind && !kind.disabled) chooseKind(+kind.dataset.i, kind.dataset.kind === 'cpu');
+    if (lastPerson) toast('At least one person has to play');
+    return !lastPerson;
   }
 
   function startFromSetup() {
@@ -313,21 +305,15 @@ export function createKit(root, ctx, spec) {
       $('seats').innerHTML = '';
       return;
     }
+    $('tbl').classList.toggle('few', G.players.length <= 4);
     $('seats').innerHTML = G.players.map((p, pi) => {
       const info = seatInfo(G, pi);
-      const badge = p.cpu && !/cpu/i.test(p.name) ? '<span class="tag">CPU</span>' : '';
+      const mine = online.device && p.id === online.me;
+      const badge = mine || p.cpu ? `<span class="tag cpu">${mine ? 'You' : 'CPU'}</span>` : '';
       const tag = info.tag ? `<span class="tag">${esc(info.tag)}</span>` : '';
       const backs = info.count ? `<span class="fan">${'<span></span>'.repeat(Math.min(info.count, 5))}<em>${info.count}</em></span>` : '';
       return `<div class="seat${info.on ? ' on' : ''}${info.out ? ' out' : ''}" style="--c:${colorOf(pi)}${seatSpot(pi, G.players.length)}"><i>${esc(initialOf(p.name))}</i><span><b>${esc(p.name)}${badge}${tag}</b><small>${esc(info.sub || '')}</small></span>${backs}</div>`;
     }).join('');
-  }
-
-  function tableSeats(G) {
-    if (!online.table) return undefined;
-    return G.players.map((p, pi) => {
-      const info = seatInfo(G, pi);
-      return { name: p.name, color: colorOf(pi), sub: info.sub || '', on: !!info.on, out: !!info.out };
-    });
   }
 
   function initialOf(name) {
@@ -336,20 +322,49 @@ export function createKit(root, ctx, spec) {
     return [...name.trim()][0].toUpperCase();
   }
 
+  function sideSpot(pi, count) {
+    const onLeft = Math.ceil(count / 2);
+    const left = pi < onLeft;
+    const row = left ? pi : pi - onLeft;
+    const y = 3 + (row + 0.5) * 69 / Math.max(3, onLeft);
+    return `;--x:${left ? 11.5 : 88.5}%;--y:${y.toFixed(2)}%`;
+  }
+
   function seatSpot(pi, count) {
     if (!online.active) return '';
+    if (GAME.sides) return sideSpot(pi, count);
     const angle = (90 + (360 * pi) / count) * Math.PI / 180;
-    const x = 50 + 43 * Math.cos(angle);
-    const y = 50 + 41 * Math.sin(angle);
+    const x = 50 + 41 * Math.cos(angle);
+    const y = count <= 4 ? 49 + 42 * Math.sin(angle) : 48 + 40 * Math.sin(angle);
     return `;--x:${x.toFixed(2)}%;--y:${y.toFixed(2)}%`;
   }
 
   /* ---------- motion: cards fly from the player who played them ---------- */
 
-  let seen = { center: new Set(), counts: [], hand: new Set() };
+  let seen = { center: new Set(), counts: [], hand: new Set(), moment: undefined };
 
   function cardIds(box) {
     return new Set([...box.querySelectorAll('[data-id]')].map(el => el.dataset.id));
+  }
+
+  function moment(pi, text, sound = 'big') {
+    const G = game();
+    G.moment = { n: ((G.moment && G.moment.n) || 0) + 1, pi, text, sound };
+  }
+
+  function showMoment() {
+    const G = game();
+    const now = G && G.moment;
+    const fresh = now && seen.moment !== undefined && now.n !== seen.moment;
+    seen.moment = now ? now.n : 0;
+    const seat = fresh && $('seats').children[now.pi];
+    if (!seat) return;
+    const stamp = document.createElement('span');
+    stamp.className = 'stamped';
+    stamp.textContent = now.text;
+    seat.appendChild(stamp);
+    moments.big(stamp, { sound: now.sound });
+    setTimeout(() => stamp.remove(), 1500);
   }
 
   function animateTable(from) {
@@ -396,6 +411,7 @@ export function createKit(root, ctx, spec) {
     renderSeats();
     $('center').innerHTML = G ? youGrammar(renderCenter(G)) : '';
     animateTable(from);
+    showMoment();
     renderPanel();
     scheduleCpu();
     online.changed();
@@ -414,20 +430,25 @@ export function createKit(root, ctx, spec) {
   }
 
   function actButton(b, extraAct) {
-    const classes = ['act', b.alt ? 'alt' : '', b.warn ? 'warn' : ''].join(' ');
-    const run = () => phoneAct(viewer(), { ...b.act, ...(extraAct || {}) });
-    return `<button type="button" class="${classes}" ${b.off ? 'disabled' : ''} ${panelHandler(run)}>${esc(b.label)}</button>`;
+    const classes = ['act', b.alt ? 'alt' : '', b.warn ? 'warn' : '', b.paint ? 'paint' : ''].join(' ');
+    const paint = b.paint ? ` style="--c:${b.paint}" aria-label="${esc(b.label)}"` : '';
+    const run = () => doAct(viewer(), { ...b.act, ...(extraAct || {}) });
+    return `<button type="button" class="${classes}"${paint} ${b.off ? 'disabled' : ''} ${panelHandler(run)}>${esc(b.short || b.label)}</button>`;
   }
 
   function handHtml(hand, live) {
     const fresh = hand.cards.filter(c => !seen.hand.has(c.id)).map(c => c.id);
     seen.hand = new Set(hand.cards.map(c => c.id));
-    return `<div class="hand" style="--n:${hand.cards.length}">${hand.cards.map((card, k) => {
+    const cards = hand.cards.map((card, k) => {
       const selected = pick.one === card.id || pick.many.has(card.id);
       const classes = [selected ? 'sel' : '', card.off && live ? 'dim' : '', fresh.includes(card.id) ? 'fresh' : ''].join(' ');
       const delay = fresh.includes(card.id) ? ` style="animation-delay:${Math.min(k, 12) * 45}ms"` : '';
       return `<button type="button" class="${classes}"${delay} aria-label="${esc(card.name || card.t + card.s)}" ${panelHandler(() => tapCard(hand, card))}>${face(card)}</button>`;
-    }).join('')}</div>`;
+    });
+    const rows = Math.ceil(cards.length / CARDS_IN_A_ROW) || 1;
+    const each = Math.ceil(cards.length / rows);
+    const rowsHtml = Array.from({ length: rows }, (_, row) => `<div class="handrow">${cards.slice(row * each, (row + 1) * each).join('')}</div>`).join('');
+    return `<div class="hand" style="--n:${cards.length};--each:${each}">${rowsHtml}</div>`;
   }
 
   function tapCard(hand, card) {
@@ -438,7 +459,7 @@ export function createKit(root, ctx, spec) {
       if (card.off) return;
       if (hand.quick && card.moves && card.moves.length === 1) {
         pick.one = null;
-        phoneAct(viewer(), card.moves[0].act);
+        doAct(viewer(), card.moves[0].act);
         return;
       }
       pick.one = pick.one === card.id ? null : card.id;
@@ -453,7 +474,8 @@ export function createKit(root, ctx, spec) {
       panel.hidden = true;
       return;
     }
-    const view = phoneView(me);
+    const view = viewOf(me);
+    if (!view) return;
     const onlyTable = view.board && view.board.onTable && !view.ask && !(view.buttons || []).length;
     if (onlyTable) {
       panel.hidden = true;
@@ -464,22 +486,24 @@ export function createKit(root, ctx, spec) {
     panelHandlers = [];
     const parts = [];
     const who = humanCount() > 1 && view.turn ? `${game().players[me].name}: ` : '';
-    const prompt = youGrammar(view.turn ? who + (view.prompt || 'Your turn') : view.prompt || view.status || '');
+    const prompt = youGrammar(view.turn ? who + (view.prompt || 'Your turn') : view.prompt || '');
     if (prompt) parts.push(`<p class="prompt${view.turn ? ' on' : ''}">${esc(prompt)}</p>`);
     if (view.ask) parts.push(`<div class="ask"><h3>${esc(view.ask.title)}</h3><p>${esc(view.ask.text)}</p><div class="acts">${view.ask.buttons.map(b => actButton(b)).join('')}</div></div>`);
     const board = view.board;
-    if (board && WIDGET_KINDS.includes(board.kind) && !board.onTable) parts.push(widgetHtml(board, panelHandler, action => phoneAct(me, action)));
-    if (board && board.kind === 'ticket') parts.push(ticketHtml(board, n => phoneAct(me, { a: 'mark', n })));
+    $('tbl').classList.toggle('hands', !!(board && board.hand));
+    const chosen = board && board.hand && board.hand.cards.find(c => c.id === pick.one);
+    const moves = (chosen && chosen.moves) || [];
+    if (board && WIDGET_KINDS.includes(board.kind) && !board.onTable) parts.push(widgetHtml({ ...board, timer: null }, panelHandler, action => doAct(me, action)));
+    if (board && board.kind === 'ticket') parts.push(ticketHtml(board, n => doAct(me, { a: 'mark', n })));
     if (board && board.hand) {
       parts.push(handHtml(board.hand, view.turn));
-      const chosen = board.hand.cards.find(c => c.id === pick.one);
-      if (chosen && chosen.moves) parts.push(`<div class="acts">${chosen.moves.map(b => actButton(b)).join('')}</div>`);
+      if (moves.length) parts.push(`<div class="acts">${moves.map(b => actButton(b)).join('')}</div>`);
       if (board.multi && board.multi.length) {
         const ids = [...pick.many];
         parts.push(`<div class="acts">${board.multi.map(b => actButton({ ...b, off: b.off || ids.length < (b.min || 1) }, { cards: ids })).join('')}</div>`);
       }
     }
-    if (view.buttons && view.buttons.length) parts.push(`<div class="acts">${view.buttons.map(b => actButton(b)).join('')}</div>`);
+    if (view.buttons && view.buttons.length && !moves.length) parts.push(`<div class="acts">${view.buttons.map(b => actButton(b)).join('')}</div>`);
     keepFocus(panel);
     panel.innerHTML = parts.join('');
     restoreFocus(panel);
@@ -500,7 +524,7 @@ export function createKit(root, ctx, spec) {
 
   function scheduleCpu() {
     clearTimeout(cpuTimer);
-    if (!ctx.active()) return;
+    if (online.device || !ctx.active()) return;
     const G = game();
     if (!G || G.over || busy || anyOpen()) return;
     const pi = cpuTurn(G);
@@ -535,9 +559,9 @@ export function createKit(root, ctx, spec) {
         const sample = phoneView(0);
         let table = sample.board && sample.board.kind === 'cards' ? { kind: 'cards', table: sample.board.table } : null;
         if (sample.board && sample.board.public) table = { ...sample.board, live: false };
-        return { status: G.msg, board: table, buttons: [], seats: tableSeats(G) };
+        return { status: G.msg, board: table, buttons: [] };
       }
-      return { ...phoneView(pi), seats: tableSeats(G) };
+      return phoneView(pi);
     },
     act(id, action) {
       const G = game();
@@ -548,9 +572,28 @@ export function createKit(root, ctx, spec) {
     }
   };
 
+  if (hideSecrets) {
+    online.adapter.snapshot = id => {
+      const G = game();
+      if (!G) return null;
+      return { level: G.level, game: { ...G, ...hideSecrets(G, G.players.findIndex(p => p.id === id)) } };
+    };
+    online.adapter.tableOnly = true;
+    online.adapter.play = () => Promise.resolve();
+    online.adapter.apply = (state, view) => {
+      if (!state) return;
+      const wasOver = S.game && S.game.over;
+      S.game = state.game;
+      S.view = view;
+      if (!S.game.over && !$('over').hidden) overlays.hideAll();
+      render();
+      if (S.game.over && !wasOver) setTimeout(showOver, REDUCED ? 0 : 900);
+    };
+  }
+
   /* ---------- test hook ---------- */
 
-  ctx.inspect = () => ({ S, phoneView, phoneAct, render, newGame });
+  ctx.inspect = () => ({ S, phoneView, phoneAct, render, newGame, step: () => cpuPlay(S.game, cpuTurn(S.game)) });
 
   /* ---------- events and boot ---------- */
 
@@ -568,7 +611,7 @@ export function createKit(root, ctx, spec) {
     const me = viewer();
     if (!target || me < 0 || busy) return;
     wakeAudio();
-    phoneAct(me, JSON.parse(target.dataset.act));
+    doAct(me, JSON.parse(target.dataset.act));
   }
 
   function bindEvents() {
@@ -596,16 +639,10 @@ export function createKit(root, ctx, spec) {
       renderSetup();
       save();
     });
-    $('rows').addEventListener('click', onSeatClick);
-    $('rows').addEventListener('input', e => {
-      const i = e.target.dataset.i;
-      if (i === undefined) return;
-      S.setup.players[+i].name = e.target.value;
-      save();
-    });
+    bindSeats($('rows'), { players: () => S.setup.players, render: renderSetup, save, allow: allowKind });
     $('center').addEventListener('click', tapCenter);
     watchInputs($('panel'), action => {
-      if (viewer() >= 0) phoneAct(viewer(), action);
+      if (viewer() >= 0) doAct(viewer(), action);
     });
     $('levelSeg').addEventListener('click', e => {
       const b = e.target.closest('[data-level]');
@@ -626,8 +663,8 @@ export function createKit(root, ctx, spec) {
       startFromSetup();
     });
     $('cancelSetup').addEventListener('click', closeAll);
-    $('againBtn').addEventListener('click', playAgain);
-    $('setupBtn').addEventListener('click', openSetup);
+    $('rematch').addEventListener('click', playAgain);
+    $('changePlayers').addEventListener('click', openSetup);
     $('panel').addEventListener('click', e => {
       const b = e.target.closest('[data-h]');
       if (!b || b.disabled) return;
@@ -652,15 +689,16 @@ export function createKit(root, ctx, spec) {
     if (isValid(loaded)) S = { ...defaultState(), ...loaded };
     S.setup = fixSetup(S.setup);
     $('title').textContent = GAME.title;
-    if (GAME.panelFirst) $('tbl').classList.add('panel-first');
-    $('logo').innerHTML = GAME.logo;
-    $('setupLead').textContent = GAME.hotseat
-      ? 'Choose how many are playing, then give each seat a name and a colour. Pick CPU to let the computer play a seat.'
-      : 'Choose how many are playing, then give each seat a name and a colour. You play seat 1 and the computer plays the rest.';
+    $('tbl').classList.toggle('sides', !!GAME.sides);
+    $('setupNote').hidden = GAME.hotseat;
     $('rulesBody').innerHTML = GAME.rules;
-    if (GAME.note) $('setupNote').textContent = GAME.note;
     bindEvents();
+    if (online.device) {
+      S.sound = online.loud;
+      S.game = null;
+    }
     renderSound();
+    if (online.device) return;
     if (S.game) {
       try {
         if (typeof restoreGame === 'function') restoreGame(S.game);
@@ -698,6 +736,8 @@ export function createKit(root, ctx, spec) {
     fullDeck,
     stdFace,
     face,
+    pileHtml,
+    deckHtml,
     sfx,
     game,
     viewer,
@@ -711,7 +751,9 @@ export function createKit(root, ctx, spec) {
     anyOpen,
     ask,
     toast,
-    confetti,
+    moment,
+    matchHtml,
+    canTap,
     render,
     scheduleCpu,
     start,

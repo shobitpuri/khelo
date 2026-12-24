@@ -15,43 +15,99 @@ export const PALETTE = [
   { c: '#495057', d: '#2f3438', on: '#fff', label: 'Grey' }
 ];
 
+const FAMILY = ['Nani', 'Chachu', 'Bittu', 'Pinky', 'Dadu', 'Bua', 'Guddu', 'Mausi', 'Raju', 'Munni', 'Mamu', 'Chiku'];
+
+export const cpuName = seat => FAMILY[seat % FAMILY.length];
+
+export const seatName = (player, seat) => player.name.trim() || (player.cpu ? cpuName(seat) : `Player ${seat + 1}`);
+
 export function countTabsHtml(counts, current) {
   const rows = Math.ceil(counts.length / 6);
   const columns = Math.ceil(counts.length / rows);
   const tabs = counts.map(n => `<button type="button" data-n="${n}" aria-pressed="${n === current}">${n}</button>`).join('');
-  return `<div class="seg" id="countSeg" style="grid-template-columns:repeat(${columns},1fr)">${tabs}</div>`;
+  return `<div class="seg" id="countSeg" style="grid-auto-flow:row;grid-template-columns:repeat(${columns},1fr)">${tabs}</div>`;
 }
 
-function swatchesHtml(seats, i, shown) {
-  return PALETTE.slice(0, shown).map((option, k) => {
-    const owner = seats.findIndex(s => s.color === k);
+function swatchesHtml(seats, i, colours) {
+  return colours.map(({ key, c, on, label }) => {
+    const owner = seats.findIndex(s => s.color === key);
     const taken = owner >= 0 && owner !== i;
-    const title = taken ? `Swap colours with player ${owner + 1}` : option.label;
-    return `<button type="button" class="swatch${taken ? ' taken' : ''}" data-i="${i}" data-c="${k}" aria-pressed="${seats[i].color === k}" aria-label="${title}" title="${title}" style="--c:${option.c};--d:${option.d};--on:${option.on}"><span>${taken ? owner + 1 : ''}</span></button>`;
+    const title = taken ? `Swap colours with player ${owner + 1}` : label;
+    return `<button type="button" class="swatch${taken ? ' taken' : ''}" data-i="${i}" data-c="${key}" aria-pressed="${seats[i].color === key}" aria-label="${title}" title="${title}" style="--c:${c};--on:${on}"><span>${taken ? owner + 1 : ''}</span></button>`;
   }).join('');
 }
 
-function kindHtml(seat, i) {
-  const button = (value, label) => `<button type="button" data-kind="${value}" data-i="${i}" aria-pressed="${(value === 'cpu') === seat.cpu}"${seat.locked ? ' disabled' : ''}>${label}</button>`;
-  return `<div class="kind" role="group" aria-label="Player ${i + 1} is played by">${button('human', 'Person')}${button('cpu', 'CPU')}</div>`;
+export function kindHtml(cpu, data, { label, locked = false }) {
+  const button = (value, text) => `<button type="button" data-kind="${value}" ${data} aria-pressed="${(value === 'cpu') === !!cpu}"${locked ? ' disabled' : ''}>${text}</button>`;
+  return `<div class="kind" role="group" aria-label="${label} is played by">${button('human', 'Person')}${button('cpu', 'CPU')}</div>`;
+}
+
+function rowsHtml(seats, colours) {
+  return seats.map((seat, i) => {
+    const { c, on, label } = colours.find(({ key }) => key === seat.color);
+    const player = `Player ${i + 1}`;
+    return `<div class="prow" style="--c:${c};--on:${on}">
+      <button type="button" class="pchip" data-i="${i}" aria-expanded="false" aria-label="${player} colour: ${label}">${i + 1}</button>
+      <label class="sr" for="pname${i}">${player} name</label>
+      <input id="pname${i}" data-i="${i}" maxlength="16" enterkeyhint="done" placeholder="${esc(seat.placeholder || seatName({ ...seat, name: '' }, i))}" value="${esc(seat.name)}">
+      ${kindHtml(seat.cpu, `data-i="${i}"`, { label: player, locked: seat.locked })}
+      <div class="sw" role="group" aria-label="${player} colour">${swatchesHtml(seats, i, colours)}</div>
+    </div>`;
+  }).join('');
 }
 
 export function seatRowsHtml(seats) {
   const shown = Math.max(6, seats.length, ...seats.map(s => s.color + 1));
-  return seats.map((seat, i) => {
-    const color = PALETTE[seat.color];
-    return `<div class="prow" style="--c:${color.c};--d:${color.d};--on:${color.on}">
-      <span class="pchip" aria-hidden="true">${i + 1}</span>
-      <label class="sr" for="pname${i}">Player ${i + 1} name</label>
-      <input id="pname${i}" data-i="${i}" maxlength="16" placeholder="${esc(seat.placeholder)}" value="${esc(seat.name)}">
-      <div class="sw" role="group" aria-label="Player ${i + 1} colour">${swatchesHtml(seats, i, shown)}</div>
-      ${kindHtml(seat, i)}
-    </div>`;
-  }).join('');
+  return rowsHtml(seats, PALETTE.slice(0, shown).map((option, key) => ({ key, ...option })));
+}
+
+export function colourRowsHtml(seats, keys, meta) {
+  return rowsHtml(seats, keys.map(key => ({ key, ...meta[key] })));
 }
 
 export function swapColor(players, i, color) {
   const j = players.findIndex(p => p.color === color);
   if (j >= 0) players[j].color = players[i].color;
   players[i].color = color;
+}
+
+export function seatedPlayers({ count, players }) {
+  return players.slice(0, count).map((p, i) => ({ name: seatName(p, i), color: p.color, cpu: !!p.cpu }));
+}
+
+function toggleColours(rows, chip) {
+  const row = chip.closest('.prow');
+  const open = !row.classList.contains('open');
+  rows.querySelectorAll('.prow').forEach(other => {
+    other.classList.toggle('open', open && other === row);
+    other.querySelector('.pchip').setAttribute('aria-expanded', String(open && other === row));
+  });
+}
+
+export function bindSeats(rows, { players, render, save, allow = () => true }) {
+  const redraw = focus => {
+    render();
+    rows.querySelector(focus).focus();
+    save();
+  };
+
+  rows.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.disabled) return;
+    const { i, c, kind } = button.dataset;
+    if (button.matches('.pchip')) toggleColours(rows, button);
+    if (button.matches('.swatch')) {
+      swapColor(players(), +i, typeof players()[0].color === 'number' ? +c : c);
+      redraw(`.pchip[data-i="${i}"]`);
+    }
+    if (kind && allow(+i, kind === 'cpu')) {
+      players()[+i].cpu = kind === 'cpu';
+      redraw(`[data-kind="${kind}"][data-i="${i}"]`);
+    }
+  });
+
+  rows.addEventListener('input', event => {
+    players()[+event.target.dataset.i].name = event.target.value;
+    save();
+  });
 }

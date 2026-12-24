@@ -1,13 +1,17 @@
 import { cpuPace } from '../shared/pace.js';
 import { REDUCED, asCpu, esc, ordinal } from '../shared/util.js';
-import { createSound } from '../shared/sound.js';
-import { confetti as launchConfetti } from '../shared/confetti.js';
-import { createToast } from '../shared/toast.js';
+import { createMoments } from '../shared/moments.js';
+import { badgeFor } from '../shared/players.js';
+import { createSounds } from '../shared/sounds.js';
 import { createOverlays } from '../shared/overlays.js';
+import { turnBoard } from '../shared/turn.js';
 import { pieceArt } from '../shared/chesspieces.js';
-import { PALETTE, seatRowsHtml, swapColor } from '../shared/seats.js';
+import { showResults } from '../shared/results.js';
+import { PALETTE, bindSeats, seatRowsHtml, seatedPlayers } from '../shared/seats.js';
 import { GRID, QUEEN, WALL, cellAt, colOf, inCheck, kindOf, kingCell, legalMoves, ownerOf, play, ranking, replay, resign, rowOf, startPosition } from './engine.js';
 import { chooseMove } from './ai.js';
+
+const ARRIVE_MS = 260;
 
 export function mount(root, ctx) {
   const online = ctx.online || { active: false, changed() {}, event() {} };
@@ -49,17 +53,8 @@ export function mount(root, ctx) {
 
   /* ---------- sound ---------- */
 
-  const sound = createSound(() => S.sound);
-  const wakeAudio = sound.wakeAudio;
-  const tone = (freq, duration, type, volume, delay) => sound.tone(freq, duration, type, volume, delay, freq * 0.5);
-
-  const sfx = {
-    move() { tone(240, 0.09, 'triangle', 0.12); },
-    capture() { tone(300, 0.08, 'triangle', 0.12); tone(180, 0.12, 'triangle', 0.12, 0.06); },
-    check() { tone(660, 0.14, 'square', 0.04); tone(880, 0.18, 'square', 0.04, 0.1); },
-    out() { [440, 330, 220].forEach((f, i) => tone(f, 0.25, 'triangle', 0.1, i * 0.14)); },
-    end() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, 'triangle', 0.08, i * 0.13)); }
-  };
+  const sounds = createSounds(() => S.sound && !online.table);
+  const moments = createMoments({ play: sounds.play, confettiBox: $('confetti') });
 
   /* ---------- game flow ---------- */
 
@@ -82,7 +77,7 @@ export function mount(root, ctx) {
   }
 
   function commit(move) {
-    if (online.mirror) {
+    if (online.device) {
       selected = -1;
       online.send({ a: 'move', from: move.from, to: move.to });
       renderBoard();
@@ -90,13 +85,14 @@ export function mount(root, ctx) {
     }
     const G = game();
     const before = G.pos;
-    wakeAudio();
+    sounds.wake();
     G.moves.push({ from: move.from, to: move.to });
     G.last[before.turn] = { from: move.from, to: move.to };
     setPosition(play(before, move));
     arrived = REDUCED ? null : move;
     announce(before, move);
     finishTurn();
+    feel(before, move);
   }
 
   function leaveGame(player) {
@@ -106,12 +102,17 @@ export function mount(root, ctx) {
     setPosition(resign(before, player));
     announce(before, null);
     finishTurn();
+    feel(before, null);
+  }
+
+  function feel(before, move) {
+    sounds.play(move && before.board[move.to] ? 'capture' : 'piece');
   }
 
   function finishTurn() {
     render();
     save();
-    if (game().over) setTimeout(showOver, REDUCED ? 0 : 700);
+    if (game().over) setTimeout(showOver, REDUCED ? 0 : 1500);
   }
 
   function outText({ player, reason }) {
@@ -131,26 +132,18 @@ export function mount(root, ctx) {
       announceResult(pos.result);
       return;
     }
-    if (fallen.length) {
-      toast(fallen.map(outText).join(' '));
-      sfx.out();
-      return;
-    }
+    if (fallen.length) return;
     if (inCheck(pos, pos.turn)) {
-      sfx.check();
       online.event({ big: 'CHECK!', text: `${nameOf(pos.turn)} is in check`, color: colorOf(pos.turn).c, ids: [current().id] });
       return;
     }
     if (move && kindOf(move.capture) === QUEEN && before.alive[ownerOf(move.capture)]) {
       const victim = ownerOf(move.capture);
-      online.event({ big: 'QUEEN TAKEN!', text: `${nameOf(before.turn)} captures ${nameOf(victim)}'s queen`, color: colorOf(before.turn).c, ids: [players[victim].id] });
+      online.event({ big: 'QUEEN TAKEN!', mood: 'bad', text: `${nameOf(before.turn)} captures ${nameOf(victim)}'s queen`, color: colorOf(before.turn).c, ids: [players[victim].id] });
     }
-    if (move && move.capture) sfx.capture();
-    else sfx.move();
   }
 
   function announceResult(result) {
-    sfx.end();
     if (result.winner < 0) {
       online.event({ big: 'DRAW!', text: DRAW_REASONS[result.reason], color: '#8b45c7', ids: [] });
       return;
@@ -191,7 +184,7 @@ export function mount(root, ctx) {
 
   function scheduleCpu() {
     clearTimeout(cpuTimer);
-    if (online.mirror || !ctx.active() || !cpuToMove() || anyOpen() || thinking) return;
+    if (online.device || !ctx.active() || !cpuToMove() || anyOpen() || thinking) return;
     cpuTimer = setTimeout(cpuMove, (REDUCED ? 100 : 450) * cpuPace());
   }
 
@@ -209,7 +202,7 @@ export function mount(root, ctx) {
   function viewSide() {
     const G = game();
     if (!G) return 0;
-    if (online.mirror) return G.pos.sides[Math.max(seatOf(online.me), 0)];
+    if (online.device) return G.pos.sides[Math.max(seatOf(online.me), 0)];
     const people = G.players.map((p, i) => i).filter(i => !G.players[i].cpu);
     const home = people.length === 1 ? G.pos.sides[people[0]] : 0;
     return (home + G.turned) % 4;
@@ -243,6 +236,9 @@ export function mount(root, ctx) {
     return ` style="--dx:${dx}%;--dy:${dy}%"`;
   }
 
+  const quarterTurn = (from, to) => [0, -90, 180, 90][(to - from + 4) % 4];
+  let shownSide = null;
+
   function renderBoard() {
     const G = game();
     const board = $('pboard');
@@ -275,6 +271,9 @@ export function mount(root, ctx) {
       const tint = trail.has(cell) ? ` style="--t:${trail.get(cell)}"` : '';
       return `<div class="${classes.join(' ')}"${tint} data-cell="${cell}" role="img" aria-label="${esc(cellLabel(piece, row, col))}">${art}</div>`;
     }).join('');
+    const side = viewSide();
+    if (shownSide !== null && shownSide !== side) turnBoard(board, board.querySelectorAll('.pw svg'), quarterTurn(shownSide, side), arrived ? ARRIVE_MS : 0);
+    shownSide = side;
     arrived = null;
   }
 
@@ -295,9 +294,9 @@ export function mount(root, ctx) {
     }
     $('players').innerHTML = G.players.map((p, i) => {
       const color = colorOf(i);
-      const classes = ['pl', !G.over && i === G.pos.turn ? 'on' : '', G.pos.alive[i] ? '' : 'out'].join(' ');
-      const badge = p.cpu && !/cpu/i.test(p.name) ? '<span class="badge">CPU</span>' : '';
-      return `<div class="${classes}" style="--c:${color.c};--d:${color.d};--on:${color.on}"><span class="dot"></span><span><b>${esc(p.name)}${badge}</b><small>${seatNote(i)}</small></span></div>`;
+      const classes = ['player', !G.over && i === G.pos.turn ? 'on' : '', G.pos.alive[i] ? '' : 'gone'].join(' ');
+      const badge = badgeFor(p, online);
+      return `<section class="${classes}" style="grid-area:p${i};--c:${color.c}"><span class="chip"></span><b class="pname">${esc(p.name)}</b>${badge ? `<span class="badge">${badge}</span>` : ''}<span class="info"><span class="sub">${seatNote(i)}</span></span></section>`;
     }).join('');
   }
 
@@ -316,11 +315,11 @@ export function mount(root, ctx) {
       $('stext').textContent = 'Set up a game to begin.';
       return;
     }
-    const shown = G.over ? G.pos.result.winner : G.pos.turn;
     $('stext').textContent = statusText();
     $('status').classList.toggle('alert', !G.over && inCheck(G.pos, G.pos.turn));
-    $('sdot').style.setProperty('--c', shown < 0 ? '#fffaf0' : colorOf(shown).c);
   }
+
+  const stillIn = player => player >= 0 && game().pos.alive[player] && !game().players[player].cpu;
 
   function render() {
     const G = game();
@@ -329,7 +328,7 @@ export function mount(root, ctx) {
     renderStatus();
     $('undoBtn').disabled = !G || !G.moves.length;
     $('flipBtn').disabled = !G;
-    $('resignBtn').disabled = !G || G.over || cpuToMove();
+    $('resignBtn').disabled = !G || G.over || (online.device ? !stillIn(seatOf(online.me)) : cpuToMove());
     scheduleCpu();
     online.changed();
   }
@@ -339,7 +338,7 @@ export function mount(root, ctx) {
   function canPlay() {
     const G = game();
     if (!G || G.over || current().cpu) return false;
-    if (online.mirror) return current().id === online.me;
+    if (online.device) return current().id === online.me;
     return !anyOpen();
   }
 
@@ -362,7 +361,6 @@ export function mount(root, ctx) {
   const overlays = createOverlays($, ['setup', 'rules', 'ask', 'over']);
   const openOverlay = overlays.open;
   const anyOpen = overlays.anyOpen;
-  const toast = createToast($('toast'));
 
   function closeAll() {
     overlays.hideAll();
@@ -380,11 +378,9 @@ export function mount(root, ctx) {
     openOverlay('ask');
   }
 
-  const seatName = (p, i) => p.name.trim() || (p.cpu ? `CPU ${i + 1}` : `Player ${i + 1}`);
-
   function renderSetup() {
     const { count, level, players } = S.setup;
-    const seats = players.slice(0, count).map((p, i) => ({ ...p, placeholder: seatName({ ...p, name: '' }, i) }));
+    const seats = players.slice(0, count);
     $('countSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.n === count)));
     $('levelSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.level === level)));
     $('rows').innerHTML = seatRowsHtml(seats);
@@ -406,16 +402,20 @@ export function mount(root, ctx) {
     const G = game();
     if (!G || !G.over) return;
     const { result } = G.pos;
-    $('overTitle').textContent = resultTitle(result);
-    $('overText').textContent = result.winner < 0 ? DRAW_REASONS[result.reason] : 'The last king standing.';
-    $('podium').classList.toggle('tie', result.winner < 0);
-    $('podium').innerHTML = ranking(G.pos).map((player, place) => {
-      const color = colorOf(player);
-      const note = G.pos.alive[player] ? '' : seatNote(player);
-      return `<li style="--c:${color.c};--on:${color.on}"><span class="place">${placeText(player, place)}</span><span class="spot"></span><b>${esc(nameOf(player))}</b><small>${note}</small></li>`;
-    }).join('');
+    const rows = ranking(G.pos).map((player, place) => ({
+      name: nameOf(player),
+      colour: colorOf(player).c,
+      note: G.pos.alive[player] ? '' : seatNote(player),
+      place: placeText(player, place)
+    }));
+    showResults(root, {
+      title: resultTitle(result),
+      text: result.winner < 0 ? DRAW_REASONS[result.reason] : 'The last king standing.',
+      colour: result.winner < 0 ? '' : colorOf(result.winner).c,
+      rows
+    });
     openOverlay('over');
-    if (result.winner >= 0) launchConfetti($('confetti'), G.players.map((p, i) => colorOf(i).c));
+    if (result.winner >= 0) moments.win(root.querySelector('.s-winner'), { colour: colorOf(result.winner).c });
   }
 
   function renderSound() {
@@ -457,25 +457,11 @@ export function mount(root, ctx) {
       renderSetup();
       save();
     });
-    $('rows').addEventListener('click', e => {
-      const swatch = e.target.closest('.swatch');
-      const kind = e.target.closest('[data-kind]');
-      if (!swatch && !kind) return;
-      if (swatch) swapColor(S.setup.players, +swatch.dataset.i, +swatch.dataset.c);
-      if (kind) S.setup.players[+kind.dataset.i].cpu = kind.dataset.kind === 'cpu';
-      renderSetup();
-      save();
-    });
-    $('rows').addEventListener('input', e => {
-      if (e.target.dataset.i === undefined) return;
-      S.setup.players[+e.target.dataset.i].name = e.target.value;
-      save();
-    });
+    bindSeats($('rows'), { players: () => S.setup.players, render: renderSetup, save });
     $('setupForm').addEventListener('submit', e => {
       e.preventDefault();
-      wakeAudio();
-      const { count, level, players } = S.setup;
-      startGame(players.slice(0, count).map((p, i) => ({ name: seatName(p, i), color: p.color, cpu: p.cpu })), level);
+      sounds.wake();
+      startGame(seatedPlayers(S.setup), S.setup.level);
     });
     $('cancelSetup').addEventListener('click', closeAll);
   }
@@ -494,7 +480,7 @@ export function mount(root, ctx) {
     $('soundBtn').addEventListener('click', () => {
       S.sound = !S.sound;
       renderSound();
-      wakeAudio();
+      sounds.wake();
       save();
     });
     $('newBtn').addEventListener('click', () => {
@@ -509,8 +495,8 @@ export function mount(root, ctx) {
       save();
     });
     $('resignBtn').addEventListener('click', () => {
-      const player = game().pos.turn;
-      ask(`${nameOf(player)} resigns?`, 'Their pieces stay on the board as grey blockers. Everyone else plays on.', 'Resign', () => leaveGame(player));
+      const player = online.device ? seatOf(online.me) : game().pos.turn;
+      ask(`${nameOf(player)} resigns?`, 'Their pieces stay on the board as grey blockers. Everyone else plays on.', 'Resign', () => (online.device ? online.send({ a: 'resign' }) : leaveGame(player)));
     });
     $('askNo').addEventListener('click', closeAll);
     $('seeBoard').addEventListener('click', closeAll);
@@ -560,17 +546,22 @@ export function mount(root, ctx) {
       const move = legal.find(m => m.from === action.from && m.to === action.to);
       if (move) commit(move);
     },
-    snapshot: () => S,
+    snapshot: () => ({ game: S.game }),
+    play: () => Promise.resolve(),
     apply(state) {
-      const before = S.game ? S.game.moves.length : 0;
-      S = { ...state, sound: false };
-      closeAll();
-      if (S.game) {
-        const last = S.game.moves[S.game.moves.length - 1];
-        setPosition(S.game.pos);
-        if (!REDUCED && S.game.moves.length === before + 1 && !('resign' in last)) arrived = last;
-      }
+      const before = S.game;
+      S.game = state.game;
+      if (!S.game) return;
+      const moved = !before || S.game.moves.length !== before.moves.length;
+      const last = S.game.moves[S.game.moves.length - 1];
+      const next = before && S.game.moves.length === before.moves.length + 1;
+      const step = next && !('resign' in last) ? last : null;
+      if (!S.game.over && !$('over').hidden) overlays.hideAll();
+      if (moved) setPosition(S.game.pos);
+      arrived = REDUCED ? null : step;
       render();
+      if (next) feel(before.pos, step);
+      if (S.game.over && !(before && before.over)) setTimeout(showOver, REDUCED ? 0 : 1500);
     }
   };
 
@@ -580,7 +571,12 @@ export function mount(root, ctx) {
     load();
     bindSetup();
     bindEvents();
+    if (online.device) {
+      S.sound = online.loud;
+      S.game = null;
+    }
     renderSound();
+    if (online.device) return;
     if (S.game) setPosition(S.game.pos);
     render();
     if (!S.game) openSetup();

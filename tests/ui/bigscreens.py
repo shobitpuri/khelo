@@ -6,7 +6,7 @@ from helpers import *
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp/big"
 WIDTH, HEIGHT = (int(v) for v in (sys.argv[2] if len(sys.argv) > 2 else "2560x1440").split("x"))
-GAMES = ["Ludo", "Snakes & Ladders", "Business", "Chess", "Party Chess", "Word Tiles", "Chinese Checkers", "Connect 4", "Colour Clash", "Bluff", "Donkey", "Tambola", "Seep", "Name Place Animal Thing", "Tic Tac Toe", "Raja Mantri Chor Sipahi", "Dots and Boxes", "Hangman", "Atlas"]
+GAMES = ["Ludo", "Snakes & Ladders", "Business", "Chess", "Party Chess", "Word Tiles", "Chinese Checkers", "Connect 4", "Colour Clash", "Bluff", "Donkey", "Tambola", "Seep", "Teen Do Paanch", "Teen Patti", "Poker", "Name Place Animal Thing", "Tic Tac Toe", "Raja Mantri Chor Sipahi", "Dots and Boxes", "Hangman", "Atlas"]
 os.makedirs(OUT, exist_ok=True)
 AUDIT = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "audit.js")).read()
 problems = []
@@ -63,7 +63,7 @@ with sync_playwright() as p:
         audit(tv, f"{title} tv page")
         if game_frame(tv):
             audit(game_frame(tv), f"{title} tv game")
-        asha.click("text=👑 Host")
+        asha.locator(".gamehost.device #newBtn:visible, #phoneMain .phicon:has-text('Host'):visible").first.click()
         asha.locator("#phoneSheet button", has_text="Back to the lobby").click()
         asha.locator("#phoneSheet button", has_text="End game").click()
         wait_text(asha, "You're the host")

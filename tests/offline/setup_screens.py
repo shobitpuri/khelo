@@ -1,4 +1,4 @@
-"""Checks every game's setup screen follows the same pattern, and that kit setups carry names and colours into the game.
+"""Checks that kit setups carry names and colours into the game, and that CPU speed works. The look is in setup.py.
 
 Saves a phone screenshot of each setup to /tmp/setup_<game>.png.
 """
@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get("KHELO_URL", "http://127.0.0.1:8080")
 CLASSIC = ["ludo", "snakes", "business", "chess", "partychess", "checkers", "connect4", "wordtiles"]
-KIT = ["clash", "bluff", "donkey", "tambola", "seep", "npat", "tictactoe", "rmcs", "dots", "hangman", "atlas"]
+KIT = ["clash", "bluff", "donkey", "tambola", "seep", "teendopaanch", "teenpatti", "poker", "npat", "tictactoe", "rmcs", "dots", "hangman", "atlas"]
 HOTSEAT = {"tictactoe", "dots", "hangman", "atlas"}
 
 checks = []
@@ -28,20 +28,6 @@ def open_setup(browser, game):
     page.wait_for_function(f"document.getElementById('game-{game}')?.shadowRoot?.getElementById('setup')?.hidden === false")
     page.wait_for_timeout(300)
     return page
-
-
-def shared_pattern(page, game):
-    facts = root_eval(page, game, """
-      const form = root.getElementById('setup');
-      return {
-        dots: !!form.querySelector('.quad'),
-        title: form.querySelector('h2').textContent,
-        start: form.querySelector('button[type=submit]').textContent.trim(),
-        back: !!form.querySelector('.backlink'),
-        rows: form.querySelectorAll('.prow, .side-row, .srow').length || form.querySelectorAll('[data-kind=cpu]').length
-      };""")
-    check(f"{game}: setup has the colour dots, title, back link and Start game", facts["dots"] and facts["title"] == "New game" and facts["back"] and facts["start"] == "Start game", facts)
-    check(f"{game}: every seat can be set to Person or CPU", facts["rows"] >= 2, facts)
 
 
 def kit_flow(page, game):
@@ -93,10 +79,13 @@ def cpu_speed(browser):
     page = open_setup(browser, "connect4")
     relaxed = root_eval(page, "connect4", "return root.querySelector('#paceField [data-pace=slow]').getAttribute('aria-pressed');")
     check("CPU speed starts on Relaxed", relaxed == "true", relaxed)
-    hidden = root_eval(page, "connect4", "return root.getElementById('paceField').hidden;")
-    check("CPU speed hides when nobody is a CPU", hidden)
+    root_eval(page, "connect4", "root.querySelector('[data-kind=human][data-p=\"1\"]').click();")
+    page.wait_for_timeout(50)
+    hidden = root_eval(page, "connect4", "return root.getElementById('options').hidden;")
+    check("game options hide when nobody is a CPU and there is nothing else to choose", hidden)
     root_eval(page, "connect4", "root.querySelector('[data-kind=cpu][data-p=\"1\"]').click();")
-    shown = root_eval(page, "connect4", "return !root.getElementById('paceField').hidden;")
+    page.wait_for_timeout(50)
+    shown = root_eval(page, "connect4", "return !root.getElementById('paceField').hidden && !root.getElementById('options').hidden;")
     check("CPU speed shows once a CPU plays", shown)
     root_eval(page, "connect4", "root.querySelector('#paceField [data-pace=fast]').click();")
     page.reload()
@@ -113,7 +102,6 @@ with sync_playwright() as p:
         page = open_setup(browser, game)
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.screenshot(path=f"/tmp/setup_{game}.png", full_page=True)
-        shared_pattern(page, game)
         if game in KIT:
             kit_flow(page, game)
         page.close()

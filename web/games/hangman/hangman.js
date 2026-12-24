@@ -8,14 +8,12 @@ export function mount(root, ctx) {
   const STORE_KEY = 'hangman-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
   const GAME = {
     title: 'Hangman',
-    logo: '<svg viewBox="0 0 40 40" width="38" height="38"><rect x="2" y="2" width="36" height="36" rx="8" fill="#fffaf0"/><path d="M8 34h16M12 34V7h14v5" stroke="#6b4423" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="26" cy="16" r="4" fill="none" stroke="#2b1d12" stroke-width="2.4"/><path d="M26 20v7M26 23l-4 3M26 23l4 3M26 27l-3 5M26 27l3 5" stroke="#2b1d12" stroke-width="2.4" stroke-linecap="round"/></svg>',
-    lead: 'Guess the hidden word one letter at a time before the drawing is finished.',
+    sides: true,
     min: 2,
     max: 8,
     defaultCpus: 2,
     levels: true,
     hotseat: true,
-    note: 'Share this screen and pass it round, or play the computer. Or play online from the games menu.',
     options: [{ key: 'rounds', label: 'Words', sub: 'Rounds in the game', choices: [['3', 3], ['5', 5], ['8', 8]], value: 5 }],
     rules: `<ul>
       <li>Everyone guesses the same hidden word. You know its category and how many letters it has.</li>
@@ -25,14 +23,19 @@ export function mount(root, ctx) {
       <li>Most points after the last word wins.</li>
     </ul>`
   };
-  const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, cpuDelay });
-  const { colorOf, esc, finish, game, randomInt, render, save, say, sfx, shuffle, toast, winsText } = kit;
+  const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, cpuDelay, hideSecrets });
+  const { colorOf, esc, finish, game, moment, randomInt, render, save, say, sfx, shuffle, toast, winsText } = kit;
 
   const rounds = G => (G.rules && G.rules.rounds) || 5;
   let shown = { round: 0, misses: 0, letters: '' };
   const pointsText = n => (n === 1 ? '1 point' : `${n} points`);
 
   /* ---------- rules ---------- */
+
+  function hideSecrets(G) {
+    if (G.phase === 'break' || G.over) return {};
+    return { word: pattern(G.word, G.guessed), used: [] };
+  }
 
   function setupGame(G) {
     G.scores = G.players.map(() => 0);
@@ -128,8 +131,12 @@ export function mount(root, ctx) {
     G.phase = 'break';
     G.result = G.word;
     say(text);
-    if (winner >= 0) online.event({ big: G.word, text: `${G.players[winner].name} got it`, color: colorOf(winner), ids: [G.players[winner].id] });
-    else online.event({ big: G.word, text: 'Nobody got it this time', color: '#6b5844', ids: [] });
+    if (winner >= 0) {
+      moment(winner, 'Got it!');
+      online.event({ big: G.word, mood: 'good', text: `${G.players[winner].name} got it`, color: colorOf(winner), ids: [G.players[winner].id] });
+    } else {
+      online.event({ big: G.word, mood: 'bad', text: 'Nobody got it this time', color: '#6b5844', ids: [] });
+    }
     if (G.round >= rounds(G)) {
       const order = G.players.map((p, pi) => pi).sort((a, b) => G.scores[b] - G.scores[a]);
       finish(order, winsText(G.players[order[0]].name), pi => pointsText(G.scores[pi]));

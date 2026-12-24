@@ -1,9 +1,11 @@
 import { cpuPace } from '../shared/pace.js';
-import { REDUCED, asCpu, esc, ordinal, sleep } from '../shared/util.js';
-import { createSound } from '../shared/sound.js';
-import { confetti as launchConfetti } from '../shared/confetti.js';
-import { createToast } from '../shared/toast.js';
+import { REDUCED, asCpu, esc, sleep } from '../shared/util.js';
+import { createMoments } from '../shared/moments.js';
+import { badgeFor, stampOn } from '../shared/players.js';
+import { createSounds } from '../shared/sounds.js';
 import { createOverlays } from '../shared/overlays.js';
+import { showResults } from '../shared/results.js';
+import { bindSeats, colourRowsHtml, seatedPlayers } from '../shared/seats.js';
 import { WORDS, loadWords } from './words.js';
 import { ALPHABET, CENTER, COUNTS, PREMIUM, SIZE, VALUES, analyse } from './board.js';
 import { chooseCpuMove, findMoves } from './finder.js';
@@ -18,7 +20,7 @@ export function mount(root, ctx) {
     yellow: { label: 'Yellow', c: '#f5b800', d: '#b07f00', on: '#2b1d00' },
     blue:   { label: 'Blue',   c: '#2563e0', d: '#163f9c', on: '#ffffff' }
   };
-  const online = ctx.online || { active: false, changed() {}, event() {} };
+  const online = ctx.online || { active: false, changed() {}, event() {}, move() {} };
   const STORE_KEY = 'words-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
   const $ = id => root.getElementById(id);
 
@@ -26,7 +28,7 @@ export function mount(root, ctx) {
 
   function defaultState() {
     return {
-      setup: { count: 2, players: COLORS.map((color, i) => ({ name: '', color, cpu: i === 1 })), level: 2 },
+      setup: { count: 2, players: COLORS.map((color, i) => ({ name: '', color, cpu: i > 0 })), level: 2 },
       sound: true,
       game: null
     };
@@ -44,22 +46,15 @@ export function mount(root, ctx) {
 
   const game = () => S.game;
   const current = () => S.game.players[S.game.turn];
+  const mySeat = () => S.game.players.findIndex(p => p.id === online.me);
+  const holder = () => (online.device ? S.game.players[mySeat()] || null : current());
   const humans = () => S.game.players.filter(p => !p.cpu).length;
   const ready = () => !!WORDS;
 
   /* ---------- sound ---------- */
 
-  const sound = createSound(() => S.sound);
-  const wakeAudio = sound.wakeAudio;
-
-  const tone = sound.tone;
-
-  const sfx = {
-    tap() { tone(330, 0.05, 'triangle', 0.08); },
-    play() { [392, 523, 659].forEach((f, i) => tone(f, 0.14, 'triangle', 0.07, i * 0.07)); },
-    bingo() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.2, 'triangle', 0.08, i * 0.09)); },
-    nope() { tone(160, 0.15, 'sine', 0.06); }
-  };
+  const sounds = createSounds(() => S.sound && !online.table);
+  const moments = createMoments({ play: sounds.play, confettiBox: $('confetti') });
 
   /* ---------- game flow ---------- */
 
@@ -163,16 +158,11 @@ export function mount(root, ctx) {
     G.log.unshift({ who: G.turn, text: main, score: result.score });
     refill(player);
     if (result.bingo) {
-      online.event({ big: 'BINGO!', text: `${player.name} used all seven tiles: ${main} for ${result.score}`, color: META[player.color].c, ids: [player.id] });
+      online.event({ big: 'BINGO!', mood: 'good', text: `${player.name} used all seven tiles: ${main} for ${result.score}`, color: META[player.color].c, ids: [player.id] });
     } else if (result.score >= 30) {
-      online.event({ big: `${result.score} POINTS!`, text: `${player.name} played ${main}`, color: META[player.color].c, ids: [player.id] });
+      online.event({ big: `${result.score} POINTS!`, mood: 'good', text: `${player.name} played ${main}`, color: META[player.color].c, ids: [player.id] });
     }
-    if (result.bingo) {
-      sfx.bingo();
-      toast(`${player.name} used all seven tiles: +50 bonus!`);
-    } else {
-      sfx.play();
-    }
+    stampScore();
     if (!player.rack.length && !G.bag.length) {
       finishGame(player);
       return;
@@ -180,13 +170,38 @@ export function mount(root, ctx) {
     nextTurn();
   }
 
+  function stampScore() {
+    const G = game();
+    const [entry] = G.log;
+    const sq = G.last[Math.floor(G.last.length / 2)];
+    const at = n => `${(n + 0.5) * 100 / SIZE}%`;
+    setTimeout(() => stampOn($('wboard'), { style: { left: at(sq % SIZE), top: at(Math.floor(sq / SIZE)) } }, `+${entry.score}`), 0);
+    sounds.play(entry.score >= 30 ? 'big' : 'stamp');
+  }
+
+  function toHost(tiles) {
+    const rack = [...S.hostRack];
+    return tiles.map(t => {
+      const i = rack.indexOf(t.b ? '?' : t.l);
+      rack[i] = null;
+      return { sq: t.sq, i, l: t.l };
+    });
+  }
+
+  function askHost(action) {
+    online.send(action);
+    resetTurnState();
+    render();
+  }
+
   function playHuman() {
     const G = game();
     if (busy || !G || G.over || current().cpu || !ready()) return;
     const placed = tentative.map(t => ({ sq: t.sq, l: t.l, b: t.b }));
     const result = analyse(G.board, placed, G.firstMove);
-    if (!result.ok) {
-      sfx.nope();
+    if (!result.ok) return;
+    if (online.device) {
+      askHost({ a: 'play', tiles: toHost(tentative) });
       return;
     }
     const player = current();
@@ -208,6 +223,10 @@ export function mount(root, ctx) {
     const G = game();
     const p = current();
     if (G.bag.length < 7 || !indices.length) return;
+    if (online.device) {
+      askHost({ a: 'swap', tiles: toHost(indices.map(i => ({ l: p.rack[i], b: p.rack[i] === '?' }))).map(t => t.i) });
+      return;
+    }
     const out = indices.map(i => p.rack[i]);
     p.rack = p.rack.filter((_, i) => !indices.includes(i));
     refill(p);
@@ -236,7 +255,7 @@ export function mount(root, ctx) {
     }
     tentative.push({ sq, rackIndex, l: letter, b: false });
     selectedRack = -1;
-    sfx.tap();
+    sounds.play('piece', 0.6);
     render();
   }
 
@@ -251,6 +270,7 @@ export function mount(root, ctx) {
 
   function canAct() {
     const G = game();
+    if (online.device) return !!G && !G.over && !busy && G.turn === mySeat() && !current().cpu && ready() && !anyOpen();
     return G && !G.over && !busy && !current().cpu && ready() && !anyOpen() && (humans() < 2 || revealed === G.turn);
   }
 
@@ -273,15 +293,19 @@ export function mount(root, ctx) {
     }
     if (rackUsed(i)) return;
     selectedRack = selectedRack === i ? -1 : i;
-    sfx.tap();
+    sounds.play('piece', 0.6);
     render();
   }
 
   /* ---------- dragging ---------- */
 
   function pointerDown(e) {
-    if (!canAct() || swapping) return;
+    if (!canAct()) return;
     const rackTile = e.target.closest('.rtile');
+    if (swapping) {
+      if (rackTile) tapRack(+rackTile.dataset.i);
+      return;
+    }
     const boardSq = e.target.closest('.sq');
     let source = null;
     if (rackTile && !rackUsed(+rackTile.dataset.i)) source = { kind: 'rack', index: +rackTile.dataset.i, el: rackTile };
@@ -331,7 +355,7 @@ export function mount(root, ctx) {
       place(d.index, +sqEl.dataset.sq);
     } else if (d.kind === 'board' && sqEl && freeSquare(+sqEl.dataset.sq)) {
       tentative.find(t => t.sq === d.sq).sq = +sqEl.dataset.sq;
-      sfx.tap();
+      sounds.play('piece', 0.6);
       render();
     } else if (d.kind === 'board' && onRack) {
       takeBack(d.sq);
@@ -346,10 +370,19 @@ export function mount(root, ctx) {
 
   function scheduleCpu() {
     clearTimeout(cpuTimer);
-    if (!ctx.active()) return;
+    if (online.device || !ctx.active()) return;
     const G = game();
     if (!G || G.over || busy || anyOpen() || !ready() || !current().cpu) return;
     cpuTimer = setTimeout(cpuTurn, (REDUCED ? 200 : 700) * cpuPace());
+  }
+
+  async function showLay(placed) {
+    for (const t of placed) {
+      cpuShow.push(t);
+      render();
+      sounds.play('piece', 0.6);
+      await sleep(REDUCED ? 30 : 220);
+    }
   }
 
   async function cpuTurn() {
@@ -378,12 +411,8 @@ export function mount(root, ctx) {
       }
       return;
     }
-    for (const t of move.placed) {
-      cpuShow.push(t);
-      render();
-      sfx.tap();
-      await sleep(REDUCED ? 30 : 220);
-    }
+    online.move({ t: 'lay', placed: move.placed });
+    await showLay(move.placed);
     await sleep(REDUCED ? 50 : 350);
     busy = false;
     if (game() !== G || G.turn !== turn) return;
@@ -442,20 +471,21 @@ export function mount(root, ctx) {
       return;
     }
 
-    $('scores').innerHTML = G.players.map((p, i) => {
-      const m = META[p.color];
-      const badge = p.cpu && !/cpu/i.test(p.name) ? '<span class="badge">CPU</span>' : '';
-      return `<span class="sc${!G.over && i === G.turn ? ' on' : ''}" style="--c:${m.c};--on:${m.on}"><i></i>${esc(p.name)}${badge} <b>${p.score}</b></span>`;
-    }).join('') + `<span class="bag">${G.bag.length} in bag</span>`;
+    $('scores').innerHTML = G.players.map((player, i) => {
+      const badge = badgeFor(player, online);
+      return `<section class="player${!G.over && i === G.turn ? ' on' : ''}" style="--c:${META[player.color].c}"><span class="chip"></span><b class="pname">${esc(player.name)}</b>${badge ? `<span class="badge">${badge}</span>` : ''}<span class="info"><span class="sub">${player.score} points</span></span></section>`;
+    }).join('');
 
     const p = current();
+    const mine = holder();
     const status = $('status');
     status.className = 'status';
     let message = '';
-    const hidden = !online.active && humans() > 1 && !p.cpu && revealed !== G.turn && !G.over;
+    const hidden = !online.active && !online.device && humans() > 1 && !p.cpu && revealed !== G.turn && !G.over;
     if (!ready()) message = 'Loading the word list.';
     else if (G.over) message = 'Game over.';
     else if (p.cpu) message = `${asCpu(p.name)} is thinking.`;
+    else if (online.device && G.turn !== mySeat()) message = `${p.name} is looking for a word.`;
     else if (online.active && !tentative.length && !swapping) message = `${p.name} is looking for a word.`;
     else if (hidden) message = `${p.name}'s turn. Pass the screen to ${p.name}.`;
     else if (swapping) message = G.bag.length >= 7 ? 'Tap the tiles you want to swap.' : 'Fewer than 7 tiles left in the bag, so you can\u2019t swap.';
@@ -472,12 +502,12 @@ export function mount(root, ctx) {
     else message = selectedRack >= 0 ? 'Tap a square to place the tile.' : `${p.name}, your turn. Tap a tile, then a square.`;
     status.textContent = message;
 
-    if (p.cpu || G.over) {
-      $('rack').innerHTML = `<div class="rackmsg">${G.over ? 'Game over' : `${esc(asCpu(p.name))} is choosing a word`}</div>`;
+    if (!mine || mine.cpu || G.over) {
+      $('rack').innerHTML = `<div class="rackmsg">${G.over ? 'Game over' : `${esc(p.name)} is choosing a word`}</div>`;
     } else if (hidden) {
       $('rack').innerHTML = `<button type="button" class="cover" id="reveal">Show ${esc(p.name)}'s tiles</button>`;
     } else {
-      $('rack').innerHTML = p.rack.map((letter, i) => {
+      $('rack').innerHTML = mine.rack.map((letter, i) => {
         const cls = ['rtile'];
         if (rackUsed(i)) cls.push('used');
         if (i === selectedRack) cls.push('sel');
@@ -489,7 +519,7 @@ export function mount(root, ctx) {
 
     $('log').innerHTML = G.log.length ? G.log.slice(0, 40).map(entry => {
       const who = entry.who >= 0 ? G.players[entry.who] : null;
-      const color = who ? META[who.color].c : '#cbb898';
+      const color = who ? META[who.color].c : '#cfc4ae';
       return `<li style="--c:${color}"><i></i><span><b>${esc(entry.text)}</b>${who ? ` <small>${esc(who.name)}</small>` : ''}</span>${entry.score !== undefined ? `<em>${entry.score}</em>` : ''}</li>`;
     }).join('') : '<li><span class="none">No words yet.</span></li>';
 
@@ -508,6 +538,7 @@ export function mount(root, ctx) {
     $('shuffleBtn').disabled = !active || !!swapping;
     $('recallBtn').disabled = !active || (!tentative.length && !swapping);
     $('recallBtn').textContent = swapping ? 'Cancel' : 'Recall';
+    $('swapBtn').textContent = G ? `Swap (${G.bag.length}\u00a0left)` : 'Swap';
     $('swapBtn').disabled = !active || !!swapping || !G || G.bag.length < 7;
     $('passBtn').disabled = !active || !!swapping;
   }
@@ -541,22 +572,7 @@ export function mount(root, ctx) {
     const st = S.setup;
     $('countSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.n === st.count)));
     const active = st.players.slice(0, st.count);
-    $('rows').innerHTML = active.map((p, i) => {
-      const m = META[p.color];
-      const swatches = COLORS.map(color => {
-        const owner = active.findIndex(q => q.color === color);
-        const taken = owner >= 0 && owner !== i;
-        const title = taken ? `Swap colours with Player ${owner + 1}` : META[color].label;
-        return `<button type="button" class="swatch${taken ? ' taken' : ''}" data-i="${i}" data-c="${color}" aria-pressed="${p.color === color}" aria-label="${title}" title="${title}" style="--c:${META[color].c};--d:${META[color].d};--on:${META[color].on}"><span>${taken ? owner + 1 : ''}</span></button>`;
-      }).join('');
-      return `<div class="prow" style="--c:${m.c};--d:${m.d};--on:${m.on}">
-        <span class="pchip" aria-hidden="true">${i + 1}</span>
-        <label class="sr" for="pname${i}">Player ${i + 1} name</label>
-        <input id="pname${i}" data-i="${i}" maxlength="16" placeholder="${p.cpu ? `CPU ${i + 1}` : `Player ${i + 1}`}" value="${esc(p.name)}">
-        <div class="sw" role="group" aria-label="Player ${i + 1} colour">${swatches}</div>
-        <div class="kind" role="group" aria-label="Player ${i + 1} is played by"><button type="button" data-kind="human" data-i="${i}" aria-pressed="${!p.cpu}">Person</button><button type="button" data-kind="cpu" data-i="${i}" aria-pressed="${!!p.cpu}">CPU</button></div>
-      </div>`;
-    }).join('');
+    $('rows').innerHTML = colourRowsHtml(active, COLORS, META);
     $('levelField').hidden = !active.some(p => p.cpu);
     $('levelSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.level === (st.level || 2))));
   }
@@ -566,21 +582,14 @@ export function mount(root, ctx) {
     const ranked = G.players.map((p, i) => i).sort((a, b) => G.players[b].score - G.players[a].score);
     const top = G.players[ranked[0]];
     const tie = ranked.length > 1 && G.players[ranked[1]].score === top.score;
-    $('overTitle').textContent = tie ? 'It\u2019s a tie!' : `${top.name} wins!`;
-    $('overText').textContent = 'Final scores, after leftover tiles are taken off.';
-    $('podium').innerHTML = ranked.map((pi, place) => {
-      const p = G.players[pi];
-      const m = META[p.color];
-      return `<li style="--c:${m.c};--on:${m.on}"><span class="place">${ordinal(place + 1)}</span><span class="pc"></span><b>${esc(p.name)}</b><small>${p.score}</small></li>`;
-    }).join('');
+    showResults(root, {
+      title: tie ? 'It\u2019s a tie!' : `${top.name} wins!`,
+      text: 'Final scores, after leftover tiles are taken off.',
+      colour: tie ? '' : META[top.color].c,
+      rows: ranked.map(pi => ({ name: G.players[pi].name, colour: META[G.players[pi].color].c, note: String(G.players[pi].score) }))
+    });
     openOverlay('over');
-    if (!tie) confetti();
-    sfx.bingo();
-  }
-
-  const toast = createToast($('toast'));
-  function confetti() {
-    launchConfetti($('confetti'), COLORS.map(c => META[c].c));
+    if (!tie) moments.win(root.querySelector('.s-winner'), { colour: META[top.color].c });
   }
 
   function renderSound() {
@@ -624,7 +633,7 @@ export function mount(root, ctx) {
     $('rack').addEventListener('click', e => {
       if (e.target.closest('#reveal')) {
         revealed = game().turn;
-        wakeAudio();
+        sounds.wake();
         render();
       }
     });
@@ -636,7 +645,7 @@ export function mount(root, ctx) {
       }
     });
     $('playBtn').addEventListener('click', () => {
-      wakeAudio();
+      sounds.wake();
       if (swapping) swapTiles([...swapping]);
       else playHuman();
     });
@@ -649,7 +658,7 @@ export function mount(root, ctx) {
         const j = Math.floor(Math.random() * (i + 1));
         [p.rack[i], p.rack[j]] = [p.rack[j], p.rack[i]];
       }
-      sfx.tap();
+      sounds.play('piece', 0.6);
       render();
       save();
     });
@@ -668,7 +677,8 @@ export function mount(root, ctx) {
     });
     $('passBtn').addEventListener('click', () => {
       if (!canAct()) return;
-      passTurn();
+      if (online.device) askHost({ a: 'pass' });
+      else passTurn();
     });
     $('letters').addEventListener('click', e => {
       const b = e.target.closest('[data-l]');
@@ -691,7 +701,7 @@ export function mount(root, ctx) {
     $('soundBtn').addEventListener('click', () => {
       S.sound = !S.sound;
       renderSound();
-      wakeAudio();
+      sounds.wake();
       save();
     });
     $('newBtn').addEventListener('click', () => {
@@ -719,39 +729,11 @@ export function mount(root, ctx) {
       renderSetup();
       save();
     });
-    $('rows').addEventListener('click', e => {
-      const swatch = e.target.closest('.swatch');
-      if (swatch) {
-        const players = S.setup.players;
-        const i = +swatch.dataset.i;
-        const j = players.findIndex(p => p.color === swatch.dataset.c);
-        players[j].color = players[i].color;
-        players[i].color = swatch.dataset.c;
-        renderSetup();
-        save();
-      }
-      const kind = e.target.closest('[data-kind]');
-      if (kind) {
-        S.setup.players[+kind.dataset.i].cpu = kind.dataset.kind === 'cpu';
-        renderSetup();
-        save();
-      }
-    });
-    $('rows').addEventListener('input', e => {
-      const i = e.target.dataset.i;
-      if (i === undefined) return;
-      S.setup.players[+i].name = e.target.value;
-      save();
-    });
+    bindSeats($('rows'), { players: () => S.setup.players, render: renderSetup, save });
     $('setupForm').addEventListener('submit', e => {
       e.preventDefault();
-      wakeAudio();
-      const players = S.setup.players.slice(0, S.setup.count).map((p, i) => ({
-        name: p.name.trim() || (p.cpu ? `CPU ${i + 1}` : `Player ${i + 1}`),
-        color: p.color,
-        cpu: !!p.cpu
-      }));
-      startGame(players, S.setup.level || 2);
+      sounds.wake();
+      startGame(seatedPlayers(S.setup), S.setup.level || 2);
     });
 
     document.addEventListener('keydown', e => {
@@ -851,6 +833,36 @@ export function mount(root, ctx) {
     }
   };
 
+  const sameTiles = (a, b) => [...a].sort().join() === [...b].sort().join();
+
+  online.adapter.snapshot = id => {
+    const G = game();
+    if (!G) return { game: null };
+    const blank = tiles => tiles.map(() => '');
+    return { game: { ...G, bag: blank(G.bag), players: G.players.map(p => (p.id === id || G.over ? p : { ...p, rack: blank(p.rack) })) } };
+  };
+
+  online.adapter.play = async move => {
+    if (S.game && move.t === 'lay') await showLay(move.placed);
+  };
+
+  online.adapter.apply = state => {
+    const before = S.game;
+    const oldRack = before && holder() ? holder().rack : [];
+    S.game = state.game;
+    if (!S.game) return;
+    const me = holder();
+    S.hostRack = me ? [...me.rack] : [];
+    cpuShow = [];
+    if (me && sameTiles(oldRack, me.rack)) me.rack = oldRack;
+    else resetTurnState();
+    if (!S.game.over && !$('over').hidden) overlays.hideAll();
+    render();
+    const played = before && S.game.log.length > before.log.length && S.game.log[0].score > 0;
+    if (played) stampScore();
+    if (S.game.over && !(before && before.over)) setTimeout(showOver, REDUCED ? 0 : 900);
+  };
+
   /* ---------- boot ---------- */
 
   function start(data) {
@@ -864,10 +876,14 @@ export function mount(root, ctx) {
     if (isValid(loaded)) S = { ...defaultState(), ...loaded };
 
     bindEvents();
+    if (online.device) {
+      S.sound = online.loud;
+      S.game = null;
+    }
     renderSound();
     render();
     if (S.game && S.game.over) showOver();
-    else if (!S.game) openSetup();
+    else if (!S.game && !online.device) openSetup();
     loadWords().then(render).catch(() => {
       $('status').textContent = 'This browser could not unpack the word list. Try a recent Chrome, Safari or Firefox.';
     });

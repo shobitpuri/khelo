@@ -1,13 +1,12 @@
 import { app } from '../online/core.js';
 import { checked, route } from '../online/routing.js';
+import { startHome } from './home.js';
 import { loadAllGames } from './loader.js';
 import { registerOffline, saveForOffline } from './offline.js';
 import { hideLoading } from './splash.js';
 import { contextFor, currentView, setHash, showView } from './view.js';
 
-function openFromCard(e) {
-  e.preventDefault();
-  const id = e.currentTarget.dataset.game;
+function openGame(id) {
   showView(id);
   setHash(id);
 }
@@ -36,7 +35,7 @@ async function exposeTestHook() {
   window.__khelo = { ctx: contextFor };
 }
 
-document.querySelectorAll('[data-game]').forEach(card => card.addEventListener('click', openFromCard));
+startHome(openGame);
 window.addEventListener('hashchange', onHashChange);
 if (new URLSearchParams(location.search).has('frame')) hideLoading();
 else revealWhenReady();

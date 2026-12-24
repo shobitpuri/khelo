@@ -1,6 +1,10 @@
 import os
+import sys
 import json
 from playwright.sync_api import sync_playwright
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from setup_help import everyone_plays, open_options
 
 errors = []
 checks = []
@@ -24,8 +28,10 @@ def fresh(page, clock=None, flip=False):
     page.evaluate("() => localStorage.removeItem('chess-v1')")
     page.reload()
     page.wait_for_timeout(200)
-    page.fill("#whiteName", "Asha")
-    page.fill("#blackName", "Ravi")
+    page.fill("#wName", "Asha")
+    page.fill("#bName", "Ravi")
+    everyone_plays(page, 2)
+    open_options(page)
     if clock:
         page.click(f"#clockSeg [data-min='{clock}']")
     if flip:
@@ -46,7 +52,7 @@ with sync_playwright() as p:
     page.evaluate("() => 0")
     play(page, "f7f6 d2d4 g7g5")
     play(page, "d1h5")
-    page.wait_for_timeout(900)
+    page.wait_for_timeout(1900)
     g = saved(page)
     checks.append(("scholar-style mate detected", g["result"] == {"winner": "w", "reason": "checkmate"} and page.is_visible("#over")))
     page.screenshot(path="/tmp/c-phone-mate.png")
@@ -91,6 +97,7 @@ with sync_playwright() as p:
     desk.evaluate("() => localStorage.removeItem('chess-v1')")
     desk.reload()
     desk.wait_for_timeout(200)
+    everyone_plays(desk, 2)
     desk.click("text=Start game")
     for mv in "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5c6 d7c6".split():
         files = "abcdefgh"

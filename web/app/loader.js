@@ -1,5 +1,7 @@
-import { addPaceField } from '../games/shared/pace.js';
+import { wakeAudio } from '../games/shared/sounds.js';
+import { createAnnouncer } from './announce.js';
 import { GAMES } from './registry.js';
+import { dressSheets } from './sheets.js';
 
 const loading = {};
 const loaded = {};
@@ -20,21 +22,17 @@ export function isLoaded(id) {
   return !!loaded[id];
 }
 
+function styleFiles(id) {
+  const table = GAMES[id].kit ? ['shared/widgets.css', 'shared/cards.css', 'kit/table.css'] : ['shared/board.css'];
+  return ['shared/label.css', 'shared/host.css', 'shared/play.css', ...table, `${id}/${id}.css`, 'shared/sheets.css'];
+}
+
 async function fetchGame(id) {
-  const folder = new URL(`../games/${id}/`, import.meta.url);
-  const kit = new URL('../games/kit/', import.meta.url);
-  const shared = new URL('../games/shared/host.css', import.meta.url);
-  const markupUrl = GAMES[id].kit ? new URL('kit.html', kit) : new URL(`${id}.html`, folder);
-  const setup = new URL('../games/shared/setup.css', import.meta.url);
-  const widgets = new URL('../games/shared/widgets.css', import.meta.url);
-  const cards = new URL('../games/shared/cards.css', import.meta.url);
-  const styleUrls = GAMES[id].kit ? [setup, new URL('kit.css', kit), widgets, cards] : [setup];
-  const header = new URL('../games/shared/header.css', import.meta.url);
-  styleUrls.push(new URL(`${id}.css`, folder), shared, header);
+  const file = path => new URL(`../games/${path}`, import.meta.url);
   const [module, markup, ...styles] = await Promise.all([
-    import(new URL(`${id}.js`, folder).href),
-    readText(markupUrl),
-    ...styleUrls.map(readText)
+    import(file(`${id}/${id}.js`).href),
+    readText(file(GAMES[id].kit ? 'kit/kit.html' : `${id}/${id}.html`)),
+    ...styleFiles(id).map(path => readText(file(path)))
   ]);
   if (module.preload) await module.preload();
   loaded[id] = { module, markup, css: styles.join('\n') };
@@ -47,13 +45,28 @@ async function readText(url) {
   return response.text();
 }
 
+function shareMoments(ctx) {
+  const online = ctx.online || { active: false, changed() {}, move() {}, hold() {}, event() {} };
+  const tellOthers = online.event;
+  if (!online.device && !online.table) {
+    online.event = event => {
+      ctx.announce(event);
+      tellOthers(event);
+    };
+  }
+  if (online.active && !online.table) wakeAudio();
+  ctx.online = online;
+}
+
 export function mountGame(host, id, ctx) {
   const game = loaded[id];
   if (!game) throw new Error(`${id} is not loaded yet`);
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `<style>${game.css}</style>${game.markup}`;
+  dressSheets(root, id);
+  ctx.announce = createAnnouncer(root, id, () => ctx.active() && !(ctx.online && ctx.online.table));
+  shareMoments(ctx);
   game.module.mount(root, ctx);
-  addPaceField(root);
   ctx.boot();
   return root;
 }

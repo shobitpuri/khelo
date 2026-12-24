@@ -64,66 +64,41 @@ with sync_playwright() as p:
         assert states > 8, "game did not progress"
     print("\n".join(e for e in errors if "ERR_TUNNEL" not in e) or "no errors")
 
-BOARD_STEP = {
-    "Chess": ("#phMirror .cell.mine", "#phMirror .cell.legal"),
-    "Chinese Checkers": ("#phMirror circle.marble[stroke='#2b1d12']", "#phMirror circle.target"),
-}
+OPENING = [(52, 36), (62, 45), (61, 34), (57, 42), (51, 43), (58, 44)]
 
 
-OPENING = [(52, 36), (62, 45), (61, 34), (57, 42), (51, 43), (58, 44), (60, 62), (48, 40), (49, 41), (55, 47)]
+def chess_play(phone):
+    for made, (frm, to) in enumerate(OPENING):
+        wait_game(phone, "Asha to move", 30000)
+        phone.locator(f"#deviceGame .cell[data-sq='{frm}']").click()
+        phone.locator(f"#deviceGame .cell[data-sq='{to}']").click()
+        phone.wait_for_timeout(700)
+    return made + 1
 
 
-def chess_play(phone, moves):
+def checkers_play(phones):
     made = 0
-    for frm, to in OPENING:
-        if made >= moves:
-            break
-        phone.wait_for_selector(".phturn", timeout=30000)
-        before = phone.evaluate("JSON.parse(localStorage.getItem('chess-v1-online') || 'null')")
-        phone.locator(f"#phMirror .cell[data-sq='{frm}']").click()
-        phone.locator(f"#phMirror .cell[data-sq='{to}']").click()
-        time.sleep(1.2)
-        made += 1
-    return made
-
-
-def board_play(phone, game, moves):
-    if game == "Chess":
-        return chess_play(phone, moves)
-    pick, dest = BOARD_STEP[game]
-    made = 0
-    deadline = time.time() + 90
-    while made < moves and time.time() < deadline:
-        if not phone.locator(".phturn").count():
-            time.sleep(0.3)
-            continue
-        pieces = phone.locator(pick)
-        for k in range(pieces.count()):
-            pieces.nth((k + made * 3) % pieces.count()).click()
-            if phone.locator(dest).count():
+    for turn in range(6):
+        phone, name = phones[turn % 2], ("Asha", "Ravi")[turn % 2]
+        wait_game(phone, f"{name}, pick a marble")
+        marbles = phone.locator("#star .marble[stroke-width='.17']")
+        for k in range(marbles.count()):
+            marbles.nth(k).dispatch_event("click")
+            if phone.locator("#star .target").count():
+                phone.locator("#star .target").first.dispatch_event("click")
+                made += 1
                 break
-        if phone.locator(dest).count():
-            phone.locator(dest).first.click()
-            made += 1
-            time.sleep(0.8)
+        phone.wait_for_timeout(1200)
     return made
 
 
 if game in ("Chess", "Chinese Checkers"):
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
-        tv, phones = setup(browser, game, 1 if game == "Chess" else 0, names=("Asha",) if game == "Chess" else ("Asha", "Ravi"))
-        if game == "Chess":
-            made = board_play(phones[0], game, 6)
-        else:
-            made = 0
-            for _ in range(4):
-                for ph in phones:
-                    made += board_play(ph, game, 1)
+        alone = game == "Chess"
+        tv, phones = setup(browser, game, 1 if alone else 0, names=("Asha",) if alone else ("Asha", "Ravi"))
+        made = chess_play(phones[0]) if alone else checkers_play(phones)
         print(game, "moves made from phones:", made)
-        time.sleep(1)
-        tv.screenshot(path=f"/tmp/on_{game[:4]}_tv.png")
-        phones[0].screenshot(path=f"/tmp/on_{game[:4]}_phone.png", full_page=True)
         assert made >= 6
         print("\n".join(e for e in errors if "ERR_TUNNEL" not in e) or "no errors")
 
@@ -132,27 +107,20 @@ if game == "Word Tiles":
         browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
         tv, phones = setup(browser, game, 1, names=("Asha",))
         asha = phones[0]
-        asha.wait_for_selector(".phturn", timeout=20000)
-        asha.locator(".rack button").first.click()
-        asha.locator(".wordb button").nth(112).click()
-        asha.wait_for_selector(".preview", timeout=5000)
-        print("preview:", asha.text_content(".preview"))
-        tv_board = tv.evaluate("() => [...document.querySelector('.tvframe').contentWindow.document.querySelectorAll('.gamehost')].find(h => !h.hidden).shadowRoot.querySelector('#status').textContent")
-        print("TV status while placing:", tv_board)
-        asha.screenshot(path="/tmp/on_word_phone.png", full_page=True)
-        tap(asha, "Recall")
-        tap(asha, "More")
-        asha.locator("#phoneSheet button", has_text="Swap tiles").click()
+        wait_game(asha, "first word", 20000)
+        asha.locator(".rtile").first.click()
+        asha.locator(".sq[data-sq='112']").click()
+        assert asha.locator(".tile.new").count() == 1, "a tile goes on the board"
+        asha.locator("#recallBtn").click()
+        asha.locator("#swapBtn").click()
         for k in range(3):
-            asha.locator(".rack button").nth(k).click()
-        tap(asha, "Swap 3")
-        time.sleep(2)
-        print("after swap phone status:", asha.text_content(".phstatus"))
-        asha.wait_for_selector(".phturn", timeout=60000)
-        tap(asha, "More")
-        asha.locator("#phoneSheet button", has_text="Pass this turn").click()
+            asha.locator(".rtile").nth(k).click()
+        asha.locator("#playBtn").click()
+        wait_game(asha, "is thinking")
+        wait_game(asha, "your turn", 60000)
+        asha.locator("#passBtn").click()
         time.sleep(2)
         log = tv.evaluate("() => [...document.querySelector('.tvframe').contentWindow.document.querySelectorAll('.gamehost')].find(h => !h.hidden).shadowRoot.querySelector('#log').innerText")
         print("TV log:", log.replace("\n", " | ")[:300])
-        tv.screenshot(path="/tmp/on_word_tv.png")
+        assert "Swapped 3 tiles" in log and "Passed" in log
         print("\n".join(e for e in errors if "ERR_TUNNEL" not in e) or "no errors")

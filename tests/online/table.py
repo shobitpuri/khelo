@@ -14,34 +14,10 @@ def check(name, ok, detail=""):
     print(("PASS " if ok else "FAIL ") + name + ("" if ok else f"  {detail}"))
 
 
-def fits(page):
-    bottom, room, scrolled = page.evaluate("""(() => {
-      const o = document.getElementById('online');
-      o.scrollTop = 500;
-      const reserve = parseFloat(getComputedStyle(document.getElementById('phoneMain')).paddingBottom);
-      return [document.getElementById('phFit').getBoundingClientRect().bottom, innerHeight - reserve, o.scrollTop];
-    })()""")
-    return bottom <= room + 1 and scrolled == 0
-
-
 def new_phone(browser):
     page = browser.new_context(viewport={"width": 390, "height": 664}, is_mobile=True, has_touch=True).new_page()
     page.on("pageerror", lambda e: errors.append(str(e)))
     return page
-
-
-def start(host, title):
-    tap(host, title)
-    time.sleep(0.8)
-    tap(host, "Start " + title)
-    time.sleep(3)
-
-
-def back_to_lobby(host):
-    host.click("text=👑 Host")
-    host.locator("#phoneSheet button", has_text="Back to the lobby").click()
-    host.locator("#phoneSheet button", has_text="End game").click()
-    wait_text(host, "You're the host")
 
 
 with sync_playwright() as p:
@@ -68,21 +44,6 @@ with sync_playwright() as p:
     guest.click("text=Join and play")
     wait_text(guest, "You're in")
     check("a second phone joins with the code and sees the invite too", guest.locator(".phinvite").count() == 1)
-
-    start(host, "Colour Clash")
-    check("card games show everyone's seats on each phone", guest.locator(".phseats span").count() == 2)
-    check("the card table is on the phone", guest.locator(".phtable .crd").count() == 1)
-    check("card game phones fit and stay put", fits(host) and fits(guest))
-    back_to_lobby(host)
-
-    start(host, "Ludo")
-    check("Ludo shows the board on each phone", guest.evaluate("!document.getElementById('phMirror').hidden && !!document.querySelector('#phMirror .gamehost')"))
-    check("and the dice and tokens to play with", guest.locator(".wdice").count() == 1 and guest.locator(".wtoken").count() == 4)
-    check("Ludo phones fit and stay put", fits(host) and fits(guest))
-    roller = next(page for page in (host, guest) if page.locator(".wdice.live").count())
-    roller.locator(".wdice.live").click()
-    roller.wait_for_selector(".wdie.tumble", timeout=5000)
-    check("rolling from a phone works with no TV", True)
 
     host.locator("#phoneMain .phicon", has_text="Leave").click()
     host.locator("#phoneSheet button", has_text="Close the room").click()

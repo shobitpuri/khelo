@@ -1,12 +1,19 @@
 import { cpuPace } from '../shared/pace.js';
 import { REDUCED, asCpu, esc } from '../shared/util.js';
-import { createSound } from '../shared/sound.js';
-import { confetti as launchConfetti } from '../shared/confetti.js';
+import { createMoments } from '../shared/moments.js';
+import { badgeFor, stampOn } from '../shared/players.js';
+import { createSounds } from '../shared/sounds.js';
 import { createToast } from '../shared/toast.js';
 import { createOverlays } from '../shared/overlays.js';
+import { showResults } from '../shared/results.js';
+import { kindHtml, seatName } from '../shared/seats.js';
+import { turnBoard } from '../shared/turn.js';
 import { pieceArt } from '../shared/chesspieces.js';
 import { FILES, START_COUNT, VALUES, cannotMate, colorOf, insufficientMaterial, kingInCheck, legalMoves, makeMove, opponent, positionKey, squareName, startPosition, toSan } from './engine.js';
 import { chooseMove, scoreFor } from './ai.js';
+
+const ARRIVE_MS = 240;
+
 export function mount(root, ctx) {
   /* ---------- pieces ---------- */
 
@@ -20,11 +27,13 @@ export function mount(root, ctx) {
 
   const online = ctx.online || { active: false, changed() {}, event() {} };
   const STORE_KEY = 'chess-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
+  const SIDES = ['w', 'b'];
   const NAMES = { w: 'White', b: 'Black' };
+  const DISCS = { w: '#fffaf0', b: '#2b1d12' };
   const $ = id => root.getElementById(id);
 
   function defaultState() {
-    return { setup: { white: '', black: '', clock: 0, autoFlip: false, cpu: { w: false, b: false }, level: 2 }, sound: true, game: null };
+    return { setup: { white: '', black: '', clock: 0, autoFlip: false, cpu: { w: false, b: true }, level: 2 }, sound: true, game: null };
   }
 
   let S = defaultState();
@@ -43,17 +52,8 @@ export function mount(root, ctx) {
 
   /* ---------- sound ---------- */
 
-  const sound = createSound(() => S.sound);
-  const wakeAudio = sound.wakeAudio;
-
-  const tone = (freq, duration, type, volume, delay) => sound.tone(freq, duration, type, volume, delay, freq * 0.5);
-
-  const sfx = {
-    move() { tone(240, 0.09, 'triangle', 0.12); },
-    capture() { tone(300, 0.08, 'triangle', 0.12); tone(180, 0.12, 'triangle', 0.12, 0.06); },
-    check() { tone(660, 0.14, 'square', 0.04); tone(880, 0.18, 'square', 0.04, 0.1); },
-    end() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, 'triangle', 0.08, i * 0.13)); }
-  };
+  const sounds = createSounds(() => S.sound && !online.table);
+  const moments = createMoments({ play: sounds.play, confettiBox: $('confetti') });
 
   /* ---------- game flow ---------- */
 
@@ -109,14 +109,14 @@ export function mount(root, ctx) {
   }
 
   function commit(m) {
-    if (online.mirror) {
+    if (online.device) {
       selected = -1;
       if (sideOf(online.me) === pos.turn) online.send({ a: 'move', from: m.from, to: m.to, promo: m.promo ? m.promo.toLowerCase() : undefined });
       renderBoard();
       return;
     }
     const G = game();
-    wakeAudio();
+    sounds.wake();
     sans.push(toSan(pos, m, legal));
     pos = makeMove(pos, m);
     legal = legalMoves(pos);
@@ -128,22 +128,32 @@ export function mount(root, ctx) {
     const result = outcome();
     if (result) {
       G.result = result;
-      sfx.end();
       announceResult(result);
     } else if (kingInCheck(pos, pos.turn)) {
-      sfx.check();
       online.event({ big: 'CHECK!', text: `${nameOf(opponent(pos.turn))} puts ${nameOf(pos.turn)} in check`, color: '#e03a3e', ids: [G.ids && G.ids[pos.turn]] });
     } else if (m.capture && m.capture.toLowerCase() === 'q') {
-      sfx.capture();
-      online.event({ big: 'QUEEN TAKEN!', text: `${nameOf(opponent(pos.turn))} captures the queen`, color: '#8b45c7', ids: [G.ids && G.ids[pos.turn]] });
-    } else if (m.capture) {
-      sfx.capture();
-    } else {
-      sfx.move();
+      online.event({ big: 'QUEEN TAKEN!', mood: 'bad', text: `${nameOf(opponent(pos.turn))} captures the queen`, color: '#8b45c7', ids: [G.ids && G.ids[pos.turn]] });
     }
     render();
+    feel(m);
     save();
-    if (result) setTimeout(showOver, REDUCED ? 0 : 700);
+    if (result) setTimeout(showOver, REDUCED ? 0 : 1500);
+  }
+
+  function kingSpot() {
+    const king = $('cboard').querySelector('.cell.check');
+    if (!king) return null;
+    const i = [...$('cboard').children].indexOf(king);
+    return { style: { left: `${(i % 8 + 0.5) * 12.5}%`, top: `${(Math.floor(i / 8) + 0.5) * 12.5}%` } };
+  }
+
+  function feel(m) {
+    sounds.play(m.capture ? 'capture' : 'piece');
+    const king = kingSpot();
+    if (!king) return;
+    if (!game().result) return;
+    sounds.play('big');
+    stampOn($('cboard'), king, 'Checkmate!');
   }
 
   function tryMove(from, to) {
@@ -190,7 +200,6 @@ export function mount(root, ctx) {
     G.result = { winner, reason };
     announceResult(G.result);
     selected = -1;
-    sfx.end();
     render();
     save();
     showOver();
@@ -204,7 +213,7 @@ export function mount(root, ctx) {
 
   function scheduleCpu() {
     clearTimeout(cpuTimer);
-    if (!ctx.active()) return;
+    if (online.device || !ctx.active()) return;
     const G = game();
     if (!G || G.result || anyOpen() || thinking || !cpuToMove()) return;
     cpuTimer = setTimeout(cpuMove, 450 * cpuPace());
@@ -241,7 +250,11 @@ export function mount(root, ctx) {
     lastTick = now;
     if (!clockRunning()) return;
     const G = game();
-    G.clock[pos.turn] -= elapsed;
+    G.clock[pos.turn] = Math.max(0, G.clock[pos.turn] - elapsed);
+    if (online.device) {
+      renderBars();
+      return;
+    }
     sinceSave += elapsed;
     if (G.clock[pos.turn] <= 0) {
       G.clock[pos.turn] = 0;
@@ -268,7 +281,7 @@ export function mount(root, ctx) {
 
   function bottomSide() {
     const G = game();
-    if (online.mirror && G && G.ids) return sideOf(online.me) || 'w';
+    if (online.device && G && G.ids) return sideOf(online.me) || 'w';
     let side = 'w';
     if (G && G.cpu && G.cpu.w !== G.cpu.b) side = G.cpu.w ? 'b' : 'w';
     else if (G && G.autoFlip && !G.result) side = pos.turn;
@@ -279,6 +292,8 @@ export function mount(root, ctx) {
   function displayIndex(sq, flipped) {
     return flipped ? 63 - sq : sq;
   }
+
+  let shownFlipped = null;
 
   function renderBoard() {
     const G = game();
@@ -312,12 +327,15 @@ export function mount(root, ctx) {
           style = ` style="--dx:${dx}%;--dy:${dy}%"`;
           arrive = ' arrive';
         }
-        piece = `<span class="pw${arrive}"${style}>${pieceSvg(p)}</span>`;
+        const fallen = G && G.result && G.result.reason === 'checkmate' && sq === checkSq ? ' fallen' : '';
+        piece = `<span class="pw${arrive}${fallen}"${style}>${pieceSvg(p)}</span>`;
       }
       const label = squareName(sq) + (p ? `, ${NAMES[colorOf(p)].toLowerCase()} ${({ p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' })[p.toLowerCase()]}` : '');
       cells.push(`<div class="${classes.join(' ')}" data-sq="${sq}" role="gridcell" aria-label="${label}">${coords}${piece}</div>`);
     }
     $('cboard').innerHTML = cells.join('');
+    if (shownFlipped !== null && shownFlipped !== flipped) turnBoard($('cboard'), $('cboard').querySelectorAll('.pw svg, .co'), 180, animate ? ARRIVE_MS : 0);
+    shownFlipped = flipped;
     animate = false;
   }
 
@@ -345,8 +363,9 @@ export function mount(root, ctx) {
     const lead = material(side) - material(opponent(side));
     const caps = taken.map(pieceSvg).join('') + (lead > 0 ? `<em>+${lead}</em>` : '');
     const clock = G.clock ? `<span class="clock${G.clock[side] < 30000 ? ' low' : ''}">${clockText(G.clock[side])}</span>` : '';
-    return `<span class="disc" style="--c:${side === 'w' ? '#fffaf0' : '#2b1d12'}" aria-hidden="true"></span>
-      <span class="who"><b>${esc(nameOf(side))}${G.cpu && G.cpu[side] && !/cpu/i.test(nameOf(side)) ? '<span class="badge">CPU</span>' : ''}</b><span class="caps" aria-label="Captured ${taken.length} pieces">${caps}</span></span>${clock}`;
+    const badge = badgeFor({ id: G.ids && G.ids[side], cpu: G.cpu && G.cpu[side] }, online);
+    return `<span class="chip" style="--c:${DISCS[side]}" aria-hidden="true"></span><b class="pname">${esc(nameOf(side))}</b>${badge ? `<span class="badge">${badge}</span>` : ''}
+      <span class="caps" aria-label="Captured ${taken.length} pieces">${caps}</span>${clock}`;
   }
 
   function renderBars() {
@@ -396,11 +415,9 @@ export function mount(root, ctx) {
     if (G.result) {
       const { title, text } = resultText(G.result);
       $('stext').textContent = `${title} ${text}`;
-      $('sdot').style.setProperty('--c', G.result.winner === 'b' ? '#2b1d12' : '#fffaf0');
       return;
     }
     const side = pos.turn;
-    $('sdot').style.setProperty('--c', side === 'w' ? '#fffaf0' : '#2b1d12');
     if (kingInCheck(pos, side)) {
       status.classList.add('alert');
       $('stext').textContent = `Check! ${nameOf(side)} (${NAMES[side]}) must get out of check.`;
@@ -430,7 +447,7 @@ export function mount(root, ctx) {
     renderStatus();
     renderMoves();
     $('undoBtn').disabled = !G || !G.moves.length;
-    $('drawBtn').disabled = !G || !!G.result || !G.moves.length || cpuToMove();
+    $('drawBtn').disabled = !G || !!G.result || !G.moves.length || (!online.device && cpuToMove());
     $('resignBtn').disabled = !G || !!G.result;
     $('flipBtn').disabled = !G;
     scheduleCpu();
@@ -447,7 +464,7 @@ export function mount(root, ctx) {
 
   function canPlay() {
     const G = game();
-    if (online.mirror) return G && !G.result && sideOf(online.me) === pos.turn && $('promo').hidden;
+    if (online.device) return G && !G.result && sideOf(online.me) === pos.turn && $('promo').hidden;
     return G && !G.result && !anyOpen() && !cpuToMove();
   }
 
@@ -478,7 +495,7 @@ export function mount(root, ctx) {
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
       drag.started = true;
       const ghost = document.createElement('div');
-      ghost.className = 'ghost';
+      ghost.className = 'dragged';
       ghost.id = 'ghost';
       ghost.style.width = drag.size + 'px';
       ghost.style.height = drag.size + 'px';
@@ -547,9 +564,7 @@ export function mount(root, ctx) {
 
   function openSetup() {
     const st = S.setup;
-    setupDraft = { clock: st.clock, cpu: { ...st.cpu }, level: st.level || 2 };
-    $('whiteName').value = st.white;
-    $('blackName').value = st.black;
+    setupDraft = { names: { w: st.white, b: st.black }, clock: st.clock, cpu: { ...st.cpu }, level: st.level || 2 };
     $('autoFlip').checked = st.autoFlip;
     renderClockSeg();
     renderKinds();
@@ -557,12 +572,17 @@ export function mount(root, ctx) {
     openOverlay('setup');
   }
 
+  function sideName(side, seat, name) {
+    return seatName({ name, cpu: setupDraft.cpu[side] }, seat);
+  }
+
   function renderKinds() {
-    root.querySelectorAll('#setupForm [data-kind]').forEach(b => {
-      b.setAttribute('aria-pressed', String((b.dataset.kind === 'cpu') === setupDraft.cpu[b.dataset.side]));
-    });
-    $('whiteName').placeholder = setupDraft.cpu.w ? 'CPU' : 'Player 1';
-    $('blackName').placeholder = setupDraft.cpu.b ? 'CPU' : 'Player 2';
+    $('rows').innerHTML = SIDES.map((side, i) => `<div class="prow" style="--c:${DISCS[side]}">
+      <span class="disc" aria-hidden="true"></span>
+      <label class="sr" for="${side}Name">${NAMES[side]}</label>
+      <input id="${side}Name" data-side="${side}" maxlength="16" enterkeyhint="done" placeholder="${sideName(side, i, '')}" value="${esc(setupDraft.names[side])}">
+      ${kindHtml(setupDraft.cpu[side], `data-side="${side}"`, { label: NAMES[side] })}
+    </div>`).join('');
     $('levelField').hidden = !setupDraft.cpu.w && !setupDraft.cpu.b;
     $('levelSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.level === setupDraft.level)));
   }
@@ -575,17 +595,13 @@ export function mount(root, ctx) {
     const G = game();
     if (!G || !G.result) return;
     const { title, text } = resultText(G.result);
-    $('overTitle').textContent = title;
-    $('overText').textContent = text;
+    const { winner } = G.result;
+    showResults(root, { title, text, colour: winner ? DISCS[winner] : '' });
     openOverlay('over');
-    if (G.result.winner) confetti();
+    if (winner) moments.win(root.querySelector('.s-winner'), { colour: '#ffb81c' });
   }
 
   const toast = createToast($('toast'));
-  function confetti() {
-    launchConfetti($('confetti'), ['#e03a3e', '#1e9e57', '#f5b800', '#2563e0']);
-  }
-
   function renderSound() {
     $('soundBtn').setAttribute('aria-pressed', String(S.sound));
     $('soundLbl').textContent = S.sound ? 'Sound on' : 'Sound off';
@@ -627,7 +643,7 @@ export function mount(root, ctx) {
     $('soundBtn').addEventListener('click', () => {
       S.sound = !S.sound;
       renderSound();
-      wakeAudio();
+      sounds.wake();
       save();
     });
     $('newBtn').addEventListener('click', () => {
@@ -648,6 +664,10 @@ export function mount(root, ctx) {
       save();
     });
     $('drawBtn').addEventListener('click', () => {
+      if (online.device) {
+        online.send({ a: 'draw' });
+        return;
+      }
       const G = game();
       if (!G || G.result) return;
       const offerer = pos.turn;
@@ -668,6 +688,10 @@ export function mount(root, ctx) {
     $('resignBtn').addEventListener('click', () => {
       const G = game();
       if (!G || G.result) return;
+      if (online.device) {
+        ask('Resign the game?', 'The other side wins.', [{ label: 'Resign', run: () => online.send({ a: 'resign' }) }, { label: 'Keep playing', primary: true }]);
+        return;
+      }
       const humans = ['w', 'b'].filter(side => !(G.cpu && G.cpu[side]));
       const choices = humans.map(side => ({ label: `${nameOf(side)} resigns (${NAMES[side]})`, run: () => endGame(opponent(side), 'resign') }));
       ask('Resign the game?', humans.length > 1 ? 'Choose who is resigning. The other player wins.' : 'The other side wins.', [
@@ -698,11 +722,12 @@ export function mount(root, ctx) {
     $('changePlayers').addEventListener('click', openSetup);
     $('cancelSetup').addEventListener('click', closeAll);
     $('swapBtn').addEventListener('click', () => {
-      const white = $('whiteName').value;
-      $('whiteName').value = $('blackName').value;
-      $('blackName').value = white;
+      setupDraft.names = { w: setupDraft.names.b, b: setupDraft.names.w };
       setupDraft.cpu = { w: setupDraft.cpu.b, b: setupDraft.cpu.w };
       renderKinds();
+    });
+    $('rows').addEventListener('input', e => {
+      setupDraft.names[e.target.dataset.side] = e.target.value;
     });
     $('setupForm').addEventListener('click', e => {
       const kind = e.target.closest('[data-kind]');
@@ -724,12 +749,11 @@ export function mount(root, ctx) {
     });
     $('setupForm').addEventListener('submit', e => {
       e.preventDefault();
-      wakeAudio();
-      const cpu = setupDraft.cpu;
-      const white = $('whiteName').value.trim() || (cpu.w ? 'CPU' : 'Player 1');
-      const black = $('blackName').value.trim() || (cpu.b ? 'CPU' : 'Player 2');
-      S.setup = { white: $('whiteName').value.trim(), black: $('blackName').value.trim(), clock: setupDraft.clock, autoFlip: $('autoFlip').checked, cpu: { ...cpu }, level: setupDraft.level };
-      startGame(white, black, setupDraft.clock, $('autoFlip').checked, cpu, setupDraft.level);
+      sounds.wake();
+      const { names, cpu, clock, level } = setupDraft;
+      const autoFlip = $('autoFlip').checked;
+      S.setup = { white: names.w.trim(), black: names.b.trim(), clock, autoFlip, cpu: { ...cpu }, level };
+      startGame(sideName('w', 0, names.w), sideName('b', 1, names.b), clock, autoFlip, cpu, level);
     });
 
     document.addEventListener('keydown', e => {
@@ -823,18 +847,18 @@ export function mount(root, ctx) {
       if (action.a === 'draw' && G.moves.length && !drawOffer) {
         if (G.cpu[opponent(side)]) {
           if (scoreFor(pos, 2) * (side === pos.turn ? 1 : -1) > 150) endGame(null, 'agreed');
-          else toast(`${asCpu(nameOf(opponent(side)))} declines the draw`);
+          else online.event({ toast: `${asCpu(nameOf(opponent(side)))} declines the draw` });
           return;
         }
         drawOffer = side;
-        toast(`${nameOf(side)} offers a draw`);
+        online.event({ toast: `${nameOf(side)} offers a draw` });
         render();
       }
       if (action.a === 'drawAnswer' && drawOffer === opponent(side)) {
         drawOffer = null;
         if (action.yes) endGame(null, 'agreed');
         else {
-          toast(`${nameOf(side)} declined the draw`);
+          online.event({ toast: `${nameOf(side)} declined the draw` });
           render();
         }
       }
@@ -844,15 +868,41 @@ export function mount(root, ctx) {
   online.adapter.options = [
     { key: 'clock', label: 'Clock', sub: 'Minutes each', choices: [['Off', 0], ['5 min', 5], ['10 min', 10], ['15 min', 15]], value: 0 }
   ];
-  online.adapter.snapshot = () => S;
-  online.adapter.apply = state => {
-    const before = S.game ? S.game.moves.length : 0;
-    S = { ...state, sound: false };
-    rebuild();
-    animate = !!S.game && S.game.moves.length === before + 1;
-    selected = -1;
-    if (!$('setup').hidden || !$('over').hidden) closeAll();
-    render();
+  online.adapter.snapshot = () => ({ game: S.game });
+  online.adapter.play = () => Promise.resolve();
+
+  let answered = '';
+
+  function showDrawOffer(offer) {
+    if (!offer) {
+      answered = '';
+      return;
+    }
+    if (answered === offer.text || !$('ask').hidden) return;
+    answered = offer.text;
+    ask(offer.title, offer.text, offer.buttons.map((b, i) => ({ label: b.label, primary: !i, run: () => online.send(b.act) })));
+  }
+
+  online.adapter.apply = (state, view) => {
+    const before = S.game;
+    const played = before ? before.moves.length : 0;
+    S.game = state.game;
+    if (!S.game) return;
+    const moved = S.game.moves.length !== played || !before;
+    if (moved) {
+      rebuild();
+      selected = -1;
+    }
+    animate = !REDUCED && S.game.moves.length === played + 1;
+    if (!S.game.result && !$('over').hidden) overlays.hideAll();
+    if (!moved && !S.game.result) {
+      renderBars();
+    } else {
+      render();
+    }
+    if (animate || (moved && S.game.moves.length === played + 1)) feel(lastMove);
+    showDrawOffer(view && view.ask);
+    if (S.game.result && !(before && before.result)) setTimeout(showOver, REDUCED ? 0 : 1500);
   };
 
   /* ---------- boot ---------- */
@@ -869,7 +919,15 @@ export function mount(root, ctx) {
     S.setup.cpu = { w: false, b: false, ...S.setup.cpu };
 
     bindEvents();
+    if (online.device) {
+      S.sound = online.loud;
+      S.game = null;
+    }
     renderSound();
+    if (online.device) {
+      setInterval(tick, 200);
+      return;
+    }
 
     if (S.game) {
       try {

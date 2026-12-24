@@ -8,14 +8,12 @@ export function mount(root, ctx) {
   const STORE_KEY = 'dots-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
   const GAME = {
     title: 'Dots and Boxes',
-    logo: '<svg viewBox="0 0 40 40" width="38" height="38"><rect x="2" y="2" width="36" height="36" rx="8" fill="#fffaf0"/><rect x="9" y="9" width="11" height="11" rx="2" fill="#e03a3e"/><path d="M8 8h12v12M20 8h12M8 20v12h12M32 8v12" stroke="#2b1d12" stroke-width="2.4" stroke-linecap="round" fill="none"/><g fill="#2b1d12"><circle cx="8" cy="8" r="2.4"/><circle cx="20" cy="8" r="2.4"/><circle cx="32" cy="8" r="2.4"/><circle cx="8" cy="20" r="2.4"/><circle cx="20" cy="20" r="2.4"/><circle cx="32" cy="20" r="2.4"/><circle cx="8" cy="32" r="2.4"/><circle cx="20" cy="32" r="2.4"/><circle cx="32" cy="32" r="2.4"/></g></svg>',
-    lead: 'Take turns joining two dots. Close a box to claim it and go again.',
+    sides: true,
     min: 2,
     max: 4,
     defaultCpus: 1,
     levels: true,
     hotseat: true,
-    note: 'Share this screen with family, play the computer, or both. Or play online from the games menu.',
     options: [{ key: 'size', label: 'Board size', sub: 'Boxes across', choices: [['3 × 3', 3], ['4 × 4', 4], ['5 × 5', 5]], value: 4 }],
     rules: `<ul>
       <li>Take turns drawing one line between two dots that sit next to each other.</li>
@@ -24,13 +22,17 @@ export function mount(root, ctx) {
       <li>When every box is taken, the player with the most boxes wins.</li>
     </ul>`
   };
-  const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, cpuDelay });
-  const { colorOf, esc, finish, game, randomInt, render, save, say, sfx, winsText } = kit;
+  const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, cpuDelay, hideSecrets });
+  const { canTap, colorOf, esc, finish, game, moment, randomInt, render, save, say, sfx, winsText } = kit;
 
   const pick = list => list[randomInt(list.length)];
   const boxesText = n => (n === 1 ? '1 box' : `${n} boxes`);
 
   /* ---------- rules ---------- */
+
+  function hideSecrets() {
+    return {};
+  }
 
   function setupGame(G) {
     const size = (G.rules && G.rules.size) || 4;
@@ -48,11 +50,11 @@ export function mount(root, ctx) {
     const player = G.players[pi];
     const taken = drawLine(G.board, d, i, pi).length;
     G.last = { d, i };
+    sfx.pencil();
     if (!taken) {
       G.chain = 0;
       G.turn = (pi + 1) % G.players.length;
       say(`${G.players[G.turn].name}'s turn.`);
-      sfx.card();
       render();
       save();
       return;
@@ -60,7 +62,8 @@ export function mount(root, ctx) {
     G.scores[pi] += taken;
     G.chain += taken;
     sfx.good();
-    if (G.chain >= 3) online.event({ big: `${G.chain} BOXES`, text: `${player.name} is on a run`, color: colorOf(pi), ids: [player.id] });
+    if (G.chain >= 3) moment(pi, `${G.chain} boxes!`);
+    if (G.chain >= 3) online.event({ big: `${G.chain} BOXES`, mood: 'good', text: `${player.name} is on a run`, color: colorOf(pi), ids: [player.id] });
     if (isFinished(G.board)) {
       endGame(G);
       return;
@@ -112,8 +115,7 @@ export function mount(root, ctx) {
   }
 
   function renderCenter(G) {
-    const canTap = !online.active && !G.over && !G.players[G.turn].cpu;
-    const tap = canTap ? act => `data-act="${esc(JSON.stringify(act))}"` : null;
+    const tap = canTap(G) ? act => `data-act="${esc(JSON.stringify(act))}"` : null;
     const left = G.board.boxes.filter(owner => owner < 0).length;
     return `<div class="dotsboard">${dotsSvg(boardFor(G), tap)}</div><p class="dotsnote">${boxesText(left)} left</p>`;
   }

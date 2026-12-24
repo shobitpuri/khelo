@@ -7,7 +7,9 @@ echo "== server survives bad requests"
 node tests/server/hardening.mjs || exit 1
 echo "== party chess engine"
 node tests/engine/partychess_sim.js
-for test in tests/offline/setup_screens.py tests/ui/layout_audit.py tests/offline/menu_single.py tests/offline/new_games.py tests/offline/chess_ui.py tests/offline/business_scenarios.py tests/offline/party_games.py tests/rules/card_rules.py tests/rules/new_rules.py tests/online/bigpicture.py tests/online/loading.py tests/online/back_button.py tests/online/lobby_steady.py tests/online/table.py tests/offline/game_feel.py tests/offline/pwa.py; do
+echo "== labels"
+node tests/engine/labels.js || exit 1
+for test in tests/offline/setup_screens.py tests/ui/layout_audit.py tests/ui/parts.py tests/offline/home.py tests/offline/menu_single.py tests/offline/new_games.py tests/offline/chess_ui.py tests/offline/business_scenarios.py tests/offline/party_games.py tests/rules/card_rules.py tests/rules/new_rules.py tests/online/bigpicture.py tests/online/loading.py tests/online/back_button.py tests/online/lobby_steady.py tests/online/join_card.py tests/online/table.py tests/offline/game_feel.py tests/offline/pwa.py; do
   echo "== $test"
   python3 "$test"
 done

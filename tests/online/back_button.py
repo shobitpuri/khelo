@@ -26,6 +26,11 @@ def open_menu(page):
     page.wait_for_function("document.getElementById('splash').hidden")
 
 
+def open_big_picture(page):
+    page.click("#together")
+    page.click('text="Big picture mode"')
+
+
 def settle(page):
     page.wait_for_timeout(1200)
 
@@ -35,7 +40,7 @@ with sync_playwright() as p:
     page = browser.new_context(viewport={"width": 1280, "height": 800}).new_page()
 
     open_menu(page)
-    page.click('text="Big picture mode"')
+    open_big_picture(page)
     page.wait_for_function("document.getElementById('tvCode').textContent.length === 4")
     page.go_back()
     settle(page)
@@ -50,7 +55,7 @@ with sync_playwright() as p:
     shown = screen(page)
     check("back again shows the menu", shown["menu"] and not shown["tv"], shown)
 
-    page.click('text="Big picture mode"')
+    open_big_picture(page)
     page.go_back()
     settle(page)
     shown = screen(page)
@@ -64,10 +69,11 @@ with sync_playwright() as p:
     check("back from the join page shows the menu", shown["menu"] and not shown["splash"], shown)
 
     page.click("#card-ludo")
+    page.click("#play")
     page.wait_for_selector("#game-ludo")
     page.go_back()
     settle(page)
-    page.click('text="Big picture mode"')
+    open_big_picture(page)
     page.wait_for_function("document.getElementById('tvCode').textContent.length === 4")
     page.go_back()
     settle(page)
@@ -75,6 +81,7 @@ with sync_playwright() as p:
     check("menu, Ludo, menu, big picture, back: the menu", shown["menu"] and not shown["tv"], shown)
 
     page.click("#card-ludo")
+    page.click("#play")
     page.wait_for_selector("#game-ludo")
     page.evaluate("location.hash = 'big'")
     page.wait_for_function("document.getElementById('tvCode').textContent.length === 4")

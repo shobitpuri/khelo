@@ -105,6 +105,54 @@ DONKEY_END = """() => {
   check('donkey: the first card must be the Ace of spades', opening.length === 1 && opening[0] === 'S1', opening);
 }"""
 
+TEEN_DO_PAANCH = """async () => {
+  const t = T('teendopaanch');
+  const usable = pi => t.phoneView(pi).board.hand.cards.find(c => !c.off).id;
+  const wait = ms => new Promise(done => setTimeout(done, ms));
+  t.newGame(people(3), 2);
+  const G = t.S.game;
+  const first = (G.dealer + 1) % 3;
+  check('3-2-5: five cards each before trump is picked', G.phase === 'trump' && G.turn === first && G.hands.every(h => h.length === 5) && G.stock.length === 15, G.hands);
+  t.phoneAct((first + 1) % 3, { a: 'trump', suit: 'S' });
+  check('3-2-5: nobody else can pick trump', G.phase === 'trump');
+  t.phoneAct(first, { a: 'trump', suit: 'S' });
+  check('3-2-5: then ten each, and no debts in the first deal', G.trump === 'S' && G.phase === 'play' && G.hands.every(h => h.length === 10), G.phase);
+
+  Object.assign(G, { dealer: 2, turn: 0, trick: [], won: [0, 0, 0] });
+  G.hands = [['H1', 'D8'], ['H8', 'S1'], ['S7', 'C9']];
+  t.phoneAct(0, { a: 'play', id: 'H1' });
+  t.phoneAct(1, { a: 'play', id: 'S1' });
+  check('3-2-5: you must follow suit', G.trick.length === 1, G.trick);
+  t.phoneAct(1, { a: 'play', id: 'H8' });
+  t.phoneAct(2, { a: 'play', id: 'S7' });
+  check('3-2-5: the lowest trump beats an ace', G.won.join() === '0,0,1' && G.pending, G.won);
+  await wait(1900);
+  check('3-2-5: the winner leads next', G.turn === 2 && !G.trick.length, G.turn);
+  t.phoneAct(2, { a: 'play', id: 'C9' });
+  t.phoneAct(0, { a: 'play', id: 'D8' });
+  t.phoneAct(1, { a: 'play', id: 'S1' });
+  G.won = [7, 1, 2];
+  await wait(1900);
+  check('3-2-5: the deal ends with points and debts', G.phase === 'tally' && G.points.join() === '7,1,2' && G.extra.join() === '2,-2,0', { points: G.points, extra: G.extra });
+
+  t.phoneAct(1, { a: 'next' });
+  check('3-2-5: the deal moves on', G.deal === 2 && G.dealer === 0 && G.turn === 1, G.dealer);
+  t.phoneAct(1, { a: 'trump', suit: 'H' });
+  check('3-2-5: two extra tricks take two cards', G.phase === 'take' && G.debts.length === 2 && G.turn === 0, G.debts);
+  const offered = t.phoneView(0).board.hand.cards;
+  check('3-2-5: the cards are offered face down', offered.length === 10 && offered.every(c => c.back && !c.t), offered[0]);
+  t.phoneAct(0, { a: 'take', k: 3 });
+  const taken = G.taken;
+  check('3-2-5: the card moves over', G.phase === 'give' && G.hands[0].length === 11 && G.hands[1].length === 9 && G.hands[0].includes(taken));
+  t.phoneAct(0, { a: 'give', id: taken });
+  check('3-2-5: never the same card back', G.phase === 'give');
+  t.phoneAct(0, { a: 'give', id: usable(0) });
+  check('3-2-5: then the second card is owed', G.phase === 'take' && G.debts.length === 1 && G.hands.every(h => h.length === 10), G.hands.map(h => h.length));
+  t.phoneAct(0, { a: 'take', k: 0 });
+  t.phoneAct(0, { a: 'give', id: usable(0) });
+  check('3-2-5: debts paid, whoever needs five leads', G.phase === 'play' && G.turn === 1 && G.hands.every(h => h.length === 10), G.phase);
+}"""
+
 BLUFF = """() => {
   const t = T('bluff');
   t.newGame(people(3), 2);
@@ -317,6 +365,7 @@ with sync_playwright() as p:
     page.evaluate(DONKEY_AFTER)
     page.wait_for_timeout(2200)
     page.evaluate(DONKEY_END)
+    page.evaluate(TEEN_DO_PAANCH)
     page.evaluate(BLUFF)
     page.evaluate(BLUFF_PASS)
     page.evaluate(CLASH)

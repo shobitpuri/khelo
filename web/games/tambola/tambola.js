@@ -1,19 +1,17 @@
 import { cpuPace } from '../shared/pace.js';
 import { createKit } from '../kit/kit.js';
+import { sayAloud } from '../shared/speech.js';
 
 export function mount(root, ctx) {
   const online = ctx.online || { active: false, changed() {}, event() {} };
   const STORE_KEY = 'tambola-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
   const GAME = {
     title: 'Tambola',
-    logo: '<svg viewBox="0 0 40 40" width="38" height="38"><rect x="2" y="8" width="36" height="24" rx="5" fill="#f5b800"/><g fill="#fffdf7"><rect x="5" y="11" width="8" height="8" rx="2"/><rect x="16" y="21" width="8" height="8" rx="2"/><rect x="27" y="11" width="8" height="8" rx="2"/></g><circle cx="20" cy="15" r="5" fill="#e03a3e"/></svg>',
-    lead: 'Numbers are called out. Mark them on your ticket and be first to claim each prize.',
+    sides: true,
     min: 2,
     max: 12,
     defaultCpus: 3,
     levels: false,
-    note: 'On one screen you play against the computer. Or play online from the games menu.',
-    panelFirst: true,
     options: [{ key: 'pace', label: 'Calling speed', sub: 'Seconds between numbers', choices: [['9 seconds', 9], ['6 seconds', 6], ['4 seconds', 4]], value: 6 }],
     rules: `<ul>
       <li>Everyone gets a ticket with 15 numbers in 3 rows. Numbers 1 to 90 are called one at a time.</li>
@@ -38,8 +36,8 @@ export function mount(root, ctx) {
     55: 'All the fives', 57: 'Heinz varieties', 59: 'Brighton line', 60: 'Five dozen', 64: 'Almost retired', 66: 'Clickety click', 69: 'Either way up', 73: 'Queen bee',
     76: 'Trombones', 77: 'Two little crutches', 80: 'Eight and blank', 81: 'Stop and run', 85: 'Staying alive', 86: 'Between the sticks', 88: 'Two fat ladies', 89: 'Nearly there', 90: 'Top of the house'
   };
-  const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, restoreGame, cpuDelay });
-  const { colorOf, esc, finish, game, randomInt, render, save, say, sfx, shuffle, toast, winsText } = kit;
+  const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, restoreGame, cpuDelay, hideSecrets });
+  const { colorOf, esc, finish, game, moment, randomInt, render, save, say, sfx, shuffle, toast, winsText } = kit;
 
 
   let claimTimers = [];
@@ -107,6 +105,10 @@ export function mount(root, ctx) {
 
   /* ---------- rules ---------- */
 
+  function hideSecrets() {
+    return { bag: [] };
+  }
+
   function setupGame(G) {
     G.tickets = G.players.map(() => makeTicket());
     G.marked = G.players.map(() => []);
@@ -126,17 +128,8 @@ export function mount(root, ctx) {
 
   function speak(text) {
     if (!kit.S.sound) return;
-    if (online.speak) {
-      online.speak(text);
-      return;
-    }
-    if (!('speechSynthesis' in window)) return;
-    try {
-      speechSynthesis.cancel();
-      const line = new SpeechSynthesisUtterance(text);
-      line.rate = 0.95;
-      speechSynthesis.speak(line);
-    } catch (e) {}
+    if (online.speak) online.speak(text);
+    else sayAloud(text);
   }
 
   function callNumber(G) {
@@ -150,7 +143,6 @@ export function mount(root, ctx) {
     G.nextCall = Date.now() + ((G.rules && G.rules.pace) || 6) * 1000;
     const phrase = CALLS[n] || '';
     say(phrase ? `${phrase}: ${n}` : `Number ${n}`);
-    online.event({ big: String(n), text: phrase || `Number ${n}`, color: '#f5b800', ids: [] });
     speak(phrase ? `${phrase}, ${n}` : `Number ${n}`);
     sfx.card();
     G.players.forEach((p, pi) => {
@@ -185,18 +177,18 @@ export function mount(root, ctx) {
       return;
     }
     if (!hasPrize(G.tickets[pi], G.marked[pi], key)) {
-      online.event({ big: 'BOGEY!', text: `${name}'s ${prize.label} claim doesn't add up`, color: '#e03a3e', ids: [G.players[pi].id] });
+      online.event({ big: 'BOGEY!', mood: 'bad', text: `${name}'s ${prize.label} claim doesn't add up`, color: '#e03a3e', ids: [G.players[pi].id] });
       say(`Bogey! ${name} claimed ${prize.label} too early.`);
-      sfx.bad();
+      moment(pi, 'Bogey!');
       render();
       save();
       return;
     }
     G.won[key] = pi;
     G.points[pi] += prize.worth;
-    online.event({ big: prize.label.toUpperCase() + '!', text: `${name} wins ${prize.label}`, color: colorOf(pi), ids: [G.players[pi].id], win: key === 'full' });
+    online.event({ big: prize.label.toUpperCase() + '!', mood: 'good', text: `${name} wins ${prize.label}`, color: colorOf(pi), ids: [G.players[pi].id], win: key === 'full' });
     say(`${name} wins ${prize.label}!`);
-    sfx.good();
+    moment(pi, `${prize.label}!`);
     if (key === 'full') {
       endGame(G, `${name} got Full House.`);
       return;

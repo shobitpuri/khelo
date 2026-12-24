@@ -1,11 +1,13 @@
 # Khelo: handover
 
-Khelo is a family games web app: nineteen games (eight board games, four card games, Tambola and six party games), playable on one screen (pass and play, or against the computer), or in **online mode**, where a TV or laptop shows the game and everyone plays from their own phone. This file covers everything decided and built so far, so that the next person or agent can carry on without the original conversation.
+Khelo is a family games web app: twenty-two games (eight board games, seven card games, Tambola and six party games), playable on one screen (pass and play, or against the computer), or in **online mode**, where a TV or laptop shows the game and everyone plays from their own phone. This file covers everything decided and built so far, so that the next person or agent can carry on without the original conversation.
 
 - Working on the code: see `CLAUDE.md` (layout, commands, contracts, quality bar).
 - Deploying: see `DEPLOY.md`.
 - Live offline version (no online mode, because that preview can't open WebSockets): the claude.ai artifact "Khelo", https://claude.ai/artifact/TLiSihSZJjb7gYAzod28UM (artifact slug `d54e46f7-479d-4b76-b95b-1b916565d516`).
 - Target address for the deployed app: `https://khelo.shobitpuri.com`.
+
+**The redesign (December 2026).** Every screen now looks like an Indian matchbox label, and every device in a room shows the real game. `docs/redesign/STATE.md` has the decisions and where it stands. Where an older section below describes the old look (wood table, Baloo 2, mirrors of the board, phone boards), the redesign replaced it.
 
 ---
 
@@ -77,6 +79,7 @@ The owner is building a polished, friction-free set of family games:
    - **Phones without a TV ("Host a game").** Options weighed: (a) LAN only, phones talking directly over WebRTC: no server cost, but browsers can't find each other on a LAN without a signalling server anyway, and it breaks on guest Wi-Fi and mobile data; (b) a server-side game engine: the most robust, but every game's rules would have to be rewritten for Node; (c) one phone runs the normal TV page in a hidden frame and everyone joins through the existing relay. Chose (c): it reuses all nineteen games unchanged, works over the internet and on the same Wi-Fi alike (the relay is on the internet either way), and costs no extra server work. The owner asked that wording never assume phones: the big screen and every player's screen can be any device, so player-facing text says "big screen" and "your own device". They also asked for short text: the menu strip is "Play online" with one line and the buttons Big picture mode, Host a game, Join a game (named the way multiplayer games name hosting), and explanations sit behind an ⓘ that shows on hover or tap (`.info`), not a button. Limits: the host phone must keep Khelo open (it holds a wake lock; if it sleeps, the game pauses, and saved state resumes it); closing it ends the room. Ludo, Snakes and Business show a picture of the board above each phone's remote; card games show a strip of seats.
    - **Games feel like games on phones (2.6.0).** On a Pixel 9 in Brave, Ludo scrolled under four players' fingers: the visible screen is about 760 px, the layout needed about 845. Every game now fits the visible height and the page is locked during play, including the phone remotes. Shared fixes: the title moves into the header row on phones (hidden under 480 px), kit seats are one row, card hands fan into one row, and history panels (chess moves, words played) hide on phones. Tambola's prize chips and the repeated categories and word slots in NPAT and Hangman hide on phones too. Whatever still doesn't fit is scaled down (worst case about 80% on a 360×640 phone).
    - **PWA (2.6.0).** Installable (manifest, icons including maskable, Apple touch icon) and playable offline after one visit. The service worker is network first, so a deploy is picked up immediately when online. Big picture and Host a game still need the internet.
+   - **3.0.0: the redesign.** Matchbox labels everywhere, the real game on every device, the same sounds and banners in every mode, and three new card games: Teen Do Paanch, Teen Patti and Poker (play chips only).
    - **Lucky dice off by default.** The owner asked for it; it stays as a Ludo house rule.
    - **Join code always visible.** The TV's corner code used to show for 12 seconds after someone joined and then hide, which read as "sometimes it disappears". It now stays in the corner for the whole game.
    - **Messages on setup screens** were drawn under the setup card's blur. Toasts now sit above overlays (`tests/offline/setup_screens.py` checks it).
@@ -90,7 +93,7 @@ There is no build step. `server/server.js` serves the `web/` folder as plain ES 
 - `web/app/`: entry, registry, lazy game loader, menu routing.
 - `web/online/`: big picture mode (TV, phone, boards, sheets, routing).
 - `web/games/<id>/`: one folder per game, with pure logic split into its own modules (for example `chess/engine.js` and `chess/ai.js`, `wordtiles/words.js`, `board.js` and `finder.js`, `dots/rules.js`).
-- `web/games/kit/`: the card-table kit. `web/games/shared/`: util, dice, sound, toast, overlays, confetti, places, widgets.
+- `web/games/kit/`: the card-table kit. `web/games/shared/`: die, sounds, moments, match timers, players, results, seats, widgets, remotes.
 
 **Test hook.** With `?test` in the address, every game is preloaded and `window.__khelo.ctx(id).inspect()` returns `{ S, phoneView, phoneAct, render, newGame }` for a kit game. The rule scenarios use it.
 
@@ -99,7 +102,7 @@ There is no build step. `server/server.js` serves the `web/` folder as plain ES 
 - `GAMES` registry in `app/registry.js`: `{ title, key, kit }` per game. Each game saves to localStorage under its key (`ludo-v1`, `words-v1`, `npat-v1` and so on).
 - `showView(id)` loads the game's files the first time (`app/loader.js`), attaches a shadow root, fills it with the game's markup and styles and calls its `mount(root, ctx)` with `ctx = { active, home }`. Games stay mounted, so switching back resumes them.
 - Hash routing: `#ludo`, `#chess` and so on. Cards say "Continue" when a saved game is unfinished.
-- Look and feel: a wood-table background, paper cards and the Baloo 2 font (Google Fonts, with a system fallback). Player colours: red #e03a3e, green #1e9e57, yellow #f5b800, blue #2563e0, purple #8b45c7, orange #f0781e.
+- Look and feel: matchbox labels in red, gold, teal, navy, rani pink and leaf green, with Shrikhand for names and Mukta for everything else. Player colours: red #e03a3e, green #1e9e57, yellow #f5b800, blue #2563e0, purple #8b45c7, orange #f0781e.
 
 ### Games at a glance
 
@@ -124,6 +127,9 @@ There is no build step. `server/server.js` serves the `web/` folder as plain ES 
 | Hangman | 2–8 (hotseat or vs CPU) | letter frequency; Hard narrows by the category word list and solves early | shared word with a category, 10 points per letter found, solve for 5 per hidden letter + 20, seven misses |
 | Atlas | 2–8 (hotseat or vs CPU) | names an unused place, slipping more on Easy | countries, Indian states and cities, world cities, with aliases (Bombay, USA); turn timer 15/25/40 s; 1–3 lives |
 | Seep | 2 or 4 (teams) | prefers captures and seeps, builds houses, throws low cards | bid 9–13, capture by sums, build, add to and raise houses (9–13), fixed houses, seep 50, spades + aces + 10♦ = 100 points; one deal per game |
+| Teen Do Paanch | 3 | counts what is still out on Hard | 3-2-5 with 30 cards; trump after five cards; debts paid by taking unseen cards next deal; 3, 6 or 9 deals |
+| Teen Patti | 2–6 | weighs its hand against the rivals left, sometimes bluffs | play chips; blind or seen, side show, show, all in with side pots; 5, 10, 20 hands or to the end |
+| Poker | 2–6 | plays out random boards to guess its odds | Texas Hold'em with play chips; blinds double every 6 hands, minimum raises, side pots |
 
 ## 6. Online mode
 
@@ -159,6 +165,7 @@ There is no build step. `server/server.js` serves the `web/` folder as plain ES 
 | Donkey | The round so far; your hand with only legal cards lit; tap to play |
 | Tambola | Your ticket (tap called numbers to mark), the last six numbers, and Claim buttons; won prizes are listed |
 | Seep | The floor (cards and houses); tap a card to see what it can do (capture, build, add, raise, throw); bid buttons for the bidder |
+| Teen Do Paanch | Your hand; four buttons for whoever picks trump; face-down cards to take from anyone who owes you |
 | Name Place Animal Thing | The letter, a countdown and one box per category (typed answers keep their place while the screen updates); Stop!; afterwards everyone's answers with Challenge buttons and Next letter |
 | Tic Tac Toe | The 3×3 board; tap a square |
 | Raja Mantri Chor Sipahi | Your secret chit; the Mantri gets a button for each suspect |
@@ -183,11 +190,7 @@ There is no build step. `server/server.js` serves the `web/` folder as plain ES 
   - Ludo, Snakes and Business: their setup toggles.
   - Chess: the clock.
   - Tambola: calling speed.
-- **The board on every phone (mirror).** Adapters with `snapshot()` and `apply(state)` send the full game state to phones, which run the same game code in a "mirror" instance (`ctx.online.mirror = true`, `me`, `send`).
-  - Interactive mirrors: Ludo (tap the die, tap a glowing token), Snakes (tap the die), Connect 4 (tap a column), Chess (tap or drag; the board is turned for Black) and Chinese Checkers (tap a marble; the star is turned so your home is at the bottom). Input functions (`roll`, `pick`, `drop`, `commit`, `makeMove`) send intents instead of changing the local copy, and only on your own turn.
-  - Watch-only mirror: Business, which keeps its phone buttons.
-  - Moves and dice animate on the phone because every intermediate state is mirrored.
-  - Word Tiles keeps its own phone board, because racks are secret. Card games keep their hand UI.
+- **The real game on every device.** Without a big screen, every device runs the same game code and plays the same moves (`online/device.js`, `playback.js`). `snapshot(id)` leaves out what that player may not see. With a big screen, Chess, Party Chess, Chinese Checkers and Word Tiles still show the real board; the others give a remote.
 - **Spectators.** "Just watch" when joining (or the switch in the lobby). Spectators never get a seat and never become host. They see the board (mirror games) or the table (card games) and can react.
 - **Card animations.** In the kit:
   - Cards fly from the player who played them to the table.
@@ -284,7 +287,6 @@ Screenshots: `tests/ui/screens.py` (every screen at three sizes) and `tests/ui/b
 - One server replica; a restart ends running rooms (the TV reopens a fresh room by itself).
 - A player who switches to a different phone gets a new identity, so they watch until the next game; the host can hand their old seat to the CPU.
 - The phone's Word Tiles board is 15×15 on a narrow screen; it fits a 360 px wide phone, but the cells are small.
-- Baloo 2 loads from Google Fonts; without it the system font is used.
 
 ## 9. Next steps (agreed order)
 
@@ -322,5 +324,6 @@ These come from the owner's standing instructions; follow them in this repo.
 - `ws` (MIT).
 - qrcode-generator (MIT, © 2009 Kazuhiko Arase; "QR Code" is a registered trademark of DENSO WAVE).
 - ENABLE word list (public domain).
-- Baloo 2 font (SIL Open Font License, loaded from Google Fonts).
+- Mukta and Shrikhand fonts (SIL Open Font License, served from `web/fonts/`).
+- Sounds from Freesound; the list is in `docs/redesign/STATE.md`.
 - Game names: "Word Tiles" is used instead of Scrabble, and "Business" for the Monopoly-style game, to avoid trademarks.

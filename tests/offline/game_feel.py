@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get("KHELO_URL", "http://127.0.0.1:8080")
 GAMES = ["ludo", "snakes", "business", "chess", "partychess", "wordtiles", "checkers", "connect4", "clash", "bluff",
-         "donkey", "tambola", "seep", "tictactoe", "dots", "hangman", "atlas", "rmcs", "npat"]
+         "donkey", "tambola", "seep", "teendopaanch", "teenpatti", "poker", "tictactoe", "dots", "hangman", "atlas", "rmcs", "npat"]
 PHONES = [(411, 760), (390, 664), (360, 640)]
 SMALLEST = 0.78
 
@@ -62,10 +62,12 @@ with sync_playwright() as p:
     page.goto(BASE + "/")
     page.wait_for_timeout(800)
     page.evaluate("window.scrollTo(0, 500)")
-    check("the games menu still scrolls", page.evaluate("scrollY") > 0)
+    check("Home stays put", page.evaluate("scrollY") == 0)
+    page.evaluate("document.getElementById('strip').scrollLeft = 300")
+    check("the row of small labels still scrolls", page.evaluate("document.getElementById('strip').scrollLeft") > 0)
     page.goto(f"{BASE}/#clash")
     page.wait_for_function("document.getElementById('game-clash')?.shadowRoot?.getElementById('setup')?.hidden === false")
-    scrolled = root_eval(page, "clash", "const o = root.getElementById('setup'); o.scrollTop = 300; return o.scrollTop;")
+    scrolled = root_eval(page, "clash", "[...root.querySelectorAll('#countSeg [data-n]')].pop().click(); const list = root.querySelector('#setup .s-body'); list.scrollTop = 300; return list.scrollTop;")
     check("a long setup form still scrolls", scrolled > 0, scrolled)
     page.close()
 

@@ -1,6 +1,9 @@
 import { cpuPace } from '../shared/pace.js';
+import { strikeHtml } from '../shared/strike.js';
 import { createKit } from '../kit/kit.js';
-import { bestSquares, isFull, openSquares, winningLine } from './rules.js';
+import { KEEP, bestEndless, bestSquares, cellsOf, isFull, openSquares, placeEndless, winningLine } from './rules.js';
+
+const INK_MS = 460;
 
 export function mount(root, ctx) {
   const online = ctx.online || { active: false, changed() {}, event() {} };
@@ -8,32 +11,39 @@ export function mount(root, ctx) {
   const MARKS = ['X', 'O'];
   const GAME = {
     title: 'Tic Tac Toe',
-    logo: '<svg viewBox="0 0 40 40" width="38" height="38"><rect x="2" y="2" width="36" height="36" rx="8" fill="#fffaf0"/><path d="M14.5 4v32M25.5 4v32M4 14.5h32M4 25.5h32" stroke="#c9b89a" stroke-width="2"/><path d="M6 6l6 6M12 6l-6 6" stroke="#e03a3e" stroke-width="2.6" stroke-linecap="round"/><circle cx="20" cy="20" r="3.4" fill="none" stroke="#1e9e57" stroke-width="2.6"/><path d="M28 28l6 6M34 28l-6 6" stroke="#e03a3e" stroke-width="2.6" stroke-linecap="round"/></svg>',
-    lead: 'Get three in a row to win the round. First to the target wins the match.',
+    sides: true,
     min: 2,
     max: 2,
     defaultCpus: 1,
     levels: true,
     hotseat: true,
-    note: 'Two people can share this screen, or play the computer. Or play online from the games menu.',
-    options: [{ key: 'target', label: 'Play to', sub: 'Round wins needed', choices: [['1 win', 1], ['3 wins', 3], ['5 wins', 5]], value: 3 }],
+    options: [{ key: 'target', label: 'Play to', sub: 'Round wins needed', choices: [['1 win', 1], ['3 wins', 3], ['5 wins', 5]], value: 3 }, { key: 'endless', label: 'Infinite', sub: 'Only your last three marks stay', choices: [['Off', 0], ['On', 1]], value: 0 }],
     rules: `<ul>
       <li>One player is <b>X</b>, the other is <b>O</b>. Take turns putting your mark in an empty square.</li>
       <li>Three of your marks in a row, column or diagonal wins the round. A full board with no line is a draw.</li>
+      <li><b>Infinite</b> (under Game options): you only ever have three marks. Placing a fourth rubs out your oldest, which fades first as a warning. There are no draws.</li>
       <li>The starting player swaps every round. First to the target number of round wins takes the match.</li>
     </ul>`
   };
-  const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, cpuDelay });
-  const { colorOf, esc, finish, game, randomInt, render, save, say, sfx, winsText } = kit;
+  const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, cpuDelay, hideSecrets });
+  const { canTap, colorOf, esc, finish, game, randomInt, render, save, say, sfx, winsText } = kit;
 
   let shownCells = [];
+  let inkedAt = [];
 
   /* ---------- rules ---------- */
 
   const target = G => (G.rules && G.rules.target) || 3;
 
+  const isEndless = G => !!(G.rules && G.rules.endless);
+
+  function hideSecrets() {
+    return {};
+  }
+
   function setupGame(G) {
     G.cells = Array(9).fill(-1);
+    G.marks = [[], []];
     G.wins = [0, 0];
     G.draws = 0;
     G.round = 1;
@@ -48,14 +58,16 @@ export function mount(root, ctx) {
   function play(G, pi, square) {
     if (G.phase !== 'play' || pi !== G.turn || G.cells[square] !== -1) return;
     const player = G.players[pi];
-    G.cells[square] = pi;
-    sfx.card();
+    G.marks = isEndless(G) ? placeEndless(G.marks, pi, square) : G.marks;
+    if (isEndless(G)) G.cells = cellsOf(G.marks);
+    else G.cells[square] = pi;
+    sfx.pencil();
     const line = winningLine(G.cells);
     if (line) {
       G.line = line;
       G.wins[pi] += 1;
       G.phase = 'break';
-      online.event({ big: `${MARKS[pi]} WINS`, text: `${player.name} wins round ${G.round}`, color: colorOf(pi), ids: [player.id] });
+      online.event({ big: `${MARKS[pi]} WINS`, mood: 'good', text: `${player.name} wins round ${G.round}`, color: colorOf(pi), ids: [player.id] });
       sfx.good();
       if (G.wins[pi] >= target(G)) {
         say(`${player.name} wins the match ${G.wins[pi]} to ${G.wins[1 - pi]}!`);
@@ -81,6 +93,7 @@ export function mount(root, ctx) {
     G.starter = 1 - G.starter;
     G.turn = G.starter;
     G.cells = Array(9).fill(-1);
+    G.marks = [[], []];
     G.line = null;
     G.phase = 'play';
     say(`Round ${G.round}: ${G.players[G.turn].name} starts as ${MARKS[G.turn]}.`);
@@ -105,7 +118,7 @@ export function mount(root, ctx) {
     const open = openSquares(G.cells);
     const accuracy = [0, 0.3, 0.75, 1][G.level] || 0.75;
     if (Math.random() < accuracy) {
-      const best = bestSquares(G.cells, pi);
+      const best = isEndless(G) ? bestEndless(G.marks, pi) : bestSquares(G.cells, pi);
       return best[randomInt(best.length)];
     }
     return open[randomInt(open.length)];
@@ -126,20 +139,34 @@ export function mount(root, ctx) {
     return { sub: `${MARKS[pi]} · ${wins}`, count: 0, on: !G.over && G.phase === 'play' && G.turn === pi };
   }
 
+  const STROKES = ['<path pathLength="1" d="M22 24C40 42 60 60 79 77"/><path pathLength="1" d="M78 22C62 40 40 61 21 79"/>', '<path pathLength="1" d="M53 17C22 14 12 44 21 64s44 24 57 2S76 18 45 19"/>'];
+
+  function markHtml(who, square, fading) {
+    const since = Math.round(performance.now() - (inkedAt[square] || -1e9));
+    const fresh = since < INK_MS;
+    const classes = ['mark', fresh ? 'fresh' : '', fading ? 'fading' : ''].join(' ');
+    return `<svg class="${classes}" viewBox="0 0 100 100" role="img" aria-label="${MARKS[who]}" style="--since:${fresh ? -since : 0}ms"><g class="edge">${STROKES[who]}</g><g>${STROKES[who]}</g></svg>`;
+  }
+
+  const middleOf = square => [square % 3 + 0.5, Math.floor(square / 3) + 0.5];
+
   function renderCenter(G) {
-    const canTap = G.phase === 'play' && !G.over && !G.players[G.turn].cpu;
-    const fresh = G.cells.map((c, i) => c >= 0 && shownCells[i] !== c);
+    const open = G.phase === 'play' && canTap(G);
+    G.cells.forEach((c, i) => {
+      if (c >= 0 && shownCells[i] !== c) inkedAt[i] = performance.now();
+    });
     shownCells = G.cells.slice();
+    const leaving = isEndless(G) && G.phase === 'play' && G.marks[G.turn].length === KEEP ? G.marks[G.turn][0] : -1;
     const squares = G.cells.map((c, i) => {
       const win = G.line && G.line.includes(i) ? ' win' : '';
-      if (c >= 0) return `<span class="sq${win}" style="--c:${colorOf(c)}"><b class="${fresh[i] ? 'new' : ''}">${MARKS[c]}</b></span>`;
-      if (!canTap) return '<span class="sq"></span>';
+      if (c >= 0) return `<span class="sq${win}" style="--c:${colorOf(c)}">${markHtml(c, i, i === leaving)}</span>`;
+      if (!open) return '<span class="sq"></span>';
       return `<button type="button" class="sq open" data-act="${esc(JSON.stringify({ a: 'play', i }))}" aria-label="Square ${i + 1}"></button>`;
     }).join('');
     const score = pi => `<span style="--c:${colorOf(pi)}"><b>${MARKS[pi]}</b>${esc(G.players[pi].name)}<em>${G.wins[pi]}</em></span>`;
-    return `<div class="tttscore">${score(0)}<span class="draws">Draws<em>${G.draws}</em></span>${score(1)}</div>
-      <div class="ttt">${squares}</div>
-      <p class="tttnote">Round ${G.round} · first to ${target(G)}</p>`;
+    return `<div class="tttscore">${score(0)}${isEndless(G) ? '' : `<span class="draws">Draws<em>${G.draws}</em></span>`}${score(1)}</div>
+      <div class="ttt">${squares}${G.line ? strikeHtml(middleOf(G.line[0]), middleOf(G.line[2]), 3, 3) : ''}</div>
+      <p class="tttnote">Round ${G.round} · first to ${target(G)}${isEndless(G) ? ' · infinite' : ''}</p>`;
   }
 
   function phoneView(pi) {
@@ -158,6 +185,7 @@ export function mount(root, ctx) {
         public: true,
         cells: G.cells.map((c, i) => ({
           label: c >= 0 ? MARKS[c] : '',
+          faded: isEndless(G) && G.marks[G.turn].length === KEEP && G.marks[G.turn][0] === i,
           color: c >= 0 ? colorOf(c) : '',
           act: { a: 'play', i },
           win: !!(G.line && G.line.includes(i))

@@ -1,13 +1,16 @@
 import { cpuPace } from '../shared/pace.js';
-import { FACE, PIPS } from '../shared/dice.js';
-import { REDUCED, esc, ordinal, sleep } from '../shared/util.js';
-import { createSound } from '../shared/sound.js';
-import { confetti as launchConfetti } from '../shared/confetti.js';
-import { createToast } from '../shared/toast.js';
+import { createDie } from '../shared/die.js';
+import { REDUCED, sleep } from '../shared/util.js';
+import { createMoments } from '../shared/moments.js';
+import { createSounds } from '../shared/sounds.js';
+import { INK, PAPER, pawnHtml, playerRowsHtml, renderPlayerRow } from '../shared/players.js';
 import { createOverlays } from '../shared/overlays.js';
+import { showResults } from '../shared/results.js';
+import { bindSeats, colourRowsHtml, seatedPlayers } from '../shared/seats.js';
 import { COLORS, LADDERS, META, ROW_TINTS, SNAKES, SNAKE_COLORS, cellXY } from './board.js';
+
 export function mount(root, ctx) {
-  const online = ctx.online || { active: false, changed() {}, event() {} };
+  const online = ctx.online || { active: false, changed() {}, event() {}, move() {} };
   const STORE_KEY = 'snakes-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
   const STACK = {
     2: [[-0.17, 0], [0.17, 0]],
@@ -20,8 +23,8 @@ export function mount(root, ctx) {
 
   function defaultState() {
     return {
-      setup: { count: 4, players: COLORS.map(color => ({ name: '', color })) },
-      rules: { dramaDice: true, sixToStart: false, bounce: false, threeSixes: true },
+      setup: { count: 4, players: COLORS.map((color, i) => ({ name: '', color, cpu: i > 0 })) },
+      rules: { drama: false, sixToStart: false, bounce: false, threeSixes: true },
       sound: true,
       lastRoll: 6,
       game: null
@@ -32,24 +35,12 @@ export function mount(root, ctx) {
   let busy = false;
   const shown = {};
   const tokenEls = {};
-  let cubeX = 0;
-  let cubeY = 0;
 
-  /* ---------- sound ---------- */
+  /* ---------- sound and moments ---------- */
 
-  const sound = createSound(() => S.sound);
-  const wakeAudio = sound.wakeAudio;
-
-  const tone = sound.tone;
-
-  const sfx = {
-    roll() { for (let i = 0; i < 7; i++) tone(180 + Math.random() * 260, 0.05, 'square', 0.025, i * 0.07); },
-    step() { tone(700, 0.06, 'triangle', 0.05); },
-    ladder() { [392, 494, 587, 698, 784].forEach((f, i) => tone(f, 0.14, 'triangle', 0.07, i * 0.09)); },
-    snake() { tone(700, 0.8, 'sawtooth', 0.04, 0, 120); },
-    win() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.08, i * 0.12)); },
-    nope() { tone(160, 0.15, 'sine', 0.06); }
-  };
+  const sounds = createSounds(() => S.sound && !online.table);
+  const moments = createMoments({ play: sounds.play, confettiBox: $('confetti') });
+  const die = createDie(() => roll(false));
 
   /* ---------- board drawing ---------- */
 
@@ -105,10 +96,9 @@ export function mount(root, ctx) {
       return `<circle cx="${ex.toFixed(3)}" cy="${ey.toFixed(3)}" r=".075" fill="#fff"/><circle cx="${(ex + dx * 0.02).toFixed(3)}" cy="${(ey + dy * 0.02).toFixed(3)}" r=".04" fill="#1a1a1a"/>`;
     };
     const tip = [hx + dx * 0.4, hy + dy * 0.4];
-    const tongue = `<path d="M${(hx + dx * 0.25).toFixed(3)} ${(hy + dy * 0.25).toFixed(3)}L${tip[0].toFixed(3)} ${tip[1].toFixed(3)}M${tip[0].toFixed(3)} ${tip[1].toFixed(3)}l${(dx * 0.08 - dy * 0.06).toFixed(3)} ${(dy * 0.08 + dx * 0.06).toFixed(3)}M${tip[0].toFixed(3)} ${tip[1].toFixed(3)}l${(dx * 0.08 + dy * 0.06).toFixed(3)} ${(dy * 0.08 - dx * 0.06).toFixed(3)}" stroke="#e03131" stroke-width=".035" stroke-linecap="round" fill="none"/>`;
-    return `<g><polygon points="${outline}" fill="${body}" stroke="rgba(0,0,0,.3)" stroke-width=".025" stroke-linejoin="round" transform="translate(.04 .05)" opacity=".25"/>
-      <polygon points="${outline}" fill="${body}" stroke="rgba(0,0,0,.35)" stroke-width=".025" stroke-linejoin="round"/>${dots}${tongue}
-      <ellipse cx="${hx.toFixed(3)}" cy="${hy.toFixed(3)}" rx=".27" ry=".27" fill="${body}" stroke="rgba(0,0,0,.35)" stroke-width=".025"/>${eye(1)}${eye(-1)}</g>`;
+    const tongue = `<path d="M${(hx + dx * 0.25).toFixed(3)} ${(hy + dy * 0.25).toFixed(3)}L${tip[0].toFixed(3)} ${tip[1].toFixed(3)}M${tip[0].toFixed(3)} ${tip[1].toFixed(3)}l${(dx * 0.08 - dy * 0.06).toFixed(3)} ${(dy * 0.08 + dx * 0.06).toFixed(3)}M${tip[0].toFixed(3)} ${tip[1].toFixed(3)}l${(dx * 0.08 + dy * 0.06).toFixed(3)} ${(dy * 0.08 - dx * 0.06).toFixed(3)}" stroke="${INK}" stroke-width=".05" stroke-linecap="round" fill="none"/>`;
+    return `<g><polygon points="${outline}" fill="${body}" stroke="${INK}" stroke-width=".05" stroke-linejoin="round"/>${dots}${tongue}
+      <ellipse cx="${hx.toFixed(3)}" cy="${hy.toFixed(3)}" rx=".27" ry=".27" fill="${body}" stroke="${INK}" stroke-width=".05"/>${eye(1)}${eye(-1)}</g>`;
   }
 
   function drawLadder(bottom, top) {
@@ -132,8 +122,7 @@ export function mount(root, ctx) {
       const cy = ay + (by - ay) * s;
       rungs += `M${(cx + nx).toFixed(3)} ${(cy + ny).toFixed(3)}L${(cx - nx).toFixed(3)} ${(cy - ny).toFixed(3)}`;
     }
-    return `<g stroke-linecap="round"><path d="${rails}${rungs}" stroke="rgba(0,0,0,.28)" stroke-width=".1" transform="translate(.05 .06)"/>
-      <path d="${rungs}" stroke="#c98d4f" stroke-width=".075"/><path d="${rails}" stroke="#8a5a2b" stroke-width=".1"/><path d="${rails}" stroke="#d9a066" stroke-width=".03" transform="translate(-.015 -.015)"/></g>`;
+    return `<g stroke-linecap="round"><path d="${rails}${rungs}" stroke="${INK}" stroke-width=".17"/><path d="${rails}${rungs}" stroke="#e9c78f" stroke-width=".08"/></g>`;
   }
 
   function drawBoard() {
@@ -142,57 +131,42 @@ export function mount(root, ctx) {
       const [x, y] = cellXY(n);
       const row = Math.floor((n - 1) / 10);
       const col = Math.floor(x);
-      const fill = n === 100 ? '#f5b800' : (row + col) % 2 ? ROW_TINTS[row % ROW_TINTS.length] : '#fffaf0';
+      const fill = n === 100 ? '#ffb81c' : (row + col) % 2 ? ROW_TINTS[row % ROW_TINTS.length] : PAPER;
       parts.push(`<rect x="${x - 0.5}" y="${y - 0.5}" width="1" height="1" fill="${fill}"/>`);
-      parts.push(`<text x="${x - 0.42}" y="${y - 0.2}" font-size=".25" font-weight="700" fill="${n === 100 ? '#2b1d00' : '#8a7458'}" font-family="'Baloo 2',sans-serif">${n}</text>`);
     }
-    const [fx, fy] = cellXY(100);
-    parts.push(`<path d="M${fx - 0.26} ${fy + 0.22}l-.04-.34.17.13.13-.22.13.22.17-.13-.04.34z" fill="#fffaf0"/>`);
-    parts.push('<path d="M0 0H10V10H0Z" fill="none" stroke="#cdbfa6" stroke-width=".03"/>');
     for (const bottom in LADDERS) parts.push(drawLadder(+bottom, LADDERS[bottom]));
     Object.keys(SNAKES).forEach((head, i) => parts.push(drawSnake(head, i)));
-    $('boardSvg').innerHTML = parts.join('');
-  }
-
-  /* ---------- panels and die ---------- */
-
-  function buildPanels() {
-    const html = COLORS.map(color => {
-      const m = META[color];
-      return `<section class="panel" id="panel-${color}" style="grid-area:${color};--c:${m.c};--d:${m.d};--on:${m.on}">
-        <div class="who"><span class="chip"></span><div><b class="pname"></b><span class="track"><i></i></span><span class="sub"></span></div></div>
-        <div class="slot"></div></section>`;
-    }).join('');
-    $('table').insertAdjacentHTML('afterbegin', html);
-
-    const faces = [1, 2, 3, 4, 5, 6].map(v => {
-      const pips = PIPS[v].map(n => `<i style="grid-area:${Math.ceil(n / 3)}/${(n - 1) % 3 + 1}"></i>`).join('');
-      return `<span class="face f${v}">${pips}</span>`;
-    }).join('');
-    const box = document.createElement('div');
-    box.className = 'diebox';
-    box.id = 'dieBox';
-    box.innerHTML = `<button class="die" id="die" type="button" aria-label="Roll the dice"><span class="cube" id="cube">${faces}</span></button><span class="hint" id="hint"></span>`;
-    root.querySelector('.gamebody').appendChild(box);
-    box.hidden = true;
-  }
-
-  function showFace(value, spin) {
-    const [fx, fy] = FACE[value];
-    if (spin) {
-      cubeX = Math.ceil(cubeX / 360) * 360 + 720 + fx;
-      cubeY = Math.ceil(cubeY / 360) * 360 + 360 + fy;
-    } else {
-      cubeX = fx;
-      cubeY = fy;
+    const [fx, fy] = cellXY(100);
+    parts.push(`<path d="M${fx - 0.26} ${fy + 0.22}l-.04-.34.17.13.13-.22.13.22.17-.13-.04.34z" fill="${PAPER}" stroke="${INK}" stroke-width=".04"/>`);
+    for (let n = 1; n <= 100; n++) {
+      const [x, y] = cellXY(n);
+      parts.push(`<text x="${x - 0.42}" y="${y - 0.2}" font-size=".26" font-weight="700" stroke="${PAPER}" stroke-width=".09" stroke-linejoin="round" paint-order="stroke" fill="${INK}" font-family="Mukta,sans-serif">${n}</text>`);
     }
-    $('cube').style.transform = `rotateX(${cubeX}deg) rotateY(${cubeY}deg)`;
+    $('boardSvg').innerHTML = parts.join('');
   }
 
   /* ---------- rules ---------- */
 
   const game = () => S.game;
   const current = () => S.game.players[S.game.turn];
+
+  function canAct() {
+    const player = current();
+    if (online.device) return player.id === online.me && !player.cpu;
+    return !player.cpu;
+  }
+
+  function askTable(action) {
+    const asked = S.game;
+    busy = true;
+    render();
+    online.send(action);
+    setTimeout(() => {
+      if (S.game !== asked) return;
+      busy = false;
+      render();
+    }, 2500);
+  }
 
   function say(text) {
     S.game.msg = text;
@@ -245,7 +219,7 @@ export function mount(root, ctx) {
   }
 
   function chooseRoll(color) {
-    if (!S.rules.dramaDice) return 1 + Math.floor(randomUnit() * 6);
+    if (!S.rules.drama) return 1 + Math.floor(randomUnit() * 6);
     const weights = [1, 2, 3, 4, 5, 6].map(value => rollWeight(color, value));
     const total = weights.reduce((sum, w) => sum + w, 0);
     let pick = randomUnit() * total;
@@ -279,9 +253,13 @@ export function mount(root, ctx) {
   async function roll(byCpu) {
     const G = game();
     if (busy || !G || G.over || G.dice !== null) return;
-    if (byCpu !== true && current().cpu) return;
+    sounds.wake();
+    if (byCpu !== true && !canAct()) return;
+    if (online.device) {
+      askTable({ a: 'roll' });
+      return;
+    }
     busy = true;
-    wakeAudio();
     const player = current();
     const color = player.color;
     const value = chooseRoll(color);
@@ -295,14 +273,11 @@ export function mount(root, ctx) {
     S.lastRoll = value;
     G.sixes = value === 6 ? G.sixes + 1 : 0;
     render();
-    sfx.roll();
-    if (!REDUCED) $('die').animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-16px)' }, { transform: 'translateY(0)' }], { duration: 650, easing: 'ease-out' });
-    showFace(value, true);
-    await sleep(REDUCED ? 150 : 780);
+    online.move({ t: 'roll', value });
+    await showRoll(value);
 
     if (S.rules.threeSixes && value === 6 && G.sixes >= 3) {
       say(`${player.name} rolled a third 6 in a row. It doesn't count, turn passes.`);
-      sfx.nope();
       render();
       await sleep(1400);
       nextTurn();
@@ -312,7 +287,6 @@ export function mount(root, ctx) {
 
     if (stuck) {
       say(`${player.name} needs a 6 to start.`);
-      sfx.nope();
       render();
       await sleep(1100);
       nextTurn();
@@ -325,7 +299,6 @@ export function mount(root, ctx) {
     const path = pathFor(from, value);
     if (!path) {
       say(`${player.name} needs exactly ${100 - from} to finish.${again ? ' Roll again.' : ''}`);
-      sfx.nope();
       render();
       await sleep(1200);
       if (again) G.dice = null; else nextTurn();
@@ -335,50 +308,25 @@ export function mount(root, ctx) {
 
     say(`${player.name} rolled a ${value}.`);
     render();
-    const el = tokenEls[color];
-    for (const square of path) {
-      shown[color] = square;
-      renderTokens();
-      hop(el);
-      sfx.step();
-      await sleep(STEP_MS);
-    }
-    let end = path[path.length - 1];
+    const landed = path[path.length - 1];
+    const end = LADDERS[landed] || SNAKES[landed] || landed;
+    const walk = { t: 'walk', color, path, end };
+    online.move(walk);
+    await showWalk(walk);
+    if (game() !== G) return;
+
     let event = '';
-
-    if (LADDERS[end]) {
-      const top = LADDERS[end];
-      sfx.ladder();
-      el.classList.add('climb');
-      shown[color] = top;
-      renderTokens();
-      await sleep(REDUCED ? 100 : 760);
-      el.classList.remove('climb');
-      event = `${player.name} climbed a ladder from ${end} to ${top}!`;
-      G.events[color] = { n: G.rolled[color], kind: 'ladder', text: `Ladder! Up from ${end} to ${top}` };
-      online.event({ big: 'LADDER!', text: `${player.name} climbs from ${end} to ${top}`, color: META[color].c, ids: [player.id] });
-      end = top;
-    } else if (SNAKES[end]) {
-      const tail = SNAKES[end];
-      sfx.snake();
-      if (!REDUCED) {
-        el.classList.add('slide');
-        for (const point of SNAKE_PATHS[end].filter((p, i) => i % 2 === 0)) {
-          shown[color] = point;
-          renderTokens();
-          await sleep(26);
-        }
-        el.classList.remove('slide');
-      }
-      event = `${player.name} got bitten on ${end} and slid down to ${tail}.`;
-      G.events[color] = { n: G.rolled[color], kind: 'snake', text: `Snake! Down from ${end} to ${tail}` };
-      online.event({ big: 'SNAKE!', text: `${player.name} slides from ${end} to ${tail}`, color: '#2f9e44', ids: [player.id] });
-      if (!REDUCED) $('board').animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(0)' }], { duration: 320 });
-      end = tail;
+    if (LADDERS[landed]) {
+      event = `${player.name} climbed a ladder from ${landed} to ${end}!`;
+      G.events[color] = { n: G.rolled[color], kind: 'ladder', text: `Ladder! Up from ${landed} to ${end}` };
+      online.event({ big: 'LADDER!', mood: 'good', quiet: true, text: `${player.name} climbs from ${landed} to ${end}`, color: META[color].c, ids: [player.id] });
+    }
+    if (SNAKES[landed]) {
+      event = `${player.name} got bitten on ${landed} and slid down to ${end}.`;
+      G.events[color] = { n: G.rolled[color], kind: 'snake', text: `Snake! Down from ${landed} to ${end}` };
+      online.event({ big: 'SNAKE!', mood: 'bad', quiet: true, text: `${player.name} slides from ${landed} to ${end}`, color: '#2f9e44', ids: [player.id] });
     }
 
-    delete shown[color];
-    G.pos[color] = end;
     G.dice = null;
 
     if (end === 100) {
@@ -390,7 +338,6 @@ export function mount(root, ctx) {
       return;
     }
 
-    if (event) toast(event);
     if (again) {
       say(`${event || `${player.name} moved to ${end}.`} Roll again.`);
     } else {
@@ -399,9 +346,52 @@ export function mount(root, ctx) {
     finishStep();
   }
 
+  async function showRoll(value) {
+    sounds.play('dice');
+    await die.roll(value);
+  }
+
   function hop(el) {
     if (REDUCED) return;
-    el.firstChild.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-30%)' }, { transform: 'translateY(0)' }], { duration: STEP_MS, easing: 'ease-out' });
+    el.firstChild.animate({ translate: ['0 0', '0 -30%', '0 0'] }, { duration: STEP_MS, easing: 'ease-out' });
+  }
+
+  async function climb(color, el, top) {
+    el.classList.add('climb');
+    shown[color] = top;
+    sounds.play('good');
+    renderTokens();
+    await sleep(REDUCED ? 100 : 760);
+    el.classList.remove('climb');
+  }
+
+  async function slide(color, el, head) {
+    sounds.play('bad');
+    if (REDUCED) return;
+    el.classList.add('slide');
+    for (const point of SNAKE_PATHS[head].filter((p, i) => i % 2 === 0)) {
+      shown[color] = point;
+      renderTokens();
+      await sleep(26);
+    }
+    el.classList.remove('slide');
+  }
+
+  async function showWalk({ color, path, end }) {
+    const el = tokenEls[color];
+    const landed = path[path.length - 1];
+    for (const square of path) {
+      shown[color] = square;
+      renderTokens();
+      hop(el);
+      sounds.play('piece', 0.6);
+      await sleep(STEP_MS);
+    }
+    if (LADDERS[landed]) await climb(color, el, end);
+    if (SNAKES[landed]) await slide(color, el, landed);
+    delete shown[color];
+    S.game.pos[color] = end;
+    renderTokens();
   }
 
   function finishStep() {
@@ -416,7 +406,7 @@ export function mount(root, ctx) {
 
   function scheduleCpu() {
     clearTimeout(cpuTimer);
-    if (!ctx.active()) return;
+    if (online.device || !ctx.active()) return;
     const G = game();
     if (!G || G.over || busy || anyOpen() || !current().cpu || G.dice !== null) return;
     cpuTimer = setTimeout(() => {
@@ -436,8 +426,7 @@ export function mount(root, ctx) {
       const el = document.createElement('div');
       el.className = 'tok';
       el.style.setProperty('--c', m.c);
-      el.style.setProperty('--d', m.d);
-      el.innerHTML = '<span class="pawn"></span>';
+      el.innerHTML = pawnHtml;
       box.appendChild(el);
       tokenEls[p.color] = el;
     }
@@ -472,7 +461,7 @@ export function mount(root, ctx) {
       el.style.left = x * 10 + '%';
       el.style.top = y * 10 + '%';
       el.style.setProperty('--s', scale);
-      el.classList.toggle('on', place.color === active);
+      el.classList.toggle('mine', place.color === active);
     }
   }
 
@@ -480,38 +469,12 @@ export function mount(root, ctx) {
     const G = game();
     const active = G && !G.over ? current().color : null;
     for (const color of COLORS) {
-      const panel = $('panel-' + color);
       const player = G && G.players.find(p => p.color === color);
-      panel.classList.toggle('off', !player);
-      panel.classList.toggle('on', color === active);
-      panel.querySelector('.pname').innerHTML = player ? esc(player.name) + (player.cpu && !/cpu/i.test(player.name) ? '<span class="badge">CPU</span>' : '') : 'Empty seat';
-      const pos = player ? G.pos[color] : 0;
-      panel.querySelector('.track i').style.width = pos + '%';
-      let sub = '';
-      if (player) sub = pos === 100 ? 'Winner' : pos === 0 ? 'Not on the board yet' : `On square ${pos}`;
-      panel.querySelector('.sub').textContent = sub;
+      const square = player ? G.pos[color] : 0;
+      renderPlayerRow($('panel-' + color), player, { online, on: color === active, sub: square ? `Square ${square}` : 'Not started' });
     }
-
-    const box = $('dieBox');
-    if (active) {
-      const slot = $('panel-' + active).querySelector('.slot');
-      if (box.parentNode !== slot) slot.appendChild(box);
-      box.hidden = false;
-      const cpuTurn = !!current().cpu;
-      const canRoll = !busy && G.dice === null && !cpuTurn;
-      $('die').disabled = !canRoll;
-      $('die').classList.toggle('ready', canRoll);
-      $('hint').textContent = cpuTurn ? 'CPU playing' : canRoll ? 'Tap to roll' : '\u00a0';
-    } else {
-      box.hidden = true;
-    }
-
-    if (G) {
-      $('stext').textContent = G.msg;
-      const winner = G.players.find(p => G.pos[p.color] === 100);
-      const dotColor = G.over && winner ? META[winner.color].c : META[current().color].c;
-      $('sdot').style.setProperty('--c', dotColor);
-    }
+    die.setReady(!!active && !busy && G.dice === null && canAct());
+    if (G) $('stext').textContent = G.msg;
     renderTokens();
     scheduleCpu();
     online.changed();
@@ -540,56 +503,24 @@ export function mount(root, ctx) {
     const st = S.setup;
     $('countSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.n === st.count)));
     const active = st.players.slice(0, st.count);
-    $('rows').innerHTML = active.map((p, i) => {
-      const m = META[p.color];
-      const swatches = COLORS.map(color => {
-        const owner = active.findIndex(q => q.color === color);
-        const taken = owner >= 0 && owner !== i;
-        const title = taken ? `Swap colours with Player ${owner + 1}` : META[color].label;
-        return `<button type="button" class="swatch${taken ? ' taken' : ''}" data-i="${i}" data-c="${color}" aria-pressed="${p.color === color}" aria-label="${title}" title="${title}" style="--c:${META[color].c};--d:${META[color].d};--on:${META[color].on}"><span>${taken ? owner + 1 : ''}</span></button>`;
-      }).join('');
-      return `<div class="prow" style="--c:${m.c};--d:${m.d};--on:${m.on}">
-        <span class="pchip" aria-hidden="true">${i + 1}</span>
-        <label class="sr" for="pname${i}">Player ${i + 1} name</label>
-        <input id="pname${i}" data-i="${i}" maxlength="16" placeholder="${p.cpu ? `CPU ${i + 1}` : `Player ${i + 1}`}" value="${esc(p.name)}">
-        <div class="sw" role="group" aria-label="Player ${i + 1} colour">${swatches}</div>
-        <div class="kind" role="group" aria-label="Player ${i + 1} is played by"><button type="button" data-kind="human" data-i="${i}" aria-pressed="${!p.cpu}">Person</button><button type="button" data-kind="cpu" data-i="${i}" aria-pressed="${!!p.cpu}">CPU</button></div>
-      </div>`;
-    }).join('');
-    $('rDrama').checked = S.rules.dramaDice;
+    $('rows').innerHTML = colourRowsHtml(active, COLORS, META);
+    $('rDrama').checked = S.rules.drama;
     $('rStart').checked = S.rules.sixToStart;
     $('rBounce').checked = S.rules.bounce;
     $('rThree').checked = S.rules.threeSixes;
   }
 
-  function chooseColor(i, color) {
-    const players = S.setup.players;
-    const j = players.findIndex(p => p.color === color);
-    players[j].color = players[i].color;
-    players[i].color = color;
-    renderSetup();
-    const again = $('rows').querySelector(`.swatch[data-i="${i}"][data-c="${color}"]`);
-    if (again) again.focus();
-    save();
-  }
-
   function showOver() {
     const G = game();
     const ranked = [...G.players].sort((a, b) => G.pos[b.color] - G.pos[a.color]);
-    $('overTitle').textContent = `${ranked[0].name} wins!`;
-    $('podium').innerHTML = ranked.map((p, i) => {
-      const m = META[p.color];
-      const where = G.pos[p.color] === 0 ? 'not started' : `square ${G.pos[p.color]}`;
-      return `<li style="--c:${m.c};--on:${m.on}"><span class="place">${ordinal(i + 1)}</span><span class="pc"></span><b>${esc(p.name)}</b><small>${where}</small></li>`;
-    }).join('');
+    const whereabouts = square => (square ? `square ${square}` : 'not started');
+    showResults(root, {
+      title: `${ranked[0].name} wins!`,
+      colour: META[ranked[0].color].c,
+      rows: ranked.map(p => ({ name: p.name, colour: META[p.color].c, note: whereabouts(G.pos[p.color]) }))
+    });
     openOverlay('over');
-    confetti();
-    sfx.win();
-  }
-
-  const toast = createToast($('toast'));
-  function confetti() {
-    launchConfetti($('confetti'), COLORS.map(c => META[c].c));
+    moments.win(root.querySelector('.s-winner'), { colour: META[ranked[0].color].c });
   }
 
   function renderSound() {
@@ -618,7 +549,6 @@ export function mount(root, ctx) {
   }
 
   function bindEvents() {
-    $('die').addEventListener('click', () => roll(false));
     $('homeBtn').addEventListener('click', goHome);
     root.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click', goHome));
     $('rulesBtn').addEventListener('click', () => openOverlay('rules'));
@@ -628,7 +558,7 @@ export function mount(root, ctx) {
     $('soundBtn').addEventListener('click', () => {
       S.sound = !S.sound;
       renderSound();
-      wakeAudio();
+      sounds.wake();
       save();
     });
     $('newBtn').addEventListener('click', () => {
@@ -647,24 +577,8 @@ export function mount(root, ctx) {
       renderSetup();
       save();
     });
-    $('rows').addEventListener('click', e => {
-      const b = e.target.closest('.swatch');
-      if (b) chooseColor(+b.dataset.i, b.dataset.c);
-      const kind = e.target.closest('[data-kind]');
-      if (kind) {
-        S.setup.players[+kind.dataset.i].cpu = kind.dataset.kind === 'cpu';
-        renderSetup();
-        $('rows').querySelector(`[data-kind="${kind.dataset.kind}"][data-i="${kind.dataset.i}"]`).focus();
-        save();
-      }
-    });
-    $('rows').addEventListener('input', e => {
-      const i = e.target.dataset.i;
-      if (i === undefined) return;
-      S.setup.players[+i].name = e.target.value;
-      save();
-    });
-    const ruleInputs = { rDrama: 'dramaDice', rStart: 'sixToStart', rBounce: 'bounce', rThree: 'threeSixes' };
+    bindSeats($('rows'), { players: () => S.setup.players, render: renderSetup, save });
+    const ruleInputs = { rDrama: 'drama', rStart: 'sixToStart', rBounce: 'bounce', rThree: 'threeSixes' };
     for (const id in ruleInputs) {
       $(id).addEventListener('change', e => {
         S.rules[ruleInputs[id]] = e.target.checked;
@@ -673,13 +587,8 @@ export function mount(root, ctx) {
     }
     $('setupForm').addEventListener('submit', e => {
       e.preventDefault();
-      wakeAudio();
-      const players = S.setup.players.slice(0, S.setup.count).map((p, i) => ({
-        name: p.name.trim() || (p.cpu ? `CPU ${i + 1}` : `Player ${i + 1}`),
-        color: p.color,
-        cpu: !!p.cpu
-      }));
-      startGame(players);
+      sounds.wake();
+      startGame(seatedPlayers(S.setup));
     });
 
     document.addEventListener('keydown', e => {
@@ -746,20 +655,31 @@ export function mount(root, ctx) {
   };
 
   online.adapter.options = [
-    { key: 'dramaDice', label: 'Drama dice', sub: 'More ladders and snakes', value: defaultState().rules.dramaDice },
+    { key: 'drama', label: 'Drama dice', sub: 'More ladders and snakes', value: defaultState().rules.drama },
     { key: 'sixToStart', label: 'Roll a 6 to start', sub: '', value: defaultState().rules.sixToStart },
     { key: 'bounce', label: 'Bounce back from 100', sub: '', value: defaultState().rules.bounce },
     { key: 'threeSixes', label: 'Three 6s don\'t count', sub: '', value: defaultState().rules.threeSixes }
   ];
   online.adapter.snapshot = () => S;
   online.adapter.tableOnly = true;
+
+  online.adapter.play = async move => {
+    if (!S.game) return;
+    if (move.t === 'roll') await showRoll(move.value);
+    if (move.t === 'walk') await showWalk(move);
+  };
+
   online.adapter.apply = state => {
     const before = S.game;
-    S = { ...state, sound: false };
-    if (S.game && (!before || JSON.stringify(before.players.map(p => p.color)) !== JSON.stringify(S.game.players.map(p => p.color)))) buildTokens();
-    closeAll();
+    const same = before && state.game && JSON.stringify(before.players.map(p => p.color)) === JSON.stringify(state.game.players.map(p => p.color));
+    S = { ...state, sound: S.sound };
+    busy = false;
+    if (!S.game) return;
+    if (!same) buildTokens();
+    if (!S.game.over && !$('over').hidden) overlays.hideAll();
+    if (!before) die.show(S.game.dice || S.lastRoll || 6);
     render();
-    if (S.game && S.game.dice !== null && (!before || before.dice === null)) showFace(S.game.dice, true);
+    if (S.game.over && !(before && before.over)) showOver();
   };
 
   /* ---------- boot ---------- */
@@ -775,10 +695,17 @@ export function mount(root, ctx) {
     if (isValid(loaded)) S = { ...defaultState(), ...loaded, rules: { ...defaultState().rules, ...loaded.rules } };
 
     drawBoard();
-    buildPanels();
+    $('dock').prepend(die.el);
+    $('dock').insertAdjacentHTML('beforebegin', playerRowsHtml(COLORS, META));
     bindEvents();
     renderSound();
-    showFace(S.lastRoll || 6, false);
+    die.show(S.lastRoll || 6);
+    if (online.device) {
+      S.sound = online.loud;
+      S.game = null;
+      renderSound();
+      return;
+    }
 
     if (S.game) {
       try {

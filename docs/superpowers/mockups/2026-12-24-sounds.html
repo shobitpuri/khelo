@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Khelo sound picks</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@500;700;800&family=Shrikhand&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px 16px 120px;background:#23236b;color:#fffdf5;font:500 17px/1.4 Mukta,sans-serif}
+.about{margin:-6px 0 10px}main{max-width:680px;margin:auto}h1{margin:0 0 6px;font:400 42px/1 Shrikhand,serif}h2{margin:30px 0 10px;font-size:22px;line-height:1.2}p{margin:0;max-width:60ch}
+label{display:grid;grid-template-columns:auto 1fr auto;gap:6px 14px;align-items:center;margin-bottom:8px;padding:12px 14px;border-radius:6px;background:#fffdf5;color:#1c1336;cursor:pointer}
+label:has(input:checked){background:#ffb81c}input{width:22px;height:22px;accent-color:#1c1336}b{display:block;line-height:1.2}small{font-size:15px}
+button{min-height:48px;padding:0 18px;border:0;border-radius:8px;background:#1c1336;color:#fffdf5;font:800 17px Mukta,sans-serif;cursor:pointer}
+footer{position:fixed;inset:auto 0 0;padding:12px 16px;background:#1c1336}footer button{display:block;width:100%;max-width:680px;margin:auto;background:#ffb81c;color:#1c1336}
+a{color:inherit}:focus-visible{outline:3px solid #fffdf5;outline-offset:2px}
+</style></head><body><main><h1>Four sounds</h1><p>My guesses are already selected. Change the ones you don’t like, then copy. All are public domain. Some winning tunes were played on a computer with recorded instruments.</p><div id="list"></div></main>
+<footer><button id="copy" type="button">Copy my picks</button></footer>
+<script>
+const GROUPS=[
+['Playing a card','A slide and a slap',[['638697_13383190','Card slides, then slaps down','CaptainYulef',.1,.62],['84322_754949','Card flipped over','Splashdust',.35,.5],['793598_12482097','Cards ruffled','ajaysingh318',0,.85],['571577_9129912','The current one, uncut','el_boss',0,.75]]],
+['Small moment','A token steps, a letter is found',[['185833_2567799','One marimba note','LloydEvans09',0,.8],['447910_9159316','A soft plop','Breviceps',0,.3],['392624_5440319','A cork popping','KenRT',0,.7],['387082_7219680','A finger snap','banan_',0,1]]],
+['Big moment','A cut, a snake, a called bluff',[['369394_5622625','A big orchestra drum','Terry93D',0,2.5],['375495_2475994','A cymbal crash','sgossner',0,2.5],['427803_2866779','A film-style hit with horns','DeVern',0,3],['687924_4819210','A deep drum, dry','Johnnie_Holiday',0,1.5]]],
+['Winning a game','Short and catchy',[['521639_7724198','Brass jingle','Fupicat',0,3.8],['521640_7724198','The same tune on banjo','Fupicat',0,3.8],['521643_7724198','The same tune on piano','Fupicat',0,3.8],['456966_6456158','Trumpet fanfare','FunWithSound',0,4.4],['113989_311243','Happy winning jingle','Kastenfrosch',0,5],['706753_13504080','Bells and piano','xkeril',0,6],['397353_4284968','Quick ta-da!','plasterbrain',0,1.7],['376318_375016','Big ta-da! with full brass','jimhancock',0,5.9]]]];
+const player=new Audio();let playing,ending;
+const url=id=>`https://cdn.freesound.org/previews/${id.slice(0,id.indexOf('_')-3)}/${id}-hq.mp3`;
+const number=id=>id.split('_')[0];
+document.getElementById('list').innerHTML=GROUPS.map(([title,about,options],n)=>`<h2>${title}</h2><p class="about">${about}</p>`+options.map(([id,name,by],k)=>`<label><input type="radio" name="s${n}" value="${title}: ${name} (${number(id)})"${k?'':' checked'}><span><b>${name}</b><small>by <a href="https://freesound.org/s/${number(id)}/" target="_blank" rel="noopener">${by}</a>${k?'':', my guess'}</small></span><button type="button" data-n="${n}" data-k="${k}" aria-label="Play ${name}">Play</button></label>`).join('')+`<label><input type="radio" name="s${n}" value="${title}: none of these"><span><b>None of these</b></span></label>`).join('');
+function stop(){clearTimeout(ending);player.pause();if(playing)playing.textContent='Play';playing=null}
+player.onended=stop;player.onerror=()=>{if(playing){playing.textContent='Failed';playing=null}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;e.preventDefault();const same=b===playing;stop();if(same)return;playing=b;b.textContent='Stop';const [id,,,from,long]=GROUPS[b.dataset.n][2][b.dataset.k];player.src=url(id);player.currentTime=from;player.play().then(()=>{ending=setTimeout(stop,long*1000)}).catch(()=>{})});
+document.getElementById('copy').onclick=async e=>{const text=[...document.querySelectorAll('input:checked')].map(i=>i.value).join('\n')||'No picks yet';try{await navigator.clipboard.writeText(text);e.target.textContent='Copied. Paste it in the chat'}catch{prompt('Copy your picks',text)}};
+</script></body></html>

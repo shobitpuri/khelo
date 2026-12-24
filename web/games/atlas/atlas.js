@@ -8,14 +8,12 @@ export function mount(root, ctx) {
   const START_LETTERS = 'abcdgjklmnprst';
   const GAME = {
     title: 'Atlas',
-    logo: '<svg viewBox="0 0 40 40" width="38" height="38"><circle cx="20" cy="20" r="17" fill="#2563e0"/><path d="M9 14c4 1 6-2 9 0s1 6 5 6 5-3 8-1M7 25c3-1 6 1 8 4M24 30c2-3 5-3 8-6" stroke="#5fd38a" stroke-width="3.4" stroke-linecap="round" fill="none"/><circle cx="20" cy="20" r="17" fill="none" stroke="#fffaf0" stroke-width="2"/></svg>',
-    lead: 'Name a place that starts with the last letter of the one before. Countries, states and cities all count.',
+    sides: true,
     min: 2,
     max: 8,
     defaultCpus: 2,
     levels: true,
     hotseat: true,
-    note: 'Share this screen and pass it round, or play the computer. Or play online from the games menu.',
     options: [
       { key: 'time', label: 'Time per turn', sub: 'Seconds to answer', choices: [['15 s', 15], ['25 s', 25], ['40 s', 40]], value: 25 },
       { key: 'lives', label: 'Lives', sub: 'Misses before you are out', choices: [['1', 1], ['2', 2], ['3', 3]], value: 2 }
@@ -28,14 +26,18 @@ export function mount(root, ctx) {
       <li>The last player still in wins. Each place you name scores a point for the podium.</li>
     </ul>`
   };
-  const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, restoreGame, cpuDelay });
-  const { colorOf, esc, finish, game, randomInt, render, save, say, sfx, toast, winsText } = kit;
+  const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, restoreGame, cpuDelay, hideSecrets });
+  const { colorOf, esc, finish, game, matchHtml, moment, randomInt, render, save, say, sfx, toast, winsText } = kit;
 
   const turnSeconds = G => (G.rules && G.rules.time) || 25;
   const alive = (G, pi) => G.lives[pi] > 0;
   const placesText = n => (n === 1 ? '1 place' : `${n} places`);
 
   /* ---------- rules ---------- */
+
+  function hideSecrets() {
+    return {};
+  }
 
   function setupGame(G) {
     const lives = (G.rules && G.rules.lives) || 2;
@@ -108,7 +110,8 @@ export function mount(root, ctx) {
     G.lives[pi] -= 1;
     sfx.bad();
     const left = G.players.filter((p, k) => alive(G, k));
-    if (!alive(G, pi)) online.event({ big: 'OUT!', text: `${player.name} is out`, color: colorOf(pi), ids: [player.id] });
+    if (!alive(G, pi)) moment(pi, 'Out!');
+    if (!alive(G, pi)) online.event({ big: 'OUT!', mood: 'bad', text: `${player.name} is out`, color: colorOf(pi), ids: [player.id] });
     if (left.length <= 1) {
       endGame(G, `${reason} ${player.name} is out.`);
       return;
@@ -167,13 +170,11 @@ export function mount(root, ctx) {
   }
 
   function renderCenter(G) {
-    const left = Math.max(0, (G.deadline - Date.now()) / 1000);
-    const total = turnSeconds(G);
     const recent = G.chain.slice(-8).map((link, k, list) => {
       const last = k === list.length - 1 ? ' last' : '';
       return `<span class="atlink${last}" style="--c:${colorOf(link.pi)}">${esc(link.name)}</span>`;
-    }).join('<i>→</i>');
-    const timer = G.over ? '' : `<div class="attimer"><i style="--from:${(left / total).toFixed(3)};animation-duration:${left.toFixed(1)}s"></i></div>`;
+    }).join('');
+    const timer = G.over ? '' : matchHtml(G.deadline, turnSeconds(G));
     return `<div class="atletter"><small>Next place starts with</small><b>${G.letter.toUpperCase()}</b></div>${timer}
       <div class="atchain">${recent || '<span class="atempty">No places yet</span>'}</div>
       <p class="atcount">${placesText(G.chain.length)} named</p>`;

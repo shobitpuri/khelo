@@ -3,6 +3,9 @@ import re
 import sys
 from playwright.sync_api import sync_playwright
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from setup_help import everyone_plays, open_options
+
 PAGE = "http://127.0.0.1:8080/index.html#ludo"
 MODE = sys.argv[1]
 
@@ -24,7 +27,8 @@ with sync_playwright() as p:
     page.add_init_script(FAST_TIMERS)
     page.goto(PAGE)
     page.wait_for_timeout(300)
-    page.click("summary")
+    everyone_plays(page, 4)
+    open_options(page)
     lucky_on = page.is_checked("#rLucky")
     if (MODE == "fair") == lucky_on:
         page.click("label:has(#rLucky)")

@@ -1,17 +1,23 @@
 import { GAMES } from '../app/registry.js';
+import { LABELS, labelArt } from '../app/labels.js';
 import { hideLoading, showLoading } from '../app/splash.js';
+import { soundBlocked, wakeAudio } from '../games/shared/sounds.js';
+import { sayAloud } from '../games/shared/speech.js';
 import { setCpuSpeed } from '../games/shared/pace.js';
-import { $o, REACTIONS, RULES, SEAT_COLORS, TV_KEY, app, createLink, esc, joinUrl, qrSvg, readJson, show, tvEl, writeJson } from './core.js';
+import { cpuName } from '../games/shared/seats.js';
+import { $o, REACTIONS, RULES, SEAT_COLORS, TV_KEY, app, createLink, esc, joinUrl, qrSvg, readJson, show, tvEl, wearColour, writeJson } from './core.js';
 import { leave } from './routing.js';
 
 /* ---------- big picture screen ---------- */
 
 export const EMPTY_ROOM_MS = 45000;
+const STILL_BLOCKED = 4;
 
 const storeKey = () => (tv.table ? TV_KEY + '-table' : TV_KEY);
 
 export const tv = {
   table: false,
+  held: false,
   seen: {},
   link: null,
   code: '',
@@ -27,10 +33,9 @@ export const tv = {
   frameReady: null,
   sent: {},
   lastReact: {},
-  banners: [],
-  bannerOn: false,
   syncTimer: 0,
   poll: 0,
+  silentChecks: 0,
   emptySince: 0,
   lock: null
 };
@@ -121,7 +126,12 @@ export function ensureInstance(id) {
       active: true,
       table: tv.table,
       changed: scheduleSync,
-      event: e => { if (tv.phase === 'game' && tv.playing === id) queueBanner(e); },
+      move: m => { if (tv.link && tv.phase === 'game' && tv.playing === id) tv.link.send({ t: 'all', data: { t: 'move', game: id, m } }); },
+      hold: on => {
+        tv.held = on;
+        if (!on) scheduleSync();
+      },
+      event: e => { if (tv.phase === 'game' && tv.playing === id) tellPhones(e); },
       speak: text => { if (tv.phase === 'game' && tv.playing === id) speak(text); },
       adapter: null
     }
@@ -171,7 +181,7 @@ export function startGame() {
   const turn = tv.round % humans.length;
   const order = humans.slice(turn).concat(humans.slice(0, turn));
   const seats = order.map(p => ({ id: p.id, name: p.name, cpu: false, cpuFor: false }));
-  for (let k = 1; k <= tv.settings.cpus; k++) seats.push({ id: 'cpu' + k, name: 'CPU ' + k, cpu: true, cpuFor: false });
+  for (let k = 1; k <= tv.settings.cpus; k++) seats.push({ id: 'cpu' + k, name: cpuName(k), cpu: true, cpuFor: false });
   tv.round += 1;
   tv.seats = seats;
   tv.playing = game;
@@ -180,6 +190,7 @@ export function startGame() {
   optionsFor(game).forEach(o => { rules[o.key] = o.value; });
   ensureInstance(game).ctx.online.adapter.start(seats.map(s => ({ id: s.id, name: s.name, cpu: s.cpu })), { level: tv.settings.level, rules });
   tv.banners = [];
+  tv.held = false;
   showGame();
   saveTv();
   scheduleSync();
@@ -201,6 +212,7 @@ function startWhenLoaded(game) {
 }
 
 export function backToLobby() {
+  tv.held = false;
   tv.phase = 'lobby';
   tv.players = tv.players.filter(p => p.online);
   tv.seats = [];
@@ -266,6 +278,7 @@ export function handleUp(id, data) {
     if (now - (tv.lastReact[id] || 0) > 350) {
       tv.lastReact[id] = now;
       floatReaction(REACTIONS[data.i], player.name);
+      tv.link.send({ t: 'all', data: { t: 'react', i: data.i, name: player.name } });
     }
   }
   if (data.t === 'reclaim' && tv.phase === 'game') setCpuFor(id, false);
@@ -367,7 +380,10 @@ export function phoneState(id) {
       const view = current.view('');
       state.status = view ? view.status : '';
     }
-    if (current.snapshot && (!current.tableOnly || tv.table)) state.mirror = { game: tv.playing, watch: !!(current.watchOnly || current.tableOnly), S: current.snapshot() };
+    if (current.snapshot && (tv.table || !current.tableOnly)) {
+      state.mirror = { game: tv.playing, S: current.snapshot(id) };
+      if (state.view && state.view.board) delete state.view.board.timer;
+    }
     if (id === host) {
       state.seats = tv.seats.filter(s => !s.cpu).map(s => {
         const player = tv.players.find(p => p.id === s.id);
@@ -380,13 +396,13 @@ export function phoneState(id) {
 
 export function sync() {
   tv.syncTimer = 0;
-  if (app.mode !== 'tv' || !tv.link) return;
+  if (app.mode !== 'tv' || !tv.link || tv.held) return;
   for (const player of tv.players) {
     if (!player.online) continue;
     const json = JSON.stringify(phoneState(player.id));
     if (tv.sent[player.id] === json) continue;
     tv.sent[player.id] = json;
-    tv.link.send({ t: 'to', id: player.id, data: { t: 'state', s: JSON.parse(json) } });
+    tv.link.send({ t: 'to', id: player.id, data: { t: 'state', s: JSON.parse(json), now: Date.now() } });
   }
   renderOffline();
 }
@@ -441,16 +457,16 @@ export function drawQr() {
 export function renderTv() {
   if (app.mode !== 'tv') return;
   const game = tv.settings.game;
+  wearColour(tv.phase === 'game' ? tv.playing : game);
   const host = hostId();
   const hostPlayer = tv.players.find(p => p.id === host);
   if (game) {
     const rule = RULES[game];
-    const art = document.querySelector(`#card-${game} .art`);
     const humans = humansFor(game).length;
     const seatsText = humans ? `${humans} ${humans === 1 ? 'player' : 'players'}${tv.settings.cpus ? ` + ${tv.settings.cpus} CPU` : ''}` : `${rule.min === rule.max ? rule.min : rule.min + ' to ' + rule.max} players`;
-    $o('tvGameCard').innerHTML = `${art ? art.outerHTML : ''}<div><h1>${esc(GAMES[game].title)}</h1><p>${seatsText}</p></div>`;
+    $o('tvGameCard').innerHTML = `<div class="m-label on-${LABELS[game].colour}"><div class="m-pic">${labelArt(game)}</div><div class="m-words"><h1 class="m-name${GAMES[game].title.length > 14 ? ' long' : ''}">${esc(GAMES[game].title)}</h1><span class="m-meta">${seatsText}</span></div></div>`;
   } else {
-    $o('tvGameCard').innerHTML = `<div><h1>Big picture</h1><p>${hostPlayer ? `${esc(hostPlayer.name)} is picking a game` : 'The first person to join picks the game'}</p></div>`;
+    $o('tvGameCard').innerHTML = `<ul class="tvall">${Object.keys(GAMES).map(id => `<li class="on-${LABELS[id].colour}">${labelArt(id)}<span>${esc(GAMES[id].title)}</span></li>`).join('')}</ul>`;
   }
   const problem = startProblem();
   let status;
@@ -495,73 +511,13 @@ export function renderOffline() {
 
 /* ---------- big moments ---------- */
 
-export let audio = null;
-
-export function fanfare(win) {
-  try {
-    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-    if (audio.state === 'suspended') audio.resume();
-    const notes = win ? [523, 659, 784, 1047, 784, 1047] : [392, 523, 659, 784];
-    notes.forEach((freq, k) => {
-      const osc = audio.createOscillator();
-      const gain = audio.createGain();
-      const at = audio.currentTime + k * (win ? 0.13 : 0.08);
-      osc.type = 'square';
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.0001, at);
-      gain.gain.exponentialRampToValueAtTime(0.12, at + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, at + (win ? 0.3 : 0.18));
-      osc.connect(gain).connect(audio.destination);
-      osc.start(at);
-      osc.stop(at + 0.35);
-    });
-  } catch (e) {}
+function speak(text) {
+  if (tv.table) tv.link.send({ t: 'to', id: hostId(), data: { t: 'speak', text } });
+  else sayAloud(text);
 }
 
-export function speak(text) {
-  if (tv.table) return;
-  try {
-    if (!('speechSynthesis' in window)) return;
-    speechSynthesis.cancel();
-    const line = new SpeechSynthesisUtterance(text);
-    line.rate = 0.95;
-    speechSynthesis.speak(line);
-  } catch (e) {}
-}
-
-export function queueBanner(event) {
-  if (app.mode !== 'tv' || !event) return;
-  tv.banners.push(event);
-  if (tv.banners.length > 4) tv.banners.splice(tv.banners.findIndex(b => !b.win), 1);
-  if (tv.link) tv.link.send({ t: 'all', data: { t: 'event', big: event.big, text: event.text, color: event.color, ids: event.ids || [] } });
-  if (!tv.bannerOn) nextBanner();
-}
-
-export function nextBanner() {
-  const event = tv.banners.shift();
-  const banner = $o('tvBanner');
-  if (!event) {
-    tv.bannerOn = false;
-    return;
-  }
-  tv.bannerOn = true;
-  $o('tvBig').textContent = event.big;
-  $o('tvText').textContent = event.text || '';
-  banner.style.setProperty('--c', event.color || '#8b45c7');
-  banner.classList.toggle('win', !!event.win);
-  banner.classList.remove('out');
-  banner.hidden = false;
-  tvEl.classList.remove('shake');
-  void tvEl.offsetWidth;
-  tvEl.classList.add('shake');
-  fanfare(event.win);
-  setTimeout(() => {
-    banner.classList.add('out');
-    setTimeout(() => {
-      banner.hidden = true;
-      nextBanner();
-    }, 340);
-  }, event.win ? 3600 : 2100);
+function tellPhones(event) {
+  if (tv.link) tv.link.send({ t: 'all', data: { t: 'event', sound: event.sound, mood: event.mood, quiet: event.quiet, toast: event.toast, big: event.big, text: event.text, win: !!event.win, ids: event.ids || [] } });
 }
 
 export function floatReaction(emoji, name) {
@@ -605,6 +561,13 @@ async function resumeSavedGame() {
   }
 }
 
+function offerSound() {
+  if (tv.table) return;
+  wakeAudio();
+  tv.silentChecks = soundBlocked() ? tv.silentChecks + 1 : 0;
+  $o('tvSound').hidden = tv.silentChecks < STILL_BLOCKED;
+}
+
 export async function startTv() {
   tv.table = new URLSearchParams(location.search).has('table');
   if (tv.table) window.closeTable = stopTv;
@@ -628,6 +591,7 @@ export async function startTv() {
   tv.link = createLink(() => ({ t: 'host', code: tv.code, key: tv.key }), tvMessage);
   tv.poll = setInterval(() => {
     sync();
+    offerSound();
     checkEmpty();
   }, 500);
   keepAwake();

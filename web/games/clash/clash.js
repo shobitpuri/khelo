@@ -6,8 +6,6 @@ export function mount(root, ctx) {
   const STORE_KEY = 'clash-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
   const GAME = {
     title: 'Colour Clash',
-    logo: '<svg viewBox="0 0 40 40" width="38" height="38"><rect x="3" y="6" width="20" height="28" rx="4" fill="#e03a3e" transform="rotate(-12 13 20)"/><rect x="11" y="5" width="20" height="28" rx="4" fill="#f5b800"/><rect x="18" y="7" width="20" height="28" rx="4" fill="#2563e0" transform="rotate(12 28 21)"/></svg>',
-    lead: 'Match the top card by colour or by number or symbol. First to empty their hand wins.',
     min: 2,
     max: 8,
     defaultCpus: 3,
@@ -27,8 +25,8 @@ export function mount(root, ctx) {
   const COLOUR_NAMES = { R: 'Red', Y: 'Yellow', G: 'Green', B: 'Blue' };
   const SYMBOLS = { S: '\u00D8', R: '\u21C4', D: '+2', W: '\u2605', F: '+4' };
   const VALUE_NAMES = { S: 'Skip', R: 'Reverse', D: 'Draw Two', W: 'Wild', F: 'Wild +4' };
-  const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, restoreGame, cpuDelay });
-  const { colorOf, face, finish, game, randomInt, render, save, say, sfx, shuffle, toast, winsText } = kit;
+  const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, restoreGame, cpuDelay, hideSecrets });
+  const { colorOf, deckHtml, finish, game, moment, pileHtml, randomInt, render, save, say, sfx, shuffle, toast, winsText } = kit;
 
 
   /* ---------- cards ---------- */
@@ -65,6 +63,11 @@ export function mount(root, ctx) {
     const v = valueOf(id);
     if (isWild(id)) return VALUE_NAMES[v];
     return `${COLOUR_NAMES[colourOf(id)]} ${VALUE_NAMES[v] || v}`;
+  }
+
+  function hideSecrets(G, pi) {
+    const blank = cards => cards.map(() => '');
+    return { deck: blank(G.deck), hands: G.hands.map((hand, k) => (k === pi || G.over ? hand : blank(hand))) };
   }
 
   function points(id) {
@@ -152,6 +155,7 @@ export function mount(root, ctx) {
     if (v === 'S') {
       skip = 2;
       text += ` ${G.players[nextSeat(G, pi)].name} is skipped.`;
+      moment(nextSeat(G, pi), 'Skip');
     }
     if (v === 'D' || v === 'F') {
       const victim = nextSeat(G, pi);
@@ -159,8 +163,8 @@ export function mount(root, ctx) {
       drawCards(G, victim, count);
       skip = 2;
       text += ` ${G.players[victim].name} draws ${count}!`;
-      online.event({ big: `+${count}!`, text: `${G.players[victim].name} draws ${count}`, color: COLOURS[G.color], ids: [G.players[victim].id] });
-      sfx.bad();
+      online.event({ big: `+${count}!`, mood: 'bad', text: `${G.players[victim].name} draws ${count}`, color: COLOURS[G.color], ids: [G.players[victim].id] });
+      moment(victim, `+${count}`);
     }
     if (!hand.length) {
       say(`${me.name} played their last card and wins!`);
@@ -226,9 +230,8 @@ export function mount(root, ctx) {
 
   function announceLastCard(G, pi) {
     const me = G.players[pi];
-    online.event({ big: 'LAST CARD!', text: `${me.name} called it: one card left`, color: colorOf(pi), ids: [me.id] });
-    toast(`${me.name}: last card!`);
-    sfx.good();
+    online.event({ big: 'LAST CARD!', mood: 'good', text: `${me.name} called it: one card left`, color: colorOf(pi), ids: [me.id] });
+    moment(pi, 'Last card!');
   }
 
   function callLastCard(G, pi) {
@@ -274,9 +277,9 @@ export function mount(root, ctx) {
     drawCards(G, pi, count);
     delete G.called[pi];
     const caught = G.players[pi].name;
-    online.event({ big: 'CAUGHT!', text: `${G.players[catcher].name} caught ${caught}: draw ${count}`, color: colorOf(catcher), ids: [G.players[pi].id, G.players[catcher].id] });
+    online.event({ big: 'CAUGHT!', mood: 'bad', text: `${G.players[catcher].name} caught ${caught}: draw ${count}`, color: colorOf(catcher), ids: [G.players[pi].id, G.players[catcher].id] });
     say(`${G.players[catcher].name} caught ${caught} not calling last card! ${caught} draws ${count}.`);
-    sfx.bad();
+    moment(pi, 'Caught!');
     render();
     save();
   }
@@ -320,15 +323,16 @@ export function mount(root, ctx) {
 
   function seatInfo(G, pi) {
     const count = G.hands[pi].length;
-    return { sub: count === 1 ? 'One card left!' : `${count} cards`, count, on: !G.over && G.turn === pi };
+    return { sub: count === 1 ? 'Last card!' : `${count} cards`, count, on: !G.over && G.turn === pi };
   }
 
   function renderCenter(G) {
-    const arrow = G.dir === 1 ? '\u21BB' : '\u21BA';
-    return `<div class="pile"><span>${face(null, 'big')}<span class="count">${G.deck.length} to draw</span></span>
-      <span class="ring" style="--now:${COLOURS[G.color]}">${face(clashFace(topCard(G)), 'big')}</span>
-      <span class="dir" title="Direction of play">${arrow}</span></div>
-      <p class="big">Colour: ${COLOUR_NAMES[G.color]}</p>`;
+    const turns = `<svg class="dir${G.dir === 1 ? '' : ' back'}" viewBox="0 0 40 40" role="img" aria-label="Play goes ${G.dir === 1 ? 'clockwise' : 'anticlockwise'}"><path d="M8 20a12 12 0 1 1 4 9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M3 15l5 6 6-5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    return `<div class="pile">
+      <span class="deck">${deckHtml(G.deck.length, 'big')}<span class="count">${G.deck.length} left</span></span>
+      <span class="top">${pileHtml(G.discard.map(clashFace), 'big')}<span class="now" style="--now:${COLOURS[G.color]};--on:${G.color === 'Y' ? '#1c1336' : '#fffdf5'}">${COLOUR_NAMES[G.color]}</span></span>
+      ${turns}
+    </div>`;
   }
 
   function phoneView(pi) {
@@ -338,7 +342,7 @@ export function mount(root, ctx) {
     const cards = hand.map(id => {
       const ok = myTurn && canPlay(G, id) && (!G.drawn || G.drawn === id);
       const moves = !ok ? [] : isWild(id)
-        ? Object.keys(COLOUR_NAMES).map(c => ({ label: `Play, choose ${COLOUR_NAMES[c]}`, act: { a: 'play', id, color: c } }))
+        ? Object.keys(COLOUR_NAMES).map(c => ({ label: `Play, choose ${COLOUR_NAMES[c]}`, short: COLOUR_NAMES[c], paint: COLOURS[c], act: { a: 'play', id, color: c } }))
         : [{ label: `Play ${clashName(id)}`, act: { a: 'play', id } }];
       return { ...clashFace(id), off: !ok, moves };
     });

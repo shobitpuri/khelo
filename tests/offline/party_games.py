@@ -5,6 +5,7 @@ from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get("KHELO_URL", "http://127.0.0.1:8080")
 GAMES = ["tictactoe", "dots", "hangman", "atlas", "rmcs", "npat"]
+SHORT_ATLAS = ["[data-rule=lives][data-value='1']", "[data-level='1']", "[data-pace=fast]"]
 
 AUTOPLAY = """async id => {
   const root = document.getElementById('game-' + id).shadowRoot;
@@ -54,6 +55,10 @@ with sync_playwright() as p:
         page.goto(f"{BASE}/#{game}")
         page.wait_for_function(f"!!document.getElementById('game-{game}')?.shadowRoot?.getElementById('startBtn')")
         page.wait_for_timeout(300)
+        if game == "atlas":
+            page.locator("#game-atlas #options summary").click()
+            for choice in SHORT_ATLAS:
+                page.locator(f"#game-atlas {choice}").click()
         page.click("#startBtn")
         moves = {}
         over = False

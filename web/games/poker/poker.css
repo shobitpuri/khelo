@@ -1,0 +1,16 @@
+.boardcards{--cw:min(15.5cqw,24cqh);display:flex;justify-content:center;gap:calc(var(--cw)*.1)}
+.slot{width:var(--cw);aspect-ratio:5/7;border-radius:calc(var(--cw)*.1);background:#efe6d0;line-height:0;transition:translate 240ms var(--arrive)}
+.slot.used{translate:0 -6%}
+.slot.used .crd{outline:4px solid var(--gold)}
+.center:has(.shown) .boardcards{--cw:min(12cqw,19cqh)}
+@container play (max-aspect-ratio:1/1){.hand{--cw:clamp(64px,min(25cqw,12.4cqh),190px)}}
+:host(:not(.online)) .tag:not(.cpu){position:absolute;top:-1.15em;left:.4em;background:var(--gold)}
+@container play (min-aspect-ratio:1/1){:host(:not(.online)) .tag:not(.cpu){position:static;margin-left:.4em}}
+@container play (min-aspect-ratio:1/1) and (max-height:460px){
+  .acts:has(:nth-child(4)){display:grid;grid-template-columns:repeat(3,auto);gap:.3em}
+  .acts:has(:nth-child(4)) .act{min-height:44px;padding:0 .8em}
+}
+@container play (max-aspect-ratio:1/1){
+  .acts:has(:nth-child(4)){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4em}
+  .acts:has(:nth-child(4)) .act{padding:0 .2em;font-size:.98em}
+}

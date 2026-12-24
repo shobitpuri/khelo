@@ -5,8 +5,6 @@ export function mount(root, ctx) {
   const STORE_KEY = 'donkey-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
   const GAME = {
     title: 'Donkey',
-    logo: '<svg viewBox="0 0 40 40" width="38" height="38"><rect x="2" y="2" width="36" height="36" rx="9" fill="#8d5a3b"/><text x="20" y="29" text-anchor="middle" font-size="24">\uD83E\uDECF</text></svg>',
-    lead: 'Follow suit, dodge the pick-ups and get rid of your cards. The last one holding cards is the donkey.',
     min: 3,
     max: 6,
     defaultCpus: 3,
@@ -20,8 +18,8 @@ export function mount(root, ctx) {
       <li>Get rid of all your cards and you're safe. The last player left holding cards is the <b>Donkey</b>!</li>
     </ul>`
   };
-  const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, restoreGame });
-  const { REDUCED, SUITS, SUIT_NAME, SUIT_SYMBOL, cardName, colorOf, esc, face, finish, fullDeck, game, ordinal, randomInt, rankOf, render, save, say, sfx, shuffle, stdFace, suitOf, toast } = kit;
+  const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, restoreGame, hideSecrets });
+  const { cardName, colorOf, esc, face, finish, fullDeck, game, moment, ordinal, randomInt, rankOf, REDUCED, render, save, say, sfx, shuffle, stdFace, SUIT_NAME, SUIT_SYMBOL, suitOf, SUITS } = kit;
 
 
   let resolveTimer = 0;
@@ -32,6 +30,10 @@ export function mount(root, ctx) {
 
   function sortHand(hand) {
     hand.sort((a, b) => SUITS.indexOf(suitOf(a)) - SUITS.indexOf(suitOf(b)) || power(a) - power(b));
+  }
+
+  function hideSecrets(G, pi) {
+    return { hands: G.hands.map((hand, k) => (k === pi ? hand : hand.map(() => ''))) };
   }
 
   function setupGame(G) {
@@ -45,7 +47,7 @@ export function mount(root, ctx) {
     G.lastTrick = null;
     G.turn = G.hands.findIndex(hand => hand.includes('S1'));
     G.order = seatsFrom(G, G.turn);
-    say(`${G.players[G.turn].name} has the Ace of spades and leads it.`);
+    say(`${G.players[G.turn].name} has the Ace of spades, so that card goes first.`);
     sfx.deal();
   }
 
@@ -89,8 +91,8 @@ export function mount(root, ctx) {
       const picker = highestOfSuit(G).pi;
       const count = G.trick.length;
       say(`${name} can't follow suit and cuts! ${G.players[picker].name} picks up ${count} cards.`);
-      online.event({ big: 'CUT!', text: `${name} cuts. ${G.players[picker].name} picks up ${count} cards`, color: colorOf(pi), ids: [G.players[pi].id, G.players[picker].id] });
-      sfx.bad();
+      online.event({ big: 'CUT!', mood: 'bad', text: `${name} cuts. ${G.players[picker].name} picks up ${count} cards`, color: colorOf(pi), ids: [G.players[pi].id, G.players[picker].id] });
+      moment(picker, `+${count}`);
       if (!G.hands[pi].length) markOut(G, pi);
       G.pending = { kind: 'cut', who: picker };
     } else if (G.trick.length === G.order.length) {
@@ -115,9 +117,8 @@ export function mount(root, ctx) {
     if (G.out.includes(pi)) return;
     G.out.push(pi);
     const place = G.out.length;
-    online.event({ big: 'SAFE!', text: `${G.players[pi].name} is out of cards (${ordinal(place)})`, color: colorOf(pi), ids: [G.players[pi].id] });
-    toast(`${G.players[pi].name} is safe!`);
-    sfx.good();
+    online.event({ big: 'SAFE!', mood: 'good', text: `${G.players[pi].name} is out of cards (${ordinal(place)})`, color: colorOf(pi), ids: [G.players[pi].id] });
+    moment(pi, 'Safe!');
   }
 
   function resolveTrick(G) {
@@ -137,6 +138,7 @@ export function mount(root, ctx) {
       const donkey = left.length ? left[0] : who;
       const name = G.players[donkey].name;
       say(`${name} is the Donkey!`);
+      moment(donkey, 'Donkey!');
       online.event({ big: 'DONKEY!', text: `${name} is left holding the cards \uD83E\uDECF`, color: '#8d5a3b', ids: [G.players[donkey].id], win: true });
       const order = [...G.out.filter(i => i !== donkey), donkey];
       G.players.forEach((p, i) => { if (!order.includes(i)) order.splice(order.length - 1, 0, i); });

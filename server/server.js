@@ -11,7 +11,7 @@ const ROOM_IDLE_MS = 2 * 60 * 60 * 1000;
 const HEARTBEAT_MS = 25 * 1000;
 const MAX_MESSAGE_BYTES = 256 * 1024;
 const MAX_PLAYERS = 12;
-const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const CODE_LETTERS = 'BCDFGHJKLMNPQRSTVWXZ';
 
 const rooms = new Map();
 
@@ -21,6 +21,7 @@ const TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.mp3': 'audio/mpeg',
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
   '.webmanifest': 'application/manifest+json',

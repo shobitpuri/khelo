@@ -1,0 +1,136 @@
+"""Small things the owner noticed. Each one stays fixed."""
+import os
+import sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+BASE = os.environ.get("KHELO_URL", "http://127.0.0.1:8080")
+SOUNDS = (Path(__file__).parents[2] / "web/games/shared/sounds.js").read_text(encoding="utf-8")
+STARTS = "    source.start();"
+problems = 0
+
+
+def check(name, ok, detail=""):
+    global problems
+    problems += not ok
+    print("PASS" if ok else "FAIL", name, "" if ok else detail)
+
+
+def open_game(browser, game, script="", **size):
+    page = browser.new_context(viewport={"width": 1210, "height": 908, **size}, service_workers="block").new_page()
+    assert STARTS in SOUNDS
+    page.route("**/sounds.js", lambda route: route.fulfill(content_type="text/javascript", body=SOUNDS.replace(STARTS, "    (window.heard ||= []).push(asked);" + STARTS)))
+    page.add_init_script("window.heard = [];" + script)
+    page.goto(f"{BASE}/?test#{game}")
+    page.wait_for_function("id => window.__khelo && document.getElementById('game-' + id)?.shadowRoot?.querySelector('.primary')", arg=game)
+    page.wait_for_function("document.getElementById('splash').hidden")
+    return page
+
+
+def start(page, game):
+    page.locator(f"#game-{game} #setup .primary").click()
+    page.wait_for_timeout(700)
+
+
+def snake_is_heard_once(browser):
+    page = open_game(browser, "snakes", "crypto.getRandomValues = list => list.fill(0);")
+    check("drama dice are off unless you ask", not page.locator("#game-snakes #rDrama").evaluate("box => box.checked"))
+    start(page, "snakes")
+    page.evaluate("() => { const key = 'snakes-v1', saved = JSON.parse(localStorage.getItem(key)); saved.game.pos[saved.game.players[0].color] = 97; localStorage.setItem(key, JSON.stringify(saved)); }")
+    page.reload()
+    page.wait_for_function("document.getElementById('game-snakes')?.shadowRoot?.getElementById('die') && document.getElementById('splash').hidden")
+    page.mouse.click(1180, 890)
+    page.wait_for_timeout(500)
+    page.locator("#game-snakes #die").click(force=True)
+    page.wait_for_timeout(4200)
+    heard = [name for name in page.evaluate("heard") if name in ("good", "bad", "big")]
+    check("a snake is heard once, with the bad sound", heard[:1] == ["bad"] and heard.count("bad") == 1 and "big" not in heard, heard)
+    page.close()
+
+
+def timers_tick(browser):
+    page = open_game(browser, "atlas")
+    start(page, "atlas")
+    page.wait_for_timeout(4300)
+    ticks = page.evaluate("heard.filter(name => name === 'tick').length")
+    check("a burning match ticks once a second", 3 <= ticks <= 5, ticks)
+    page.evaluate("location.hash = ''")
+    page.wait_for_timeout(300)
+    page.evaluate("heard = []")
+    page.wait_for_timeout(2300)
+    check("and stops when you leave the game", not page.evaluate("heard.length"), page.evaluate("heard"))
+    page.close()
+
+
+def boards_turn(browser):
+    for game, board in (("chess", "cboard"), ("partychess", "pboard")):
+        page = open_game(browser, game)
+        start(page, game)
+        page.locator(f"#game-{game} #flipBtn").click()
+        page.wait_for_timeout(120)
+        turning = page.locator(f"#game-{game} #{board}").evaluate("el => el.getAnimations().length")
+        page.wait_for_timeout(900)
+        still = page.locator(f"#game-{game} #{board}").evaluate("el => el.getAnimations().length")
+        check(f"{game}: the board turns, then rests", turning == 1 and still == 0, [turning, still])
+        page.close()
+
+
+def pencil_lines(browser):
+    page = open_game(browser, "dots")
+    start(page, "dots")
+    running = "() => document.getElementById('game-dots').shadowRoot.getElementById('center').getAnimations({ subtree: true }).filter(a => a.playState === 'running' && a.effect.getTiming().iterations !== 1 || a.animationName === 'pencil' && a.playState === 'running').length"
+    page.evaluate("() => { const t = __khelo.ctx('dots').inspect(); t.S.game.players[1].cpu = false; heard = []; t.phoneAct(0, { a: 'line', d: 'h', i: 0 }); }")
+    page.wait_for_timeout(100)
+    drawing = page.evaluate(running)
+    page.wait_for_timeout(600)
+    check("dots: a line is drawn, then never pulses", drawing == 1 and page.evaluate(running) == 0, drawing)
+    check("dots: and sounds like a pencil", page.evaluate("heard.join()") == "pencil", page.evaluate("heard"))
+    page.close()
+
+
+CARDS = """async () => {
+  const { cardHtml } = await import('/games/shared/cards.js');
+  const css = await (await fetch('/games/shared/cards.css')).text();
+  const box = document.body.appendChild(document.createElement('div'));
+  const touching = [];
+  for (const width of [30, 46, 60, 84, 150]) {
+    for (const t of ['A', '2', '7', '10', 'J', 'Q', 'K']) {
+      box.innerHTML = `<style>${css}</style><div style="--cw:${width}px">${cardHtml({ t, s: '\u2663', c: '#1b1b1b', bg: '#fff' })}</div>`;
+      const ink = el => { const range = document.createRange(); range.selectNodeContents(el); return range.getBoundingClientRect(); };
+      const corner = [...box.querySelectorAll('.ix:not(.ix2) > *')].map(ink);
+      const hat = box.querySelector('.pip svg');
+      const middle = [hat ? hat.getBoundingClientRect() : ink(box.querySelector('.pip'))];
+      const gap = width * 0.02;
+      if (corner.some(a => middle.some(b => a.right + gap > b.left && a.bottom > b.top + gap && a.left < b.right && a.top < b.bottom))) touching.push(`${t} at ${width}px`);
+    }
+  }
+  box.remove();
+  return touching;
+}"""
+
+
+def cards_keep_clear(browser):
+    page = browser.new_page()
+    page.goto(BASE)
+    page.wait_for_function("document.getElementById('splash').hidden")
+    touching = page.evaluate(CARDS)
+    check("cards: the corner never touches the middle", not touching, touching)
+    page.close()
+
+
+def cards_pile_up(browser):
+    page = open_game(browser, "clash")
+    start(page, "clash")
+    page.evaluate("() => { const t = __khelo.ctx('clash').inspect(), G = t.S.game; G.discard.push(...G.deck.splice(0, 6)); t.render(); }")
+    page.wait_for_timeout(700)
+    pile = page.locator("#game-clash .top .crdpile > span")
+    check("clash: played cards lie on each other", pile.count() == 5, pile.count())
+    page.close()
+
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
+    for job in (snake_is_heard_once, timers_tick, boards_turn, pencil_lines, cards_keep_clear, cards_pile_up):
+        job(browser)
+
+sys.exit(1 if problems else 0)

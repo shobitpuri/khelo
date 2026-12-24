@@ -5,8 +5,6 @@ export function mount(root, ctx) {
   const STORE_KEY = 'seep-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
   const GAME = {
     title: 'Seep',
-    logo: '<svg viewBox="0 0 40 40" width="38" height="38"><rect x="2" y="2" width="36" height="36" rx="9" fill="#1f6b45"/><rect x="7" y="10" width="12" height="17" rx="2" fill="#fffdf7"/><rect x="21" y="13" width="12" height="17" rx="2" fill="#fffdf7"/><path d="M10 34c6-5 14-5 20 0" stroke="#f5b800" stroke-width="3" fill="none" stroke-linecap="round"/></svg>',
-    lead: 'Capture cards from the floor by value, build houses, and sweep the floor clean for 50 points.',
     min: 2,
     max: 4,
     counts: [2, 4],
@@ -22,8 +20,8 @@ export function mount(root, ctx) {
       <li>Points: every spade is worth its value, the other three aces 1 each, and the 10 of diamonds 6. That's 100 in all. Cards left at the end go to the last side to capture. Most points wins.</li>
     </ul>`
   };
-  const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct });
-  const { SUITS, cardName, colorOf, esc, face, finish, fullDeck, game, randomInt, rankOf, render, save, say, sfx, shuffle, stdFace, suitOf, toast, winsText } = kit;
+  const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, hideSecrets });
+  const { cardName, colorOf, esc, face, finish, fullDeck, game, moment, randomInt, rankOf, render, save, say, sfx, shuffle, stdFace, suitOf, SUITS, winsText } = kit;
 
 
   /* ---------- cards ---------- */
@@ -52,6 +50,11 @@ export function mount(root, ctx) {
   const itemCards = item => (item.kind === 'card' ? [item.id] : item.cards);
 
   /* ---------- deal and bid ---------- */
+
+  function hideSecrets(G, pi) {
+    const blank = cards => cards.map(() => '');
+    return { deck: blank(G.deck), hands: G.hands.map((hand, k) => (k === pi ? hand : blank(hand))) };
+  }
 
   function setupGame(G) {
     let deck;
@@ -212,8 +215,8 @@ export function mount(root, ctx) {
       sfx.good();
       if (!G.floor.length && !lastPlay) {
         G.seeps[team] += 1;
-        online.event({ big: 'SEEP!', text: `${player.name} swept the floor: 50 points`, color: colorOf(pi), ids: [player.id] });
-        toast(`Seep! ${player.name} swept the floor`);
+        online.event({ big: 'SEEP!', mood: 'good', text: `${player.name} swept the floor: 50 points`, color: colorOf(pi), ids: [player.id] });
+        moment(pi, 'Seep!');
         G.msg += ' SEEP! 50 points.';
       }
     } else if (move.type === 'throw') {
@@ -231,7 +234,7 @@ export function mount(root, ctx) {
       } else {
         G.floor.push({ kind: 'house', value: move.target, cards, owner: pi, fixed: false });
         say(`${player.name} ${move.type === 'raise' ? 'raised a house' : 'built a house'} of ${move.target}.`);
-        online.event({ big: `HOUSE OF ${move.target}`, text: `${player.name} ${move.type === 'raise' ? 'raised' : 'built'} a house`, color: colorOf(pi), ids: [] });
+        online.event({ big: `HOUSE OF ${move.target}`, mood: 'good', text: `${player.name} ${move.type === 'raise' ? 'raised' : 'built'} a house`, color: colorOf(pi), ids: [] });
       }
       sfx.card();
     }
@@ -320,8 +323,8 @@ export function mount(root, ctx) {
 
   function seatInfo(G, pi) {
     const count = G.hands[pi].length;
-    const team = G.players.length === 4 ? `Team ${teamOf(G, pi) + 1} · ` : '';
-    return { sub: `${team}${count} cards`, count, on: !G.over && G.turn === pi };
+    const team = G.players.length === 4 ? `Team\u00a0${teamOf(G, pi) + 1} · ` : '';
+    return { sub: `${team}${count}\u00a0cards`, count, on: !G.over && G.turn === pi };
   }
 
   function renderCenter(G) {

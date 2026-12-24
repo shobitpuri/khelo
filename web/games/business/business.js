@@ -1,23 +1,28 @@
 import { cpuPace } from '../shared/pace.js';
-import { FACE, PIPS } from '../shared/dice.js';
-import { REDUCED, asCpu, esc, ordinal, sleep } from '../shared/util.js';
-import { createSound } from '../shared/sound.js';
-import { confetti as launchConfetti } from '../shared/confetti.js';
+import { createDie } from '../shared/die.js';
+import { REDUCED, asCpu, esc, sleep } from '../shared/util.js';
+import { createMoments } from '../shared/moments.js';
+import { badgeFor, pawnHtml, stampOn } from '../shared/players.js';
+import { createSounds } from '../shared/sounds.js';
 import { createToast } from '../shared/toast.js';
 import { createOverlays } from '../shared/overlays.js';
+import { showResults } from '../shared/results.js';
+import { bindSeats, colourRowsHtml, seatedPlayers } from '../shared/seats.js';
 import { CLUB_FEE, COLORS, DECKS, FINE, GROUPS, JAIL, META, MULT, SALARY, SQUARES, START_CASH, fmt, gridPos, iconFor, sideOf } from './board.js';
+
 export function mount(root, ctx) {
-  const online = ctx.online || { active: false, changed() {}, event() {} };
+  const online = ctx.online || { active: false, changed() {}, event() {}, move() {}, hold() {} };
   const STORE_KEY = 'business-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
   const SPOTS = [[-0.22, -0.2], [0.22, -0.2], [-0.22, 0.2], [0.22, 0.2]];
   const SPREAD = { 1: [0], 2: [-0.2, 0.2], 3: [-0.27, 0, 0.27], 4: [-0.3, -0.1, 0.1, 0.3] };
   const EDGE = { bottom: [0, 0.3], top: [0, -0.3], left: [-0.3, 0], right: [0.3, 0] };
   const STEP_MS = REDUCED ? 50 : 115;
+  const MIDDLE = { style: { left: '50%', top: '50%' } };
 
   const $ = id => root.getElementById(id);
   function defaultState() {
     return {
-      setup: { count: 4, players: COLORS.map(color => ({ name: '', color })) },
+      setup: { count: 4, players: COLORS.map((color, i) => ({ name: '', color, cpu: i > 0 })) },
       rules: { auctions: true, passStart: false, restSkips: true },
       sound: true,
       game: null
@@ -26,29 +31,15 @@ export function mount(root, ctx) {
 
   let S = defaultState();
   let busy = false;
-  let cubes = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
   const tokenEls = {};
   const lastCash = {};
   const flashes = {};
 
   /* ---------- sound ---------- */
 
-  const sound = createSound(() => S.sound);
-  const wakeAudio = sound.wakeAudio;
-
-  const tone = sound.tone;
-
-  const sfx = {
-    roll() { for (let i = 0; i < 8; i++) tone(180 + Math.random() * 260, 0.05, 'square', 0.025, i * 0.07); },
-    step() { tone(620, 0.05, 'triangle', 0.045); },
-    coin() { tone(988, 0.08, 'square', 0.04); tone(1319, 0.22, 'square', 0.04, 0.07); },
-    pay() { tone(330, 0.12, 'triangle', 0.06); tone(247, 0.2, 'triangle', 0.06, 0.1); },
-    card() { tone(523, 0.1, 'sine', 0.06); tone(784, 0.16, 'sine', 0.06, 0.08); },
-    jail() { [660, 520, 660, 520].forEach((f, i) => tone(f, 0.16, 'sawtooth', 0.035, i * 0.17)); },
-    build() { [392, 523, 659].forEach((f, i) => tone(f, 0.1, 'triangle', 0.06, i * 0.06)); },
-    win() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.08, i * 0.12)); },
-    nope() { tone(160, 0.15, 'sine', 0.06); }
-  };
+  const sounds = createSounds(() => S.sound && !online.table);
+  const moments = createMoments({ play: sounds.play, confettiBox: $('confetti') });
+  const dice = [createDie(tapDice), createDie(tapDice)];
 
   /* ---------- board ---------- */
 
@@ -61,39 +52,26 @@ export function mount(root, ctx) {
       const price = sq.price ? `<span class="pr">${fmt(sq.price)}</span>` : sq.amount ? `<span class="pr">${fmt(sq.amount)}</span>` : '';
       return `<button type="button" class="sq ${side} ${sq.t}" id="sq${i}" data-i="${i}" style="grid-area:${r}/${c};--g:${group}" aria-label="${esc(sq.name)}">${band}${iconFor(i)}<span class="nm">${esc(sq.name)}</span>${price}<span class="flag"></span></button>`;
     }).join('');
-    const faces = [1, 2, 3, 4, 5, 6].map(v => {
-      const pips = PIPS[v].map(n => `<i style="grid-area:${Math.ceil(n / 3)}/${(n - 1) % 3 + 1}"></i>`).join('');
-      return `<span class="face f${v}">${pips}</span>`;
-    }).join('');
-    const center = `<div class="center" id="center">
-      <div class="turnrow" id="turnrow"></div>
-      <div class="dice"><span class="cubewrap"><span class="cube" id="cube0">${faces}</span></span><span class="cubewrap"><span class="cube" id="cube1">${faces}</span></span></div>
-      <p class="msg" id="msg" aria-live="polite"></p>
-      <div id="detail"></div>
-      <div class="acts" id="acts"></div>
-    </div>`;
+    const center = '<div class="center" id="center"><div class="dice" id="dice"></div><div id="detail"></div></div>';
     $('bboard').innerHTML = cells + center + '<div id="tokens"></div>';
+    dice.forEach((die, k) => { die.el.id = `die${k}`; });
+    $('dice').append(...dice.map(die => die.el));
   }
 
-  function showDice(values, spin) {
-    values.forEach((value, k) => {
-      const [fx, fy] = FACE[value];
-      const cube = cubes[k];
-      if (spin) {
-        cube.x = Math.ceil(cube.x / 360) * 360 + 720 + (k ? 360 : 0) + fx;
-        cube.y = Math.ceil(cube.y / 360) * 360 + 360 + fy;
-      } else {
-        cube.x = fx;
-        cube.y = fy;
-      }
-      $('cube' + k).style.transform = `rotateX(${cube.x}deg) rotateY(${cube.y}deg)`;
-    });
+  function showDice(values) {
+    values.forEach((value, k) => dice[k].show(value));
+  }
+
+  async function showRoll(values) {
+    sounds.play('dice');
+    await Promise.all(values.map((value, k) => dice[k].roll(value)));
   }
 
   /* ---------- game helpers ---------- */
 
   const game = () => S.game;
   const me = () => S.game.players[S.game.turn];
+  const mySeat = () => S.game.players.findIndex(p => p.id === online.me);
   const alive = () => S.game.players.filter(p => !p.out);
   const others = () => S.game.players.filter((p, i) => !p.out && i !== S.game.turn);
   const buyable = i => ['city', 'transport', 'utility'].includes(SQUARES[i].t);
@@ -231,52 +209,72 @@ export function mount(root, ctx) {
     G.dice = values;
     G.rolled = G.rolled || {};
     G.rolled[me().color] = (G.rolled[me().color] || 0) + 1;
-    sfx.roll();
-    showDice(values, true);
     render();
-    await sleep(REDUCED ? 150 : 850);
+    online.move({ t: 'roll', values });
+    await showRoll(values);
     return values;
   }
 
-  async function walk(p, steps, backwards) {
+  async function showWalk(color, steps, backwards, onStart = () => {}) {
+    const p = game().players.find(q => q.color === color);
     for (let s = 0; s < steps; s++) {
       p.pos = (p.pos + (backwards ? 35 : 1)) % 36;
-      if (!backwards && p.pos === 0) {
-        p.cash += SALARY;
-        p.passed = true;
-        log(`${p.name} passed Start and collected ${fmt(SALARY)}.`);
-        toast(`${p.name} collected ${fmt(SALARY)} at Start`);
-        sfx.coin();
-      } else {
-        sfx.step();
-      }
+      if (!backwards && p.pos === 0) onStart();
+      sounds.play('piece', 0.6);
       render();
-      hop(tokenEls[p.color]);
+      hop(tokenEls[color]);
       await sleep(STEP_MS);
     }
   }
 
+  async function walk(p, steps, backwards) {
+    online.move({ t: 'walk', color: p.color, steps, backwards: !!backwards });
+    online.hold(true);
+    await showWalk(p.color, steps, backwards, () => {
+      p.cash += SALARY;
+      p.passed = true;
+      log(`${p.name} passed Start and collected ${fmt(SALARY)}.`);
+      online.event({ toast: `${p.name} collected ${fmt(SALARY)} at Start` });
+      online.event({ sound: 'small' });
+    });
+    online.hold(false);
+  }
+
   function hop(el) {
     if (REDUCED || !el) return;
-    el.firstChild.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-35%)' }, { transform: 'translateY(0)' }], { duration: STEP_MS, easing: 'ease-out' });
+    el.firstChild.animate({ translate: ['0 0', '0 -35%', '0 0'] }, { duration: STEP_MS, easing: 'ease-out' });
+  }
+
+  async function showJail(color) {
+    const el = tokenEls[color];
+    el.classList.add('jump');
+    game().players.find(q => q.color === color).pos = JAIL;
+    renderTokens();
+    stampOn($('bboard'), MIDDLE, 'Jail!');
+    sounds.play('big');
+    await sleep(REDUCED ? 50 : 650);
+    el.classList.remove('jump');
+  }
+
+  function showSold() {
+    stampOn($('bboard'), MIDDLE, 'Sold!');
+    sounds.play('stamp');
   }
 
   async function sendToJail(p, reason) {
     const G = game();
-    const el = tokenEls[p.color];
-    el.classList.add('jump');
-    p.pos = JAIL;
     p.jail = 1;
     G.again = false;
     G.doubles = 0;
     G.phase = 'end';
-    sfx.jail();
     say(`${reason} ${p.name} goes to jail.`);
-    online.event({ big: 'JAIL!', text: `${p.name} goes to jail`, color: '#2b1d12', ids: [p.id] });
+    online.event({ big: 'JAIL!', mood: 'bad', text: `${p.name} goes to jail`, color: '#2b1d12', ids: [p.id] });
     log(`${p.name} went to jail.`);
     render();
-    await sleep(REDUCED ? 50 : 650);
-    el.classList.remove('jump');
+    online.move({ t: 'jail', color: p.color });
+    online.hold(true);
+    await showJail(p.color);
+    online.hold(false);
   }
 
   function charge(amount, to, per) {
@@ -302,7 +300,7 @@ export function mount(root, ctx) {
       G.players[to].cash += amount;
     }
     G.debt = null;
-    sfx.pay();
+    online.event({ sound: 'small' });
   }
 
   async function rollTurn() {
@@ -310,7 +308,7 @@ export function mount(root, ctx) {
     const canRoll = G.phase === 'roll' || (G.phase === 'end' && G.again);
     if (busy || !G || G.over || !canRoll) return;
     busy = true;
-    wakeAudio();
+    sounds.wake();
     const p = me();
     G.card = null;
     G.phase = 'moving';
@@ -410,7 +408,7 @@ export function mount(root, ctx) {
       G.decks[deck].push(index);
     }
     G.card = { deck, text: card.text };
-    sfx.card();
+    sounds.play('card');
     say(`${p.name} drew a ${deck === 'chance' ? 'Chance' : 'Treasure'} card.`);
     log(`${p.name}: ${card.text}`);
     render();
@@ -429,7 +427,7 @@ export function mount(root, ctx) {
       charge(card.pay, -1);
     } else if (card.get) {
       p.cash += card.get;
-      sfx.coin();
+      online.event({ sound: 'small' });
     } else if (card.repairs) {
       const [perHouse, perHotel] = card.repairs;
       const total = ownedBy(G.turn).reduce((sum, i) => {
@@ -446,7 +444,7 @@ export function mount(root, ctx) {
         o.cash -= amount;
         p.cash += amount;
       });
-      sfx.coin();
+      online.event({ sound: 'small' });
     }
   }
 
@@ -458,13 +456,13 @@ export function mount(root, ctx) {
     if (p.cash < sq.price) return;
     p.cash -= sq.price;
     G.owner[p.pos] = G.turn;
-    sfx.coin();
     say(`${p.name} bought ${sq.name} for ${fmt(sq.price)}.`);
     log(`${p.name} bought ${sq.name} for ${fmt(sq.price)}.`);
-    if (sq.g && ownsGroup(G.turn, sq.g)) toast(`${p.name} owns the whole ${GROUPS[sq.g].label} set. Rent doubles!`);
+    if (sq.g && ownsGroup(G.turn, sq.g)) online.event({ toast: `${p.name} owns the whole ${GROUPS[sq.g].label} set. Rent doubles!` });
     G.phase = 'idle';
     endOfAction();
     finishStep();
+    showSold();
   }
 
   function skipBuy() {
@@ -495,7 +493,7 @@ export function mount(root, ctx) {
     }
     G.auction = { sq: i, bid: 0, leader: -1, order, passed: [], at: 0 };
     G.phase = 'auction';
-    sfx.card();
+    online.event({ sound: 'card' });
     say(`${me().name} passed on ${SQUARES[i].name}, so it goes to auction. ${G.players[order[0]].name} bids first.`);
     log(`${SQUARES[i].name} went to auction.`);
   }
@@ -514,7 +512,7 @@ export function mount(root, ctx) {
     if (G.players[pi].cash < amount) return;
     A.bid = amount;
     A.leader = pi;
-    sfx.coin();
+    online.event({ sound: 'small' });
     advanceAuction();
   }
 
@@ -551,8 +549,8 @@ export function mount(root, ctx) {
       G.owner[A.sq] = A.leader;
       say(`${winner.name} won ${sq.name} at auction for ${fmt(A.bid)}.`);
       log(`${winner.name} won ${sq.name} at auction for ${fmt(A.bid)}.`);
-      toast(`${winner.name} won ${sq.name} for ${fmt(A.bid)}`);
-      online.event({ big: 'SOLD!', text: `${sq.name} to ${winner.name} for ${fmt(A.bid)}`, color: META[winner.color].c, ids: [winner.id] });
+      showSold();
+      online.event({ big: 'SOLD!', mood: 'good', text: `${sq.name} to ${winner.name} for ${fmt(A.bid)}`, color: META[winner.color].c, ids: [winner.id] });
     } else {
       say(`Nobody bid on ${sq.name}. It stays unsold.`);
       log(`Nobody bid on ${sq.name}.`);
@@ -642,6 +640,19 @@ export function mount(root, ctx) {
 
   function tradeAction(kind) {
     const G = game();
+    if (online.device && kind === 'propose') {
+      draft.error = tradeProblem();
+      if (draft.error) {
+        renderTrade();
+        return;
+      }
+      online.send({ a: 'trade', with: draft.with, give: draft.give, get: draft.get, giveCash: draft.giveCash, getCash: draft.getCash });
+      kind = 'cancel';
+    }
+    if (online.device && kind !== 'cancel') {
+      online.send({ a: 'tradeAnswer', yes: kind === 'accept' });
+      kind = 'cancel';
+    }
     if (kind === 'cancel') {
       draft = null;
       closeAll();
@@ -682,12 +693,11 @@ export function mount(root, ctx) {
       draft.get.forEach(i => { G.owner[i] = G.turn; });
       mine.cash += draft.getCash - draft.giveCash;
       them.cash += draft.giveCash - draft.getCash;
-      sfx.build();
+      online.event({ sound: 'stamp' });
       const summary = `${mine.name} gave ${listOf(draft.give, draft.giveCash)} for ${them.name}'s ${listOf(draft.get, draft.getCash)}.`;
       say(`Deal done. ${summary}`);
       log(`Trade: ${summary}`);
-      toast(`${mine.name} and ${them.name} made a deal`);
-      online.event({ big: 'DEAL!', text: `${mine.name} and ${them.name} made a trade`, color: META[mine.color].c, ids: [mine.id, them.id] });
+      online.event({ big: 'DEAL!', mood: 'good', text: `${mine.name} and ${them.name} made a trade`, color: META[mine.color].c, ids: [mine.id, them.id] });
     }
     draft = null;
     closeAll();
@@ -721,7 +731,7 @@ export function mount(root, ctx) {
     const G = game();
     if (busy || G.phase !== 'jail') return;
     busy = true;
-    wakeAudio();
+    sounds.wake();
     const p = me();
     G.phase = 'moving';
     const [a, b] = await spinDice();
@@ -753,7 +763,7 @@ export function mount(root, ctx) {
     p.cash -= FINE;
     p.jail = 0;
     G.phase = 'roll';
-    sfx.pay();
+    online.event({ sound: 'small' });
     say(`${p.name} paid ${fmt(FINE)} and is free. Roll the dice.`);
     log(`${p.name} paid ${fmt(FINE)} to leave jail.`);
     finishStep();
@@ -767,7 +777,7 @@ export function mount(root, ctx) {
     G.decks[deck].push(+index);
     p.jail = 0;
     G.phase = 'roll';
-    sfx.card();
+    online.event({ sound: 'card' });
     say(`${p.name} used a get-out-of-jail card. Roll the dice.`);
     log(`${p.name} used a get-out-of-jail card.`);
     finishStep();
@@ -818,9 +828,7 @@ export function mount(root, ctx) {
     G.outOrder.push(pi);
     G.debt = null;
     G.pendingMove = 0;
-    sfx.nope();
-    toast(`${p.name} is bankrupt and out of the game`);
-    online.event({ big: 'BANKRUPT!', text: `${p.name} is out of the game`, color: '#e03a3e', ids: [p.id] });
+    online.event({ big: 'BANKRUPT!', mood: 'bad', text: `${p.name} is out of the game`, color: '#e03a3e', ids: [p.id] });
     if (alive().length === 1) {
       finishGame();
       return;
@@ -894,23 +902,23 @@ export function mount(root, ctx) {
     if (action === 'build' && canBuild(i)) {
       p.cash -= houseCost(i);
       G.houses[i] += 1;
-      sfx.build();
+      online.event({ sound: 'stamp' });
       log(`${p.name} built ${G.houses[i] === 5 ? 'a hotel' : 'a house'} in ${sq.name}.`);
-      if (G.houses[i] === 5) online.event({ big: 'HOTEL!', text: `${p.name} built a hotel in ${sq.name}`, color: META[p.color].c, ids: [p.id] });
+      if (G.houses[i] === 5) online.event({ big: 'HOTEL!', mood: 'good', text: `${p.name} built a hotel in ${sq.name}`, color: META[p.color].c, ids: [p.id] });
     } else if (action === 'sellHouse' && canSellHouse(i)) {
       p.cash += houseCost(i) / 2;
       G.houses[i] -= 1;
-      sfx.coin();
+      online.event({ sound: 'small' });
       log(`${p.name} sold a building in ${sq.name} for ${fmt(houseCost(i) / 2)}.`);
     } else if (action === 'mortgage' && canMortgage(i)) {
       p.cash += sq.price / 2;
       G.mort[i] = true;
-      sfx.coin();
+      online.event({ sound: 'small' });
       log(`${p.name} mortgaged ${sq.name} for ${fmt(sq.price / 2)}.`);
     } else if (action === 'unmortgage' && canUnmortgage(i)) {
       p.cash -= unmortgageCost(i);
       G.mort[i] = false;
-      sfx.build();
+      online.event({ sound: 'stamp' });
       log(`${p.name} paid off the mortgage on ${sq.name}.`);
     }
     render();
@@ -930,7 +938,7 @@ export function mount(root, ctx) {
 
   function scheduleCpu() {
     clearTimeout(cpuTimer);
-    if (!ctx.active()) return;
+    if (online.device || !ctx.active()) return;
     const G = game();
     if (!G || G.over || busy || anyOpen() || G.phase === 'moving' || !G.players[actor()].cpu) return;
     cpuTimer = setTimeout(cpuAct, 900 * cpuPace());
@@ -1092,8 +1100,7 @@ export function mount(root, ctx) {
       const el = document.createElement('div');
       el.className = 'tok';
       el.style.setProperty('--c', m.c);
-      el.style.setProperty('--d', m.d);
-      el.innerHTML = '<span class="pawn"></span>';
+      el.innerHTML = pawnHtml;
       box.appendChild(el);
       tokenEls[p.color] = el;
     }
@@ -1115,7 +1122,7 @@ export function mount(root, ctx) {
       const [dx, dy] = tokenSpot(p.pos, group.indexOf(pi), group.length);
       el.style.left = (c - 0.5 + dx) * 10 + '%';
       el.style.top = (r - 0.5 + dy) * 10 + '%';
-      el.classList.toggle('on', pi === G.turn && !G.over);
+      el.classList.toggle('mine', pi === G.turn && !G.over);
     });
   }
 
@@ -1183,6 +1190,7 @@ export function mount(root, ctx) {
     if (busy || G.phase === 'moving') return '';
     const acting = G.players[actor()];
     if (acting.cpu) return `<span class="cpunote">${esc(asCpu(acting.name))} is playing</span>`;
+    if (online.device && actor() !== mySeat()) return `<span class="cpunote">${esc(acting.name)} is playing</span>`;
     const p = me();
     if (G.phase === 'auction' && G.auction) {
       const A = G.auction;
@@ -1229,8 +1237,10 @@ export function mount(root, ctx) {
         flashes[pi] = { dir: lastCash[pi] < p.cash ? ' up' : ' down', until: Date.now() + 900 };
       }
       const flash = flashes[pi] && flashes[pi].until > Date.now() ? flashes[pi].dir : '';
-      return `<button type="button" class="pl${pi === G.turn && !G.over ? ' on' : ''}${p.out ? ' out' : ''}" data-pi="${pi}" style="--c:${m.c};--d:${m.d};--on:${m.on}" aria-label="${esc(p.name)}, ${fmt(p.cash)}, ${sub}. Show cities">
-        <span class="chip"></span><span class="txt"><b>${esc(p.name)}${p.cpu && !/cpu/i.test(p.name) ? '<span class="badge">CPU</span>' : ''}</b><span class="cash${flash}">${fmt(p.cash)}</span><span class="sub">${sub}</span></span></button>`;
+      const badge = badgeFor(p, online);
+      const classes = ['player', pi === G.turn && !G.over ? 'on' : '', p.out ? 'gone' : ''].join(' ');
+      return `<button type="button" class="${classes}" data-pi="${pi}" style="--c:${m.c}" aria-label="${esc(p.name)}, ${fmt(p.cash)}, ${sub}. Show cities">
+        <span class="chip"></span><b class="pname">${esc(p.name)}</b>${badge ? `<span class="badge">${badge}</span>` : ''}<span class="info"><span class="cash${flash}">${fmt(p.cash)}</span><span class="sub">${sub}</span></span></button>`;
     }).join('');
     G.players.forEach((p, pi) => { lastCash[pi] = p.cash; });
   }
@@ -1239,25 +1249,28 @@ export function mount(root, ctx) {
     const G = game();
     renderSquares();
     if (!G) {
-      $('turnrow').innerHTML = '';
       $('msg').textContent = 'Set up a game to begin.';
       $('acts').innerHTML = '';
       $('players').innerHTML = '';
       $('log').innerHTML = '';
       return;
     }
-    const p = G.phase === 'auction' && G.auction ? G.players[bidder()] : me();
-    const m = META[p.color];
-    $('turnrow').innerHTML = G.over ? '<span>Game over</span>' : `<span class="chip" style="--c:${m.c}"></span><span>${esc(p.name)}${p.cpu && !/cpu/i.test(p.name) ? ' (CPU)' : ''}</span><small>${fmt(p.cash)}</small>`;
     $('msg').textContent = G.msg;
     $('center').classList.toggle('auction', G.phase === 'auction');
     $('detail').innerHTML = detailHtml();
     $('acts').innerHTML = actionsHtml();
+    const canRoll = !!$('acts').querySelector('[data-act=roll], [data-act=jailRoll]');
+    dice.forEach(die => die.setReady(canRoll));
     renderPlayers();
     $('log').innerHTML = G.log.slice(0, 8).map(line => `<li>${esc(line)}</li>`).join('');
     renderTokens();
     scheduleCpu();
     online.changed();
+  }
+
+  function tapDice() {
+    const button = $('acts').querySelector('[data-act=roll], [data-act=jailRoll]');
+    if (button) button.click();
   }
 
   /* ---------- overlays ---------- */
@@ -1283,36 +1296,10 @@ export function mount(root, ctx) {
     const st = S.setup;
     $('countSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.n === st.count)));
     const active = st.players.slice(0, st.count);
-    $('rows').innerHTML = active.map((p, i) => {
-      const m = META[p.color];
-      const swatches = COLORS.map(color => {
-        const owner = active.findIndex(q => q.color === color);
-        const taken = owner >= 0 && owner !== i;
-        const title = taken ? `Swap colours with Player ${owner + 1}` : META[color].label;
-        return `<button type="button" class="swatch${taken ? ' taken' : ''}" data-i="${i}" data-c="${color}" aria-pressed="${p.color === color}" aria-label="${title}" title="${title}" style="--c:${META[color].c};--d:${META[color].d};--on:${META[color].on}"><span>${taken ? owner + 1 : ''}</span></button>`;
-      }).join('');
-      return `<div class="prow" style="--c:${m.c};--d:${m.d};--on:${m.on}">
-        <span class="pchip" aria-hidden="true">${i + 1}</span>
-        <label class="sr" for="pname${i}">Player ${i + 1} name</label>
-        <input id="pname${i}" data-i="${i}" maxlength="16" placeholder="${p.cpu ? `CPU ${i + 1}` : `Player ${i + 1}`}" value="${esc(p.name)}">
-        <div class="sw" role="group" aria-label="Player ${i + 1} colour">${swatches}</div>
-        <div class="kind" role="group" aria-label="Player ${i + 1} is played by"><button type="button" data-kind="human" data-i="${i}" aria-pressed="${!p.cpu}">Person</button><button type="button" data-kind="cpu" data-i="${i}" aria-pressed="${!!p.cpu}">CPU</button></div>
-      </div>`;
-    }).join('');
+    $('rows').innerHTML = colourRowsHtml(active, COLORS, META);
     $('rAuction').checked = S.rules.auctions;
     $('rPass').checked = S.rules.passStart;
     $('rRest').checked = S.rules.restSkips;
-  }
-
-  function chooseColor(i, color) {
-    const players = S.setup.players;
-    const j = players.findIndex(p => p.color === color);
-    players[j].color = players[i].color;
-    players[i].color = color;
-    renderSetup();
-    const again = $('rows').querySelector(`.swatch[data-i="${i}"][data-c="${color}"]`);
-    if (again) again.focus();
-    save();
   }
 
   function openPortfolio(pi) {
@@ -1320,10 +1307,13 @@ export function mount(root, ctx) {
     openOverlay('port');
   }
 
+  let openCities = -1;
+
   function renderPortfolio(pi) {
     const G = game();
     const p = G.players[pi];
-    const editable = canManage(pi) && !G.players[pi].cpu;
+    openCities = pi;
+    const editable = canManage(pi) && !p.cpu && (!online.device || pi === mySeat());
     $('portTitle').textContent = `${p.name}'s cities`;
     let lead = `Cash ${fmt(p.cash)}. Worth ${fmt(netWorth(pi))} in total.`;
     if (p.free.length) lead += ` Holds ${p.free.length} get-out-of-jail ${p.free.length === 1 ? 'card' : 'cards'}.`;
@@ -1396,24 +1386,16 @@ export function mount(root, ctx) {
 
   function showOver() {
     const G = game();
-    const ranking = G.ranking || [];
-    $('overTitle').textContent = `${G.players[ranking[0]].name} wins!`;
-    $('podium').innerHTML = ranking.map((pi, place) => {
+    const rows = (G.ranking || []).map(pi => {
       const p = G.players[pi];
-      const m = META[p.color];
-      const worth = p.out ? 'bankrupt' : fmt(netWorth(pi));
-      return `<li style="--c:${m.c};--on:${m.on}"><span class="place">${ordinal(place + 1)}</span><span class="pc"></span><b>${esc(p.name)}</b><small>${worth}</small></li>`;
-    }).join('');
+      return { name: p.name, colour: META[p.color].c, note: p.out ? 'bankrupt' : fmt(netWorth(pi)) };
+    });
+    showResults(root, { title: `${rows[0].name} wins!`, colour: rows[0].colour, rows });
     openOverlay('over');
-    confetti();
-    sfx.win();
+    moments.win(root.querySelector('.s-winner'), { colour: rows[0].colour });
   }
 
   const toast = createToast($('toast'));
-  function confetti() {
-    launchConfetti($('confetti'), COLORS.map(c => META[c].c));
-  }
-
   function renderSound() {
     $('soundBtn').setAttribute('aria-pressed', String(S.sound));
     $('soundLbl').textContent = S.sound ? 'Sound on' : 'Sound off';
@@ -1458,14 +1440,23 @@ export function mount(root, ctx) {
     results: showOver
   };
 
+  const LOCAL_ACTS = ['results', 'mine', 'trade'];
+
+  function runAction(act) {
+    const G = game();
+    if (!G) return;
+    if (!G.over && G.players[actor()].cpu) return;
+    if (online.device && !LOCAL_ACTS.includes(act)) online.send({ a: act });
+    else ACTIONS[act]();
+  }
+
   function bindEvents() {
     $('homeBtn').addEventListener('click', goHome);
     $('acts').addEventListener('click', e => {
       const b = e.target.closest('[data-act]');
       if (!b || b.disabled) return;
-      if (S.game && !S.game.over && S.game.players[actor()].cpu) return;
-      wakeAudio();
-      ACTIONS[b.dataset.act]();
+      sounds.wake();
+      runAction(b.dataset.act);
     });
     $('bboard').addEventListener('click', e => {
       const sq = e.target.closest('.sq');
@@ -1477,7 +1468,9 @@ export function mount(root, ctx) {
     });
     $('portList').addEventListener('click', e => {
       const b = e.target.closest('[data-m]');
-      if (b && !b.disabled) manage(b.dataset.m, +b.dataset.i);
+      if (!b || b.disabled) return;
+      if (online.device) online.send({ a: 'manage', action: b.dataset.m, i: +b.dataset.i });
+      else manage(b.dataset.m, +b.dataset.i);
     });
     $('closePort').addEventListener('click', closeAll);
     root.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click', goHome));
@@ -1510,7 +1503,7 @@ export function mount(root, ctx) {
     $('soundBtn').addEventListener('click', () => {
       S.sound = !S.sound;
       renderSound();
-      wakeAudio();
+      sounds.wake();
       save();
     });
     $('newBtn').addEventListener('click', () => {
@@ -1533,23 +1526,7 @@ export function mount(root, ctx) {
       renderSetup();
       save();
     });
-    $('rows').addEventListener('click', e => {
-      const b = e.target.closest('.swatch');
-      if (b) chooseColor(+b.dataset.i, b.dataset.c);
-      const kind = e.target.closest('[data-kind]');
-      if (kind) {
-        S.setup.players[+kind.dataset.i].cpu = kind.dataset.kind === 'cpu';
-        renderSetup();
-        $('rows').querySelector(`[data-kind="${kind.dataset.kind}"][data-i="${kind.dataset.i}"]`).focus();
-        save();
-      }
-    });
-    $('rows').addEventListener('input', e => {
-      const i = e.target.dataset.i;
-      if (i === undefined) return;
-      S.setup.players[+i].name = e.target.value;
-      save();
-    });
+    bindSeats($('rows'), { players: () => S.setup.players, render: renderSetup, save });
     const ruleInputs = { rAuction: 'auctions', rPass: 'passStart', rRest: 'restSkips' };
     for (const id in ruleInputs) {
       $(id).addEventListener('change', e => {
@@ -1559,13 +1536,8 @@ export function mount(root, ctx) {
     }
     $('setupForm').addEventListener('submit', e => {
       e.preventDefault();
-      wakeAudio();
-      const players = S.setup.players.slice(0, S.setup.count).map((p, i) => ({
-        name: p.name.trim() || (p.cpu ? `CPU ${i + 1}` : `Player ${i + 1}`),
-        color: p.color,
-        cpu: !!p.cpu
-      }));
-      startGame(players);
+      sounds.wake();
+      startGame(seatedPlayers(S.setup));
     });
 
     document.addEventListener('keydown', e => {
@@ -1771,14 +1743,51 @@ export function mount(root, ctx) {
     { key: 'passStart', label: 'Pass Start before buying', sub: '', value: defaultState().rules.passStart },
     { key: 'restSkips', label: 'Rest house skips a turn', sub: '', value: defaultState().rules.restSkips }
   ];
-  online.adapter.snapshot = () => S;
+  online.adapter.snapshot = () => ({ game: S.game });
   online.adapter.tableOnly = true;
-  online.adapter.apply = state => {
+
+  online.adapter.play = async move => {
+    if (!S.game) return;
+    if (move.t === 'roll') await showRoll(move.values);
+    if (move.t === 'walk') await showWalk(move.color, move.steps, move.backwards);
+    if (move.t === 'jail') await showJail(move.color);
+  };
+
+  let shownNote = 0;
+  let offerText = '';
+
+  function showOffer(offer) {
+    if (!offer) {
+      if (offerText) closeAll();
+      offerText = '';
+      return;
+    }
+    if (offerText === offer.text) return;
+    offerText = offer.text;
+    $('tradeCard').innerHTML = `<h2 id="tradeTitle">${esc(offer.title)}</h2><p class="lead">${esc(offer.text)}</p>
+      <div class="btnrow"><button class="ghost" type="button" data-t="decline">Turn it down</button><button class="primary" type="button" data-t="accept">Accept</button></div>`;
+    draft = { step: 'answer' };
+    openOverlay('trade');
+  }
+
+  online.adapter.apply = (state, view) => {
     const before = S.game;
-    S = { ...state, sound: false };
-    if (S.game && (!before || JSON.stringify(before.players.map(p => p.color)) !== JSON.stringify(S.game.players.map(p => p.color)))) buildTokens();
-    closeAll();
+    const same = before && state.game && before.players.map(p => p.color).join() === state.game.players.map(p => p.color).join();
+    S.game = state.game;
+    if (!S.game) return;
+    if (!same) buildTokens();
+    if (!before) showDice(S.game.dice || [3, 4]);
+    if (!S.game.over && !$('over').hidden) overlays.hideAll();
     render();
+    if (!$('port').hidden && openCities >= 0) renderPortfolio(openCities);
+    if (same && S.game.owner.some((owner, i) => owner >= 0 && before.owner[i] < 0)) showSold();
+    if (same && S.game.card && !before.card) sounds.play('card');
+    showOffer(view && view.ask);
+    if (view && view.note && view.note.n !== shownNote) {
+      shownNote = view.note.n;
+      if (before) toast(view.note.text);
+    }
+    if (S.game.over && !(before && before.over)) showOver();
   };
 
   /* ---------- boot ---------- */
@@ -1795,7 +1804,12 @@ export function mount(root, ctx) {
 
     buildBoard();
     bindEvents();
+    if (online.device) {
+      S.sound = online.loud;
+      S.game = null;
+    }
     renderSound();
+    if (online.device) return;
 
     if (S.game) {
       try {
@@ -1806,7 +1820,7 @@ export function mount(root, ctx) {
           G.phase = 'end';
           G.again = false;
         }
-        showDice(G.dice || [3, 4], false);
+        showDice(G.dice || [3, 4]);
         buildTokens();
         render();
         if (G.over) showOver();
@@ -1815,7 +1829,7 @@ export function mount(root, ctx) {
       }
     }
     if (!S.game) {
-      showDice([3, 4], false);
+      showDice([3, 4]);
       render();
       openSetup();
     }

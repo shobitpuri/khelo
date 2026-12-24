@@ -1,0 +1,37 @@
+.table{display:grid;grid-template:"red green" auto "board board" minmax(0,calc(100cqw - 1.5em)) "blue yellow" auto "dock dock" minmax(5.2em,1fr)/minmax(0,1fr) minmax(0,1fr);gap:.55em;padding:.3em .75em .75em;font-size:clamp(16px,1.9cqh,32px)}
+.side{display:contents}
+.dock{grid-area:dock;align-self:center;height:min(100%,7.5em)}
+.boardbox{container-type:size;grid-area:board;display:grid;place-items:center}
+.board{position:relative;width:min(100cqw,100cqh);aspect-ratio:1;border:3px solid var(--ink);border-radius:6px;background:var(--paper)}
+.board svg.print{display:block;width:100%;height:100%}
+.player:not(.off){display:grid;grid-template:"chip name badge" auto "chip info badge" auto/auto minmax(0,1fr) auto;gap:0 .5em}
+.info{display:flex;grid-area:info;align-items:center;gap:.6em}
+.chip{grid-area:chip}
+.badge{grid-area:badge}
+.sub:empty{display:none}
+.sub{margin:0}
+
+@container play (min-aspect-ratio:1/1){
+  .table{grid-template:"board side" minmax(0,1fr)/min(100cqh - 4.6em,100cqw - 17em) minmax(14em,22em);justify-content:center;gap:1.4em}
+  .side{grid-area:side;display:flex;flex-direction:column;justify-content:center;gap:.55em}
+  .side .player:not(.off){display:flex;min-height:3.2em}
+  .side .info{margin-left:auto}
+  .dock{align-self:auto;height:auto;margin-top:.6em}
+}
+@container play (min-aspect-ratio:1/1) and (max-height:460px){
+  .table{gap:.8em;padding-bottom:.4em}
+  .side{gap:.3em}
+  .side .player:not(.off){min-height:0;padding:.1em .5em}
+  .dock{min-height:0;margin-top:.2em;padding:.1em .6em}
+}
+:host(.online) .table{font-size:2.5cqh}
+:host(.online) .side{justify-content:flex-start}
+:host(.online) .pname{font-size:1.45em}
+:host(.online) .sub{font-size:1em}
+
+@container play (max-aspect-ratio:1/1) and (min-height:740px){.die{--side:4.2em}}
+.board > .stamped{font-size:clamp(26px,9cqw,84px)}
+.tok.mine{z-index:20}
+.tok.moving{z-index:40}
+.pawn{position:absolute;left:50%;bottom:4%;height:112%;overflow:visible;transform:translateX(-50%)}
+.pawn path{fill:var(--c);stroke:#1c1336;stroke-width:5;stroke-linejoin:round}

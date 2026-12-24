@@ -17,7 +17,7 @@ BASE = os.environ.get("KHELO_URL", "http://127.0.0.1:8080")
 OUT = Path("/tmp/audit")
 AUDIT = (Path(__file__).parent / "audit.js").read_text()
 SIZES = {"phone-s": (360, 740), "phone": (390, 844), "tablet": (820, 1180), "laptop": (1280, 800), "tv": (1600, 900)}
-GAMES = ["ludo", "snakes", "business", "chess", "partychess", "checkers", "connect4", "wordtiles", "clash", "bluff", "donkey", "tambola", "seep",
+GAMES = ["ludo", "snakes", "business", "chess", "partychess", "checkers", "connect4", "wordtiles", "clash", "bluff", "donkey", "tambola", "seep", "teendopaanch", "teenpatti", "poker",
          "npat", "tictactoe", "rmcs", "dots", "hangman", "atlas"]
 
 MARK = """issues => {
@@ -76,7 +76,7 @@ def run(browser, chosen):
 
 OUT.mkdir(exist_ok=True)
 for old in OUT.glob("*.png"):
-    old.unlink()
+    old.unlink(missing_ok=True)
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
     results = run(browser, sys.argv[1:] or GAMES)

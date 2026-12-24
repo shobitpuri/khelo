@@ -1,6 +1,10 @@
 import os
+import sys
 import json
 from playwright.sync_api import sync_playwright
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from setup_help import everyone_plays
 
 def game_state(page):
     return json.loads(page.evaluate("() => localStorage.getItem('business-v1')"))["game"]
@@ -13,6 +17,7 @@ def inject(page, mutate):
     page.fill("#pname0", "Asha")
     page.fill("#pname1", "Ravi")
     page.click('#countSeg button[data-n="2"]')
+    everyone_plays(page, 2)
     page.click("text=Start game")
     data = json.loads(page.evaluate("() => localStorage.getItem('business-v1')"))
     mutate(data["game"])
