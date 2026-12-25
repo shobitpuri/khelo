@@ -484,8 +484,7 @@ export function lobbyHtml(s) {
     ${optionsHtml(s)}
     <h2>Players</h2>${who}
     ${watchToggle()}
-    ${s.problem ? `<p class="pherr">${esc(s.problem)}</p>` : ''}
-    <div class="phbtns phsticky"><button class="phbtn go" type="button" ${s.problem ? 'disabled' : ''} ${handler(() => command('start'))}>Start ${esc(title)}</button></div></div>`;
+    <div class="phbtns phsticky">${s.problem ? `<p class="pherr">${esc(s.problem)}</p>` : ''}<button class="phbtn go" type="button" ${s.problem ? 'disabled' : ''} ${handler(() => command('start'))}>Start ${esc(title)}</button></div></div>`;
 }
 
 export function buttonHtml(b, extraClass) {
@@ -531,7 +530,7 @@ export function controllerHtml(s) {
   parts.push(list ? listHtml(list) : playHtml(v));
   if (s.over) {
     parts.push(s.host
-      ? `<div class="phcard"><h2>Game over</h2><div class="phbtns"><button class="phbtn go" type="button" ${handler(() => command('again'))}>Play again</button><button class="phbtn alt" type="button" ${handler(() => command('lobby'))}>Pick another game</button></div></div>`
+      ? `<div class="phcard"><h2>Game over</h2><div class="phbtns"><button class="phbtn go" type="button" ${handler(() => command('again'))}>Play again</button><button class="phbtn alt" type="button" ${handler(() => command('lobby'))}>Back to the lobby</button></div></div>`
       : `<div class="phcard"><h2>Game over</h2><p>${esc(s.hostName)} can start the next game.</p></div>`);
   }
   return parts.join('');

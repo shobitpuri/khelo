@@ -67,6 +67,10 @@ export function openHostSheet() {
         closeSheet();
         return command(cmd);
       }
+      if (s.over) {
+        closeSheet();
+        return command(cmd);
+      }
       const text = cmd === 'again' ? 'Restart the game? Everyone starts over.' : 'End the game and go back to the lobby?';
       confirmSheet(text, cmd === 'again' ? 'Restart' : 'End game', () => command(cmd));
     }));

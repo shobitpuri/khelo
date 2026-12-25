@@ -27,6 +27,19 @@ function takeOverButtons(root, room) {
   }, true);
 }
 
+const CROWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8l4 4 4-7 4 7 4-4-1.6 10H5.6Z"/></svg>';
+
+/* In a room the same buttons lead to the lobby, not to the menu. */
+function nameButtons(root) {
+  root.getElementById('homeBtn').setAttribute('aria-label', 'Leave the room');
+  root.querySelector('#homeBtn .lbl').textContent = 'Leave';
+  root.getElementById('newBtn').setAttribute('aria-label', 'Host controls');
+  root.getElementById('newBtn').innerHTML = `${CROWN}<span class="lbl">Host</span>`;
+  root.getElementById('rematch').textContent = 'Play again';
+  root.getElementById('changePlayers').textContent = 'Back to the lobby';
+  root.querySelector('#over [data-home]').textContent = 'Leave the room';
+}
+
 let hurry = 0;
 
 function hurryAnimations(root, tempo) {
@@ -45,7 +58,9 @@ function mount(id, room) {
   }, move() {}, changed() {}, event() {}, speak() {}, adapter: null };
   $o('deviceGame').appendChild(host);
   const ctx = { active: () => !!shown, home: room.leave, online };
-  takeOverButtons(mountGame(host, id, ctx), room);
+  const root = mountGame(host, id, ctx);
+  takeOverButtons(root, room);
+  nameButtons(root);
   const playback = createPlayback({
     play: move => online.adapter.play(move),
     announce: ctx.announce,

@@ -44,7 +44,17 @@ def open_phone(browser, code, name):
     return page
 
 
+def fill_seats(page):
+    more = page.locator("button[aria-label='One more CPU player']:not([disabled])")
+    page.wait_for_timeout(500)
+    while page.locator(".pherr").count() and more.count():
+        more.click()
+        page.wait_for_timeout(300)
+
+
 def tap(page, text, timeout=15000):
+    if text.startswith("Start "):
+        fill_seats(page)
     locator = page.locator("#phoneMain button:not([disabled])", has_text=text).first
     locator.wait_for(timeout=timeout)
     locator.click()

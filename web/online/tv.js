@@ -213,6 +213,11 @@ function startWhenLoaded(game) {
     });
 }
 
+function playAgain() {
+  if (startProblem()) backToLobby();
+  else startGame();
+}
+
 export function backToLobby() {
   tv.held = false;
   tv.phase = 'lobby';
@@ -234,10 +239,8 @@ export function setCpuFor(id, on) {
 }
 
 export function fitCpus(game) {
-  const humans = humansFor(game).length;
-  const rule = RULES[game];
-  tv.settings.cpus = Math.max(0, Math.min(tv.settings.cpus, rule.max - humans));
-  if (humans + tv.settings.cpus < rule.min) tv.settings.cpus = Math.max(0, rule.min - humans);
+  const room = RULES[game].max - humansFor(game).length;
+  tv.settings.cpus = Math.max(0, Math.min(tv.settings.cpus, room));
 }
 
 export function hostCommand(command) {
@@ -262,7 +265,7 @@ export function hostCommand(command) {
   }
   if (command.cmd === 'mute') setMuted(!isMuted());
   if (command.cmd === 'start' && tv.phase === 'lobby') startGame();
-  if (command.cmd === 'again' && tv.phase === 'game') startGame();
+  if (command.cmd === 'again' && tv.phase === 'game') playAgain();
   if (command.cmd === 'lobby') backToLobby();
   if (command.cmd === 'cpuFor' && tv.phase === 'game') setCpuFor(command.id, true);
   saveTv();

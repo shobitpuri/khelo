@@ -52,7 +52,7 @@ AUTOPLAY = """async () => {
     main.querySelector('.wtext .wbtn').click();
     return 'place';
   }
-  const button = live('.phbtns .phbtn').find(b => !/Give up|Take back|Leave|Pick another/.test(b.textContent));
+  const button = live('.phbtns .phbtn').find(b => !/Give up|Take back|Leave|Back to the lobby/.test(b.textContent));
   if (button && !/Challenge/.test(button.textContent)) { button.click(); return 'button'; }
   const ready = live('.phbtn').find(b => /Next letter|See the results/.test(b.textContent));
   if (ready) { ready.click(); return 'ready'; }

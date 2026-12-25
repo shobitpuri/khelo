@@ -59,6 +59,8 @@ def all_jobs():
         jobs["far_away-" + title.split()[0].lower()] = python("online/far_away", title)
     jobs["remote_tabs-cities"] = python("online/remote_tabs", "", "cities")
     jobs["remote_tabs-rest"] = python("online/remote_tabs", "", "middle", "bars", "device", "buying", "lists")
+    for part in ("finished", "big", "0", "1", "2"):
+        jobs[f"after_game-{part}"] = python("online/after_game", part)
     jobs["setup-many"] = python("offline/setup", "many")
     jobs["lint"] = ["node", "node_modules/eslint/bin/eslint.js", "web"]
     jobs["hardening"] = ["node", "tests/server/hardening.mjs"]
