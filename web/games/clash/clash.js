@@ -155,7 +155,7 @@ export function mount(root, ctx) {
     if (v === 'S') {
       skip = 2;
       text += ` ${G.players[nextSeat(G, pi)].name} is skipped.`;
-      moment(nextSeat(G, pi), 'Skip');
+      moment(nextSeat(G, pi), 'Skip', 'bad');
     }
     if (v === 'D' || v === 'F') {
       const victim = nextSeat(G, pi);

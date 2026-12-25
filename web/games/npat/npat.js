@@ -251,7 +251,7 @@ export function mount(root, ctx) {
       live: writing,
       timer: timerFor(G),
       fields: categoriesOf(G).map(c => ({
-        key: `npat-${G.round}-${c.key}`,
+        key: `npat-${G.started}-${G.round}-${c.key}`,
         label: c.label,
         value: G.answers[pi][c.key] || '',
         placeholder: `${G.letter}…`,

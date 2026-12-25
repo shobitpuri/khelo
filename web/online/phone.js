@@ -8,6 +8,7 @@ import { GAMES } from '../app/registry.js';
 import { $o, LEVELS, PHONE_KEY, REACTIONS, RULES, app, createLink, esc, joinUrl, readJson, show, wearColour, writeJson } from './core.js';
 import { LABELS, labelArt } from '../app/labels.js';
 
+import { createTiming } from './playback.js';
 import { boardHtml } from './boards.js';
 import { confirmLeave, confirmSheet, openHostSheet, openTrade } from './sheets.js';
 import { deviceEvent, deviceMove, floatReaction, hideDevice, playsHere, showDevice } from './device.js';
@@ -16,6 +17,8 @@ import { leave } from './routing.js';
 /* ---------- phone ---------- */
 
 export const phone = {
+  timing: createTiming(),
+  stateAt: 0,
   link: null,
   id: '',
   name: '',
@@ -86,6 +89,7 @@ function startWithWantedGame() {
 }
 
 export function phoneMessage(m) {
+  if (m.t === 'data' && m.data && m.data.now) phone.timing.arrived(m.data.now);
   if (m.t === 'joined') {
     phone.connected = true;
     phone.tvGone = !m.screen;
@@ -105,7 +109,7 @@ export function phoneMessage(m) {
     const same = json === phone.stateJson && !phone.tvGone;
     phone.stateJson = json;
     phone.state = m.data.s;
-    phone.behind = Date.now() - m.data.now;
+    phone.stateAt = m.data.now;
     phone.tvGone = false;
     if (!same) renderPhone();
     startWithWantedGame();
@@ -163,6 +167,7 @@ export function joinRoom(code, name) {
   phone.code = code.toUpperCase();
   phone.name = name;
   phone.error = '';
+  phone.timing = createTiming();
   savePhone();
   stopPhoneLink();
   phone.link = createLink(() => ({ t: 'join', code: phone.code, id: phone.id, name: phone.name }), phoneMessage);
@@ -357,7 +362,7 @@ export function renderPhone() {
     else if (!s.seated) parts.push(watchHtml(s));
     else parts.push(controllerHtml(s));
   }
-  const reacts = s ? `<div class="phreacts">${REACTIONS.map((emoji, i) => `<button type="button" aria-label="React ${emoji}" ${handler(() => up({ t: 'react', i }))}>${emoji}</button>`).join('')}</div>` : '';
+  const reacts = s ? `<div class="phreacts"><div class="reactstrip">${REACTIONS.map((emoji, i) => `<button type="button" aria-label="React ${emoji}" ${handler(() => up({ t: 'react', i }))}>${emoji}</button>`).join('')}</div></div>` : '';
   if (!$o('phTop')) startRemote();
   $o('phoneMain').classList.toggle('tablemode', !!(s && s.table));
   $o('phoneMain').classList.toggle('inplay', !!(s && s.phase !== 'lobby'));
@@ -386,7 +391,9 @@ function deviceRoom(s) {
     lobby: () => command('lobby'),
     menu: openHostSheet,
     leave: confirmLeave,
-    clock: () => Date.now() - phone.behind,
+    clock: () => Date.now() - phone.timing.fastest(),
+    timing: phone.timing,
+    at: phone.stateAt,
     refresh: renderPhone
   };
 }

@@ -235,7 +235,7 @@ export function mount(root, ctx) {
         used: G.guessed,
         live,
         act: { a: 'guess' },
-        solve: { key: `solve-${G.round}`, placeholder: `Solve: ${G.category}`, label: 'Solve', act: { a: 'solve' }, max: 30 }
+        solve: { key: `solve-${G.started}-${G.round}`, placeholder: `Solve: ${G.category}`, label: 'Solve', act: { a: 'solve' }, max: 30 }
       },
       buttons: []
     };

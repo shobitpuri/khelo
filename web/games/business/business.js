@@ -251,7 +251,6 @@ export function mount(root, ctx) {
     game().players.find(q => q.color === color).pos = JAIL;
     renderTokens();
     stampOn($('bboard'), MIDDLE, 'Jail!');
-    sounds.play('big');
     await sleep(REDUCED ? 50 : 650);
     el.classList.remove('jump');
   }

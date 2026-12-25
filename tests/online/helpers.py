@@ -40,7 +40,7 @@ def open_phone(browser, code, name):
     page.goto(f"{BASE}/?room={code}")
     page.fill("#phName", name)
     page.click("#phJoin button[type=submit]")
-    page.wait_for_selector(".phcard h1, .phcard h2, .gamehost.device")
+    page.wait_for_selector(".phcard h1:visible, .phcard h2:visible, .gamehost.device:visible")
     return page
 
 

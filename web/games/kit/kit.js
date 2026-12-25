@@ -166,6 +166,7 @@ export function createKit(root, ctx, spec) {
     clearTimeout(cpuTimer);
     busy = false;
     S.game = {
+      started: Date.now(),
       players: players.map(p => ({ id: p.id, name: p.name, cpu: !!p.cpu, color: p.color })),
       level: level || 2,
       rules: rules || {},
@@ -340,7 +341,7 @@ export function createKit(root, ctx, spec) {
     return new Set([...box.querySelectorAll('[data-id]')].map(el => el.dataset.id));
   }
 
-  function moment(pi, text, sound = 'big') {
+  function moment(pi, text, sound = '') {
     const G = game();
     G.moment = { n: ((G.moment && G.moment.n) || 0) + 1, pi, text, sound };
   }

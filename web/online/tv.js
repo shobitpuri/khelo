@@ -127,7 +127,7 @@ export function ensureInstance(id) {
       active: true,
       table: tv.table,
       changed: scheduleSync,
-      move: m => { if (tv.link && tv.phase === 'game' && tv.playing === id) tv.link.send({ t: 'all', data: { t: 'move', game: id, m } }); },
+      move: m => { if (tv.phase === 'game' && tv.playing === id) sendMove(id, m); },
       hold: on => {
         tv.held = on;
         if (!on) scheduleSync();
@@ -410,6 +410,17 @@ export function sync() {
   renderOffline();
 }
 
+function sendMove(game, m) {
+  if (!tv.link) return;
+  if (tv.syncTimer) syncNow();
+  tv.link.send({ t: 'all', data: { t: 'move', game, m, now: Date.now() } });
+}
+
+function syncNow() {
+  clearTimeout(tv.syncTimer);
+  sync();
+}
+
 export function scheduleSync() {
   if (!tv.syncTimer) tv.syncTimer = setTimeout(sync, 30);
 }
@@ -520,7 +531,7 @@ function speak(text) {
 }
 
 function tellPhones(event) {
-  if (tv.link) tv.link.send({ t: 'all', data: { t: 'event', sound: event.sound, mood: event.mood, quiet: event.quiet, toast: event.toast, big: event.big, text: event.text, win: !!event.win, ids: event.ids || [] } });
+  if (tv.link) tv.link.send({ t: 'all', data: { t: 'event', now: Date.now(), sound: event.sound, mood: event.mood, quiet: event.quiet, toast: event.toast, big: event.big, text: event.text, win: !!event.win, ids: event.ids || [] } });
 }
 
 export function floatReaction(emoji, name) {

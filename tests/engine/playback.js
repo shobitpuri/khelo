@@ -1,4 +1,5 @@
-import { createPlayback } from '../../web/online/playback.js';
+import { currentTempo } from '../../web/games/shared/tempo.js';
+import { createPlayback, createTiming, tempoFor } from '../../web/online/playback.js';
 
 let failed = 0;
 
@@ -66,9 +67,32 @@ function setup({ hidden = () => false } = {}) {
     playback.move({ t: i });
     playback.state(i);
   }
-  finish[0].done();
-  await settle();
-  check('a device that falls behind jumps to the present', log.join() === 'play 0,apply 5', log);
+  for (let i = 0; i < 6; i++) {
+    finish[i].done();
+    await settle();
+  }
+  check('a device that falls behind still sees every move', log.join() === 'play 0,apply 0,play 1,apply 1,play 2,apply 2,play 3,apply 3,play 4,apply 4,play 5,apply 5', log);
+}
+
+{
+  const timing = createTiming();
+  const log = [];
+  const playback = createPlayback({ play: async move => { log.push([move.t, currentTempo()]); }, apply: () => {}, announce: () => {}, hidden: () => false, timing });
+  const start = Date.now();
+  for (let i = 0; i < 10; i++) timing.arrived(Date.now() - 100);
+  playback.move({ t: 'on time' }, start - 100);
+  await new Promise(done => setTimeout(done, 80));
+  playback.move({ t: 'late' }, start - 4000);
+  await new Promise(done => setTimeout(done, 400));
+  check('on time plays at normal speed, late plays faster', log[0][1] === 1 && log[1][1] > 1.5, log);
+  check('and the speed goes back to normal', currentTempo() === 1, currentTempo());
+}
+
+{
+  const timing = createTiming(() => 5000);
+  for (const trip of [100, 130, 90, 110, 900]) timing.arrived(5000 - trip);
+  check('one freeze does not make everything wait', timing.fastest() === 90 && timing.cushion() <= 60, [timing.fastest(), timing.cushion()]);
+  check('tempo grows with how late it is', tempoFor(0) === 1 && tempoFor(800) > 1.2 && tempoFor(3000) > tempoFor(800) && tempoFor(60000) < 3);
 }
 
 {
@@ -88,7 +112,7 @@ function setup({ hidden = () => false } = {}) {
   playback.move({ t: 'b' });
   playback.state(2);
   await settle();
-  check('a hidden page never plays moves', log.join() === 'apply 1,apply 2', log);
+  check('a hidden page never plays moves, and ends on the newest state', log.join() === 'apply 2', log);
 }
 
 {

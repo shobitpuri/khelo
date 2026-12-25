@@ -356,7 +356,7 @@ export function mount(root, ctx) {
     if (to === 56) {
       renderTokens();
       stampOn($('board'), el, 'Home!');
-      moments.small(el.firstChild);
+      moments.small(el.firstChild, { sound: '' });
     }
   }
 
@@ -374,7 +374,9 @@ export function mount(root, ctx) {
     const walk = { t: 'walk', color, i, path, victims };
     render();
     online.move(walk);
+    online.hold(true);
     await showWalk(walk);
+    online.hold(false);
     if (game() !== G) return;
 
     const name = nameOf(color);
@@ -411,7 +413,6 @@ export function mount(root, ctx) {
         return;
       }
       online.event({ big: `${ordinal(G.ranks.length).toUpperCase()} PLACE!`, mood: 'good', text: `${name} got all four tokens home`, color: META[color].c, ids: [idOf(color)] });
-      sounds.play('big');
       nextTurn();
       finishStep();
       return;

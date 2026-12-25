@@ -189,7 +189,7 @@ export function mount(root, ctx) {
       turn: live,
       status: G.msg,
       prompt: live ? `A place starting with ${G.letter.toUpperCase()}` : alive(G, pi) ? '' : 'You are out. Cheer the others on!',
-      board: { kind: 'text', key: `atlas-${G.chain.length}`, placeholder: `Starts with ${G.letter.toUpperCase()}`, label: 'Say it', act: { a: 'say' }, live, max: 40, timer: live ? { left: seconds, total: turnSeconds(G) } : null },
+      board: { kind: 'text', key: `atlas-${G.started}-${G.chain.length}`, placeholder: `Starts with ${G.letter.toUpperCase()}`, label: 'Say it', act: { a: 'say' }, live, max: 40, timer: live ? { left: seconds, total: turnSeconds(G) } : null },
       buttons: live ? [{ label: 'Give up (lose a life)', warn: true, act: { a: 'pass' } }] : []
     };
     if (G.note.to === pi && G.note.text) view.note = { n: G.note.n, text: G.note.text };

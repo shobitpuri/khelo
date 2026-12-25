@@ -1,7 +1,8 @@
 import { cpuPace } from '../shared/pace.js';
+import { currentTempo } from '../shared/tempo.js';
 import { REDUCED, asCpu, esc } from '../shared/util.js';
 import { createMoments } from '../shared/moments.js';
-import { INK, PAPER, badgeFor, stampOn } from '../shared/players.js';
+import { INK, PAPER, badgeFor } from '../shared/players.js';
 import { createSounds } from '../shared/sounds.js';
 import { createOverlays } from '../shared/overlays.js';
 import { showResults } from '../shared/results.js';
@@ -71,7 +72,7 @@ export function mount(root, ctx) {
   }
 
   function slide(a, b, jumps) {
-    const duration = jumps ? 170 : 200;
+    const duration = (jumps ? 170 : 200) / currentTempo();
     const lift = jumps ? 0.9 : 0.35;
     const start = performance.now();
     return new Promise(resolve => {
@@ -104,10 +105,6 @@ export function mount(root, ctx) {
     }
     mover = null;
     G.board[to] = owner;
-    if (jumpsIn(hop) < 3) return;
-    const at = (value, size) => `${(value / size + 0.5) * 100}%`;
-    stampOn($('dock'), { style: { left: at(0, 1), top: at(0, 1) } }, `${jumpsIn(hop)} jumps!`);
-    sounds.play('big');
   }
 
   async function makeMove(from, to, path) {

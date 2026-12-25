@@ -8,13 +8,13 @@
 /* ---------- TV ---------- */
 .tv{position:absolute;inset:0;overflow:hidden;font-size:clamp(16px,min(1.25vw,2.2vh),48px)}
 .tvlobby{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:center;gap:4vw;padding:4vh 4vw}
-.tvjoin{display:grid;justify-items:center;padding:1.6em 1.4em 1.2em;border:.25em solid var(--ink);border-radius:.4em;background:var(--paper);color:var(--ink);text-align:center}
+.tvjoin{display:grid;container-type:inline-size;justify-items:center;padding:1.6em 1.4em 1.2em;border:.25em solid var(--ink);border-radius:.4em;background:var(--paper);color:var(--ink);text-align:center}
 .tvqr{width:min(29vw,48vh);aspect-ratio:1}
 .tvqr svg,.tvminiqr svg{display:block;width:100%;height:100%}
 .tvqr svg{mix-blend-mode:multiply}
 .tvhow{margin:.35em 0 0;font-size:1.3em;font-weight:600;line-height:1.2}
 .tvurl{margin:0;font-size:1.9em;font-weight:800;line-height:1.15;overflow-wrap:anywhere}
-.tvcode{margin:0;padding-left:.12em;font:400 6.4em/1 Shrikhand,serif;letter-spacing:.12em}
+.tvcode{margin:0;padding-left:.12em;font:400 min(6.4em,20cqw)/1 Shrikhand,serif;letter-spacing:.12em}
 .tvside{display:grid;align-content:center;gap:1.4em;max-height:100%}
 .tvgamecard .m-label{width:min(100%,38vh);aspect-ratio:3/4;margin:0 auto;animation:tvland 420ms var(--bounce)}
 .tvgamecard .m-name{font-size:18cqw}
@@ -51,12 +51,29 @@
 
 .tvreacts{position:absolute;inset:0;z-index:25;overflow:hidden;pointer-events:none}
 .tvreact{position:absolute;bottom:-12vh;display:grid;justify-items:center;animation:floatUp 3.2s cubic-bezier(.3,.6,.4,1) forwards}
-.tvreact b{font-size:clamp(48px,7vw,150px);line-height:1}
-.tvreact small{padding:0 .5em;border:3px solid #1c1336;border-radius:4px;background:#fffdf5;color:#1c1336;font-size:clamp(14px,1.4vw,30px);font-weight:700}
+.tvreact b{font-size:clamp(36px,5vw,110px)}
+.tvreact small{margin-top:-.5em;padding:0 .5em;border:3px solid #1c1336;border-radius:4px;background:#fffdf5;color:#1c1336;font-size:clamp(14px,1.4vw,30px);font-weight:700}
 @keyframes floatUp{0%{opacity:0;transform:translateY(0) scale(.5)}12%{opacity:1;transform:translateY(-14vh) scale(1.1)}100%{opacity:0;transform:translateY(-95vh) translateX(var(--dx))}}
 @media (max-aspect-ratio:1/1){
-  .tvlobby{grid-template-columns:1fr;align-content:start;overflow:auto}
+  .tvlobby{grid-template-columns:minmax(0,1fr);align-content:start;padding-top:68px;overflow:auto}
   .tvqr{width:min(60vw,34vh)}
+}
+@media (max-width:600px),(max-height:500px){
+  .tvlobby{padding-right:12px;padding-bottom:24px;padding-left:12px;overflow:auto}
+  .tvside{gap:1em;max-height:none}
+  .tvgamecard{order:1}
+  .tvclose{order:2}
+  .tvall li{overflow-wrap:anywhere}
+}
+@media (max-width:600px){
+  .tvall{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (max-height:500px){
+  .tvlobby{align-items:start;padding-top:12px;padding-right:76px}
+  .tvjoin{position:sticky;top:0;padding:.8em;font-size:13px}
+  .tvqr{width:min(29vw,42vh)}
+  .tvall{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .tvall svg{width:26px;height:26px}
 }
 .tvexit{position:absolute;top:1vw;left:1vw;z-index:40;min-height:44px;padding:0 16px;border:3px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);font-size:clamp(15px,1vw,20px);font-weight:700;opacity:0;pointer-events:none;transition:opacity 200ms ease}
 .tvmute{position:absolute;top:1vw;right:1vw;z-index:40;border:3px solid var(--ink);background:var(--paper);color:var(--ink)}
@@ -160,10 +177,13 @@ details.phlist .phitem{margin:0 10px}
 .info{position:relative;display:grid;flex:none;place-items:center;width:26px;height:26px;border:2px solid;border-radius:50%;font-size:15px;font-weight:800;line-height:1;cursor:help}
 .info .tip{position:absolute;top:calc(100% + 8px);left:50%;z-index:8;visibility:hidden;width:min(260px,70vw);padding:10px 12px;border:3px solid var(--ink);border-radius:6px;background:var(--gold);color:var(--ink);font-size:15px;font-weight:600;line-height:1.3;text-align:left;opacity:0;pointer-events:none;transform:translate(-50%,-4px);transition:opacity 160ms ease,transform 160ms var(--arrive)}
 .info:is(:hover,:focus) .tip{visibility:visible;opacity:1;transform:translate(-50%,0)}
-.phreacts{position:fixed;right:0;bottom:0;left:0;z-index:5;display:flex;justify-content:center;gap:4px;padding:4px 8px max(4px,env(safe-area-inset-bottom));background:#1c1336}
+.phreacts{position:fixed;right:0;bottom:0;left:0;z-index:5;padding:6px 12px max(8px,env(safe-area-inset-bottom));background:var(--field)}
+.reactstrip{display:flex;gap:2px;max-width:600px;margin:0 auto;overflow:hidden;border:3px solid var(--ink);border-radius:6px;background:var(--ink)}
+.reactstrip>*{display:grid;flex:1 1 0;place-items:center;height:44px;padding:0;border:0;background:var(--paper);color:var(--ink);font-size:23px;line-height:1}
+.reactstrip button{transition:background-color 160ms ease,font-size 160ms var(--arrive)}
+.reactstrip button:active{background:var(--gold);font-size:29px}
+.reactstrip .devicecode{flex:0 0 auto;padding:0 14px;background:var(--gold);font:800 18px/1 Mukta,sans-serif;letter-spacing:.08em}
 .phreacts:empty{display:none}
-.phreacts button{flex:1 1 0;max-width:52px;height:44px;padding:0;border:0;background:none;font-size:24px;line-height:1;transition:transform 160ms var(--arrive)}
-.phreacts button:active{transform:scale(1.25)}
 .phsheet{position:fixed;inset:0;z-index:10;display:flex;align-items:flex-end;justify-content:center;background:color-mix(in srgb,var(--field) 80%,transparent)}
 .phsheet .phcard{width:100%;max-width:560px;max-height:92dvh;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border:5px solid #c99c5b;border-bottom:0;border-radius:6px 6px 0 0;overflow:auto;overscroll-behavior:contain;background:#e9c78f;animation:tray 300ms var(--slide)}
 @media (min-width:600px){.phsheet{align-items:center}.phsheet .phcard{border-bottom:5px solid #c99c5b;border-radius:6px}}
@@ -228,21 +248,23 @@ details.phlist .phitem{margin:0 10px}
 html:has(.ol:not([hidden]) .phmain.inplay){overscroll-behavior:none}
 
 /* ---------- the real game on every device ---------- */
-.device{position:fixed;inset:0;z-index:6;display:grid;grid-template-rows:minmax(0,1fr) auto;background:#1c1336}
+.device{position:fixed;inset:0;z-index:6;display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--label)}
 .devicegame{position:relative;min-height:0}
 .devicegame .gamehost{position:absolute;inset:0}
 .devicenote{position:absolute;left:50%;top:60px;z-index:3;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 24px);padding:0 6px 0 14px;border:3px solid #1c1336;border-radius:6px;background:#fffdf5;color:#1c1336;font:600 16px/1.25 Mukta,system-ui,sans-serif;transform:translateX(-50%)}
 .devicenote p{margin:0;padding:10px 8px 10px 0}
 .devicenote button{min-height:44px;padding:0 14px;border:0;border-radius:6px;background:#ffb81c;color:#1c1336;font:800 16px/1.1 Mukta,sans-serif;cursor:pointer}
-.devicereacts{display:flex;align-items:center;justify-content:center;gap:4px;padding:2px max(8px,env(safe-area-inset-right)) max(2px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:#1c1336;color:#fffdf5}
-.devicereacts button{flex:0 1 52px;height:44px;padding:0;border:0;background:none;font-size:24px;line-height:1;cursor:pointer;touch-action:manipulation;transition:transform 160ms cubic-bezier(.23,1,.32,1)}
-.devicereacts button:active{transform:scale(1.25)}
-.devicecode{margin-right:8px;font:800 18px/1 Mukta,sans-serif;letter-spacing:.08em}
+.devicereacts{padding:6px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 .devicefloat{position:fixed;inset:0;z-index:7;overflow:hidden;pointer-events:none}
 .devicefloat div{position:absolute;bottom:56px;display:grid;justify-items:center;animation:devicefloat 2.6s cubic-bezier(.23,1,.32,1) both}
-.devicefloat b{font-size:44px;line-height:1}
-.devicefloat small{padding:2px 8px;border:2px solid #1c1336;border-radius:4px;background:#fffdf5;color:#1c1336;font:700 14px/1.2 Mukta,sans-serif}
-@media (max-width:479px){.devicecode{display:none}}
+.devicefloat b,.tvreact b{display:grid;place-items:center;width:1.7em;aspect-ratio:1;border:.09em solid #1c1336;border-radius:50%;background:#fffdf5;line-height:1}
+.devicefloat b{font-size:32px}
+.devicefloat small{margin-top:-8px;padding:2px 8px;border:2px solid #1c1336;border-radius:4px;background:#fffdf5;color:#1c1336;font:700 14px/1.2 Mukta,sans-serif}
+@media (max-width:479px){.reactstrip .devicecode{display:none}}
+@media (max-height:500px){
+  .devicereacts{padding-top:0;padding-bottom:max(2px,env(safe-area-inset-bottom))}
+  .devicereacts .reactstrip>*{height:40px}
+}
 @keyframes devicefloat{0%{opacity:0;transform:translateY(40px) scale(.6)}12%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-45vh)}}
 @keyframes devicefade{0%,100%{opacity:0}12%,80%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.devicefloat div{animation-name:devicefade}}

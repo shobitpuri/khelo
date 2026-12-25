@@ -27,17 +27,30 @@ function takeOverButtons(root, room) {
   }, true);
 }
 
+let hurry = 0;
+
+function hurryAnimations(root, tempo) {
+  cancelAnimationFrame(hurry);
+  for (const animation of root.getAnimations()) animation.playbackRate = tempo;
+  if (tempo !== 1) hurry = requestAnimationFrame(() => hurryAnimations(root, tempo));
+}
+
 function mount(id, room) {
   stayQuiet(!room.loud);
   const host = document.createElement('div');
   host.className = 'gamehost device';
-  const online = { active: false, mirror: true, device: true, me: room.me, clock: room.clock, send: room.act, move() {}, changed() {}, event() {}, speak() {}, adapter: null };
+  const online = { active: false, mirror: true, device: true, me: room.me, clock: room.clock, send: action => {
+    shown.playback.hurry();
+    room.act(action);
+  }, move() {}, changed() {}, event() {}, speak() {}, adapter: null };
   $o('deviceGame').appendChild(host);
   const ctx = { active: () => !!shown, home: room.leave, online };
   takeOverButtons(mountGame(host, id, ctx), room);
   const playback = createPlayback({
     play: move => online.adapter.play(move),
     announce: ctx.announce,
+    timing: room.timing,
+    onTempo: tempo => hurryAnimations(host.shadowRoot, tempo),
     apply: ({ S, view }) => online.adapter.apply(S, view)
   });
   return { id, host, playback, json: '' };
@@ -56,7 +69,7 @@ async function fetchThenShow(s, room) {
 
 function reactionsHtml(code) {
   const buttons = REACTIONS.map((emoji, i) => `<button type="button" data-react="${i}" aria-label="React ${emoji}">${emoji}</button>`).join('');
-  return `<span class="devicecode" aria-label="Room code">${esc(code)}</span>${buttons}`;
+  return `<div class="reactstrip"><span class="devicecode" aria-label="Room code">${esc(code)}</span>${buttons}</div>`;
 }
 
 function noteFor(s, room) {
@@ -92,7 +105,7 @@ export function showDevice(s, room) {
   const json = JSON.stringify([S, s.view]);
   if (json === shown.json) return;
   shown.json = json;
-  shown.playback.state(JSON.parse(JSON.stringify({ S, view: s.view })));
+  shown.playback.state(JSON.parse(JSON.stringify({ S, view: s.view })), room.at);
   playEarly();
 }
 
@@ -106,12 +119,12 @@ export function hideDevice() {
   $o('phoneMain').hidden = false;
 }
 
-export function deviceMove({ game, m }) {
-  if (shown && shown.id === game) shown.playback.move(m);
+export function deviceMove({ game, m, now }) {
+  if (shown && shown.id === game) shown.playback.move(m, now);
 }
 
 export function deviceEvent(event) {
-  if (shown) shown.playback.event(event);
+  if (shown) shown.playback.event(event, event.now);
   else early.push({ event, at: Date.now() });
 }
 

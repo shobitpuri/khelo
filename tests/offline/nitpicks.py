@@ -128,9 +128,29 @@ def cards_pile_up(browser):
     page.close()
 
 
+def boxes_start_empty(browser):
+    for game in ("npat", "atlas", "hangman"):
+        page = open_game(browser, game)
+        start(page, game)
+        boxes = page.locator(f"#game-{game} input.winput")
+        boxes.first.wait_for()
+        for box in boxes.all():
+            box.fill("Mango")
+        page.wait_for_timeout(500)
+        page.locator(f"#game-{game} #newBtn").click()
+        page.locator(f"#game-{game} #askBtns button").first.click()
+        start(page, game)
+        boxes.first.wait_for()
+        left = [box.input_value() for box in boxes.all()]
+        check(f"{game}: a new game starts with empty boxes", not any(left), left)
+        page.close()
+
+
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
-    for job in (snake_is_heard_once, timers_tick, boards_turn, pencil_lines, cards_keep_clear, cards_pile_up):
-        job(browser)
+    only = sys.argv[1:]
+    for job in (snake_is_heard_once, timers_tick, boards_turn, pencil_lines, cards_keep_clear, cards_pile_up, boxes_start_empty):
+        if not only or job.__name__ in only:
+            job(browser)
 
 sys.exit(1 if problems else 0)

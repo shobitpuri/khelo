@@ -312,19 +312,21 @@ export function mount(root, ctx) {
     const end = LADDERS[landed] || SNAKES[landed] || landed;
     const walk = { t: 'walk', color, path, end };
     online.move(walk);
+    online.hold(true);
     await showWalk(walk);
+    online.hold(false);
     if (game() !== G) return;
 
     let event = '';
     if (LADDERS[landed]) {
       event = `${player.name} climbed a ladder from ${landed} to ${end}!`;
       G.events[color] = { n: G.rolled[color], kind: 'ladder', text: `Ladder! Up from ${landed} to ${end}` };
-      online.event({ big: 'LADDER!', mood: 'good', quiet: true, text: `${player.name} climbs from ${landed} to ${end}`, color: META[color].c, ids: [player.id] });
+      online.event({ big: 'LADDER!', mood: 'good', text: `${player.name} climbs from ${landed} to ${end}`, color: META[color].c, ids: [player.id] });
     }
     if (SNAKES[landed]) {
       event = `${player.name} got bitten on ${landed} and slid down to ${end}.`;
       G.events[color] = { n: G.rolled[color], kind: 'snake', text: `Snake! Down from ${landed} to ${end}` };
-      online.event({ big: 'SNAKE!', mood: 'bad', quiet: true, text: `${player.name} slides from ${landed} to ${end}`, color: '#2f9e44', ids: [player.id] });
+      online.event({ big: 'SNAKE!', mood: 'bad', text: `${player.name} slides from ${landed} to ${end}`, color: '#2f9e44', ids: [player.id] });
     }
 
     G.dice = null;
@@ -359,14 +361,15 @@ export function mount(root, ctx) {
   async function climb(color, el, top) {
     el.classList.add('climb');
     shown[color] = top;
-    sounds.play('good');
     renderTokens();
-    await sleep(REDUCED ? 100 : 760);
+    for (let rung = 0; rung < 3; rung++) {
+      sounds.play('piece', 0.4);
+      await sleep(REDUCED ? 30 : 250);
+    }
     el.classList.remove('climb');
   }
 
   async function slide(color, el, head) {
-    sounds.play('bad');
     if (REDUCED) return;
     el.classList.add('slide');
     for (const point of SNAKE_PATHS[head].filter((p, i) => i % 2 === 0)) {

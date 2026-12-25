@@ -99,7 +99,7 @@ online.adapter = {
 };
 ```
 
-Call `online.move(move)` before showing a move, so every device plays it. `online.hold(true)` keeps new states waiting while a move plays. Call `online.changed()` at the end of every render and `online.event({ big, text, color, ids, win })` for big moments. The same banner (`app/announce.js`) shows on one screen, on every device and on the big screen. `online.event({ sound })` and `{ toast }` reach every device too: use them in code that only the host runs. `ctx.online` always exists. Check with `python3 tools/same_feel.py <game>`.
+Call `online.move(move)` before showing a move, so every device plays it. `online.hold(true)` keeps new states waiting while a move plays: hold it for every move that changes positions, or an older state arrives late and the pieces jump back. Every message carries the host's time, and `online/playback.js` shows them at that pace, faster after a freeze, never skipping a move. Use `sleep()` from `shared/util.js` in moves, so they can speed up. Call `online.changed()` at the end of every render and `online.event({ big, text, color, ids, win })` for big moments. The same banner (`app/announce.js`) shows on one screen, on every device and on the big screen. `online.event({ sound })` and `{ toast }` reach every device too: use them in code that only the host runs. `ctx.online` always exists. Check with `python3 tools/same_feel.py <game>`.
 
 ### Kit games
 

@@ -23,12 +23,12 @@ Rooms live in memory. **Run exactly one replica** (the Deployment uses `replicas
 
 1. Build and push the image from the repo root:
    ```sh
-   docker build --tag REGISTRY/khelo:3.1.1 .
-   docker push REGISTRY/khelo:3.1.1
+   docker build --tag REGISTRY/khelo:3.1.2 .
+   docker push REGISTRY/khelo:3.1.2
    ```
    For a single-node homelab without a registry, import the image into the node instead (for example `k3s ctr images import`, or `kind load docker-image`) and set `imagePullPolicy: IfNotPresent`.
 2. In `k8s/`, replace these placeholders:
-   - `REGISTRY/khelo:3.1.1` in `deployment.yaml`.
+   - `REGISTRY/khelo:3.1.2` in `deployment.yaml`.
    - `INGRESS_CLASS` in `ingress.yaml`: use the class the cluster's other `*.shobitpuri.com` apps use (`kubectl get ingressclass`).
    - `CLUSTER_ISSUER` in `ingress.yaml`: use the cert-manager issuer those apps use (`kubectl get clusterissuer`). If TLS ends at Cloudflare or a wildcard certificate is already in place, drop the annotation and the `tls` block, or point `secretName` at the existing wildcard secret, matching how the other apps do it.
 3. Apply:

@@ -176,7 +176,7 @@ export function mount(root, ctx) {
     const sq = G.last[Math.floor(G.last.length / 2)];
     const at = n => `${(n + 0.5) * 100 / SIZE}%`;
     setTimeout(() => stampOn($('wboard'), { style: { left: at(sq % SIZE), top: at(Math.floor(sq / SIZE)) } }, `+${entry.score}`), 0);
-    sounds.play(entry.score >= 30 ? 'big' : 'stamp');
+    sounds.play('stamp');
   }
 
   function toHost(tiles) {

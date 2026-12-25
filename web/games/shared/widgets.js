@@ -168,12 +168,6 @@ function roleHtml(board) {
   return `<div class="wrole" style="--c:${board.color}"><small>${esc(board.title)}</small><b>${esc(board.name)}</b><span>${esc(board.sub || '')}</span></div>`;
 }
 
-export function forgetDrafts(prefix) {
-  for (const key of Object.keys(drafts)) {
-    if (key.startsWith(prefix)) delete drafts[key];
-  }
-}
-
 export function keepFocus(container) {
   const active = container.getRootNode().activeElement;
   focusedField = active && active.dataset && active.dataset.field ? active.dataset.field : '';

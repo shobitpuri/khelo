@@ -193,7 +193,7 @@ export function mount(root, ctx) {
     G.peek = { seats: [from, to], hands: { [from]: G.hands[from], [to]: G.hands[to] } };
     G.packed[loser] = true;
     say(`${nameOf(G, loser)} lost the side show and packed.`);
-    moment(loser, 'Packed!');
+    moment(loser, 'Packed!', 'bad');
     moveOn(G, from);
   }
 
