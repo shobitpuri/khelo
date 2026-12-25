@@ -8,7 +8,9 @@ import { createToast } from '../shared/toast.js';
 import { createOverlays } from '../shared/overlays.js';
 import { showResults } from '../shared/results.js';
 import { bindSeats, colourRowsHtml, seatedPlayers } from '../shared/seats.js';
-import { CLUB_FEE, COLORS, DECKS, FINE, GROUPS, JAIL, META, MULT, SALARY, SQUARES, START_CASH, fmt, gridPos, iconFor, sideOf } from './board.js';
+import { CLUB_FEE, COLORS, DECKS, FINE, GROUPS, JAIL, META, MULT, SALARY, SQUARES, START_CASH, fmt, gridPos, sideOf } from './board.js';
+import { buildings, deedHtml } from './deed.js';
+import { placeArt } from './places.js';
 
 export function mount(root, ctx) {
   const online = ctx.online || { active: false, changed() {}, event() {}, move() {}, hold() {} };
@@ -43,6 +45,10 @@ export function mount(root, ctx) {
 
   /* ---------- board ---------- */
 
+  let walking = false;
+  let stop = 0;
+  let shownDetail = '';
+
   function buildBoard() {
     const cells = SQUARES.map((sq, i) => {
       const [r, c] = gridPos(i);
@@ -50,7 +56,7 @@ export function mount(root, ctx) {
       const group = sq.g ? GROUPS[sq.g].c : 'transparent';
       const band = sq.t === 'city' ? '<span class="band"></span>' : '';
       const price = sq.price ? `<span class="pr">${fmt(sq.price)}</span>` : sq.amount ? `<span class="pr">${fmt(sq.amount)}</span>` : '';
-      return `<button type="button" class="sq ${side} ${sq.t}" id="sq${i}" data-i="${i}" style="grid-area:${r}/${c};--g:${group}" aria-label="${esc(sq.name)}">${band}${iconFor(i)}<span class="nm">${esc(sq.name)}</span>${price}<span class="flag"></span></button>`;
+      return `<button type="button" class="sq ${side} ${sq.t}" id="sq${i}" data-i="${i}" style="grid-area:${r}/${c};--g:${group}" aria-label="${esc(sq.name)}">${band}${placeArt(sq.name)}<span class="nm">${esc(sq.name)}</span>${price}<span class="flag"></span></button>`;
     }).join('');
     const center = '<div class="center" id="center"><div class="dice" id="dice"></div><div id="detail"></div></div>';
     $('bboard').innerHTML = cells + center + '<div id="tokens"></div>';
@@ -217,6 +223,7 @@ export function mount(root, ctx) {
 
   async function showWalk(color, steps, backwards, onStart = () => {}) {
     const p = game().players.find(q => q.color === color);
+    walking = true;
     for (let s = 0; s < steps; s++) {
       p.pos = (p.pos + (backwards ? 35 : 1)) % 36;
       if (!backwards && p.pos === 0) onStart();
@@ -225,6 +232,7 @@ export function mount(root, ctx) {
       hop(tokenEls[color]);
       await sleep(STEP_MS);
     }
+    walking = false;
   }
 
   async function walk(p, steps, backwards) {
@@ -284,7 +292,7 @@ export function mount(root, ctx) {
       settle();
     } else {
       G.phase = 'debt';
-      say(`${G.msg} You need ${fmt(amount)} but have ${fmt(me().cash)}. Sell houses or cities to raise the money, or give up.`);
+      say(`${G.msg} That's more than you have. Sell houses or mortgage cities, or give up.`);
     }
   }
 
@@ -1142,7 +1150,7 @@ export function mount(root, ctx) {
       if (owner >= 0) el.style.setProperty('--o', META[G.players[owner].color].c);
       if (sq.t === 'city') {
         const h = G ? G.houses[i] : 0;
-        el.querySelector('.band').innerHTML = h === 5 ? '<b>Hotel</b>' : '<i></i>'.repeat(h);
+        el.querySelector('.band').innerHTML = buildings(h);
       }
       const mortgaged = !!(G && G.mort[i]);
       el.classList.toggle('mort', mortgaged);
@@ -1151,36 +1159,36 @@ export function mount(root, ctx) {
     });
   }
 
-  function deedHtml(i, note) {
-    const sq = SQUARES[i];
-    const rentLine = sq.t === 'city'
-      ? `Rent ${fmt(sq.price / 10)}, or ${fmt(sq.price / 5)} with the full ${GROUPS[sq.g].label.toLowerCase()} set.`
-      : sq.t === 'transport' ? 'Rent ₹250, or ₹500 if you own both.' : 'Rent is 40 times the dice, or 100 times with both.';
-    const head = sq.g ? `<div class="hd" style="--g:${GROUPS[sq.g].c}">${esc(sq.name)}</div>` : `<div class="hd plain">${esc(sq.name)}</div>`;
-    return `<div class="deed">${head}<p>${note} ${rentLine}</p></div>`;
+  function deedOf(i) {
+    const G = game();
+    const owner = G && G.owner[i] >= 0 ? G.players[G.owner[i]] : null;
+    return {
+      i,
+      owner: owner && { name: owner.name, color: META[owner.color].c },
+      mort: !!(owner && G.mort[i]),
+      houses: owner ? G.houses[i] || 0 : 0,
+      set: !!(owner && (SQUARES[i].g ? ownsGroup(G.owner[i], SQUARES[i].g) : countOwned(G.owner[i], SQUARES[i].t) === 2))
+    };
+  }
+
+  function bidNote() {
+    const A = game().auction;
+    return A.leader >= 0 ? `<p>Highest bid <b>${fmt(A.bid)}</b> by ${esc(game().players[A.leader].name)}</p>` : '<p>No bids yet</p>';
   }
 
   function detailHtml() {
     const G = game();
-    const p = me();
-    if (G.phase === 'auction' && G.auction) {
-      const A = G.auction;
-      const lead = A.leader >= 0 ? `Highest bid <b>${fmt(A.bid)}</b> by ${esc(G.players[A.leader].name)}.` : `Listed at ${fmt(SQUARES[A.sq].price)}. No bids yet.`;
-      return deedHtml(A.sq, lead);
-    }
-    if (G.phase === 'buy') {
-      const i = p.pos;
-      const sq = SQUARES[i];
-      const rentLine = sq.t === 'city'
-        ? `Rent ${fmt(sq.price / 10)}, or ${fmt(sq.price / 5)} with the full ${GROUPS[sq.g].label.toLowerCase()} set.`
-        : sq.t === 'transport' ? 'Rent ₹250, or ₹500 if you own both.' : 'Rent is 40 times the dice, or 100 times with both.';
-      const head = sq.g ? `<div class="hd" style="--g:${GROUPS[sq.g].c}">${esc(sq.name)}</div>` : `<div class="hd plain">${esc(sq.name)}</div>`;
-      return `<div class="deed">${head}<p><b>${fmt(sq.price)}</b>. ${rentLine}</p></div>`;
-    }
-    if (G.card) {
-      return `<div class="cardbox ${G.card.deck}"><div class="hd">${G.card.deck === 'chance' ? 'Chance' : 'Treasure'}</div><p>${esc(G.card.text)}</p></div>`;
-    }
-    return '';
+    if (G.phase === 'auction' && G.auction) return deedHtml(deedOf(G.auction.sq), { short: true, note: bidNote() });
+    if (G.card) return `<div class="cardbox ${G.card.deck}"><div class="hd">${G.card.deck === 'chance' ? 'Chance' : 'Treasure'}</div><p>${esc(G.card.text)}</p></div>`;
+    if (!walking) stop = me().pos;
+    return deedHtml(deedOf(stop), { short: true });
+  }
+
+  function renderDetail() {
+    const html = detailHtml();
+    if (html === shownDetail) return;
+    shownDetail = html;
+    $('detail').innerHTML = html;
   }
 
   function actionsHtml() {
@@ -1256,7 +1264,7 @@ export function mount(root, ctx) {
     }
     $('msg').textContent = G.msg;
     $('center').classList.toggle('auction', G.phase === 'auction');
-    $('detail').innerHTML = detailHtml();
+    renderDetail();
     $('acts').innerHTML = actionsHtml();
     const canRoll = !!$('acts').querySelector('[data-act=roll], [data-act=jailRoll]');
     dice.forEach(die => die.setReady(canRoll));
@@ -1352,34 +1360,7 @@ export function mount(root, ctx) {
   }
 
   function openInfo(i) {
-    const G = game();
-    const sq = SQUARES[i];
-    const owner = G ? G.owner[i] : -1;
-    const ownerLine = buyable(i) ? `<p>${owner >= 0 ? `Owned by <b>${esc(G.players[owner].name)}</b>${G.mort[i] ? ', mortgaged, so it earns no rent' : ''}.` : 'Not owned yet.'} Mortgage value ${fmt(sq.price / 2)}.</p>` : '';
-    let body = '';
-    if (sq.t === 'city') {
-      const base = sq.price / 10;
-      const rows = [['Rent', base], ['With the full set', base * 2], ['1 house', base * MULT[1]], ['2 houses', base * MULT[2]], ['3 houses', base * MULT[3]], ['4 houses', base * MULT[4]], ['Hotel', base * MULT[5]]];
-      body = `<p>Price <b>${fmt(sq.price)}</b>. Houses cost ${fmt(houseCost(i))} each, and a hotel costs the same as one more house.</p>
-        <table class="rent">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${fmt(v)}</td></tr>`).join('')}</table>`;
-    } else if (sq.t === 'transport') {
-      body = `<p>Price <b>${fmt(sq.price)}</b>. Rent is ₹250, or ₹500 if the owner has both the Railway and the Airport.</p>`;
-    } else if (sq.t === 'utility') {
-      body = `<p>Price <b>${fmt(sq.price)}</b>. Rent is 40 times the dice, or 100 times if the owner has both Power and Water.</p>`;
-    } else {
-      const text = {
-        start: `Collect ${fmt(SALARY)} every time you pass or land here.`,
-        jail: `Landing here by roll is just a visit. Prisoners pay ${fmt(FINE)}, use a card or roll a double to get out.`,
-        rest: 'Landing here means you miss your next turn.',
-        club: `Pay every other player ${fmt(CLUB_FEE)}.`,
-        chance: 'Draw a Chance card and do what it says.',
-        treasure: 'Draw a Treasure card and do what it says.',
-        tax: `Pay ${fmt(sq.amount || 0)} to the bank.`
-      }[sq.t];
-      body = `<p>${text}</p>`;
-    }
-    const head = sq.g ? `<div class="hd" style="--g:${GROUPS[sq.g].c}">${esc(sq.name)}</div>` : `<div class="hd plain">${esc(sq.name)}</div>`;
-    $('infoBody').innerHTML = `<div class="deed">${head}${body}${ownerLine}</div>`;
+    $('infoBody').innerHTML = deedHtml(deedOf(i));
     openOverlay('info');
   }
 
@@ -1608,19 +1589,34 @@ export function mount(root, ctx) {
     return [];
   }
 
+  function allCities(pi) {
+    const mine = Object.fromEntries(onlineCities(pi).map(item => [item.key, item]));
+    return SQUARES.map((sq, i) => i).filter(buyable).map(i => {
+      const deed = deedOf(i);
+      const item = { key: 'sq' + i, label: SQUARES[i].name, sub: deed.owner ? deed.owner.name : fmt(SQUARES[i].price), color: squareColor(i), dim: deed.mort, deed, buttons: [] };
+      return { ...(mine[item.key] || item), sub: item.sub, tint: deed.owner ? deed.owner.color : '' };
+    });
+  }
+
   function onlineCities(pi) {
     const G = game();
     const manageable = canManage(pi) && !anyOpen();
     return ownedBy(pi).map(i => {
       const houses = G.houses[i];
-      const extra = G.mort[i] ? 'Mortgaged' : houses === 5 ? 'Hotel' : houses ? `${houses} ${houses === 1 ? 'house' : 'houses'}` : SQUARES[i].g ? `Rent ${fmt(rentFor(i, 7))}` : '';
+      const extra = G.mort[i] ? 'Mortgaged' : houses === 5 ? 'Hotel' : houses ? `${houses} ${houses === 1 ? 'house' : 'houses'}` : SQUARES[i].t === 'utility' ? `${countOwned(pi, 'utility') === 2 ? 100 : 40} × dice` : `Rent ${fmt(rentFor(i, 7))}`;
       const buttons = [];
       if (manageable && canBuild(i)) buttons.push({ label: `Build ${fmt(houseCost(i))}`, act: { a: 'manage', action: 'build', i } });
       if (manageable && canSellHouse(i)) buttons.push({ label: `Sell building +${fmt(houseCost(i) / 2)}`, alt: true, act: { a: 'manage', action: 'sellHouse', i } });
       if (manageable && canMortgage(i)) buttons.push({ label: `Mortgage +${fmt(SQUARES[i].price / 2)}`, alt: true, act: { a: 'manage', action: 'mortgage', i } });
       if (manageable && canUnmortgage(i)) buttons.push({ label: `Pay off ${fmt(unmortgageCost(i))}`, alt: true, act: { a: 'manage', action: 'unmortgage', i } });
-      return { label: SQUARES[i].name, sub: extra, color: squareColor(i), buttons };
+      return { key: 'sq' + i, deed: deedOf(i), label: SQUARES[i].name, sub: extra, color: squareColor(i), dim: !!G.mort[i], buttons };
     });
+  }
+
+  function cashNote(pi) {
+    const G = game();
+    const owes = G.phase === 'debt' && G.turn === pi ? ` You owe ${fmt(G.debt.amount)}.` : '';
+    return `You have ${fmt(G.players[pi].cash)}.${owes}`;
   }
 
   function onlineTrade(pi) {
@@ -1685,7 +1681,12 @@ export function mount(root, ctx) {
       }
       view.trade = onlineTrade(pi);
       const cities = onlineCities(pi);
-      if (cities.length) view.list = { title: `Your cities (${cities.length})`, fold: 'business-cities', items: cities };
+view.lists = [
+        { tab: 'Yours', items: cities, note: cashNote(pi), empty: 'You have no cities yet', button: view.buttons.find(b => b.act.a === 'pay') },
+        { tab: 'All cities', small: true, items: allCities(pi) }
+      ];
+      if (G.phase === 'buy' && G.turn === pi) view.deed = deedOf(p.pos);
+      if (G.phase === 'auction' && G.auction) view.deed = deedOf(G.auction.sq);
       if (notes[pi]) view.note = notes[pi];
       return view;
     },
@@ -1819,6 +1820,7 @@ export function mount(root, ctx) {
     }
   }
 
+  ctx.inspect = () => ({ S, render });
   ctx.boot = () => start({});
   ctx.resume = () => render();
 }

@@ -1,4 +1,5 @@
 import { createSounds } from '../games/shared/sounds.js';
+import { matchBars } from '../games/shared/bars.js';
 import { bindSoundButton } from '../games/shared/mute.js';
 import { REDUCED } from '../games/shared/util.js';
 import { RULES, app } from '../online/core.js';
@@ -40,6 +41,7 @@ function showChosen() {
   const saved = inProgress(chosen);
   const name = box.querySelector('.m-name');
   menu.className = `home on-${LABELS[chosen].colour}`;
+  matchBars();
   box.querySelector('.m-pic').innerHTML = labelArt(chosen);
   name.textContent = title;
   name.classList.toggle('long', title.length > LONG_NAME);

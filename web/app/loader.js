@@ -25,7 +25,7 @@ export function isLoaded(id) {
 
 function styleFiles(id) {
   const table = GAMES[id].kit ? ['shared/widgets.css', 'shared/cards.css', 'kit/table.css'] : ['shared/board.css'];
-  return ['shared/label.css', 'shared/host.css', 'shared/play.css', ...table, `${id}/${id}.css`, 'shared/sheets.css'];
+  return ['shared/label.css', 'shared/host.css', 'shared/play.css', ...table, ...(GAMES[id].styles || []), `${id}/${id}.css`, 'shared/sheets.css'];
 }
 
 async function fetchGame(id) {

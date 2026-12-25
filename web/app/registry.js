@@ -1,7 +1,7 @@
 export const GAMES = {
   ludo: { title: 'Ludo', key: 'ludo-v1' },
   snakes: { title: 'Snakes & Ladders', key: 'snakes-v1' },
-  business: { title: 'Business', key: 'business-v1' },
+  business: { title: 'Business', key: 'business-v1', styles: ['business/deed.css'] },
   chess: { title: 'Chess', key: 'chess-v1' },
   partychess: { title: 'Party Chess', key: 'partychess-v1' },
   wordtiles: { title: 'Word Tiles', key: 'words-v1' },

@@ -48,6 +48,7 @@ web/
     phone.js            phone: join, lobby, host controls, remote
     device.js           phone: the real game on every device; playback.js plays moves in order
     boards.js           remote parts: card hands, ticket, shared widgets
+    pick.js             remote: tabs and small squares for long lists (cities, prizes, answers)
     sheets.js           phone pop-up sheets: confirm, host menu, Business trade builder
     routing.js          #big, #join, #table, ?room=CODE and ?frame routes
     vendor/qrcode.js    qrcode-generator (MIT)
@@ -141,7 +142,7 @@ The look is Indian matchbox labels; the design is `docs/superpowers/specs/2026-1
 
 **Cards are drawn in one place.** `games/shared/cards.js` (`cardHtml(desc, extra)`) and `cards.css` draw every playing card, on the TV table, in one-screen play and on phones: corner indices, a big centre symbol, court cards, Colour Clash cards (`colr`, `wild` for the four-colour centre) and the patterned back (`desc` null). Size a card with `--cw`, never by restyling its insides. On remotes a hand is rows of overlapping cards (`handHtml` in online/boards.js) and the table group is big and centred (`glow` colours its caption).
 
-`games/shared/widgets.js` renders boards that work both in the kit panel and on phones: `grid`, `dots`, `keys`, `form`, `text`, `role`. `games/shared/remote.js` adds the phone remotes: `dice` (3D, spins on tap, tumbles when the view's `roll` counter changes), `tokens`, `journey`, `wallet` (counts up or down), `columns`, and `stack` to show several. A view's `board.kind` picks one. Text inputs keep their drafts and focus across re-renders. `board.onTable` means the table itself is the controller on one screen, so the panel hides; `board.public` lets spectators see it.
+`games/shared/widgets.js` renders boards that work both in the kit panel and on phones: `grid`, `dots`, `keys`, `form`, `text`, `role`. `games/shared/remote.js` adds the phone remotes: `dice` (3D, spins on tap, tumbles when the view's `roll` counter changes), `tokens`, `journey`, `wallet` (counts up or down), `columns`, and `stack` to show several. A view's `board.kind` picks one. A long list never goes under the controls, because the remote shrinks to fit: give the view `lists` (tabs) or, with no board, `list`. A square with a `deed` opens its Business card (`business/deed.js`), the same card as on the board. Text inputs keep their drafts and focus across re-renders. `board.onTable` means the table itself is the controller on one screen, so the panel hides; `board.public` lets spectators see it.
 
 ## Scaling
 

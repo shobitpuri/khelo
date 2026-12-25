@@ -271,8 +271,11 @@ export function mount(root, ctx) {
         if (!fits(text, G.letter)) return;
         const mine = (G.strikes[`${target}:${c.key}`] || []).includes(pi);
         items.push({
-          label: `${p.name}: ${text}`,
-          sub: `${c.label} · ${G.scores[target][c.key]} points${isStruck(G, target, c.key) ? ' · struck out' : ''}`,
+          key: `${target}:${c.key}`,
+          label: text,
+          sub: `${p.name} · ${c.label}`,
+          info: `${p.name} · ${c.label} · ${G.scores[target][c.key]} points`,
+          dim: isStruck(G, target, c.key),
           color: colorOf(target),
           buttons: [{ label: mine ? 'Take back challenge' : 'Challenge', alt: !mine, act: { a: 'challenge', target, cat: c.key } }]
         });
@@ -295,7 +298,7 @@ export function mount(root, ctx) {
       buttons: G.over || G.ready[pi] ? [] : [{ label: G.round >= rounds(G) ? 'See the results' : 'Next letter', act: { a: 'ready' } }]
     };
     const items = humans(G).length > 1 ? reviewList(G, pi) : [];
-    if (items.length) view.list = { title: 'Think one is made up? Challenge it', items };
+    if (items.length) view.list = { items, hint: 'Think one is made up? Tap it to challenge' };
     return view;
   }
 

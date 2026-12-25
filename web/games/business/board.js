@@ -89,20 +89,6 @@ export const FINE = 500;
 export const CLUB_FEE = 200;
 export const JAIL = 9;
 
-export const ICONS = {
-  start: '<svg viewBox="0 0 40 40"><path d="M34 20H8M16 11l-9 9 9 9" stroke="#c92a2a" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  jail: '<svg viewBox="0 0 40 40"><rect x="6" y="6" width="28" height="28" rx="4" fill="#f5b800"/><path d="M13 6v28M20 6v28M27 6v28" stroke="#2b1d12" stroke-width="3"/><rect x="6" y="6" width="28" height="28" rx="4" fill="none" stroke="#2b1d12" stroke-width="3"/></svg>',
-  rest: '<svg viewBox="0 0 40 40"><path d="M5 30V12M5 24h30v6M35 24v-4a5 5 0 0 0-5-5H18v9" stroke="#2563e0" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="18" r="4" fill="#2563e0"/></svg>',
-  club: '<svg viewBox="0 0 40 40"><path d="M10 7h20l-10 14zM20 21v11M13 33h14" stroke="#7b3fa0" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 10h16l-8 10z" fill="#e599f7"/></svg>',
-  chance: '<svg viewBox="0 0 40 40"><rect x="7" y="4" width="26" height="32" rx="5" fill="#7b3fa0"/><path d="M15 15a5 5 0 1 1 6 5c-1 .5-1 1.5-1 3" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="20" cy="29" r="2" fill="#fff"/></svg>',
-  treasure: '<svg viewBox="0 0 40 40"><path d="M5 17a8 8 0 0 1 8-8h14a8 8 0 0 1 8 8z" fill="#0b7285"/><rect x="5" y="17" width="30" height="16" rx="2" fill="#15aabf"/><rect x="17" y="14" width="6" height="8" rx="1.5" fill="#f5b800"/></svg>',
-  tax: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="#2b8a3e"/><path d="M14 12h12M14 17h12M14 12c7 0 7 10 0 10l9 7" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  transport5: '<svg viewBox="0 0 40 40"><rect x="9" y="5" width="22" height="24" rx="5" fill="#2b1d12"/><rect x="12" y="9" width="16" height="8" rx="2" fill="#a5d8ff"/><circle cx="14" cy="23" r="2" fill="#f5b800"/><circle cx="26" cy="23" r="2" fill="#f5b800"/><path d="M13 30l-4 6M27 30l4 6" stroke="#2b1d12" stroke-width="3" stroke-linecap="round"/></svg>',
-  transport23: '<svg viewBox="0 0 40 40"><path d="M20 4c2 0 3 2 3 5v7l12 7v4l-12-3v7l4 3v3l-7-2-7 2v-3l4-3v-7L5 27v-4l12-7V9c0-3 1-5 3-5z" fill="#2563e0"/></svg>',
-  utility11: '<svg viewBox="0 0 40 40"><path d="M23 3L9 23h10l-3 14 15-21H21z" fill="#f5b800" stroke="#b07f00" stroke-width="1.5" stroke-linejoin="round"/></svg>',
-  utility32: '<svg viewBox="0 0 40 40"><path d="M20 4c6 9 11 15 11 21a11 11 0 0 1-22 0c0-6 5-12 11-21z" fill="#1c7ed6"/><path d="M15 25a5 5 0 0 0 5 5" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>'
-};
-
 
 export const fmt = n => '₹' + Math.round(n).toLocaleString('en-IN');
 
@@ -119,9 +105,4 @@ export function sideOf(i) {
   if (i < 18) return 'left';
   if (i < 27) return 'top';
   return 'right';
-}
-
-export function iconFor(i) {
-  const sq = SQUARES[i];
-  return ICONS[sq.t + i] || ICONS[sq.t] || '';
 }

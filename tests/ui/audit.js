@@ -187,6 +187,7 @@
     for (const b of blocks) {
       if (a === b || a.contains(b) || b.contains(a) || acrossBar(a, b)) continue;
       if (a.matches('.s-tray, .s-sleeve') && b.matches('.s-tray, .s-sleeve')) continue;
+      if (a.closest('.deed') && a.closest('.deed') === b.closest('.deed')) continue;
       const rb = b.getBoundingClientRect();
       const across = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
       if (across < 20) continue;

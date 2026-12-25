@@ -274,7 +274,7 @@ export function mount(root, ctx) {
       }))
     };
     const won = PRIZES.filter(p => G.won[p.key] !== undefined);
-    if (won.length) view.list = { title: `Prizes won (${won.length})`, fold: 'tambola-prizes', items: won.map(p => ({ label: p.label, sub: G.players[G.won[p.key]].name, color: colorOf(G.won[p.key]), buttons: [] })) };
+    view.lists = [{ tab: 'Prizes won', empty: 'Nobody has won a prize yet', items: won.map(p => ({ key: p.key, label: p.label, sub: G.players[G.won[p.key]].name, color: colorOf(G.won[p.key]), buttons: [] })) }];
     return view;
   }
 

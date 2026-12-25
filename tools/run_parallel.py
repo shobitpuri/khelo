@@ -57,6 +57,8 @@ def all_jobs():
         jobs[f"keyboard-{part}"] = python("online/keyboard", part)
     for title in ("Snakes & Ladders", "Ludo", "Business", "banners", "Chess", "Word Tiles", "Colour Clash", "Poker"):
         jobs["far_away-" + title.split()[0].lower()] = python("online/far_away", title)
+    jobs["remote_tabs-cities"] = python("online/remote_tabs", "", "cities")
+    jobs["remote_tabs-rest"] = python("online/remote_tabs", "", "middle", "bars", "device", "buying", "lists")
     jobs["setup-many"] = python("offline/setup", "many")
     jobs["lint"] = ["node", "node_modules/eslint/bin/eslint.js", "web"]
     jobs["hardening"] = ["node", "tests/server/hardening.mjs"]

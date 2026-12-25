@@ -1,3 +1,4 @@
+import { matchBars } from '../games/shared/bars.js';
 import { showView } from '../app/view.js';
 import { LABELS } from '../app/labels.js';
 import qrcode from './vendor/qrcode.js';
@@ -133,4 +134,5 @@ export function show(which) {
 
 export function wearColour(game) {
   shellEl.className = `ol on-${game ? LABELS[game].colour : 'navy'}`;
+  matchBars();
 }

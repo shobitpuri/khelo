@@ -10,6 +10,8 @@ import { LABELS, labelArt } from '../app/labels.js';
 
 import { createTiming } from './playback.js';
 import { boardHtml } from './boards.js';
+import { listHtml, openList, tabsHtml } from './pick.js';
+import { deedHtml } from '../games/business/deed.js';
 import { confirmLeave, confirmSheet, openHostSheet, openTrade } from './sheets.js';
 import { deviceEvent, deviceMove, floatReaction, hideDevice, playsHere, showDevice } from './device.js';
 import { leave } from './routing.js';
@@ -25,7 +27,8 @@ export const phone = {
   code: '',
   state: null,
   handlers: [],
-  folds: {},
+  tab: 0,
+  picked: '',
   error: '',
   tvGone: false,
   connected: false,
@@ -101,6 +104,7 @@ export function phoneMessage(m) {
     const view = m.data.s.view;
     const turn = !!(view && (view.turn || (view.ask && !view.ask.quiet)));
     if (turn && !phone.lastTurn && canVibrate()) navigator.vibrate([120, 60, 120]);
+    if (turn && !phone.lastTurn) phone.tab = 0;
     phone.lastTurn = turn;
     const note = view && view.note ? view.note.n : 0;
     if (phone.state && note && note !== phone.lastNote) toast(view.note.text);
@@ -369,7 +373,6 @@ export function renderPhone() {
   keepFocus($o('phTop'));
   $o('phTop').innerHTML = parts.join('');
   countUp($o('phTop'));
-  watchFolds($o('phTop'));
   restoreFocus($o('phTop'));
   $o('phReacts').innerHTML = reacts;
   phone.fit();
@@ -401,12 +404,6 @@ function deviceRoom(s) {
 function startRemote() {
   $o('phoneMain').innerHTML = '<div id="phFit" class="phfit"><div id="phTop" class="phpart"></div></div><div id="phReacts"></div>';
   phone.fit = keepInside($o('online'), $o('phFit'), () => $o('phoneMain').classList.contains('inplay'));
-}
-
-function watchFolds(container) {
-  container.querySelectorAll('details[data-fold]').forEach(details => {
-    details.addEventListener('toggle', () => { phone.folds[details.dataset.fold] = details.open; });
-  });
 }
 
 function speedHtml(s) {
@@ -501,6 +498,24 @@ export function buttonHtml(b, extraClass) {
   return `<button class="${classes}" type="button" ${b.off ? 'disabled' : ''} ${handler(run)}>${disc}${esc(b.label)}${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</button>`;
 }
 
+function playHtml(v) {
+  const parts = [];
+  const waiting = v.prompt || 'Waiting for your turn';
+  parts.push(`<div class="phturn${v.turn ? '' : ' idle'}">${esc(v.turn ? v.prompt || 'Your turn!' : waiting)}</div>`);
+  if (v.status) parts.push(`<p class="phstatus">${esc(v.status)}</p>`);
+  if (v.board) parts.push(boardHtml(v.board));
+  if (v.deed) parts.push(deedHtml(v.deed, { short: true }));
+  if (v.list) parts.push(listHtml(v.list));
+  const buttons = v.buttons || [];
+  if (buttons.length) {
+    const main = !v.columns && !buttons[0].alt && !buttons[0].warn && (!v.board || v.board.kind === 'stack');
+    const html = buttons.map((b, k) => buttonHtml(b, main && k === 0 ? 'go' : '')).join('');
+    parts.push(`<div class="phbtns${v.columns ? ' cols' : ''}" style="--n:${v.columns || 1};${v.me ? `--c:${v.me.color}` : ''}">${html}</div>`);
+  }
+  if (v.trade) parts.push(`<div class="phbtns"><button class="phbtn alt" type="button" ${handler(() => openTrade(v.trade))}>Propose a trade</button></div>`);
+  return parts.join('');
+}
+
 export function controllerHtml(s) {
   const v = s.view || { status: '', buttons: [] };
   const parts = [];
@@ -511,22 +526,9 @@ export function controllerHtml(s) {
   if (v.ask) {
     parts.push(`<div class="phask"><h2>${esc(v.ask.title)}</h2><p>${esc(v.ask.text)}</p><div class="phbtns">${v.ask.buttons.map(b => buttonHtml(b)).join('')}</div></div>`);
   }
-  const waiting = v.prompt || 'Waiting for your turn';
-  parts.push(`<div class="phturn${v.turn ? '' : ' idle'}">${esc(v.turn ? v.prompt || 'Your turn!' : waiting)}</div>`);
-  if (v.status) parts.push(`<p class="phstatus">${esc(v.status)}</p>`);
-  if (v.board) parts.push(boardHtml(v.board));
-  const buttons = v.buttons || [];
-  if (buttons.length) {
-    const main = !v.columns && buttons.length && !buttons[0].alt && !buttons[0].warn && (!v.board || v.board.kind === 'stack');
-    const html = buttons.map((b, k) => buttonHtml(b, main && k === 0 ? 'go' : '')).join('');
-    parts.push(`<div class="phbtns${v.columns ? ' cols' : ''}" style="--n:${v.columns || 1};${v.me ? `--c:${v.me.color}` : ''}">${html}</div>`);
-  }
-  if (v.trade) parts.push(`<div class="phbtns"><button class="phbtn alt" type="button" ${handler(() => openTrade(v.trade))}>Propose a trade</button></div>`);
-  if (v.list && v.list.items.length) {
-    const items = v.list.items.map(item => `<div class="phitem" style="--c:${item.color}"><b>${esc(item.label)}</b>${item.sub ? `<small>${esc(item.sub)}</small>` : ''}${item.buttons.length ? `<div class="phbtns">${item.buttons.map(b => buttonHtml(b)).join('')}</div>` : ''}</div>`).join('');
-    if (v.list.fold) parts.push(`<details class="phlist" data-fold="${esc(v.list.fold)}"${phone.folds[v.list.fold] ? ' open' : ''}><summary>${esc(v.list.title)}</summary>${items}</details>`);
-    else parts.push(`<div class="phlist"><h3>${esc(v.list.title)}</h3>${items}</div>`);
-  }
+  if (v.lists) parts.push(tabsHtml(v));
+  const list = openList(v);
+  parts.push(list ? listHtml(list) : playHtml(v));
   if (s.over) {
     parts.push(s.host
       ? `<div class="phcard"><h2>Game over</h2><div class="phbtns"><button class="phbtn go" type="button" ${handler(() => command('again'))}>Play again</button><button class="phbtn alt" type="button" ${handler(() => command('lobby'))}>Pick another game</button></div></div>`

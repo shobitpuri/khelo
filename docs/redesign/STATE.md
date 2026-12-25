@@ -6,7 +6,7 @@ This file is the memory between sessions. It loads by itself through `CLAUDE.md`
 
 ## Start here
 
-1. Run `git status -sb` and `git log --oneline -5`. 3.1.2 is on `main`. Start new work on a branch from `main`. The step by step history of the redesign is on the local branch `redesign/fresh-start`, which is not pushed.
+1. Run `git status -sb` and `git log --oneline -5`. 3.2.0 is on `main`. Start new work on a branch from `main`. The step by step history of the redesign is on the local branch `redesign/fresh-start`, which is not pushed.
 2. Read **Now** and **Waiting for the owner** below.
 3. Read the part of the design you are about to build. Don't build from memory.
 4. Before saying anything is done, check it against **The owner's bar**.
@@ -29,7 +29,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 | 7. Big screen lobby, banners, join, host list, remotes | Built. Waiting for the owner to try it |
 | 8. Game feel, final check, docs, release | Done, and pushed to `main` as 3.0.0. `web/parts.html` stays: the sound, match and moment tests use it |
 
-3.1.2 is on `main`: smooth play over the internet, banners with their sound, a new emoji strip, big picture on a phone, empty boxes in a new game. The live site ran 3.1.1 when last checked. Ask before pushing or deploying.
+3.2.0 is on `main`: Business has landmarks, real houses, a city card everywhere and tabs on the remote. Check which version is live before you say so. Ask before pushing or deploying.
 
 ## Waiting for the owner
 
@@ -62,6 +62,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 | Every mode must feel the same: animations, sounds, big moments. Layout and controls may differ | No mode may feel like the lesser one (25 December) |
 | Moments are good or bad, each with its own sound (`mood` on an event). `quiet` when the moment already made its sound | So you can hear which it was |
 | Snakes & Ladders uses a classic board (9 ladders, 10 snakes), drama dice off | They asked for a real board |
+| Business: a landmark for every city (`business/places.js`), real houses, one city card everywhere, tabs on the remote | They asked on 25 December |
 | Little details matter: cards pile up, pencil lines are drawn, boards turn, the table never changes size | These make the experience |
 | Poker (Texas Hold'em) and Teen Patti use play chips, never money. Pagat's rules | They asked for both on 25 December |
 | One sound switch per device, shared by Home, every game and the big screen (`shared/mute.js`). M toggles it. Guests start quiet until they choose. The host can mute the big screen | So people can mute as they please |
@@ -108,7 +109,7 @@ All 19 games were checked on 24 December. The table is in section 2 of the desig
 - Set up a Git Bash shell: `. tools/env.sh`. Start or restart the server on 8080: `sh tools/serve.sh`. Windows has no SIGHUP, so restart after changing `web/`.
 - Full suite, side by side, about 8 minutes: `python3 tools/run_parallel.py`. Part of it: `python3 tools/run_parallel.py parts labels`. Run the full one before handing over a step.
 - Phone on the same Wi-Fi: this PC's address, port 8080 (`ipconfig` shows it).
-- Last full run: 124 of 124 on 25 December, for 3.1.2.
+- Last full run: 125 of 126 on 25 December, for 3.2.0. The one failure was in Business; it was fixed and all 20 Business jobs passed after.
 
 ## Moving a game to the new look
 
@@ -122,14 +123,15 @@ All 19 games were checked on 24 December. The table is in section 2 of the desig
 
 - Rooms were only tested on one PC, with no delay. `tests/online/far_away.py` adds uneven delays and freezes: run it for any game whose moves change. A sound that belongs to a banner goes with the banner's event, never before it.
 - A phone's keyboard shrinks the page on Android, which looks like a sideways phone. `app/keyboard.js` keeps the shape: use `:host(.typing)`, `--full` and `--keyboard`, and `@container play` instead of `@media` in games. `tests/online/keyboard.py` checks every place you can type.
+- A layout test that sees one random moment can pass by luck. Business's middle is measured for all 36 squares and every card (`remote_tabs.py middle`).
 - A touch only counts as a tap for sound when the finger lifts. Wake sound on `pointerup`, `touchend` and `click`, not only `pointerdown`.
 - What the owner notices goes into `tests/offline/nitpicks.py`, so it stays fixed.
+- The phone's own bars take the colour at the top of the page (`shared/bars.js`). Call `matchBars()` after changing it.
 - What someone types is remembered by its field's key. The key needs `G.started`, or a new game shows the last game's words.
 - `:has(:nth-child(5))` looks inside children too. Use `:has(> :nth-child(5))`.
 - Don't run other browser tests beside the full suite: this PC runs out of memory and tests crash.
 - Passing tests hid silent card games on the big screen and silent rooms. After changing a game, run `python3 tools/same_feel.py <game>`: it plays every mode and lists the sounds, banners and animations one of them lacks.
 - Sounds and big moments go through `online.event({ big, text })`, `{ sound }` or `{ toast }`, so every device gets them. Calling `sounds.play()` in code only the host runs leaves devices silent.
-
 - Look at the pictures. The first devices test passed while the phone board was broken, because it only looked for things cut off.
 - `minmax(0,100cqw - 1.5em)` is invalid without `calc()`, and the whole grid is dropped silently.
 - A container no longer traps `position: fixed` children by itself. `.gamebody` needs `contain: layout`.

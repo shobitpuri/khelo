@@ -1,3 +1,4 @@
+import { matchBars } from '../games/shared/bars.js';
 import { refreshHome } from './home.js';
 import { remember } from './progress.js';
 import { GAMES } from './registry.js';
@@ -71,6 +72,7 @@ export function showView(id) {
     document.title = 'Khelo';
     refreshHome();
   }
+  matchBars();
 }
 
 export function contextFor(id) {
