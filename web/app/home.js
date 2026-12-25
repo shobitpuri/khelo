@@ -1,4 +1,5 @@
 import { createSounds } from '../games/shared/sounds.js';
+import { bindSoundButton } from '../games/shared/mute.js';
 import { REDUCED } from '../games/shared/util.js';
 import { RULES, app } from '../online/core.js';
 import { LABELS, labelArt } from './labels.js';
@@ -15,12 +16,13 @@ const $ = id => document.getElementById(id);
 const menu = $('menu');
 const box = $('box');
 const strip = $('strip');
-const sounds = createSounds(() => true);
+const sounds = createSounds();
 
 let chosen = '';
 let seats = 1;
 let order = [];
 let opening = false;
+let fingerScroll = false;
 let openGame = () => {};
 
 function seatsText(id) {
@@ -56,11 +58,13 @@ function slideIn(direction) {
 function bringIntoView() {
   const button = $(`card-${chosen}`);
   const left = button.offsetLeft - (strip.clientWidth - button.offsetWidth) / 2;
+  fingerScroll = false;
   strip.scrollTo({ left, behavior: REDUCED ? 'auto' : 'smooth' });
 }
 
 function choose(id) {
   if (id === chosen) return;
+  if (chosen && !menu.hidden) sounds.play('card', 0.6);
   const direction = order.indexOf(id) < order.indexOf(chosen) ? -1 : 1;
   chosen = id;
   closeBox();
@@ -132,6 +136,23 @@ function followSwipes() {
   });
 }
 
+/* Each label ticks past under your finger. */
+function middleLabel() {
+  const label = strip.querySelector('li:not([hidden])');
+  const gap = parseFloat(getComputedStyle(strip).columnGap);
+  return Math.round(strip.scrollLeft / (label.offsetWidth + gap));
+}
+
+function followStrip() {
+  let last = 0;
+  for (const type of ['touchstart', 'pointerdown', 'wheel']) strip.addEventListener(type, () => { fingerScroll = true; }, { passive: true });
+  strip.addEventListener('scroll', () => {
+    const now = middleLabel();
+    if (now !== last && fingerScroll) sounds.play('tick', 0.7);
+    last = now;
+  }, { passive: true });
+}
+
 export function refreshHome() {
   order = homeOrder();
   chosen = order[0];
@@ -156,6 +177,7 @@ export function startHome(open) {
   $('together').addEventListener('click', toggleTogether);
   box.querySelector('a[href="#table"]').addEventListener('click', () => { app.wanted = chosen; });
   document.addEventListener('keydown', onKey);
-  menu.addEventListener('pointerdown', sounds.wake, { once: true });
+  bindSoundButton($('homeSound'));
   followSwipes();
+  followStrip();
 }

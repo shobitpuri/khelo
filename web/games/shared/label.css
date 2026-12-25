@@ -55,3 +55,7 @@ khelo-match{position:relative;display:block;height:10px}
 @media (prefers-reduced-motion:reduce){
   .m-sleeve,.m-go{transition:none}
 }
+
+.soundbtn{display:grid;place-items:center;width:48px;height:48px;padding:0;border:2px solid;border-radius:6px;background:none;color:inherit;cursor:pointer;touch-action:manipulation}
+.soundbtn svg{width:26px;height:26px}
+.soundbtn[aria-pressed=false] .waves,.soundbtn[aria-pressed=true] .cross{display:none}

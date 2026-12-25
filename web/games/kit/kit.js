@@ -66,7 +66,7 @@ export function createKit(root, ctx, spec) {
 
   /* ---------- sound ---------- */
 
-  const sounds = createSounds(() => S.sound && !online.table);
+  const sounds = createSounds(() => !online.table);
   const moments = createMoments({ play: sounds.play, confettiBox: $('confetti') });
   const wakeAudio = sounds.wake;
 
@@ -85,7 +85,7 @@ export function createKit(root, ctx, spec) {
   /* ---------- state ---------- */
 
   function defaultState() {
-    return { setup: defaultSetup(), sound: true, game: null };
+    return { setup: defaultSetup(), game: null };
   }
 
   let S = defaultState();
@@ -232,13 +232,6 @@ export function createKit(root, ctx, spec) {
   }
 
   const toast = createToast($('toast'), youGrammar);
-  function renderSound() {
-    $('soundBtn').setAttribute('aria-pressed', String(S.sound));
-    $('soundLbl').textContent = S.sound ? 'Sound on' : 'Sound off';
-    $('waves').toggleAttribute('hidden', !S.sound);
-    $('mute').toggleAttribute('hidden', S.sound);
-  }
-
   /* ---------- setup: you against the computer ---------- */
 
   function setupRules() {
@@ -622,12 +615,6 @@ export function createKit(root, ctx, spec) {
       if (S.game) closeAll();
       else openSetup();
     });
-    $('soundBtn').addEventListener('click', () => {
-      S.sound = !S.sound;
-      renderSound();
-      wakeAudio();
-      save();
-    });
     $('newBtn').addEventListener('click', () => {
       if (S.game && !S.game.over) ask('Start a new game?', 'This game will end.', [{ label: 'New game', primary: true, run: openSetup }, { label: 'Keep playing' }]);
       else openSetup();
@@ -694,10 +681,8 @@ export function createKit(root, ctx, spec) {
     $('rulesBody').innerHTML = GAME.rules;
     bindEvents();
     if (online.device) {
-      S.sound = online.loud;
       S.game = null;
     }
-    renderSound();
     if (online.device) return;
     if (S.game) {
       try {

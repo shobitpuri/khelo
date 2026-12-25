@@ -1,4 +1,5 @@
 import { isLoaded, loadGame, mountGame } from '../app/loader.js';
+import { stayQuiet } from '../games/shared/mute.js';
 import { GAMES } from '../app/registry.js';
 import { hideLoading, showLoading } from '../app/splash.js';
 import { $o, REACTIONS, esc } from './core.js';
@@ -11,7 +12,6 @@ let fetching = '';
 
 export const playsHere = s => !!(s && s.phase === 'game' && s.mirror);
 
-let loud = null;
 let early = [];
 const STILL_FRESH = 4000;
 
@@ -20,7 +20,6 @@ function takeOverButtons(root, room) {
   root.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button) return;
-    if (button.id === 'soundBtn') loud = button.getAttribute('aria-pressed') !== 'true';
     const job = jobs[button.id] || (button.matches('[data-home]') && room.leave);
     if (!job) return;
     event.stopPropagation();
@@ -29,9 +28,10 @@ function takeOverButtons(root, room) {
 }
 
 function mount(id, room) {
+  stayQuiet(!room.loud);
   const host = document.createElement('div');
   host.className = 'gamehost device';
-  const online = { active: false, mirror: true, device: true, me: room.me, loud: loud === null ? room.loud : loud, clock: room.clock, send: room.act, move() {}, changed() {}, event() {}, speak() {}, adapter: null };
+  const online = { active: false, mirror: true, device: true, me: room.me, clock: room.clock, send: room.act, move() {}, changed() {}, event() {}, speak() {}, adapter: null };
   $o('deviceGame').appendChild(host);
   const ctx = { active: () => !!shown, home: room.leave, online };
   takeOverButtons(mountGame(host, id, ctx), room);
@@ -98,6 +98,7 @@ export function showDevice(s, room) {
 
 export function hideDevice() {
   if (!shown) return;
+  stayQuiet(false);
   shown.playback.clear();
   shown.host.remove();
   shown = null;

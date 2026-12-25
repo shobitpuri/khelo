@@ -36,7 +36,7 @@ setInterval(() => {
   }
 }, 30);
 """
-SPY = "function play(asked, volume = 1) {\n    window.heard.push([asked, !!(isOn() && audio && audio.state === 'running' && recordings[TAKES[asked] ? asked : STAND_INS[asked]])]);"
+SPY = "function play(asked, volume = 1) {\n    window.heard.push([asked, !!(!isMuted() && isOn() && audio && audio.state === 'running' && recordings[TAKES[asked] ? asked : STAND_INS[asked]])]);"
 
 
 def new_page(browser, width=1280, height=800):

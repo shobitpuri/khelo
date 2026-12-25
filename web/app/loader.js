@@ -1,3 +1,4 @@
+import { bindSoundButton } from '../games/shared/mute.js';
 import { wakeAudio } from '../games/shared/sounds.js';
 import { createAnnouncer } from './announce.js';
 import { GAMES } from './registry.js';
@@ -66,6 +67,7 @@ export function mountGame(host, id, ctx) {
   dressSheets(root, id);
   ctx.announce = createAnnouncer(root, id, () => ctx.active() && !(ctx.online && ctx.online.table));
   shareMoments(ctx);
+  bindSoundButton(root.getElementById('soundBtn'));
   game.module.mount(root, ctx);
   ctx.boot();
   return root;

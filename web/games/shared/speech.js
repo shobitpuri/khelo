@@ -1,4 +1,7 @@
+import { isMuted } from './mute.js';
+
 export function sayAloud(text) {
+  if (isMuted()) return;
   if (!('speechSynthesis' in window)) return;
   try {
     speechSynthesis.cancel();

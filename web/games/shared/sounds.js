@@ -1,3 +1,5 @@
+import { isMuted } from './mute.js';
+
 const TAKES = { dice: 1, piece: 1, capture: 1, card: 1, stamp: 3, open: 1, tick: 2, small: 1, big: 1, win: 1, good: 1, pencil: 3 };
 const VARIED = new Set(['piece', 'card']);
 const STAND_INS = { bad: 'big', chip: 'piece' };
@@ -35,7 +37,7 @@ export function wakeAudio() {
 export const soundBlocked = () => !!audio && audio.state === 'suspended';
 
 if (typeof document !== 'undefined') {
-  for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, wakeAudio, true);
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(type, wakeAudio, true);
 }
 
 function nextTake(name) {
@@ -53,11 +55,11 @@ function isEcho(name) {
   return echo;
 }
 
-export function createSounds(isOn) {
+export function createSounds(isOn = () => true) {
   const wake = () => { if (isOn()) wakeAudio(); };
 
   function play(asked, volume = 1) {
-    if (!isOn()) return false;
+    if (isMuted() || !isOn()) return false;
     wakeAudio();
     const name = TAKES[asked] ? asked : STAND_INS[asked];
     if (!audio || !recordings[name] || isEcho(asked)) return false;

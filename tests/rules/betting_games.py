@@ -16,10 +16,11 @@ RANDOM = """([game, seats]) => {
   const t = T(game);
   let hands = 0, stuck = 0, wrong = 0, leaks = 0, ends = 0, allIn = 0;
   for (let match = 0; match < 12; match++) {
-    t.newGame(people(seats), 2, { hands: 20 });
+    const chips = [500, 1000, 5000, 10000][match % 4], stake = match % 3;
+    t.newGame(people(seats), 2, { hands: 20, chips, boot: [10, 50, 100][stake], blind: [5, 25, 50][stake] });
     const G = t.S.game;
     for (let k = 0; k < 900 && !G.over; k++) {
-      if (total(G) !== seats * 1000 || G.chips.some(c => c < 0 || !Number.isInteger(c))) { wrong++; break; }
+      if (total(G) !== seats * chips || G.chips.some(c => c < 0 || !Number.isInteger(c))) { wrong++; break; }
       const actors = G.players.map((p, pi) => pi).filter(pi => { const v = t.phoneView(pi); return v.buttons.length || v.ask; });
       if (!actors.length) {
         if (G.phase !== 'runout') { stuck++; break; }
@@ -46,6 +47,8 @@ TEEN_PATTI = """() => {
   const fresh = hands => { t.newGame(people(3), 2, { hands: 10 }); const G = t.S.game; Object.assign(G, { hands, turn: 0, stake: 10 }); return G; };
   const labels = pi => t.phoneView(pi).buttons.map(b => b.label);
   const HANDS = [['S1', 'H1', 'D1'], ['S9', 'H9', 'D2'], ['S13', 'H7', 'D2']];
+  t.newGame(people(2), 2, { hands: 5, chips: 5000, boot: 50 });
+  check('teen patti: you choose the chips and the boot', t.S.game.chips.join() === '4950,4950' && labels(t.S.game.turn).includes('Bet 50'), t.S.game.chips);
   let G = fresh(HANDS);
   check('teen patti: a blind player bets one or two stakes', labels(0).includes('Bet 10') && labels(0).includes('Raise 20'), labels(0));
   check('teen patti: blind cards stay face down', t.phoneView(0).board.hand.cards.every(c => c.back && !c.t));
@@ -79,6 +82,8 @@ TEEN_PATTI = """() => {
 POKER = """() => {
   const t = T('poker');
   const raise = (pi, total) => t.phoneAct(pi, { a: 'raise', total });
+  t.newGame(people(2), 2, { hands: 5, chips: 10000, blind: 25 });
+  check('poker: you choose the chips and the blinds', t.S.game.bets.slice().sort((a, b) => a - b).join() === '25,50' && t.S.game.chips.reduce((a, b) => a + b) === 19925, t.S.game.chips);
   t.newGame(people(3), 2, { hands: 10 });
   let G = t.S.game;
   const small = (G.dealer + 1) % 3, big = (G.dealer + 2) % 3;

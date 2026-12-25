@@ -15,6 +15,7 @@
 .bar h1{margin:0;overflow:hidden;font:400 min(1.6em,3.9cqw)/1.1 Shrikhand,serif;white-space:nowrap}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.15em;min-width:max(44px,2.75em);min-height:max(44px,2.75em);padding:0 .3em;border:0;border-radius:6px;background:none;font-size:1em;font-weight:700;cursor:pointer}
 .btn svg{width:1.5em;height:1.5em}
+[aria-pressed=false] > svg .waves,[aria-pressed=true] > svg .cross{display:none}
 @container play (max-width:479px){.bar h1{display:none}}
 :host(.online) .bar :is(.btn,.actions){display:none}
 :host(.online) .bar{padding-left:1.2em}

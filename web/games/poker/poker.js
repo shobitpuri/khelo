@@ -4,8 +4,6 @@ import { chips, payOut } from '../shared/pots.js';
 import { potHtml } from '../shared/chipstack.js';
 import { bestFive, equity, fullPack, handName } from './rules.js';
 
-const START_CHIPS = 1000;
-const SMALL = 5;
 const LEVEL_UP = 6;
 const REVEAL_MS = 10000;
 const RUNOUT_MS = 1500;
@@ -20,11 +18,11 @@ export function mount(root, ctx) {
     max: 6,
     defaultCpus: 3,
     levels: true,
-    options: [{ key: 'hands', label: 'Hands', sub: 'Most chips at the end wins', value: 10, choices: [['5', 5], ['10', 10], ['20', 20], ['To the end', 0]] }],
+    options: [{ key: 'chips', label: 'Chips each', sub: 'Play money, not real', value: 1000, choices: [['500', 500], ['1,000', 1000], ['5,000', 5000], ['10,000', 10000]] }, { key: 'blind', label: 'Small blind', sub: 'The big blind is double', value: 5, choices: [['5', 5], ['10', 10], ['25', 25], ['50', 50]] }, { key: 'hands', label: 'Hands', sub: 'Most chips at the end wins', value: 10, choices: [['5', 5], ['10', 10], ['20', 20], ['To the end', 0]] }],
     rules: `<ul>
-      <li>This is <b>Texas Hold'em</b>, with play chips only (no real money). Everyone starts with ${chips(START_CHIPS)}.</li>
+      <li>This is <b>Texas Hold'em</b>, with play chips only (no real money). Everyone starts with the same chips. Set how many, and the blinds, under Game options.</li>
       <li>You get two secret cards. Five more are turned over for everyone: three (the flop), then one (the turn), then one (the river). Your hand is the best five of those seven.</li>
-      <li>The two players after the dealer put in the small and big <b>blind</b>, ${SMALL} and ${SMALL * 2}. They double every ${LEVEL_UP} hands.</li>
+      <li>The two players after the dealer put in the small and big <b>blind</b>. They double every ${LEVEL_UP} hands.</li>
       <li>There is a round of betting before the flop and after each step. <b>Check</b> to stay in for nothing, <b>call</b> to match a bet, <b>raise</b> to ask for more, or <b>fold</b>.</li>
       <li>A raise must be at least as big as the last one. Out of chips? You're all in, and can win what you matched from each player.</li>
       <li>Hands, best first: straight flush, four of a kind, full house, flush, straight, three of a kind, two pairs, pair, high card. Equal hands split the pot.</li>
@@ -33,6 +31,9 @@ export function mount(root, ctx) {
   const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, cpuDelay, phoneView, phoneAct, hideSecrets });
   const { cardName, colorOf, esc, face, finish, game, moment, randomInt, render, save, say, sfx, shuffle, stdFace, winsText } = kit;
 
+  const ruleOf = (G, key, usual) => (G.rules && G.rules[key]) || usual;
+  const startChips = G => ruleOf(G, 'chips', 1000);
+  const firstBlind = G => ruleOf(G, 'blind', 5);
   const nameOf = (G, pi) => G.players[pi].name;
   const inHand = (G, pi) => !G.out[pi] && !G.folded[pi];
   const live = G => G.players.map((p, pi) => pi).filter(pi => inHand(G, pi));
@@ -58,7 +59,7 @@ export function mount(root, ctx) {
   /* ---------- a hand ---------- */
 
   function setupGame(G) {
-    G.chips = G.players.map(() => START_CHIPS);
+    G.chips = G.players.map(() => startChips(G));
     G.out = G.players.map(() => false);
     G.round = 0;
     G.dealer = randomInt(G.players.length);
@@ -66,7 +67,7 @@ export function mount(root, ctx) {
     startHand(G);
   }
 
-  const smallBlind = G => SMALL * 2 ** Math.floor((G.round - 1) / LEVEL_UP);
+  const smallBlind = G => firstBlind(G) * 2 ** Math.floor((G.round - 1) / LEVEL_UP);
 
   function startHand(G) {
     const none = value => G.players.map(() => value);

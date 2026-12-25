@@ -1,6 +1,7 @@
 import { GAMES } from '../app/registry.js';
 import { LABELS, labelArt } from '../app/labels.js';
 import { hideLoading, showLoading } from '../app/splash.js';
+import { bindSoundButton, isMuted, setMuted } from '../games/shared/mute.js';
 import { soundBlocked, wakeAudio } from '../games/shared/sounds.js';
 import { sayAloud } from '../games/shared/speech.js';
 import { setCpuSpeed } from '../games/shared/pace.js';
@@ -258,6 +259,7 @@ export function hostCommand(command) {
     const allowed = option && (option.choices ? option.choices.some(c => c[1] === command.value) : typeof command.value === 'boolean');
     if (allowed) tv.settings.rules[game] = { ...(tv.settings.rules[game] || {}), [command.key]: command.value };
   }
+  if (command.cmd === 'mute') setMuted(!isMuted());
   if (command.cmd === 'start' && tv.phase === 'lobby') startGame();
   if (command.cmd === 'again' && tv.phase === 'game') startGame();
   if (command.cmd === 'lobby') backToLobby();
@@ -358,6 +360,7 @@ export function phoneState(id) {
   const state = {
     code: tv.code,
     table: tv.table,
+    muted: isMuted(),
     phase: tv.phase,
     host: id === host,
     hostName: (tv.players.find(p => p.id === host) || {}).name || '',
@@ -628,6 +631,7 @@ export function askClose() {
   $o('tvConfirmYes').focus();
 }
 
+bindSoundButton($o('tvMute'));
 $o('tvClose').addEventListener('click', askClose);
 $o('tvExit').addEventListener('click', askClose);
 $o('tvConfirmYes').addEventListener('click', closeRoom);

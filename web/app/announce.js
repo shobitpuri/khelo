@@ -13,8 +13,7 @@ const LAST_SECONDS = 5;
 const TICK_GAP = 600;
 
 export function createAnnouncer(root, id, isShown) {
-  const soundOn = () => isShown() && root.getElementById('soundBtn').getAttribute('aria-pressed') !== 'false';
-  const sounds = createSounds(soundOn);
+  const sounds = createSounds(isShown);
   const band = document.createElement('div');
   band.className = 'bigmoment';
   band.hidden = true;

@@ -33,7 +33,7 @@ export function mount(root, ctx) {
     const colors = [0, 3, 2, 1];
     return {
       setup: { count: 4, level: 2, players: colors.map((color, i) => ({ name: '', color, cpu: i > 0 })) },
-      sound: true,
+      
       game: null
     };
   }
@@ -53,7 +53,7 @@ export function mount(root, ctx) {
 
   /* ---------- sound ---------- */
 
-  const sounds = createSounds(() => S.sound && !online.table);
+  const sounds = createSounds(() => !online.table);
   const moments = createMoments({ play: sounds.play, confettiBox: $('confetti') });
 
   /* ---------- game flow ---------- */
@@ -418,13 +418,6 @@ export function mount(root, ctx) {
     if (result.winner >= 0) moments.win(root.querySelector('.s-winner'), { colour: colorOf(result.winner).c });
   }
 
-  function renderSound() {
-    $('soundBtn').setAttribute('aria-pressed', String(S.sound));
-    $('soundLbl').textContent = S.sound ? 'Sound on' : 'Sound off';
-    $('waves').toggleAttribute('hidden', !S.sound);
-    $('mute').toggleAttribute('hidden', S.sound);
-  }
-
   /* ---------- saving ---------- */
 
   function save() {
@@ -476,12 +469,6 @@ export function mount(root, ctx) {
     $('closeRules').addEventListener('click', () => {
       if (S.game) closeAll();
       else openSetup();
-    });
-    $('soundBtn').addEventListener('click', () => {
-      S.sound = !S.sound;
-      renderSound();
-      sounds.wake();
-      save();
     });
     $('newBtn').addEventListener('click', () => {
       const G = game();
@@ -572,10 +559,8 @@ export function mount(root, ctx) {
     bindSetup();
     bindEvents();
     if (online.device) {
-      S.sound = online.loud;
       S.game = null;
     }
-    renderSound();
     if (online.device) return;
     if (S.game) setPosition(S.game.pos);
     render();

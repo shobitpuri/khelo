@@ -16,7 +16,7 @@ GAMES = "ludo snakes business chess partychess wordtiles checkers connect4 clash
 PARTY = "tictactoe dots rmcs hangman atlas npat".split()
 SCRIPTS = """offline/party_games online/bigpicture offline/game_feel offline/new_games offline/setup_screens offline/menu_single
 offline/chess_ui offline/business_scenarios rules/card_rules rules/new_rules rules/betting_games online/loading online/back_button online/lobby_steady
-online/table online/join_card online/room_look offline/pwa offline/notch offline/nitpicks online/connect4 online/resilience online/business_trade""".split()
+online/table online/join_card online/mute online/room_look offline/pwa offline/notch offline/nitpicks online/connect4 online/resilience online/business_trade""".split()
 BAD = re.compile(r"FAIL|Traceback|\bFalse\b|Error:|not ok|✗|^\s*[1-9]\d* problem", re.MULTILINE)
 
 

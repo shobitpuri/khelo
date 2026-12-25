@@ -127,7 +127,6 @@ export function mount(root, ctx) {
   }
 
   function speak(text) {
-    if (!kit.S.sound) return;
     if (online.speak) online.speak(text);
     else sayAloud(text);
   }

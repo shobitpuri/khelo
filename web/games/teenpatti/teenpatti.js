@@ -4,8 +4,6 @@ import { chips, compareScores, payOut } from '../shared/pots.js';
 import { potHtml } from '../shared/chipstack.js';
 import { betsFor, handName, scoreHand, stakeAfter, strength } from './rules.js';
 
-const START_CHIPS = 1000;
-const BOOT = 10;
 const REVEAL_MS = 9000;
 
 export function mount(root, ctx) {
@@ -17,9 +15,9 @@ export function mount(root, ctx) {
     max: 6,
     defaultCpus: 3,
     levels: true,
-    options: [{ key: 'hands', label: 'Hands', sub: 'Most chips at the end wins', value: 10, choices: [['5', 5], ['10', 10], ['20', 20], ['To the end', 0]] }],
+    options: [{ key: 'chips', label: 'Chips each', sub: 'Play money, not real', value: 1000, choices: [['500', 500], ['1,000', 1000], ['5,000', 5000], ['10,000', 10000]] }, { key: 'boot', label: 'Boot', sub: 'What everyone puts in first', value: 10, choices: [['10', 10], ['20', 20], ['50', 50], ['100', 100]] }, { key: 'hands', label: 'Hands', sub: 'Most chips at the end wins', value: 10, choices: [['5', 5], ['10', 10], ['20', 20], ['To the end', 0]] }],
     rules: `<ul>
-      <li>Everyone starts with ${chips(START_CHIPS)} play chips (no real money) and puts in a <b>boot</b> of ${BOOT}. You get three cards, face down.</li>
+      <li>Everyone starts with the same play chips (no real money) and puts in a <b>boot</b>. Set both under Game options. You get three cards, face down.</li>
       <li><b>Blind or seen:</b> play blind for the current stake, or up to double. Once you look at your cards you pay twice as much: two to four times the stake.</li>
       <li>Bet, or <b>pack</b> to drop out. If everyone else packs, you take the pot without showing.</li>
       <li><b>Side show:</b> when three or more are left and all have seen their cards, bet the least and ask the player before you to compare in secret. The weaker hand packs; on a tie, whoever asked does.</li>
@@ -31,6 +29,9 @@ export function mount(root, ctx) {
   const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, cpuDelay, phoneView, phoneAct, hideSecrets });
   const { cardName, colorOf, esc, face, finish, fullDeck, game, moment, randomInt, render, save, say, sfx, shuffle, stdFace, winsText } = kit;
 
+  const ruleOf = (G, key, usual) => (G.rules && G.rules[key]) || usual;
+  const startChips = G => ruleOf(G, 'chips', 1000);
+  const bootOf = G => ruleOf(G, 'boot', 10);
   const nameOf = (G, pi) => G.players[pi].name;
   const inHand = (G, pi) => !G.out[pi] && !G.packed[pi];
   const live = G => G.players.map((p, pi) => pi).filter(pi => inHand(G, pi));
@@ -53,7 +54,7 @@ export function mount(root, ctx) {
   /* ---------- a hand ---------- */
 
   function setupGame(G) {
-    G.chips = G.players.map(() => START_CHIPS);
+    G.chips = G.players.map(() => startChips(G));
     G.out = G.players.map(() => false);
     G.round = 0;
     G.dealer = randomInt(G.players.length);
@@ -69,21 +70,21 @@ export function mount(root, ctx) {
     G.seen = none(false);
     G.paid = none(0);
     G.hands = G.players.map((p, pi) => (G.out[pi] ? [] : deck.splice(0, 3)));
-    G.stake = BOOT;
+    G.stake = bootOf(G);
     G.pile = [];
     G.shown = [];
     G.won = null;
     G.peek = null;
     G.side = null;
     G.phase = 'bet';
-    live(G).forEach(pi => pay(G, pi, BOOT));
+    live(G).forEach(pi => pay(G, pi, bootOf(G)));
     G.lastBet = -1;
     G.turn = after(G, G.dealer, canBet);
     if (G.turn < 0) {
       reveal(G, -1);
       return;
     }
-    say(`Everyone puts in ${BOOT}. ${nameOf(G, G.turn)} starts.`);
+    say(`Everyone puts in ${bootOf(G)}. ${nameOf(G, G.turn)} starts.`);
     sfx.deal();
   }
 
@@ -293,9 +294,9 @@ export function mount(root, ctx) {
       answerSideShow(G, pi, odds > 0.3 && randomInt(100) < 75);
       return;
     }
-    const turns = G.paid[pi] / BOOT;
+    const turns = G.paid[pi] / bootOf(G);
     if (!G.seen[pi]) {
-      if (turns >= 2 + randomInt(3) || G.stake > BOOT * 4) look(G, pi);
+      if (turns >= 2 + randomInt(3) || G.stake > bootOf(G) * 4) look(G, pi);
       else bet(G, pi, randomInt(100) < 18);
       return;
     }
@@ -305,13 +306,13 @@ export function mount(root, ctx) {
   function playSeen(G, pi, odds, rivals) {
     const { least } = betsFor(G.stake, true);
     const guess = G.level === 1 ? (odds + Math.random()) / 2 : odds;
-    const risk = least / (least + potOf(G)) + Math.min(0.25, G.paid[pi] / (START_CHIPS * 2));
+    const risk = least / (least + potOf(G)) + Math.min(0.25, G.paid[pi] / (startChips(G) * 2));
     const bluff = randomInt(100) < [0, 4, 6, 10][G.level];
     if (guess < risk && !bluff) {
       pack(G, pi);
       return;
     }
-    if (rivals === 1 && showCost(G, pi) && G.paid[pi] > BOOT * 6 && (guess < 0.8 || randomInt(100) < 35)) {
+    if (rivals === 1 && showCost(G, pi) && G.paid[pi] > bootOf(G) * 6 && (guess < 0.8 || randomInt(100) < 35)) {
       callShow(G, pi);
       return;
     }

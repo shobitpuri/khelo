@@ -25,7 +25,7 @@ export function mount(root, ctx) {
     return {
       setup: { count: 4, players: COLORS.map((color, i) => ({ name: '', color, cpu: i > 0 })) },
       rules: { drama: false, sixToStart: false, bounce: false, threeSixes: true },
-      sound: true,
+      
       lastRoll: 6,
       game: null
     };
@@ -38,7 +38,7 @@ export function mount(root, ctx) {
 
   /* ---------- sound and moments ---------- */
 
-  const sounds = createSounds(() => S.sound && !online.table);
+  const sounds = createSounds(() => !online.table);
   const moments = createMoments({ play: sounds.play, confettiBox: $('confetti') });
   const die = createDie(() => roll(false));
 
@@ -523,13 +523,6 @@ export function mount(root, ctx) {
     moments.win(root.querySelector('.s-winner'), { colour: META[ranked[0].color].c });
   }
 
-  function renderSound() {
-    $('soundBtn').setAttribute('aria-pressed', String(S.sound));
-    $('soundLbl').textContent = S.sound ? 'Sound on' : 'Sound off';
-    $('waves').toggleAttribute('hidden', !S.sound);
-    $('mute').toggleAttribute('hidden', S.sound);
-  }
-
   /* ---------- saving ---------- */
 
   function save() {
@@ -554,12 +547,6 @@ export function mount(root, ctx) {
     $('rulesBtn').addEventListener('click', () => openOverlay('rules'));
     $('closeRules').addEventListener('click', () => {
       if (S.game) closeAll(); else openSetup();
-    });
-    $('soundBtn').addEventListener('click', () => {
-      S.sound = !S.sound;
-      renderSound();
-      sounds.wake();
-      save();
     });
     $('newBtn').addEventListener('click', () => {
       if (S.game && !S.game.over) openOverlay('confirm'); else openSetup();
@@ -672,7 +659,7 @@ export function mount(root, ctx) {
   online.adapter.apply = state => {
     const before = S.game;
     const same = before && state.game && JSON.stringify(before.players.map(p => p.color)) === JSON.stringify(state.game.players.map(p => p.color));
-    S = { ...state, sound: S.sound };
+    S = state;
     busy = false;
     if (!S.game) return;
     if (!same) buildTokens();
@@ -698,12 +685,9 @@ export function mount(root, ctx) {
     $('dock').prepend(die.el);
     $('dock').insertAdjacentHTML('beforebegin', playerRowsHtml(COLORS, META));
     bindEvents();
-    renderSound();
     die.show(S.lastRoll || 6);
     if (online.device) {
-      S.sound = online.loud;
       S.game = null;
-      renderSound();
       return;
     }
 

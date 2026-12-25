@@ -24,7 +24,7 @@ export function mount(root, ctx) {
   /* ---------- state ---------- */
 
   function defaultState() {
-    return { setup: { names: ['', ''], cpu: [false, true], level: 2 }, sound: true, tally: {}, game: null };
+    return { setup: { names: ['', ''], cpu: [false, true], level: 2 }, tally: {}, game: null };
   }
 
   let S = defaultState();
@@ -38,7 +38,7 @@ export function mount(root, ctx) {
 
   /* ---------- sound ---------- */
 
-  const sounds = createSounds(() => S.sound && !online.table);
+  const sounds = createSounds(() => !online.table);
   const moments = createMoments({ play: sounds.play, confettiBox: $('confetti') });
   const fallTime = rows => (REDUCED ? 0 : 0.18 + rows * 0.04);
 
@@ -231,13 +231,6 @@ export function mount(root, ctx) {
     if (winner !== null) moments.win(root.querySelector('.s-winner'), { colour: SIDES[winner].c });
   }
 
-  function renderSound() {
-    $('soundBtn').setAttribute('aria-pressed', String(S.sound));
-    $('soundLbl').textContent = S.sound ? 'Sound on' : 'Sound off';
-    $('waves').toggleAttribute('hidden', !S.sound);
-    $('mute').toggleAttribute('hidden', S.sound);
-  }
-
   /* ---------- saving ---------- */
 
   function save() {
@@ -271,12 +264,6 @@ export function mount(root, ctx) {
     $('rulesBtn').addEventListener('click', () => openOverlay('rules'));
     $('closeRules').addEventListener('click', () => {
       if (S.game) closeAll(); else openSetup();
-    });
-    $('soundBtn').addEventListener('click', () => {
-      S.sound = !S.sound;
-      renderSound();
-      sounds.wake();
-      save();
     });
     $('newBtn').addEventListener('click', () => {
       if (S.game && !S.game.result && S.game.moves.length) openOverlay('ask'); else openSetup();
@@ -396,10 +383,8 @@ export function mount(root, ctx) {
     $('dock').insertAdjacentHTML('beforebegin', playerRowsHtml(KEYS, META));
     bindEvents();
     if (online.device) {
-      S.sound = online.loud;
       S.game = null;
     }
-    renderSound();
     if (online.device) return;
 
     if (S.game) {
