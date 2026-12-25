@@ -1,5 +1,6 @@
 import { app } from '../online/core.js';
 import { checked, route } from '../online/routing.js';
+import { askBigPicture, shouldAsk } from './bigscreen.js';
 import { startHome } from './home.js';
 import { loadAllGames } from './loader.js';
 import { watchKeyboard } from './keyboard.js';
@@ -23,8 +24,13 @@ function onHashChange() {
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 function revealWhenReady() {
+  const asking = shouldAsk();
   const ready = Promise.all([checked, document.fonts.ready, wait(700)]);
-  Promise.race([ready, wait(2500)]).then(hideLoading).then(prefetchGames);
+  Promise.race([ready, wait(asking ? 8000 : 2500)]).then(() => {
+    if (asking) askBigPicture();
+    hideLoading();
+    prefetchGames();
+  });
 }
 
 function prefetchGames() {

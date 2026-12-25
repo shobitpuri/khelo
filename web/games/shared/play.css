@@ -85,5 +85,5 @@
 .confetti i{position:absolute;top:-16px;width:10px;height:15px;animation:fall linear forwards}
 @keyframes fall{to{transform:translate(var(--x),110vh) rotate(var(--r))}}
 
-@media (hover:hover) and (pointer:fine){.btn:hover{background:color-mix(in srgb,currentColor 16%,transparent)}}
+@media (hover:hover) and (pointer:fine){.btn:hover{background:rgb(128 128 128/.28)}}
 @media (prefers-reduced-motion:reduce){.gamebody *,.gamebody *::before,.gamebody *::after{animation:none!important;transition:none!important}}

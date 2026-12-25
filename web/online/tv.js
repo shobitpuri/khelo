@@ -1,3 +1,4 @@
+import { bySteps } from '../app/arrows.js';
 import { GAMES } from '../app/registry.js';
 import { LABELS, labelArt } from '../app/labels.js';
 import { hideLoading, showLoading } from '../app/splash.js';
@@ -649,13 +650,18 @@ $o('tvConfirmYes').addEventListener('click', closeRoom);
 $o('tvConfirmNo').addEventListener('click', () => { $o('tvConfirm').hidden = true; });
 addEventListener('resize', fitFrame);
 addEventListener('keydown', e => {
-  if (app.mode === 'tv' && e.key === 'Escape') {
+  if (app.mode !== 'tv' || tv.table) return;
+  if (e.key === 'Escape') {
     if ($o('tvConfirm').hidden) askClose();
     else $o('tvConfirm').hidden = true;
   }
+  wakeButtons();
+  bySteps(e, $o('tvConfirm').hidden ? tvEl : $o('tvConfirm'));
 });
-tvEl.addEventListener('pointermove', () => {
+tvEl.addEventListener('pointermove', wakeButtons);
+
+function wakeButtons() {
   tvEl.classList.add('awake');
   clearTimeout(tv.awakeTimer);
   tv.awakeTimer = setTimeout(() => tvEl.classList.remove('awake'), 2500);
-});
+}

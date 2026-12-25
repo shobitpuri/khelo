@@ -3,8 +3,8 @@
 .atletter small{font-size:1em;font-weight:600}
 .atletter b{font:400 min(30cqw,34cqh)/1.05 Shrikhand,serif}
 .atchain{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.35em;max-height:32cqh;overflow:hidden}
-.atlink{padding:.1em .55em;border:2px solid var(--ink);border-radius:4px;background:color-mix(in srgb,var(--c) 26%,var(--paper));font-weight:600;line-height:1.3}
-.atlink.last{border-width:3px;background:color-mix(in srgb,var(--c) 50%,var(--paper));font-size:1.15em;font-weight:800}
+.atlink{padding:.1em .55em;border:2px solid var(--ink);border-radius:4px;background:linear-gradient(rgb(255 253 245/.74) 0 0),var(--c);font-weight:600;line-height:1.3}
+.atlink.last{border-width:3px;background:linear-gradient(rgb(255 253 245/.5) 0 0),var(--c);font-size:1.15em;font-weight:800}
 .atlink.last::before{content:'';display:inline-block;width:.6em;height:.6em;margin-right:.35em;border:2px solid var(--ink);border-radius:50% 50% 50% 0;background:var(--red);transform:rotate(-45deg)}
 .atcount{margin:0;font-weight:600}
 :host(.typing) .center{grid-template-columns:auto 1fr;align-items:center;gap:0 1em}

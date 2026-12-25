@@ -6,7 +6,7 @@ This file is the memory between sessions. It loads by itself through `CLAUDE.md`
 
 ## Start here
 
-1. Run `git status -sb` and `git log --oneline -5`. 3.2.0 is on `main`. Start new work on a branch from `main`. The step by step history of the redesign is on the local branch `redesign/fresh-start`, which is not pushed.
+1. Run `git status -sb` and `git log --oneline -5`. 3.3.0 is on `main`. Start new work on a branch from `main`. The step by step history of the redesign is on the local branch `redesign/fresh-start`, which is not pushed.
 2. Read **Now** and **Waiting for the owner** below.
 3. Read the part of the design you are about to build. Don't build from memory.
 4. Before saying anything is done, check it against **The owner's bar**.
@@ -29,7 +29,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 | 7. Big screen lobby, banners, join, host list, remotes | Built. Waiting for the owner to try it |
 | 8. Game feel, final check, docs, release | Done, and pushed to `main` as 3.0.0. `web/parts.html` stays: the sound, match and moment tests use it |
 
-3.2.0 is on `main`: Business has landmarks, real houses, a city card everywhere and tabs on the remote. Check which version is live before you say so. Ask before pushing or deploying.
+3.3.0 is on `main`: TVs are asked about big picture mode, and a TV remote is enough. Not tried on a real TV yet: ask for the make and year. Check which version is live before you say so. Ask before pushing or deploying.
 
 ## Waiting for the owner
 
@@ -63,6 +63,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 | Moments are good or bad, each with its own sound (`mood` on an event). `quiet` when the moment already made its sound | So you can hear which it was |
 | Snakes & Ladders uses a classic board (9 ladders, 10 snakes), drama dice off | They asked for a real board |
 | Business: a landmark for every city (`business/places.js`), real houses, one city card everywhere, tabs on the remote | They asked on 25 December |
+| TVs are asked "Start big picture mode?" each time they open Khelo. Only TVs, never monitors | A browser can't tell a screen's inches; they said to skip monitors (25 December) |
 | Little details matter: cards pile up, pencil lines are drawn, boards turn, the table never changes size | These make the experience |
 | Poker (Texas Hold'em) and Teen Patti use play chips, never money. Pagat's rules | They asked for both on 25 December |
 | One sound switch per device, shared by Home, every game and the big screen (`shared/mute.js`). M toggles it. Guests start quiet until they choose. The host can mute the big screen | So people can mute as they please |
@@ -109,7 +110,7 @@ All 19 games were checked on 24 December. The table is in section 2 of the desig
 - Set up a Git Bash shell: `. tools/env.sh`. Start or restart the server on 8080: `sh tools/serve.sh`. Windows has no SIGHUP, so restart after changing `web/`.
 - Full suite, side by side, about 8 minutes: `python3 tools/run_parallel.py`. Part of it: `python3 tools/run_parallel.py parts labels`. Run the full one before handing over a step.
 - Phone on the same Wi-Fi: this PC's address, port 8080 (`ipconfig` shows it).
-- Last full run: 125 of 126 on 25 December, for 3.2.0. The one failure was in Business; it was fixed and all 20 Business jobs passed after.
+- Last full run: 128 of 128 on 25 December, for 3.3.0.
 
 ## Moving a game to the new look
 

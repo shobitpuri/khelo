@@ -40,7 +40,7 @@
 .trick figure:nth-child(odd) .crd{rotate:-4deg}
 .trick figure:nth-child(even) .crd{rotate:3deg;translate:0 4%}
 .trick .crd.big{--cw:inherit}
-.trick figcaption{max-width:calc(var(--cw)*.98);padding:.05em .3em;overflow:hidden;border:2px solid var(--ink);border-radius:4px;background:color-mix(in srgb,var(--c) 34%,var(--paper));font-size:max(13px,.84em);font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.trick figcaption{max-width:calc(var(--cw)*.98);padding:.05em .3em;overflow:hidden;border:2px solid var(--ink);border-radius:4px;background:linear-gradient(rgb(255 253 245/.66) 0 0),var(--c);font-size:max(13px,.84em);font-weight:700;text-overflow:ellipsis;white-space:nowrap}
 .trick .cut .crd{outline:4px solid var(--red);outline-offset:1px}
 .trick .top .crd{outline:4px solid var(--gold);outline-offset:1px}
 .pot{display:grid;justify-items:center;gap:.35em}
@@ -53,7 +53,7 @@
 .shown .won .crd{border-color:var(--ink);box-shadow:0 0 0 3px var(--gold)}
 .fanned{display:flex;line-height:0}
 .fanned .crd + .crd{margin-left:calc(var(--cw)*-.4)}
-.shown figcaption{padding:0 .4em;border:2px solid var(--ink);border-radius:4px;background:color-mix(in srgb,var(--c) 30%,var(--paper));font-size:max(12px,.8em);line-height:1.35;white-space:nowrap}
+.shown figcaption{padding:0 .4em;border:2px solid var(--ink);border-radius:4px;background:linear-gradient(rgb(255 253 245/.7) 0 0),var(--c);font-size:max(12px,.8em);line-height:1.35;white-space:nowrap}
 .acts{display:flex;flex-wrap:wrap;justify-content:center;gap:.5em}
 .act{min-height:max(48px,2.8em);padding:.2em 1em;border:3px solid var(--ink);border-radius:8px;background:var(--gold);color:var(--ink);font-size:1.05em;font-weight:800;line-height:1.15;cursor:pointer;transition:transform 160ms var(--arrive)}
 .act.alt{background:var(--paper)}

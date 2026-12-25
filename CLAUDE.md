@@ -37,6 +37,7 @@ web/
     loader.js           loadGame(id) fetches a game's js, html and css; mountGame(host, id, ctx)
     view.js             showView(id): menu or a game, mounted lazily into #stage
     home.js, home.css    the menu: shelves of matchbox labels; progress.js reads saved games
+    bigscreen.js        asks a TV whether to start big picture mode; arrows.js moves the focus with a TV remote
     labels.js           LABELS: colour and drawing per game; labelArt(id)
     sheets.js, about.js  dressSheets(root, id): the setup box, rules and results around every game's own fields
     base.css, fonts.css
@@ -131,6 +132,8 @@ The look is Indian matchbox labels; the design is `docs/superpowers/specs/2026-1
 **Any device, any role.** In code and in these docs, "TV" is shorthand for the big screen and "phone" for a player's device. Both can be a phone, tablet, laptop or TV. Text that players see never assumes a device: say "big screen", "your device", "your own screen".
 
 **Games feel like games on phones.** On a touch screen, play never scrolls: `html.playing` locks the page (no pull-to-refresh, rubber-banding, double-tap or pinch zoom, text selection or long-press menus) and the game's own layout fits its container. Only the remote scales down as a safety net (`.phmain.inplay`, `keepInside`). `tests/offline/game_feel.py` fails if a game can scroll. Menus and setup forms still scroll.
+
+**TV browsers are old.** A 2024 Samsung or LG has Chromium 108. Don't use newer CSS or JS, such as `color-mix()`: tint a colour with `linear-gradient(rgb(255 253 245/.7) 0 0),var(--c)`. `tests/engine/bigscreen.mjs` checks. Older than Chromium 105 gets a plain message in `index.html`.
 
 **Works offline and installs as an app.** `manifest.webmanifest`, `icons/`, and `sw.js` (network first, then the saved copy, so online is always the newest version). The fonts, Mukta and Shrikhand, are in `fonts/` (OFL), declared in `app/fonts.css`, so nothing loads from Google. The first visit saves every loaded file (`app/offline.js`). New file types need a content type in `server/server.js`.
 

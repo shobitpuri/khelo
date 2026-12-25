@@ -4,6 +4,7 @@
 :where(.ol) :where(h1,h2){margin:0;font:400 1.7em/1.05 Shrikhand,serif;text-wrap:balance}
 .ol button{font-family:inherit;touch-action:manipulation;cursor:pointer;-webkit-user-select:none;user-select:none}
 .ol :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.tv :focus-visible{outline-width:max(4px,.25em)}
 
 /* ---------- TV ---------- */
 .tv{position:absolute;inset:0;overflow:hidden;font-size:clamp(16px,min(1.25vw,2.2vh),48px)}
@@ -79,7 +80,7 @@
 .tvmute{position:absolute;top:1vw;right:1vw;z-index:40;border:3px solid var(--ink);background:var(--paper);color:var(--ink)}
 .tv:not(.awake):has(.tvgame:not([hidden])) .tvmute:not(:focus-visible){opacity:0;pointer-events:none}
 .tv.awake .tvexit,.tvexit:focus-visible{opacity:1;pointer-events:auto}
-.tvconfirm{position:absolute;inset:0;z-index:50;display:grid;place-items:center;background:color-mix(in srgb,var(--field) 84%,transparent)}
+.tvconfirm{position:absolute;inset:0;z-index:50;display:grid;place-items:center;background:var(--veil)}
 .tvconfirmcard{width:min(90vw,30em);padding:1.6em;border:3px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);text-align:center}
 .tvconfirmcard p{margin:.5em 0 1.2em}
 .tvconfirmbtns{display:grid;grid-template-columns:1fr 1fr;gap:.7em}
@@ -169,7 +170,7 @@
 .reactstrip button:active{background:var(--gold);font-size:29px}
 .reactstrip .devicecode{flex:0 0 auto;padding:0 14px;background:var(--gold);font:800 18px/1 Mukta,sans-serif;letter-spacing:.08em}
 .phreacts:empty{display:none}
-.phsheet{position:fixed;inset:0;z-index:10;display:flex;align-items:flex-end;justify-content:center;background:color-mix(in srgb,var(--field) 80%,transparent)}
+.phsheet{position:fixed;inset:0;z-index:10;display:flex;align-items:flex-end;justify-content:center;background:var(--veil)}
 .phsheet .phcard{width:100%;max-width:560px;max-height:92dvh;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border:5px solid #c99c5b;border-bottom:0;border-radius:6px 6px 0 0;overflow:auto;overscroll-behavior:contain;background:#e9c78f;animation:tray 300ms var(--slide)}
 @media (min-width:600px){.phsheet{align-items:center}.phsheet .phcard{border-bottom:5px solid #c99c5b;border-radius:6px}}
 .phflash{position:fixed;top:10px;right:10px;left:10px;z-index:12;display:grid;justify-items:center;padding:10px 14px;border:3px solid var(--ink);border-radius:6px;background:var(--gold);color:var(--ink);text-align:center;animation:drop 260ms var(--arrive)}
@@ -181,7 +182,7 @@
 @keyframes drop{from{opacity:0;transform:translateY(-60%)}}
 
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
-.chips button{min-height:44px;padding:4px 12px;border:3px solid var(--ink);border-radius:6px;background:color-mix(in srgb,var(--c) 26%,var(--paper));color:var(--ink);font-size:16px;font-weight:700}
+.chips button{min-height:44px;padding:4px 12px;border:3px solid var(--ink);border-radius:6px;background:linear-gradient(rgb(255 253 245/.74) 0 0),var(--c);color:var(--ink);font-size:16px;font-weight:700}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 
 .phtable{display:grid;justify-items:center;gap:8px;padding:12px;border:3px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink);text-align:center}
@@ -190,7 +191,7 @@
 .phtable.one{--cw:104px}
 .phtable.few{--cw:72px}
 .phtable.many{--cw:52px}
-.phtable.glow small{padding:2px 12px;border:3px solid var(--ink);border-radius:4px;background:color-mix(in srgb,var(--glow) 55%,var(--paper))}
+.phtable.glow small{padding:2px 12px;border:3px solid var(--ink);border-radius:4px;background:linear-gradient(rgb(255 253 245/.45) 0 0),var(--glow)}
 .phhand{--cw:84px;display:flex;flex-direction:column;gap:10px;padding-top:12px}
 .phhand.rows2{--cw:66px}
 .phhand.rows3,.phhand.rows4{--cw:60px}
@@ -218,19 +219,19 @@
 .phpart{display:flex;flex-direction:column;gap:12px}
 .phpart:empty{display:none}
 .phtabs{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:3px;overflow:hidden;border:3px solid var(--ink);border-radius:6px;background:var(--ink)}
-.phtabs button{min-height:46px;padding:0 6px;border:0;background:color-mix(in srgb,var(--paper) 16%,var(--field));color:var(--paper);font-size:17px;font-weight:700}
+.phtabs button{min-height:46px;padding:0 6px;border:0;background:linear-gradient(rgb(255 253 245/.16) 0 0),var(--field);color:var(--paper);font-size:17px;font-weight:700}
 .phtabs button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
 .phtabs .calling{background:var(--gold);color:var(--ink)}
 .phtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px}
 .phtiles.many{grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:5px}
-.phtile{display:grid;align-content:start;justify-items:center;min-height:56px;padding:12px 2px 4px;border:3px solid var(--ink);border-radius:6px;background:linear-gradient(var(--c) 8px,var(--ink) 8px 10px,var(--tile,var(--paper)) 10px);color:var(--ink);font-size:17px;text-align:center;transition:transform 160ms var(--arrive)}
+.phtile{display:grid;align-content:start;justify-items:center;min-height:56px;padding:12px 2px 4px;border:3px solid var(--ink);border-radius:6px;background:linear-gradient(var(--c) 8px,var(--ink) 8px 10px,transparent 10px),var(--tile,var(--paper));color:var(--ink);font-size:17px;text-align:center;transition:transform 160ms var(--arrive)}
 .phtile:active{transform:scale(.97)}
 .phtile .place{width:58px;margin:2px 0}
 .phtile b,.phtile small{max-width:100%;overflow-wrap:anywhere}
 .phtile b{line-height:1.15}
 .phtile small{overflow:hidden;font-size:14px;font-weight:600;line-height:1.2;text-overflow:ellipsis;white-space:nowrap}
 .phtiles.many .phtile{font-size:15px}
-.phtile.taken{--tile:color-mix(in srgb,var(--o) 42%,var(--paper))}
+.phtile.taken{--tile:linear-gradient(rgb(255 253 245/.58) 0 0),var(--o)}
 .phtile.dim{--tile:#cfc4ae}
 .phtile[aria-pressed=true]{outline:4px solid var(--gold);outline-offset:-1px}
 .phback{justify-self:start;align-self:start;min-height:44px;padding:0 14px 0 4px;border:0;background:none;color:inherit;font-size:18px;font-weight:700}

@@ -20,7 +20,7 @@ spec:
     spec:
       containers:
         - name: khelo
-          image: REGISTRY/khelo:3.2.0
+          image: REGISTRY/khelo:3.3.0
           ports:
             - name: http
               containerPort: 8080

@@ -3,7 +3,7 @@
 .c4board{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));width:min(100cqw,100cqh*7/6);border:3px solid var(--ink);border-radius:6px;overflow:hidden;background:#e9c78f;touch-action:manipulation}
 .slot{position:relative;aspect-ratio:1;cursor:pointer}
 .slot::before{content:'';position:absolute;inset:9%;border:3px solid var(--ink);border-radius:50%;background:var(--paper)}
-.slot .chip{position:absolute;inset:9%;width:auto;height:auto;border:3px solid var(--ink);border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 max(3px,.55cqh) color-mix(in srgb,var(--c) 72%,var(--ink))}
+.slot .chip{position:absolute;inset:9%;width:auto;height:auto;border:3px solid var(--ink);border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 max(3px,.55cqh) rgb(28 19 54/.28)}
 .slot .chip.red{--c:#e03a3e}
 .slot .chip.yellow{--c:#f5b800}
 .slot .chip.fall{animation:drop var(--t,.4s) cubic-bezier(.45,0,.9,.6)}

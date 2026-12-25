@@ -32,7 +32,7 @@
 .band svg{flex:0 1 auto;min-width:0;height:96%}
 .sq.left .band svg,.sq.right .band svg{width:96%;height:auto}
 .sq .place{flex:none;width:78%;height:auto}
-.sq.owned{background:color-mix(in srgb,var(--o) 48%,var(--paper))}
+.sq.owned{background:linear-gradient(rgb(255 253 245/.52) 0 0),var(--o)}
 .sq .flag{position:absolute;display:none;top:50%;left:50%;width:46%;aspect-ratio:1;border:2px solid var(--ink);border-radius:50%;background:var(--o);transform:translate(-50%,-50%)}
 .sq.owned .flag{display:block}
 .sq.mort::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(28,19,54,.34) 0 3px,transparent 3px 8px);pointer-events:none}
@@ -109,7 +109,7 @@
 #infoBody .deed{width:100%;margin-bottom:.9em}
 #infoBody .deedart{height:9em}
 .chips{display:flex;flex-wrap:wrap;gap:.4em}
-.tchip{min-height:44px;padding:0 .7em;border:3px solid var(--ink);border-radius:6px;background:color-mix(in srgb,var(--g) 22%,var(--paper));color:var(--ink);font-size:1em;font-weight:700}
+.tchip{min-height:44px;padding:0 .7em;border:3px solid var(--ink);border-radius:6px;background:linear-gradient(rgb(255 253 245/.78) 0 0),var(--g);color:var(--ink);font-size:1em;font-weight:700}
 .tchip[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .tchip:disabled{opacity:.55;cursor:default}
 .cashin{display:flex;align-items:center;gap:.6em;margin-top:.6em;font-weight:700}

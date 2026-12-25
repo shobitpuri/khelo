@@ -3,14 +3,14 @@
   --card:#e9c78f;
   --arrive:cubic-bezier(.23,1,.32,1);--slide:cubic-bezier(.32,.72,0,1);--bounce:cubic-bezier(.3,1.6,.5,1);
 }
-.on-red,.on-gold,.on-teal,.on-navy,.on-rani,.on-leaf{--paper:#fffdf5;--ink:#1c1336;--field:color-mix(in srgb,var(--label) 62%,#120a26)}
-.on-red{--label:var(--red)}
-.on-teal{--label:var(--teal)}
-.on-navy{--label:var(--navy)}
-.on-rani{--label:var(--rani)}
-.on-leaf{--label:var(--leaf)}
+.on-red,.on-gold,.on-teal,.on-navy,.on-rani,.on-leaf{--paper:#fffdf5;--ink:#1c1336}
+.on-red{--label:var(--red);--field:#871e1f;--veil:rgb(135 30 31/.84)}
+.on-teal{--label:var(--teal);--field:#074952;--veil:rgb(7 73 82/.84)}
+.on-navy{--label:var(--navy);--field:#1d1a51;--veil:rgb(29 26 81/.84)}
+.on-rani{--label:var(--rani);--field:#801151;--veil:rgb(128 17 81/.84)}
+.on-leaf{--label:var(--leaf);--field:#1a4f2f;--veil:rgb(26 79 47/.84)}
 .on-red,.on-teal,.on-navy,.on-rani,.on-leaf{--on-label:var(--paper);--accent:var(--gold);--go:var(--gold);--on-go:var(--ink)}
-.on-gold{--field:color-mix(in srgb,var(--navy) 62%,#120a26);--label:var(--gold);--on-label:var(--ink);--accent:var(--red);--go:var(--ink);--on-go:var(--paper)}
+.on-gold{--field:#1d1a51;--veil:rgb(29 26 81/.84);--label:var(--gold);--on-label:var(--ink);--accent:var(--red);--go:var(--ink);--on-go:var(--paper)}
 
 .m-page{background:var(--label);color:var(--on-label);font:500 16px/1.35 Mukta,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 .m-display{font-family:Shrikhand,serif;font-weight:400;line-height:1}

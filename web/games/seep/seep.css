@@ -2,7 +2,7 @@
 .floor{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.5em}
 .floor .crd.big,.floor + .row .crd{--cw:min(15cqw,21cqh)}
 .floor:has(:nth-child(9)) .crd.big{--cw:min(12.5cqw,16cqh)}
-.house{display:grid;justify-items:center;gap:.3em;padding:.35em .45em;border:3px solid var(--ink);border-radius:6px;background:color-mix(in srgb,var(--c) 30%,var(--paper));--cw:min(12cqw,16cqh)}
+.house{display:grid;justify-items:center;gap:.3em;padding:.35em .45em;border:3px solid var(--ink);border-radius:6px;background:linear-gradient(rgb(255 253 245/.7) 0 0),var(--c);--cw:min(12cqw,16cqh)}
 .house .stack{display:flex}
 .house .stack .crd + .crd{margin-left:calc(var(--cw)*-.62)}
 .house small{font-size:max(13px,.85em);font-weight:700;line-height:1.2}

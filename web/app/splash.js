@@ -30,6 +30,7 @@ export function showLoading(text, delay = 0) {
 function fadeOut() {
   document.documentElement.classList.remove('booting');
   splash.classList.add('done');
+  document.dispatchEvent(new Event('splashgone'));
   hideTimer = setTimeout(() => { splash.hidden = true; }, FADE);
 }
 
