@@ -246,3 +246,8 @@ html:has(.ol:not([hidden]) .phmain.inplay){overscroll-behavior:none}
 @keyframes devicefloat{0%{opacity:0;transform:translateY(40px) scale(.6)}12%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-45vh)}}
 @keyframes devicefade{0%,100%{opacity:0}12%,80%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.devicefloat div{animation-name:devicefade}}
+html.typing .ol{top:var(--shift);bottom:calc(var(--covered) - var(--shift))}
+html.typing :is(.phreacts,.devicereacts,.phme,.phstatus,.phmain .wkeys){display:none}
+html.typing .phmain{padding-bottom:12px}
+html.typing .device{bottom:auto;height:var(--full)}
+html.typing .device .gamehost{transform:none}

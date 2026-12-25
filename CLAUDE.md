@@ -120,6 +120,7 @@ The look is Indian matchbox labels; the design is `docs/superpowers/specs/2026-1
 
 - **Setup, rules, results:** `app/sheets.js` wraps the game's own fields in the matchbox. Seats come from `shared/seats.js`, results from `shared/results.js`.
 - **Play:** `.gamebody` is a size container called `play`. Lay out with `@container play`, never the window: tall, wide, and wide but short. Player rows (`shared/players.js`) lift on their turn; `.dock` holds the status and actions.
+- **Typing:** while a phone's keyboard is open, `app/keyboard.js` adds `typing` to every game host. Show only what the player needs then, with `:host(.typing)`.
 - **Timers** are burning matches: `<khelo-match left total>`.
 - **Sound switch:** one per device, in `shared/mute.js`. Games only need `<button id="soundBtn">`; the loader wires it. Never add a sound setting to a game.
 - **Sounds** are recordings, listed in `shared/sounds.js`. Never make a sound with code.

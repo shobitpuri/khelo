@@ -6,7 +6,7 @@ This file is the memory between sessions. It loads by itself through `CLAUDE.md`
 
 ## Start here
 
-1. Run `git status -sb` and `git log --oneline -5`. 3.1.0 is on `main`. Start new work on a branch from `main`. The step by step history of the redesign is on the local branch `redesign/fresh-start`, which is not pushed.
+1. Run `git status -sb` and `git log --oneline -5`. 3.1.1 is on `main`. Start new work on a branch from `main`. The step by step history of the redesign is on the local branch `redesign/fresh-start`, which is not pushed.
 2. Read **Now** and **Waiting for the owner** below.
 3. Read the part of the design you are about to build. Don't build from memory.
 4. Before saying anything is done, check it against **The owner's bar**.
@@ -29,7 +29,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 | 7. Big screen lobby, banners, join, host list, remotes | Built. Waiting for the owner to try it |
 | 8. Game feel, final check, docs, release | Done, and pushed to `main` as 3.0.0. `web/parts.html` stays: the sound, match and moment tests use it |
 
-3.1.0 is on `main`. It is not deployed. Ask before pushing or deploying.
+3.1.1 is on `main`. It is not deployed. Ask before pushing or deploying.
 
 ## Waiting for the owner
 
@@ -108,7 +108,7 @@ All 19 games were checked on 24 December. The table is in section 2 of the desig
 - Set up a Git Bash shell: `. tools/env.sh`. Start or restart the server on 8080: `sh tools/serve.sh`. Windows has no SIGHUP, so restart after changing `web/`.
 - Full suite, side by side, about 8 minutes: `python3 tools/run_parallel.py`. Part of it: `python3 tools/run_parallel.py parts labels`. Run the full one before handing over a step.
 - Phone on the same Wi-Fi: this PC's address, port 8080 (`ipconfig` shows it).
-- Last full run: 113 of 113 on 25 December, for 3.1.0.
+- Last full run: 115 of 115 on 25 December, for 3.1.1.
 
 ## Moving a game to the new look
 
@@ -119,6 +119,8 @@ All 19 games were checked on 24 December. The table is in section 2 of the desig
 5. Add the game to `tests/online/devices.py`.
 
 ## Traps
+
+- A phone's keyboard shrinks the page on Android, which looks like a sideways phone. `app/keyboard.js` keeps the shape: use `:host(.typing)`, `--full` and `--keyboard`, and `@container play` instead of `@media` in games. `tests/online/keyboard.py` checks every place you can type.
 
 - A touch only counts as a tap for sound when the finger lifts. Wake sound on `pointerup`, `touchend` and `click`, not only `pointerdown`.
 

@@ -53,6 +53,8 @@ def all_jobs():
         jobs["sound-" + title.replace(" ", "").lower()] = python("online/sound", title)
     for game in ("clash", "bluff", "donkey", "seep", "teendopaanch", "teenpatti", "poker"):
         jobs[f"steady-{game}"] = python("offline/steady", game)
+    for part in ("alone", "rooms"):
+        jobs[f"keyboard-{part}"] = python("online/keyboard", part)
     jobs["setup-many"] = python("offline/setup", "many")
     jobs["lint"] = ["node", "node_modules/eslint/bin/eslint.js", "web"]
     jobs["hardening"] = ["node", "tests/server/hardening.mjs"]

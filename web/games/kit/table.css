@@ -68,6 +68,12 @@
 .big:not(.crd){margin:0;font-size:1.3em;font-weight:800;line-height:1.2;text-align:center}
 @keyframes dealt{from{opacity:0;transform:translateY(-2.5em) rotate(-8deg)}}
 
+:host(.typing) .tbl{grid-template:"seats" auto "center" minmax(0,1fr) "panel" auto/minmax(0,1fr);gap:.4em;padding-bottom:calc(.4em + var(--keyboard))}
+:host(.typing) .panel{max-height:calc(var(--full) - var(--keyboard) - 9.5em);overflow-y:auto;overscroll-behavior:contain}
+:host(.typing) :is(.wkeys,.panel > .prompt,.panel > .acts){display:none}
+:host(.typing) .center{padding:2em .8em .3em;gap:.2em;overflow:hidden}
+:host(.typing) .status{padding-top:.3em}
+
 @container play (max-width:479px){
   .seat{padding:.2em .35em}
   .seat b{font-size:.92em}

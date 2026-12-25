@@ -112,7 +112,7 @@
   .overlay :is(.primary,.ghost,.ghostbtn):hover{transform:translateY(-2px)}
   .seg button:not([aria-pressed=true]):hover,.kind button:not([aria-pressed=true]):not(:disabled):hover,.swatch:not([aria-pressed=true]):hover{background:var(--paper2)}
 }
-@media (max-height:560px) and (min-aspect-ratio:1/1){
+@container play (max-height:560px) and (min-aspect-ratio:1/1){
   #setupForm{flex-direction:row;width:min(100%,50em)}
   .s-tray{flex:1.5 1 0;margin:0;border:5px solid #c99c5b;border-right:0;border-radius:6px 0 0 6px}
   .s-sleeve{--shut:translateX(calc(100% - 100vw));flex:1 1 0;border-radius:0 6px 6px 0}
@@ -127,3 +127,4 @@
   .card,.s-sleeve,.s-winner,.podium .place{animation:none}
   .overlay *,.pchip::after{transition:none}
 }
+:host(.typing) .overlay{padding-bottom:calc(8px + var(--keyboard))}

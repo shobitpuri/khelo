@@ -7,3 +7,8 @@
 .atlink.last{border-width:3px;background:color-mix(in srgb,var(--c) 50%,var(--paper));font-size:1.15em;font-weight:800}
 .atlink.last::before{content:'';display:inline-block;width:.6em;height:.6em;margin-right:.35em;border:2px solid var(--ink);border-radius:50% 50% 50% 0;background:var(--red);transform:rotate(-45deg)}
 .atcount{margin:0;font-weight:600}
+:host(.typing) .center{grid-template-columns:auto 1fr;align-items:center;gap:0 1em}
+:host(.typing) .atletter small,:host(.typing) .atcount{display:none}
+:host(.typing) .atletter b{font-size:56px}
+:host(.typing) .center khelo-match{width:100%;margin:0}
+:host(.typing) .atchain{grid-column:1/-1;flex-wrap:nowrap;max-height:2em}

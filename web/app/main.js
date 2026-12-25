@@ -2,9 +2,12 @@ import { app } from '../online/core.js';
 import { checked, route } from '../online/routing.js';
 import { startHome } from './home.js';
 import { loadAllGames } from './loader.js';
+import { watchKeyboard } from './keyboard.js';
 import { registerOffline, saveForOffline } from './offline.js';
 import { hideLoading } from './splash.js';
 import { contextFor, currentView, setHash, showView } from './view.js';
+
+watchKeyboard();
 
 function openGame(id) {
   showView(id);

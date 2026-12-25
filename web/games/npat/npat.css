@@ -19,3 +19,20 @@
 .npreview td.sum{font-size:1.2em;font-weight:800;text-align:center}
 @container play (max-aspect-ratio:1/1) and (max-height:700px){.npround{display:none}.center khelo-match{margin-top:1em}}
 @keyframes printed{from{opacity:0;transform:scale(1.35)}}
+:host(.typing) .seats,:host(.typing) .npround,:host(.typing) .tbl:has(.npletter) .status{display:none}
+:host(.typing) .center:has(.npletter){grid-template-columns:auto 1fr;align-items:center;gap:0 1em;padding:.2em 1em}
+:host(.typing) .npletter b{font-size:50px}
+:host(.typing) .center khelo-match{width:100%;margin:0}
+:host(.typing) .npstop{grid-column:1/-1;font-size:1.1em}
+:host(.typing) .tbl{grid-template-rows:0 minmax(64px,1fr) auto}
+:host(.typing) .panel{max-height:calc(var(--full) - var(--keyboard) - 8.4em)}
+:host(.typing) .wform{gap:5px}
+:host(.typing) .wform .winput{min-height:42px}
+:host(.typing) .wform .wbtn{min-height:44px}
+@container play (max-height:700px){
+  :host(.typing) .bar{display:none}
+  :host(.typing) .tbl{grid-row:2;grid-template-rows:0 minmax(50px,1fr) auto;gap:.2em}
+  :host(.typing) .panel{max-height:none;padding:.3em .5em}
+  :host(.typing) .wform{gap:4px}
+  :host(.typing) .wform .winput,:host(.typing) .wform .wbtn{min-height:38px}
+}

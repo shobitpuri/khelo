@@ -1,5 +1,6 @@
 :host{display:block;height:100vh;height:100dvh;color-scheme:light}
 :host(.device){height:100%}
+:host(.typing){height:var(--full);transform:translateY(var(--shift))}
 *{box-sizing:border-box;min-width:0}
 .gamebody{container:play/size;contain:layout;display:grid;grid-template-rows:auto minmax(0,1fr);height:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:clip;background:var(--label);color:var(--on-label);font:500 16px/1.3 Mukta,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 :host(.device) .gamebody{padding-bottom:0}
@@ -75,6 +76,9 @@
 .bigmoment span{display:block;margin-top:.25em;font-size:max(16px,min(4.4cqw,4.6cqh));font-weight:700;line-height:1.2;text-wrap:balance}
 .bigmoment.leaving{opacity:0;transition:opacity 180ms ease}
 @container play (max-aspect-ratio:1/1){.bigmoment{top:36%}}
+:host(.typing) .bigmoment{top:7em;min-height:0;padding:.7em 1em;font-size:14px}
+:host(.typing) .bigmoment svg{width:44px;height:44px}
+:host(.typing) .bigmoment b{font-size:30px}
 @keyframes unroll{from{transform:scaleY(0)}}
 @keyframes slam{from{opacity:0;transform:scale(1.7) rotate(-5deg)}}
 .confetti{position:absolute;inset:0;z-index:120;overflow:hidden;pointer-events:none}
