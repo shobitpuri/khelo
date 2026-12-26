@@ -45,3 +45,6 @@ export function matchBars() {
   clearTimeout(timer);
   timer = setTimeout(match, FADED);
 }
+
+/* The opening screen covered the page until now. */
+document.addEventListener('splashgone', matchBars);

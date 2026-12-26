@@ -162,10 +162,22 @@ def boxes_start_empty(browser):
         page.close()
 
 
+def bars_match_home(browser):
+    page = open_game(browser, "chess", width=390, height=844)
+    start(page, "chess")
+    page.goto("about:blank")
+    page.goto(f"{BASE}/")
+    page.wait_for_function("document.getElementById('splash').hidden")
+    page.wait_for_timeout(600)
+    colours = page.evaluate("() => [document.querySelector('meta[name=theme-color]').content, getComputedStyle(document.documentElement).backgroundColor, getComputedStyle(document.getElementById('menu')).backgroundColor]")
+    check("opening the app on a blue game: the phone's bars are blue too", colours == ["rgb(29, 26, 81)"] * 3, colours)
+    page.close()
+
+
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
     only = sys.argv[1:]
-    for job in (snake_is_heard_once, six_to_start, timers_tick, boards_turn, pencil_lines, cards_keep_clear, cards_pile_up, boxes_start_empty):
+    for job in (snake_is_heard_once, six_to_start, timers_tick, boards_turn, pencil_lines, cards_keep_clear, cards_pile_up, boxes_start_empty, bars_match_home):
         if not only or job.__name__ in only:
             job(browser)
 
