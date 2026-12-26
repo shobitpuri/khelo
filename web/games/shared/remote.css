@@ -1,4 +1,4 @@
-.wdice,.wtokens,.wjourney,.wwallet,.wcolumns{--ink:var(--ink);--paper:var(--paper);--gold:var(--gold);--arrive:cubic-bezier(.23,1,.32,1)}
+.wdice,.wtokens,.wjourney,.wwallet,.wcolumns{--arrive:cubic-bezier(.23,1,.32,1)}
 .wdice{--s:min(30vw,15vh,130px);display:grid;justify-items:center;gap:12px;width:100%;padding:22px 12px 14px;border:3px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font:inherit;cursor:pointer;touch-action:manipulation}
 .wdice:disabled{cursor:default}
 .wdicerow{display:flex;align-items:center;justify-content:center;gap:30px;min-height:calc(var(--s) + 16px);transition:transform 160ms var(--arrive)}

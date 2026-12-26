@@ -79,6 +79,10 @@
   .seat b{font-size:.92em}
   .seat b::before{width:.6em;height:.6em;margin-right:.2em;border-width:1.5px}
 }
+@container play (max-width:379px){
+  .seats:has(> :nth-child(4)) .seat b{font-size:calc(.92em*var(--narrow))}
+  .seats:has(> :nth-child(4)) .seat small{font-size:max(12px,.85em*var(--narrow))}
+}
 @container play (max-aspect-ratio:1/1) and (max-height:700px){
   .bar{min-height:44px}
   .tbl{gap:.4em;padding-bottom:.4em}

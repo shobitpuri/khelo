@@ -7,7 +7,7 @@ const COLOURS = ['red', 'gold', 'teal', 'navy', 'rani', 'leaf'];
 assert.deepEqual(Object.keys(LABELS).sort(), Object.keys(GAMES).sort());
 for (const id in LABELS) {
   assert.ok(COLOURS.includes(LABELS[id].colour), `${id} has a known colour`);
-  assert.match(labelArt(id), /^<svg viewBox="0 0 120 120" aria-hidden="true">.+<\/svg>$/s);
+  assert.match(labelArt(id), /^<svg class="art" viewBox="0 0 120 120" aria-hidden="true">.+<\/svg>$/s);
   assert.doesNotMatch(labelArt(id), /\sid="/, `${id} art has no ids`);
   assert.doesNotMatch(labelArt(id), /undefined|NaN/, `${id} art is complete`);
 }

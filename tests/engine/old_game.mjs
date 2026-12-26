@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
+import { inNumbers } from './old_colours.mjs';
 
 export const root = path.resolve(fileURLToPath(import.meta.url), '../../..');
 const [OLD_KIT, OLD_CHESS] = ['84e4512', '9b951a4'];
@@ -85,7 +86,7 @@ export function seeded(seed) {
   };
 }
 
-export const plain = value => JSON.parse(JSON.stringify(value));
+export const plain = value => JSON.parse(inNumbers(JSON.stringify(value)));
 
 /* The first thing that differs, in words. */
 export function difference(before, after, where = '') {

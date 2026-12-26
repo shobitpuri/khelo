@@ -1,5 +1,5 @@
 .boardcards{--cw:min(15.5cqw,24cqh);display:flex;justify-content:center;gap:calc(var(--cw)*.1)}
-.slot{width:var(--cw);aspect-ratio:5/7;border-radius:calc(var(--cw)*.1);background:#efe6d0;line-height:0;transition:translate 240ms var(--arrive)}
+.slot{width:var(--cw);aspect-ratio:5/7;border-radius:calc(var(--cw)*.1);background:var(--empty);line-height:0;transition:translate 240ms var(--arrive)}
 .slot.used{translate:0 -6%}
 .slot.used .crd{outline:4px solid var(--gold)}
 .center:has(.shown) .boardcards{--cw:min(12cqw,19cqh)}

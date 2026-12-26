@@ -13,7 +13,7 @@
 .prizes span.won{background:linear-gradient(rgb(var(--paper-rgb)/.55) 0 0),var(--c);font-weight:800}
 .ticket{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));width:100%;max-width:34em;margin:0 auto;border:3px solid var(--line);border-radius:6px;overflow:hidden;background:var(--ink);gap:2px}
 .ticket .tc{display:grid;place-items:center;height:clamp(36px,6.6cqh,72px);padding:0;border:0;background:var(--paper);font-size:1.25em;font-weight:800;line-height:1;cursor:pointer;color:var(--ink)}
-.ticket .tc.blank{background:#f0d9a8;cursor:default}
+.ticket .tc.blank{background:var(--blank);cursor:default}
 .ticket .tc.cl{box-shadow:inset 0 0 0 3px var(--leaf)}
 .ticket .tc.mk{box-shadow:none;background:var(--red);color:var(--on-red)}
 .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35em}

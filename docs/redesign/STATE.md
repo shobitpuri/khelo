@@ -19,7 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-4.0.6 is on `main` (26 December): all 22 games on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
+4.1.0 is on `main` (27 December), with themes, fonts and Settings: all 22 games on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
 
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
@@ -27,7 +27,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 
 - **Play everything** (and say if poker needs a chip sound of its own), on a phone, a laptop and the TV, and with friends far away. The TV question (3.3.0) has not been tried on a real TV yet: ask for the make and year.
 - **Five games they asked for on 24 December.** Rules not found, or sources disagree, so not built: Patte pe Patta, Open Seep and Bichaan (no written rules), American Speed (no game by that name; is it plain Speed?), Rummy 21 (sources disagree on scoring). Bhabhi is the same game as our Donkey, almost rule for rule: ask if they want anything different.
-- **Which look: themes, fonts, a settings page, and Home as a box or a list.** Mockups shown on 26 December, design in `docs/superpowers/specs/2026-12-26-themes-design.md`, draft of the list on the local branch `home-list`. Three themes in total: Matchbox, Kulfi (soft), Slate (dark). Build nothing before they pick.
+- **Try the themes and fonts** (4.1.0) on a phone, a laptop and the TV, and say what looks off.
 - **Ideas from friends, not decided, don't build yet:** Pinball, Queens and Crossword; and whether the default names (Chachu and the others) should stay.
 - **Agreed, next to build (branch `solo-games`):** Hangman alone, Mahjong Tiles, Memory, Solitaire, Marble Solitaire, Sudoku. Alone, or together: the same challenge for everyone, in turns on one screen, at the same time on own devices, best score wins. No Carrom.
 
@@ -62,6 +62,8 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Tokens in Ludo, Snakes & Ladders and Business walk by themselves, but slowly: about 0.28 s a square, landing with a tap (`shared/hop.js`) | They said the old speed was way too fast (26 December) |
 | The matchbox on Home is flat: only the label, with an even paper edge and no striking strip. The tray shows when it opens | They looked at both and prefer flat (26 December) |
 | With a game in progress, Home shows Continue, New game and Play together. The old game is only lost when the new one starts | Nobody should have to continue first (26 December) |
+| Three themes: Matchbox (today's), Kulfi (soft and light), Slate (dark). Each has its own font: Painted, Round, Clean. Players can also pick Arial, Segoe or Easy to read, and one colour for all games | Some players find the colours too bold and the lettering hard to like; the owner likes them (27 December) |
+| Home on a phone is a box or a list, and the button for it stays on Home, not in Settings | Nobody would look for it in Settings (27 December) |
 | Little details matter: cards pile up, pencil lines are drawn, boards turn, the table never changes size | These make the experience |
 | Poker (Texas Hold'em) and Teen Patti use play chips, never money. Pagat's rules | They asked for both on 25 December |
 | One sound switch per device, shared by Home, every game and the big screen (`shared/mute.js`). M toggles it. Guests start quiet until they choose. The host can mute the big screen | So people can mute as they please |
@@ -81,6 +83,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Any sound made by code | Sounds like an old arcade game |
 | A brown striking strip under the label | Didn't look like a matchbox |
 | Matchbox drawn in 3D, at an angle | Flat looks better |
+| The fonts Poster (Rozha One) and Chalk (Kalam) | They didn't like them |
 | Flat icon flame | Not good-looking enough |
 | Score bars drawn as a line with a dot | They didn't look like matches |
 | Matchbox handling and shaking, match strikes, dhol for wins, tabla, cheering, rocket, sparkler, crackers, party popper, coins, pots and pans, applause, and six symphony finales (Musopen) | Passed over by ear |
@@ -103,6 +106,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Old rules against new ones | `tests/engine/same_as_before.mjs`, `classics_as_before.mjs` |
 | Lobby, join, host list, remotes | `web/online/online.css`, `phone.js`, `tv.js`, `web/games/shared/remote.css`. `wearColour(game)` sets the label colour |
 | Labels and art | `web/app/labels.js` |
+| Themes, fonts, Settings | `web/app/{themes.css,look.js,settings.js}`, "Themes and fonts" in `CLAUDE.md` |
 | Parts (classes start with `m-`) | `web/games/shared/label.css` |
 | Moments, sounds, matches | `web/games/shared/{moments,sounds,match,matchstick,flame}.js` |
 

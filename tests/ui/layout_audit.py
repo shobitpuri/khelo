@@ -16,6 +16,7 @@ from playwright.sync_api import sync_playwright
 BASE = os.environ.get("KHELO_URL", "http://127.0.0.1:8080")
 OUT = Path("/tmp/audit")
 AUDIT = (Path(__file__).parent / "audit.js").read_text()
+LOOK = os.environ.get("KHELO_LOOK", "")
 SIZES = {"phone-s": (360, 740), "phone": (390, 844), "tablet": (820, 1180), "laptop": (1280, 800), "tv": (1600, 900)}
 GAMES = ["ludo", "snakes", "business", "chess", "partychess", "checkers", "connect4", "wordtiles", "clash", "bluff", "donkey", "tambola", "seep", "teendopaanch", "teenpatti", "poker",
          "npat", "tictactoe", "rmcs", "dots", "hangman", "atlas"]
@@ -53,16 +54,30 @@ def audit(page, label, results):
     return issues
 
 
+def open_page(browser, w, h):
+    page = browser.new_page(viewport={"width": w, "height": h}, is_mobile=w < 600, has_touch=w < 900)
+    if LOOK:
+        page.add_init_script(f"localStorage.setItem('khelo-look', {json.dumps(LOOK)})")
+    return page
+
+
 def run(browser, chosen):
     results = {}
     for size, (w, h) in SIZES.items():
-        page = browser.new_page(viewport={"width": w, "height": h}, is_mobile=w < 600, has_touch=w < 900)
+        page = open_page(browser, w, h)
         page.goto(BASE + "/")
         page.wait_for_selector("#card-ludo")
         audit(page, f"menu-{size}", results)
+        if page.is_visible("#layout"):
+            page.click("#layout")
+            audit(page, f"list-{size}", results)
+        page.goto(BASE + "/#settings")
+        page.wait_for_selector(".setfonts button")
+        page.click(".setcolours button:last-child")
+        audit(page, f"settings-{size}", results)
         page.close()
         for game in chosen:
-            page = browser.new_page(viewport={"width": w, "height": h}, is_mobile=w < 600, has_touch=w < 900)
+            page = open_page(browser, w, h)
             page.goto(f"{BASE}/#{game}")
             page.wait_for_function(f"{shadow(game)}?.getElementById('setup')?.hidden === false")
             for step, action in screens(game):

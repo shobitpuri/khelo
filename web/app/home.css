@@ -47,7 +47,7 @@
 }
 
 @media (max-width:599px) and (max-aspect-ratio:1/1){
-  .home-join span,.home-players h2{display:none}
+  .home-players h2{display:none}
   .home-players .home-layout{display:flex;align-items:center;gap:6px;margin-right:auto;padding:0 12px 0 10px;border:2px solid;border-radius:6px}
   .home-layout svg{width:20px;height:20px}
   .home.listed{grid-template-rows:auto auto minmax(0,1fr) auto}

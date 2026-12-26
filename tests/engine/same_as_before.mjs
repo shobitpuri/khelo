@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { createTools } from '../../web/engine/tools.js';
 import { placesStartingWith } from '../../web/games/shared/places.js';
+import { inNumbers } from './old_colours.mjs';
 
 const OLD = '84e4512';
 const ROUNDS = Number(process.env.ROUNDS) || 40;
@@ -55,7 +56,7 @@ const pick = list => list[dice(list.length)];
 
 /* ---------- comparing ---------- */
 
-const plain = value => JSON.parse(JSON.stringify(value));
+const plain = value => JSON.parse(inNumbers(JSON.stringify(value)));
 
 function difference(before, after, where = '') {
   if (isDeepStrictEqual(before, after) || (!before && !after)) return '';

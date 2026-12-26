@@ -61,7 +61,7 @@ with sync_playwright() as p:
     shown = screen(page)
     check("back while big picture is still loading shows the menu", shown["menu"] and not shown["tv"] and not shown["splash"], shown)
 
-    page.click("text=Join a game")
+    page.click(".home-join")
     page.wait_for_selector("#phName")
     page.go_back()
     settle(page)

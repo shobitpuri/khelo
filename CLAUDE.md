@@ -42,6 +42,8 @@ web/
     home.js, home.css    the menu: shelves of matchbox labels; progress.js reads saved games
     bigscreen.js        asks a TV whether to start big picture mode; arrows.js moves the focus with a TV remote
     labels.js           LABELS: colour and drawing per game; labelArt(id)
+    themes.css          every colour and font by name, for each theme
+    look.js             this device's theme, font and colour; labelColour(id); settings.js, settings.css: the page
     sheets.js, about.js  dressSheets(root, id): the setup box, rules and results around every game's own fields
     base.css, fonts.css
     splash.css          splash screen: the page stays hidden (html.booting) until the server check and fonts are ready
@@ -151,6 +153,16 @@ The look is Indian matchbox labels; the design is `docs/superpowers/specs/2026-1
 - **Sound switch:** one per device, in `shared/mute.js`. Games only need `<button id="soundBtn">`; the loader wires it. Never add a sound setting to a game.
 - **Sounds** are recordings, listed in `shared/sounds.js`. Never make a sound with code.
 
+### Themes and fonts
+
+Every player picks a theme (Matchbox, Kulfi, Slate), a font and colours under Settings, for their device only (`khelo-look` in localStorage). `index.html` puts `data-theme` and `data-font` on the page before the first paint.
+
+- Never write a shared colour as a hex value, in CSS, JS or an engine: use its name from `themes.css`, like `var(--ink)` or `var(--p-red)`. A new colour gets a name and a value in all three themes. `tests/engine/themes.mjs` checks this, and that text is easy to read.
+- `--ink` on `--paper` flips in Slate. Text on gold is `--on-gold`, on red `--on-red`, on a page `--on-field`. Outlines are `--line`. Things lying on the table (cards, chess pieces, drawings, QR codes) keep dark on light: `--crd-*`, `--piece-*`, `.art`, `--qr-*`.
+- Fonts: `var(--text)` and `font:var(--display-weight) 2em/1 var(--display)`. Never name a font.
+- A game's label colour comes from `labelColour(id)`, not from `LABELS`: a player may want one colour for all.
+- To see a theme, open Settings. To audit one: `KHELO_LOOK='{"theme":"slate","font":"clean"}' python3 tests/ui/layout_audit.py ludo`.
+
 ### Shared widgets
 
 **Any device, any role.** In code and in these docs, "TV" is shorthand for the big screen and "phone" for a player's device. Both can be a phone, tablet, laptop or TV. Text that players see never assumes a device: say "big screen", "your device", "your own screen".
@@ -159,7 +171,7 @@ The look is Indian matchbox labels; the design is `docs/superpowers/specs/2026-1
 
 **TV browsers are old.** A 2024 Samsung or LG has Chromium 108. Don't use newer CSS or JS, such as `color-mix()`: tint a colour with `linear-gradient(rgb(255 253 245/.7) 0 0),var(--c)`. `tests/engine/bigscreen.mjs` checks. Older than Chromium 105 gets a plain message in `index.html`.
 
-**Works offline and installs as an app.** `manifest.webmanifest`, `icons/`, and `sw.js` (network first, then the saved copy, so online is always the newest version). The fonts, Mukta and Shrikhand, are in `fonts/` (OFL), declared in `app/fonts.css`, so nothing loads from Google. The first visit saves every loaded file (`app/offline.js`). New file types need a content type in `server/server.js`.
+**Works offline and installs as an app.** `manifest.webmanifest`, `icons/`, and `sw.js` (network first, then the saved copy, so online is always the newest version). The fonts are in `fonts/` (OFL), declared in `app/fonts.css`, so nothing loads from Google. The first visit saves every loaded file (`app/offline.js`). New file types need a content type in `server/server.js`.
 
 **Short text.** Labels and headings stay short. An explanation goes behind an ⓘ that shows on hover, tap or focus (not a button): `<div class="infohead"><h2>Title</h2><span class="info" tabindex="0" aria-label="…">i<span class="tip">…</span></span></div>` (styles in online.css). Don't add explanatory paragraphs to screens.
 

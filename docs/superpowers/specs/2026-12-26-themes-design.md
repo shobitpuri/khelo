@@ -1,6 +1,6 @@
 # Themes, fonts and settings
 
-**Status:** mockups shown on 26 December 2026, waiting for the owner's pick. Nothing is built.
+**Status:** built on 27 December 2026, in 4.1.0. The owner kept Painted, Round and Clean, dropped Poster and Chalk for Arial, Segoe and Easy to read, and wanted the box or list button on Home. Slate's font became Clean.
 
 Why: some players find the matchbox colours too bold, and don't like the lettering. The owner likes the colours, so every player chooses. Three themes in total, done as carefully as the redesign.
 
