@@ -236,7 +236,7 @@ function think(G, pi) {
 
 /* ---------- what a player sees ---------- */
 
-const houseFace = ({ value }) => ({ id: 'house' + value, t: String(value), s: '\u2302', c: '#fff', bg: '#8d5a3b', colr: false, name: `House of ${value}` });
+const houseFace = ({ value }) => ({ id: 'house' + value, t: String(value), s: '\u2302', c: '#fff', bg: 'var(--p-brown)', colr: false, name: `House of ${value}` });
 const itemFace = item => (item.kind === 'card' ? stdFace(item.id) : houseFace(item));
 const tableOf = G => [{ title: G.phase === 'bid' ? 'Floor (after the bid)' : 'Floor', cards: G.floor.map(itemFace) }];
 

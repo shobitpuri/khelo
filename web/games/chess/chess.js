@@ -479,7 +479,7 @@ export function mount(root, ctx) {
     const { winner } = G.result;
     showResults(root, { title, text, colour: winner ? DISCS[winner] : '' });
     openOverlay('over');
-    if (winner) moments.win(root.querySelector('.s-winner'), { colour: '#ffb81c' });
+    if (winner) moments.win(root.querySelector('.s-winner'), { colour: 'var(--gold)' });
   }
 
   const toast = createToast($('toast'));

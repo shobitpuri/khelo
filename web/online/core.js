@@ -1,13 +1,13 @@
 import { matchBars } from '../games/shared/bars.js';
 import { showView } from '../app/view.js';
-import { LABELS } from '../app/labels.js';
+import { colourNow, labelColour } from '../app/look.js';
 import qrcode from './vendor/qrcode.js';
 import { REACTIONS, RULES } from './rules.js';
 
 export { REACTIONS, RULES };
 
 export const LEVELS = [['Easy', 1], ['Medium', 2], ['Hard', 3]];
-export const SEAT_COLORS = ['#e03a3e', '#1e9e57', '#f5b800', '#2563e0', '#8b45c7', '#f0781e'];
+export const SEAT_COLORS = ['var(--p-red)', 'var(--p-green)', 'var(--p-yellow)', 'var(--p-blue)', 'var(--p-purple)', 'var(--p-orange)'];
 export const TV_KEY = 'khelo-tv';
 export const PHONE_KEY = 'khelo-phone';
 
@@ -62,6 +62,6 @@ export function show(which) {
 }
 
 export function wearColour(game) {
-  shellEl.className = `ol on-${game ? LABELS[game].colour : 'navy'}`;
+  shellEl.className = `ol on-${game ? labelColour(game) : colourNow() || 'navy'}`;
   matchBars();
 }

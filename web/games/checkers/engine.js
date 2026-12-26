@@ -5,12 +5,12 @@ import { CELLS, NEIGHBORS, POINT_CELLS, SEATS, allMoves, destinations, hasWon } 
 
 export const COLORS = ['red', 'green', 'yellow', 'blue', 'purple', 'orange'];
 export const META = {
-  red:    { label: 'Red',    c: '#e03a3e', d: '#a51f25', on: '#ffffff' },
-  green:  { label: 'Green',  c: '#1e9e57', d: '#0f6b39', on: '#ffffff' },
-  yellow: { label: 'Yellow', c: '#f5b800', d: '#b07f00', on: '#2b1d00' },
-  blue:   { label: 'Blue',   c: '#2563e0', d: '#163f9c', on: '#ffffff' },
-  purple: { label: 'Purple', c: '#8b45c7', d: '#5a2486', on: '#ffffff' },
-  orange: { label: 'Orange', c: '#f0781e', d: '#a84a08', on: '#ffffff' }
+  red:    { label: 'Red',    c: 'var(--p-red)', d: '#a51f25', on: '#ffffff' },
+  green:  { label: 'Green',  c: 'var(--p-green)', d: '#0f6b39', on: '#ffffff' },
+  yellow: { label: 'Yellow', c: 'var(--p-yellow)', d: '#b07f00', on: '#2b1d00' },
+  blue:   { label: 'Blue',   c: 'var(--p-blue)', d: '#163f9c', on: '#ffffff' },
+  purple: { label: 'Purple', c: 'var(--p-purple)', d: '#5a2486', on: '#ffffff' },
+  orange: { label: 'Orange', c: 'var(--p-orange)', d: '#a84a08', on: '#ffffff' }
 };
 const STEP_MS = 200;
 const JUMP_MS = 170;

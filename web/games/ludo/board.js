@@ -1,9 +1,9 @@
 export const COLORS = ['red', 'green', 'yellow', 'blue'];
 export const META = {
-  red:    { label: 'Red',    c: '#e03a3e', d: '#a51f25', soft: '#fbd5d4', on: '#ffffff' },
-  green:  { label: 'Green',  c: '#1e9e57', d: '#0f6b39', soft: '#cfeedb', on: '#ffffff' },
-  yellow: { label: 'Yellow', c: '#f5b800', d: '#b07f00', soft: '#fdecb3', on: '#2b1d00' },
-  blue:   { label: 'Blue',   c: '#2563e0', d: '#163f9c', soft: '#d4e1fa', on: '#ffffff' }
+  red:    { label: 'Red',    c: 'var(--p-red)', d: '#a51f25', soft: 'var(--tint-red)', on: '#ffffff' },
+  green:  { label: 'Green',  c: 'var(--p-green)', d: '#0f6b39', soft: 'var(--tint-green)', on: '#ffffff' },
+  yellow: { label: 'Yellow', c: 'var(--p-yellow)', d: '#b07f00', soft: 'var(--tint-yellow)', on: '#2b1d00' },
+  blue:   { label: 'Blue',   c: 'var(--p-blue)', d: '#163f9c', soft: 'var(--tint-blue)', on: '#ffffff' }
 };
 
 export const START = { red: 0, green: 13, yellow: 26, blue: 39 };

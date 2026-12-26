@@ -10,7 +10,7 @@ const GRACE_S = 5;
 const REVIEW_S = 30;
 const LONGEST = 30;
 const MISSES = [0, 0.4, 0.18, 0.05];
-const YELLOW = '#f5b800';
+const YELLOW = 'var(--p-yellow)';
 
 const nameOf = (G, pi) => G.players[pi].name;
 const seconds = G => (G.rules && G.rules.time) || 60;

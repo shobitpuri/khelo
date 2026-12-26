@@ -45,8 +45,8 @@ export function openHostSheet() {
   if (!s) return;
   const seats = (s.seats || []).filter(seat => !seat.online || seat.cpuFor);
   const seatRows = seats.map(seat => seat.cpuFor
-    ? `<div class="phitem" style="--c:#8b45c7"><b>${esc(seat.name)}</b><small>The CPU is playing for them</small></div>`
-    : `<div class="phitem" style="--c:#e03a3e"><b>${esc(seat.name)}</b><small>Offline</small><div class="phbtns"><button class="phbtn" type="button" data-cpu="${esc(seat.id)}">Let the CPU play for them</button></div></div>`).join('');
+    ? `<div class="phitem" style="--c:var(--p-purple)"><b>${esc(seat.name)}</b><small>The CPU is playing for them</small></div>`
+    : `<div class="phitem" style="--c:var(--p-red)"><b>${esc(seat.name)}</b><small>Offline</small><div class="phbtns"><button class="phbtn" type="button" data-cpu="${esc(seat.id)}">Let the CPU play for them</button></div></div>`).join('');
   const inGame = s.phase === 'game';
   sheet(`<h2>Host controls</h2><p>Room ${esc(s.code)}</p>
     ${seatRows ? `<div class="phlist">${seatRows}</div>` : ''}

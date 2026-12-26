@@ -5,7 +5,7 @@ import { hasPrize, makeTicket } from './ticket.js';
 /* Tambola without a screen. */
 
 const FIRST_CALL_S = 2.5;
-const RED = '#e03a3e';
+const RED = 'var(--p-red)';
 
 export const PRIZES = [
   { key: 'early', label: 'Early Five', worth: 1 },

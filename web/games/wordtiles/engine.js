@@ -6,10 +6,10 @@ import { loadWords } from './words.js';
 
 export const COLORS = ['red', 'green', 'yellow', 'blue'];
 export const META = {
-  red:    { label: 'Red',    c: '#e03a3e', d: '#a51f25', on: '#ffffff' },
-  green:  { label: 'Green',  c: '#1e9e57', d: '#0f6b39', on: '#ffffff' },
-  yellow: { label: 'Yellow', c: '#f5b800', d: '#b07f00', on: '#2b1d00' },
-  blue:   { label: 'Blue',   c: '#2563e0', d: '#163f9c', on: '#ffffff' }
+  red:    { label: 'Red',    c: 'var(--p-red)', d: '#a51f25', on: '#ffffff' },
+  green:  { label: 'Green',  c: 'var(--p-green)', d: '#0f6b39', on: '#ffffff' },
+  yellow: { label: 'Yellow', c: 'var(--p-yellow)', d: '#b07f00', on: '#2b1d00' },
+  blue:   { label: 'Blue',   c: 'var(--p-blue)', d: '#163f9c', on: '#ffffff' }
 };
 export const LAY_MS = 220;
 const READ_MS = 350;
@@ -17,7 +17,7 @@ const THINK_MS = 700;
 export const RACK = 7;
 const SCORELESS = 6;
 const GOOD_SCORE = 30;
-const PURPLE = '#8b45c7';
+const PURPLE = 'var(--p-purple)';
 
 const turnOf = G => (G.over ? -1 : G.turn);
 const blank = tiles => tiles.map(() => '');

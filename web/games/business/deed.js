@@ -63,7 +63,7 @@ function shortHtml(deed) {
 
 export function deedHtml(deed, { note = '', short = false } = {}) {
   const sq = SQUARES[deed.i];
-  const frame = body => `<div class="deed${short ? ' short' : ''}" style="--g:${sq.g ? GROUPS[sq.g].c : '#e9c78f'}">${headHtml(deed.i, deed.houses)}<div class="deedtext">${note}${body}</div></div>`;
+  const frame = body => `<div class="deed${short ? ' short' : ''}" style="--g:${sq.g ? GROUPS[sq.g].c : 'var(--card)'}">${headHtml(deed.i, deed.houses)}<div class="deedtext">${note}${body}</div></div>`;
   if (VISITS[sq.t]) return frame(`<p>${VISITS[sq.t](sq)}</p>`);
   if (short) return frame(shortHtml(deed) + (note || !deed.owner ? '' : ownerHtml(deed)));
   return frame(rentHtml(deed) + costHtml(deed.i) + ownerHtml(deed));

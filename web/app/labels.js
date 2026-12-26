@@ -2,17 +2,17 @@ const PAPER = 'var(--paper)';
 const INK = 'var(--ink)';
 const ACCENT = 'var(--accent)';
 const LABEL = 'var(--label)';
-const RED = '#cf2a1a';
-const TEAL = '#00706d';
-const NAVY = '#23236b';
-const RANI = '#c4156b';
+const RED = 'var(--art-red)';
+const TEAL = 'var(--art-teal)';
+const NAVY = 'var(--art-navy)';
+const RANI = 'var(--art-rani)';
 const LINE = `stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"`;
 const PAWN = 'M0-34a13 13 0 0 1 8 23c2 12 6 20 13 28v9h-42v-9c7-8 11-16 13-28a13 13 0 0 1 8-23Z';
 
 const spread = (count, draw) => Array.from({ length: count }, (_, i) => draw(i)).join('');
 
 function text(x, y, size, value, fill = INK) {
-  return `<text x="${x}" y="${y}" text-anchor="middle" font-family="Mukta,sans-serif" font-weight="800" font-size="${size}" fill="${fill}">${value}</text>`;
+  return `<text x="${x}" y="${y}" text-anchor="middle" font-family="var(--text)" font-weight="800" font-size="${size}" fill="${fill}">${value}</text>`;
 }
 
 function pawn(x, y, scale, fill) {
@@ -99,7 +99,7 @@ export const LABELS = {
   },
   partychess: {
     colour: 'rani',
-    art: `${pawn(30, 66, 1.05, PAPER)}${pawn(90, 66, 1.05, '#2ba39c')}${pawn(60, 74, 1.4, ACCENT)}`
+    art: `${pawn(30, 66, 1.05, PAPER)}${pawn(90, 66, 1.05, 'var(--art-sea)')}${pawn(60, 74, 1.4, ACCENT)}`
   },
   wordtiles: {
     colour: 'teal',
@@ -207,5 +207,5 @@ export const LABELS = {
 };
 
 export function labelArt(id) {
-  return `<svg viewBox="0 0 120 120" aria-hidden="true">${LABELS[id].art}</svg>`;
+  return `<svg class="art" viewBox="0 0 120 120" aria-hidden="true">${LABELS[id].art}</svg>`;
 }

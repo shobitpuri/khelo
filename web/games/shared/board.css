@@ -2,7 +2,7 @@
 .side{display:contents}
 .dock{grid-area:dock;align-self:center;height:min(100%,7.5em)}
 .boardbox{container-type:size;grid-area:board;display:grid;place-items:center}
-.board{position:relative;width:min(100cqw,100cqh);aspect-ratio:1;border:3px solid var(--ink);border-radius:6px;background:var(--paper)}
+.board{position:relative;width:min(100cqw,100cqh);aspect-ratio:1;border:3px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
 .board svg.print{display:block;width:100%;height:100%}
 .player:not(.off){display:grid;grid-template:"chip name badge" auto "chip info badge" auto/auto minmax(0,1fr) auto;gap:0 .5em}
 .info{display:flex;grid-area:info;align-items:center;gap:.6em}
@@ -34,4 +34,4 @@
 .tok.mine{z-index:20}
 .tok.moving{z-index:40}
 .pawn{position:absolute;left:50%;bottom:4%;height:112%;overflow:visible;transform:translateX(-50%)}
-.pawn path{fill:var(--c);stroke:#1c1336;stroke-width:5;stroke-linejoin:round}
+.pawn path{fill:var(--c);stroke:var(--ink);stroke-width:5;stroke-linejoin:round}

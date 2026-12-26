@@ -3,6 +3,12 @@ import { esc, ordinal } from './util.js';
 const PAPER = '#fffdf5';
 const INK = '#1c1336';
 
+/* A colour may be one of the theme's names. */
+function written(colour) {
+  const [, name] = /^var\((--[\w-]+)\)$/.exec(colour) || [];
+  return name ? getComputedStyle(document.documentElement).getPropertyValue(name).trim() : colour;
+}
+
 function brightness(hex) {
   const [r, g, b] = [1, 3, 5].map(at => {
     const part = parseInt(hex.slice(at, at + 2), 16) / 255;
@@ -17,7 +23,8 @@ function contrast(a, b) {
 }
 
 export function textOn(colour) {
-  return contrast(colour, PAPER) >= contrast(colour, INK) ? PAPER : INK;
+  const plain = written(colour);
+  return contrast(plain, PAPER) >= contrast(plain, INK) ? PAPER : INK;
 }
 
 function rowHtml({ name, colour, note = '', place }, i) {

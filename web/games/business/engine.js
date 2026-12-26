@@ -303,7 +303,7 @@ function giveUp(G, tools) {
   G.outOrder.push(G.turn);
   G.debt = null;
   G.pendingMove = 0;
-  tools.step({ big: 'BANKRUPT!', mood: 'bad', text: `${player.name} is out of the game`, color: '#e03a3e', ids: [player.id] });
+  tools.step({ big: 'BANKRUPT!', mood: 'bad', text: `${player.name} is out of the game`, color: 'var(--p-red)', ids: [player.id] });
   if (alive(G).length === 1) finishGame(G, tools);
   else nextTurn(G);
   return true;

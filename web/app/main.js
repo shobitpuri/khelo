@@ -44,6 +44,10 @@ async function exposeTestHook() {
   window.__khelo = { ctx: contextFor };
 }
 
+document.getElementById('settingsBack').addEventListener('click', () => {
+  showView('');
+  setHash('');
+});
 startHome(openGame);
 window.addEventListener('hashchange', onHashChange);
 if (new URLSearchParams(location.search).has('frame')) hideLoading();

@@ -125,7 +125,7 @@ export function createKit(root, ctx, { engine, GAME, STORE_KEY, renderCenter, se
     const rows = G.podium.map(({ pi, note }) => ({ name: G.players[pi].name, colour: colorOf(pi), note }));
     showResults(root, { title: G.overTitle || 'Game over', text: youGrammar(G.msg), colour: rows.length ? rows[0].colour : '', rows });
     openOverlay('over');
-    moments.win(root.querySelector('.s-winner'), { colour: rows.length ? rows[0].colour : '#ffb81c' });
+    moments.win(root.querySelector('.s-winner'), { colour: rows.length ? rows[0].colour : 'var(--gold)' });
   }
 
   const toast = createToast($('toast'), youGrammar);

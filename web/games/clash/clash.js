@@ -29,7 +29,7 @@ export function mount(root, ctx) {
     const turns = `<svg class="dir${G.dir === 1 ? '' : ' back'}" viewBox="0 0 40 40" role="img" aria-label="Play goes ${G.dir === 1 ? 'clockwise' : 'anticlockwise'}"><path d="M8 20a12 12 0 1 1 4 9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M3 15l5 6 6-5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     return `<div class="pile">
       <span class="deck">${deckHtml(G.deck.length, 'big')}<span class="count">${G.deck.length} left</span></span>
-      <span class="top">${pileHtml(G.discard.map(clashFace), 'big')}<span class="now" style="--now:${COLOURS[G.color]};--on:${G.color === 'Y' ? '#1c1336' : '#fffdf5'}">${COLOUR_NAMES[G.color]}</span></span>
+      <span class="top">${pileHtml(G.discard.map(clashFace), 'big')}<span class="now" style="--now:${COLOURS[G.color]};--on:${G.color === 'Y' ? 'var(--ink)' : 'var(--paper)'}">${COLOUR_NAMES[G.color]}</span></span>
       ${turns}
     </div>`;
   }

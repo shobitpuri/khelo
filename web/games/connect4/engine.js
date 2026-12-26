@@ -2,8 +2,8 @@ import { chooseColumn } from './ai.js';
 import { COLS, ROWS, gridFrom, lineAt } from './rules.js';
 
 export const SIDES = [
-  { key: 'red', label: 'Red', c: '#e03a3e', on: '#ffffff' },
-  { key: 'yellow', label: 'Yellow', c: '#f5b800', on: '#2b1d00' }
+  { key: 'red', label: 'Red', c: 'var(--p-red)', on: '#ffffff' },
+  { key: 'yellow', label: 'Yellow', c: 'var(--p-yellow)', on: '#2b1d00' }
 ];
 
 const FALL_MS = 180;
@@ -83,7 +83,7 @@ function win(G, seat, line, tools) {
 
 function draw(G, tools) {
   G.result = { winner: null, line: [] };
-  tools.step({ big: 'DRAW!', text: 'The board is full', color: '#8b45c7', ids: [] });
+  tools.step({ big: 'DRAW!', text: 'The board is full', color: 'var(--p-purple)', ids: [] });
 }
 
 export function statusOf(G) {

@@ -1,27 +1,27 @@
-.crd{--r:calc(var(--cw)*.1);--ink:#1c1336;--edge:max(1.5px,calc(var(--cw)*.035));position:relative;display:inline-block;flex:none;width:var(--cw);aspect-ratio:5/7;border:var(--edge) solid var(--ink);border-radius:var(--r);background:#fffdf5;color:var(--ink2,#1c1336);font-family:Mukta,sans-serif;font-weight:800;line-height:1;overflow:hidden;user-select:none;-webkit-user-select:none}
+.crd{--r:calc(var(--cw)*.1);--ink:var(--crd-ink);--edge:max(1.5px,calc(var(--cw)*.035));position:relative;display:inline-block;flex:none;width:var(--cw);aspect-ratio:5/7;border:var(--edge) solid var(--ink);border-radius:var(--r);background:var(--crd-paper);color:var(--ink2,var(--crd-ink));font-family:var(--card-text);font-weight:800;line-height:1;overflow:hidden;user-select:none;-webkit-user-select:none}
 .crd .ix{position:absolute;left:4%;top:4%;display:flex;flex-direction:column;align-items:center;min-width:26%}
 .crd .ix b{font-size:calc(var(--cw)*.27);letter-spacing:-.04em}
 .crd .ix i{font-style:normal;font-size:calc(var(--cw)*.2)}
 .crd .ix2{left:auto;top:auto;right:4%;bottom:4%;transform:rotate(180deg)}
 .crd .pip{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--cw)*.45)}
 .crd.court .pip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--cw)*.03)}
-.crd.court .pip svg{width:calc(var(--cw)*.37);fill:#ffb81c;stroke:var(--ink);stroke-width:2.6;stroke-linejoin:round;overflow:visible}
+.crd.court .pip svg{width:calc(var(--cw)*.37);fill:var(--gold);stroke:var(--ink);stroke-width:2.6;stroke-linejoin:round;overflow:visible}
 .crd.court .pip i{font-style:normal;font-size:calc(var(--cw)*.4)}
 
-.crd.colr{background:var(--bg);box-shadow:inset 0 0 0 calc(var(--cw)*.055) #fffdf5;color:#fffdf5}
+.crd.colr{background:var(--bg);box-shadow:inset 0 0 0 calc(var(--cw)*.055) var(--crd-paper);color:var(--crd-paper)}
 .crd.colr .ix{left:9%;top:7%}
 .crd.colr .ix2{left:auto;top:auto;right:9%;bottom:7%}
 .crd.colr .ix b{font-size:calc(var(--cw)*.24);-webkit-text-stroke:calc(var(--cw)*.045) var(--ink);paint-order:stroke fill}
-.crd.colr .pip{inset:24% 16%;border:var(--edge) solid var(--ink);border-radius:50%;background:#fffdf5;transform:rotate(-24deg)}
+.crd.colr .pip{inset:24% 16%;border:var(--edge) solid var(--ink);border-radius:50%;background:var(--crd-paper);transform:rotate(-24deg)}
 .crd.colr .pip span{transform:rotate(24deg);color:var(--ink);font-size:calc(var(--cw)*.42)}
 .crd.colr.wide .ix b{font-size:calc(var(--cw)*.2)}
 .crd.colr.wide .pip span{font-size:calc(var(--cw)*.34)}
-.crd.wild .pip{background:conic-gradient(#e03a3e 0 25%,#2563e0 0 50%,#1e9e57 0 75%,#f5b800 0)}
-.crd.wild .pip span{color:#fffdf5;-webkit-text-stroke:calc(var(--cw)*.06) var(--ink);paint-order:stroke fill}
+.crd.wild .pip{background:conic-gradient(var(--p-red) 0 25%,var(--p-blue) 0 50%,var(--p-green) 0 75%,var(--p-yellow) 0)}
+.crd.wild .pip span{color:var(--crd-paper);-webkit-text-stroke:calc(var(--cw)*.06) var(--ink);paint-order:stroke fill}
 
-.crd.back{background:#cf2a1a;box-shadow:inset 0 0 0 calc(var(--cw)*.055) #fffdf5}
-.crd.back::before{content:'';position:absolute;inset:calc(var(--cw)*.11);border:max(1px,calc(var(--cw)*.02)) solid #fffdf5;border-radius:calc(var(--r)*.6)}
-.crd.back i{position:absolute;left:50%;top:50%;width:calc(var(--cw)*.36);aspect-ratio:1;border:var(--edge) solid var(--ink);background:#ffb81c;transform:translate(-50%,-50%) rotate(45deg)}
+.crd.back{background:var(--crd-back);box-shadow:inset 0 0 0 calc(var(--cw)*.055) var(--crd-paper)}
+.crd.back::before{content:'';position:absolute;inset:calc(var(--cw)*.11);border:max(1px,calc(var(--cw)*.02)) solid var(--crd-paper);border-radius:calc(var(--r)*.6)}
+.crd.back i{position:absolute;left:50%;top:50%;width:calc(var(--cw)*.36);aspect-ratio:1;border:var(--edge) solid var(--ink);background:var(--crd-mark);transform:translate(-50%,-50%) rotate(45deg)}
 
 .crdpile{position:relative;display:inline-grid}
 .crdpile > span{grid-area:1/1;line-height:0;transform:translate(var(--nudge),calc(var(--nudge)*-.6)) rotate(var(--tilt))}

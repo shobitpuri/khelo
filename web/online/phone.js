@@ -5,7 +5,8 @@ import { keepInside } from '../games/shared/fit.js';
 import { loadGame } from '../app/loader.js';
 import { GAMES } from '../app/registry.js';
 import { $o, LEVELS, PHONE_KEY, REACTIONS, RULES, app, esc, joinUrl, readJson, show, socketUrl, wearColour, writeJson } from './core.js';
-import { LABELS, labelArt } from '../app/labels.js';
+import { labelArt } from '../app/labels.js';
+import { labelColour } from '../app/look.js';
 
 import { createLink } from './link.js';
 import { boardHtml } from './boards.js';
@@ -411,7 +412,7 @@ function filterHtml() {
 }
 
 function gameHtml(id, s) {
-  return `<button class="phgame on-${LABELS[id].colour}" type="button" aria-pressed="${id === s.settings.game}" ${handler(() => command('game', { game: id }))}>${labelArt(id)}<span>${esc(GAMES[id].title)}</span></button>`;
+  return `<button class="phgame on-${labelColour(id)}" type="button" aria-pressed="${id === s.settings.game}" ${handler(() => command('game', { game: id }))}>${labelArt(id)}<span>${esc(GAMES[id].title)}</span></button>`;
 }
 
 export function lobbyHtml(s) {

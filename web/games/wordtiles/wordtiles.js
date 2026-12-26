@@ -339,7 +339,7 @@ export function mount(root, ctx) {
 
     $('log').innerHTML = G.log.length ? G.log.slice(0, 40).map(entry => {
       const who = entry.who >= 0 ? G.players[entry.who] : null;
-      const color = who ? META[who.color].c : '#cfc4ae';
+      const color = who ? META[who.color].c : 'var(--faint-2)';
       return `<li style="--c:${color}"><i></i><span><b>${esc(entry.text)}</b>${who ? ` <small>${esc(who.name)}</small>` : ''}</span>${entry.score !== undefined ? `<em>${entry.score}</em>` : ''}</li>`;
     }).join('') : '<li><span class="none">No words yet.</span></li>';
 

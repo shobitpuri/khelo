@@ -1,8 +1,8 @@
-:root{color-scheme:dark;--ink:#1c1336;--paper:#fffdf5;--paper2:#f3ead6;--muted:#5b5268}
+:root{color-scheme:dark;--paper2:var(--paper-2)}
 *{box-sizing:border-box;min-width:0}
-html{background:#1c1336;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{margin:0;min-height:100vh;background:#1c1336;color:var(--paper);font:500 16px/1.4 Mukta,system-ui,sans-serif;overflow-x:clip}
-:focus-visible{outline:3px solid #ffb81c;outline-offset:4px}
+html{background:var(--backdrop);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:var(--backdrop);color:var(--on-field);font:500 16px/1.4 var(--text);overflow-x:clip}
+:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .gamehost[hidden]{display:none}
 html.playing{overscroll-behavior:none}

@@ -1,7 +1,7 @@
 .table{grid-template:"players" auto "board" minmax(0,calc(113cqw - 1.7em)) "dock" minmax(4.4em,1fr)/minmax(0,1fr)}
 .players{display:grid;grid-area:players;grid-template-columns:repeat(auto-fit,minmax(7em,1fr));gap:.45em}
 .players .player:not(.off){grid-template:"chip name" auto "chip info" auto/auto minmax(0,1fr);position:relative;padding:.2em .5em}
-.players .badge{position:absolute;top:-.8em;right:.5em;background:var(--paper)}
+.players .badge{position:absolute;top:-.8em;right:.5em;background:var(--paper);color:var(--ink)}
 .dock{position:relative;justify-content:center;height:min(100%,5em);text-align:center}
 #star{display:block;width:min(100cqw,100cqh*.882);height:auto;overflow:visible;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform 420ms var(--slide)}
 #star .hole,#star .marble,#star .target{cursor:pointer}

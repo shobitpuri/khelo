@@ -1,0 +1,42 @@
+/* Every colour and font has a name here. A theme gives the names other values. */
+
+:root,[data-theme=matchbox]{
+  --ink:#1c1336;--paper:#fffdf5;--paper-rgb:255 253 245;--line:#1c1336;--gold:#ffb81c;--on-gold:#1c1336;--red:#cf2a1a;--on-red:#fffdf5;--leaf:#1f7a35;--navy:#23236b;--teal:#00706d;--rani:#c4156b;--alert:#a51f14;--card:#e9c78f;--card-edge:#c99c5b;--paper-2:#f3ead6;--paper-3:#efe3cb;--rule:#ddd2bd;--faint:#a89f93;--faint-2:#cfc4ae;--faint-3:#8b8296;--muted:#5b5268;--muted-2:#5d5470;--muted-3:#6b6179;--glow:#ffe7ac;--glow-2:#fbedc6;
+  --p-red:#e03a3e;--p-green:#1e9e57;--p-yellow:#f5b800;--p-blue:#2563e0;--p-purple:#8b45c7;--p-orange:#f0781e;--p-teal:#0b7285;--p-pink:#d6467f;--p-olive:#5c940d;--p-brown:#8d5a3b;--p-sky:#3fa7dd;--p-grey:#495057;--tint-red:#fbd5d4;--tint-green:#cfeedb;--tint-yellow:#fdecb3;--tint-blue:#d4e1fa;--row-red:#fde2e1;--row-yellow:#fff1c2;--row-green:#d9f2e2;--row-blue:#dce7fb;--row-orange:#ffe3cc;
+  --on-field:#fffdf5;--on-label-dark:#fffdf5;--on-label-gold:#1c1336;--accent-gold:#cf2a1a;--go-dark:#ffb81c;--on-go-dark:#1c1336;--go-gold:#1c1336;--on-go-gold:#fffdf5;--main:#ffb81c;--on-main:#1c1336;--pick:#ffb81c;--pick-gold:#1c1336;--pick-gold-edge:#fffdf5;--row-dark:#1c1336;--turn-dark:#ffb81c;--row-gold:#fffdf5;--turn-gold:#1c1336;--label-edge:#fffdf5;--quiet-edge:transparent;--lift:none;--art-ink:#1c1336;--art-paper:#fffdf5;--art-red:#cf2a1a;--art-teal:#00706d;--art-navy:#23236b;--art-rani:#c4156b;--art-sea:#2ba39c;--paint:#fffdf5;--paint-edge:#1c1336;--crd-ink:#1c1336;--crd-paper:#fffdf5;--crd-back:#cf2a1a;--crd-mark:#ffb81c;--qr-ink:#1c1336;--qr-paper:#fffdf5;--backdrop:#1c1336;
+  --label-red:#cf2a1a;--field-red:#871e1f;--veil-red:rgb(135 30 31/.84);--page-red:#cf2a1a;
+  --label-gold:#ffb81c;--field-gold:#1d1a51;--veil-gold:rgb(29 26 81/.84);--page-gold:#ffb81c;
+  --label-teal:#00706d;--field-teal:#074952;--veil-teal:rgb(7 73 82/.84);--page-teal:#00706d;
+  --label-navy:#23236b;--field-navy:#1d1a51;--veil-navy:rgb(29 26 81/.84);--page-navy:#23236b;
+  --label-rani:#c4156b;--field-rani:#801151;--veil-rani:rgb(128 17 81/.84);--page-rani:#c4156b;
+  --label-leaf:#1f7a35;--field-leaf:#1a4f2f;--veil-leaf:rgb(26 79 47/.84);--page-leaf:#1f7a35
+}
+[data-theme=kulfi]{
+  --ink:#40365a;--paper:#fffefb;--paper-rgb:255 254 251;--line:#6d6190;--gold:#f3c45f;--on-gold:#40365a;--red:#b8485a;--on-red:#fffefb;--leaf:#3f7d52;--navy:#4a5a94;--teal:#3b7f7c;--rani:#a8517f;--alert:#a83246;--card:#f3e2c6;--card-edge:#dcc49b;--paper-2:#f7f2ea;--paper-3:#f3ecdf;--rule:#e6ded1;--faint:#b3aabb;--faint-2:#d8d0c4;--faint-3:#a59bb2;--muted:#6a6080;--muted-2:#6a6080;--muted-3:#756b88;--glow:#fbecc6;--glow-2:#fbf1da;
+  --p-red:#dd6b72;--p-green:#56ab7f;--p-yellow:#efc04c;--p-blue:#6590dc;--p-purple:#a27fd0;--p-orange:#ea9a63;--p-teal:#4f97a3;--p-pink:#dc82a8;--p-olive:#8aac55;--p-brown:#a98268;--p-sky:#7dbfe2;--p-grey:#7d858d;--tint-red:#fbdedd;--tint-green:#dcf1e4;--tint-yellow:#fdf0c9;--tint-blue:#dfe8f9;--row-red:#fdeae9;--row-yellow:#fdf4d6;--row-green:#e4f4ea;--row-blue:#e6edfa;--row-orange:#fdecdd;
+  --on-field:#40365a;--on-label-dark:#40365a;--on-label-gold:#40365a;--accent-gold:#e2868a;--go-dark:#55467e;--on-go-dark:#fffefb;--go-gold:#55467e;--on-go-gold:#fffefb;--main:#55467e;--on-main:#fffefb;--pick:#55467e;--pick-gold:#55467e;--pick-gold-edge:#55467e;--row-dark:#cfc5de;--turn-dark:#55467e;--row-gold:#cfc5de;--turn-gold:#55467e;--label-edge:#fffefb;--quiet-edge:#6d6190;--lift:drop-shadow(0 6px 14px rgb(64 54 90/.16));--art-ink:#40365a;--art-paper:#fffefb;--art-red:#b8485a;--art-teal:#3b7f7c;--art-navy:#4a5a94;--art-rani:#a8517f;--art-sea:#5fb0a8;--paint:#fffefb;--paint-edge:#40365a;--crd-ink:#2c2440;--crd-paper:#fffefb;--crd-back:#d98a92;--crd-mark:#fbecc6;--qr-ink:#2c2440;--qr-paper:#fffefb;--backdrop:#fbe9e8;
+  --label-red:#f4c3c4;--field-red:#fbe9e8;--veil-red:rgb(251 233 232/.84);--page-red:#fbe9e8;
+  --label-gold:#f8dc9c;--field-gold:#fdf3da;--veil-gold:rgb(253 243 218/.84);--page-gold:#fdf3da;
+  --label-teal:#b9dfd4;--field-teal:#e5f4ef;--veil-teal:rgb(229 244 239/.84);--page-teal:#e5f4ef;
+  --label-navy:#c3d2ef;--field-navy:#e8eef9;--veil-navy:rgb(232 238 249/.84);--page-navy:#e8eef9;
+  --label-rani:#e2c8ea;--field-rani:#f5eaf8;--veil-rani:rgb(245 234 248/.84);--page-rani:#f5eaf8;
+  --label-leaf:#cde0b0;--field-leaf:#eef5e2;--veil-leaf:rgb(238 245 226/.84);--page-leaf:#eef5e2
+}
+[data-theme=slate]{
+  --ink:#ece6d8;--paper:#2f363d;--paper-rgb:47 54 61;--line:#7b838b;--gold:#e3bd68;--on-gold:#1d2227;--red:#e0897e;--on-red:#1d2227;--leaf:#6fae7e;--navy:#8c9ad6;--teal:#6fb3ae;--rani:#d07aa6;--alert:#e8988c;--card:#262c32;--card-edge:#3b434b;--paper-2:#383f47;--paper-3:#3a4149;--rule:#4a515a;--faint:#6d747c;--faint-2:#565d66;--faint-3:#7d848c;--muted:#b3b0a8;--muted-2:#b3b0a8;--muted-3:#a5a39c;--glow:#5a5038;--glow-2:#363d44;
+  --p-red:#d0605f;--p-green:#5ba97a;--p-yellow:#dcb557;--p-blue:#6b93dc;--p-purple:#a083cc;--p-orange:#d98a55;--p-teal:#5a9caa;--p-pink:#cf7da0;--p-olive:#88a65a;--p-brown:#a5826a;--p-sky:#79b4d2;--p-grey:#8b939b;--tint-red:#4d3737;--tint-green:#334a3e;--tint-yellow:#4b4530;--tint-blue:#34405a;--row-red:#443437;--row-yellow:#443f30;--row-green:#32433a;--row-blue:#333c4e;--row-orange:#473a30;
+  --on-field:#ece6d8;--on-label-dark:#ece6d8;--on-label-gold:#ece6d8;--accent-gold:#e3bd68;--go-dark:#e3bd68;--on-go-dark:#1d2227;--go-gold:#e3bd68;--on-go-gold:#1d2227;--main:#e3bd68;--on-main:#1d2227;--pick:#e3bd68;--pick-gold:#e3bd68;--pick-gold-edge:#e3bd68;--row-dark:#4a525b;--turn-dark:#e3bd68;--row-gold:#4a525b;--turn-gold:#e3bd68;--label-edge:#ece6d8;--quiet-edge:#7b838b;--lift:none;--art-ink:#171b1f;--art-paper:#ece6d8;--art-red:#c4534a;--art-teal:#2f7f7c;--art-navy:#4a5590;--art-rani:#b04a7c;--art-sea:#5fb0a8;--paint:#fffdf5;--paint-edge:#171b1f;--crd-ink:#171b1f;--crd-paper:#ece6d8;--crd-back:#6d3a3a;--crd-mark:#c9a659;--qr-ink:#171b1f;--qr-paper:#ece6d8;--backdrop:#2b2122;
+  --label-red:#5b3535;--field-red:#2b2122;--veil-red:rgb(43 33 34/.84);--page-red:#2b2122;
+  --label-gold:#584a2c;--field-gold:#28251d;--veil-gold:rgb(40 37 29/.84);--page-gold:#28251d;
+  --label-teal:#2f4f50;--field-teal:#1c2627;--veil-teal:rgb(28 38 39/.84);--page-teal:#1c2627;
+  --label-navy:#363c5c;--field-navy:#1f2230;--veil-navy:rgb(31 34 48/.84);--page-navy:#1f2230;
+  --label-rani:#54354b;--field-rani:#2a2028;--veil-rani:rgb(42 32 40/.84);--page-rani:#2a2028;
+  --label-leaf:#384c37;--field-leaf:#1f271f;--veil-leaf:rgb(31 39 31/.84);--page-leaf:#1f271f
+}
+
+:root,[data-font=painted]{--display:Shrikhand,serif;--display-weight:400;--text:Mukta,system-ui,sans-serif;--card-text:Mukta,sans-serif}
+[data-font=round]{--display:'Baloo 2',sans-serif;--display-weight:800;--text:'Baloo 2',system-ui,sans-serif;--card-text:'Baloo 2',sans-serif}
+[data-font=clean]{--display:Poppins,sans-serif;--display-weight:700;--text:Poppins,system-ui,sans-serif;--card-text:Poppins,sans-serif}
+[data-font=arial]{--display:Arial,Arimo,sans-serif;--display-weight:700;--text:Arial,Arimo,sans-serif;--card-text:Arial,Arimo,sans-serif}
+[data-font=segoe]{--display:'Segoe UI','Open Sans',sans-serif;--display-weight:700;--text:'Segoe UI','Open Sans',sans-serif;--card-text:'Segoe UI','Open Sans',sans-serif}
+[data-font=easy]{--display:Lexend,sans-serif;--display-weight:700;--text:Lexend,sans-serif;--card-text:Lexend,sans-serif}

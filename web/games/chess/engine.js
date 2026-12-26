@@ -104,8 +104,8 @@ function tellMove(G, { capture }, tools) {
   const victim = G.pos.turn;
   const name = nameOf(G, opponent(victim));
   const ids = [idOf(G, victim)];
-  if (kingInCheck(G.pos, victim)) tools.step({ big: 'CHECK!', text: `${name} puts ${nameOf(G, victim)} in check`, color: '#e03a3e', ids });
-  else if (capture && capture.toLowerCase() === 'q') tools.step({ big: 'QUEEN TAKEN!', mood: 'bad', text: `${name} captures the queen`, color: '#8b45c7', ids });
+  if (kingInCheck(G.pos, victim)) tools.step({ big: 'CHECK!', text: `${name} puts ${nameOf(G, victim)} in check`, color: 'var(--p-red)', ids });
+  else if (capture && capture.toLowerCase() === 'q') tools.step({ big: 'QUEEN TAKEN!', mood: 'bad', text: `${name} captures the queen`, color: 'var(--p-purple)', ids });
 }
 
 /* ---------- the end ---------- */
@@ -116,10 +116,10 @@ function end(G, result, tools) {
   G.offer = '';
   const { winner, reason } = result;
   if (!winner) {
-    tools.step({ big: 'DRAW!', text: REASONS[reason], color: '#8b45c7', ids: [] });
+    tools.step({ big: 'DRAW!', text: REASONS[reason], color: 'var(--p-purple)', ids: [] });
     return;
   }
-  const color = winner === 'w' ? '#f5b800' : '#2b1d12';
+  const color = winner === 'w' ? 'var(--p-yellow)' : '#2b1d12';
   tools.step({ big: reason === 'checkmate' ? 'CHECKMATE!' : 'WINNER!', text: resultText(G).text, color, ids: [idOf(G, winner)], win: true });
 }
 

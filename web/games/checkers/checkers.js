@@ -159,13 +159,13 @@ export function mount(root, ctx) {
       const owner = G ? G.board[i] : -1;
       const x = c.px.toFixed(3);
       const y = c.py.toFixed(3);
-      parts.push(`<circle class="hole" data-i="${i}" cx="${x}" cy="${y}" r=".46" fill="#f3ead6" stroke="${INK}" stroke-width=".08"/>`);
+      parts.push(`<circle class="hole" data-i="${i}" cx="${x}" cy="${y}" r=".46" fill="var(--paper-2)" stroke="${INK}" stroke-width=".08"/>`);
       if (targets.has(i)) {
-        parts.push(`<circle class="target" data-i="${i}" cx="${x}" cy="${y}" r=".56" fill="#ffb81c" stroke="${INK}" stroke-width=".12"/>`);
+        parts.push(`<circle class="target" data-i="${i}" cx="${x}" cy="${y}" r=".56" fill="var(--gold)" stroke="${INK}" stroke-width=".12"/>`);
       }
       if (owner >= 0) {
         const color = G.players[owner].color;
-        const lifted = i === selected ? `<circle cx="${x}" cy="${y}" r=".95" fill="#ffb81c" stroke="${INK}" stroke-width=".12"/>` : '';
+        const lifted = i === selected ? `<circle cx="${x}" cy="${y}" r=".95" fill="var(--gold)" stroke="${INK}" stroke-width=".12"/>` : '';
         const mine = !G.over && owner === G.turn && canAct();
         parts.push(`${lifted}<circle class="marble" data-i="${i}" cx="${x}" cy="${y}" r=".68" fill="${META[color].c}" stroke="${INK}" stroke-width="${mine ? '.17' : '.1'}"/>`);
       }

@@ -1,6 +1,6 @@
 import { chips } from './pots.js';
 
-const TIERS = [[500, '#1c1336'], [200, '#c4156b'], [100, '#1f7a35'], [40, '#cf2a1a'], [20, '#23236b'], [0, '#00706d']];
+const TIERS = [[500, 'var(--ink)'], [200, 'var(--rani)'], [100, 'var(--leaf)'], [40, 'var(--red)'], [20, 'var(--navy)'], [0, 'var(--teal)']];
 const PER_STACK = 4;
 
 const colourOf = amount => TIERS.find(([least]) => amount >= least)[1];

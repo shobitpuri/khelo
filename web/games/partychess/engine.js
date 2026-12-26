@@ -7,7 +7,7 @@ import { QUEEN, inCheck, kindOf, legalMoves, ownerOf, play, replay, resign, star
 export const ARRIVE_MS = 260;
 export const COLOURS = [0, 3, 2, 1];
 const THINK_MS = 450;
-const PURPLE = '#8b45c7';
+const PURPLE = 'var(--p-purple)';
 
 export const DRAW_REASONS = {
   stalemate: 'Stalemate: no legal move, but not in check.',

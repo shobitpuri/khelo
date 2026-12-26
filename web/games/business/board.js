@@ -1,14 +1,14 @@
 export const COLORS = ['red', 'green', 'yellow', 'blue'];
 export const META = {
-  red:    { label: 'Red',    c: '#e03a3e', d: '#a51f25', on: '#ffffff' },
-  green:  { label: 'Green',  c: '#1e9e57', d: '#0f6b39', on: '#ffffff' },
-  yellow: { label: 'Yellow', c: '#f5b800', d: '#b07f00', on: '#2b1d00' },
-  blue:   { label: 'Blue',   c: '#2563e0', d: '#163f9c', on: '#ffffff' }
+  red:    { label: 'Red',    c: 'var(--p-red)', d: '#a51f25', on: '#ffffff' },
+  green:  { label: 'Green',  c: 'var(--p-green)', d: '#0f6b39', on: '#ffffff' },
+  yellow: { label: 'Yellow', c: 'var(--p-yellow)', d: '#b07f00', on: '#2b1d00' },
+  blue:   { label: 'Blue',   c: 'var(--p-blue)', d: '#163f9c', on: '#ffffff' }
 };
 export const GROUPS = {
-  brown:  { label: 'Brown',  c: '#8d5a3b', house: 500 },
-  sky:    { label: 'Sky',    c: '#3fa7dd', house: 500 },
-  pink:   { label: 'Pink',   c: '#d6467f', house: 1000 },
+  brown:  { label: 'Brown',  c: 'var(--p-brown)', house: 500 },
+  sky:    { label: 'Sky',    c: 'var(--p-sky)', house: 500 },
+  pink:   { label: 'Pink',   c: 'var(--p-pink)', house: 1000 },
   orange: { label: 'Orange', c: '#ec7f1f', house: 1000 },
   red:    { label: 'Red',    c: '#d63a2f', house: 1500 },
   yellow: { label: 'Gold',   c: '#e0a800', house: 1500 },

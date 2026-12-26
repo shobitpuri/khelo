@@ -54,7 +54,7 @@ export function createMoments({ play: playSound = () => {}, silent = false, conf
   function win(el, { colour }) {
     return run(async moment => {
       feel('win', [40, 60, 40, 60, 120]);
-      confetti(confettiBox, [colour, '#ffb81c', '#fffdf5']);
+      confetti(confettiBox, [colour, 'var(--gold)', 'var(--paper)']);
       await play(moment, el, { transform: ['scale(.8) rotate(-6deg)', 'scale(1.18) rotate(3deg)', 'scale(1)'] }, 900, BOUNCE);
     });
   }

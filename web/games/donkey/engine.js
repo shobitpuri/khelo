@@ -6,7 +6,7 @@ import { colourOf } from '../shared/people.js';
 
 const THINK_MS = 800;
 const TRICK_STAYS_MS = 1600;
-const BROWN = '#8d5a3b';
+const BROWN = 'var(--p-brown)';
 
 const nameOf = (G, pi) => G.players[pi].name;
 const power = id => (rankOf(id) === 1 ? 14 : rankOf(id));

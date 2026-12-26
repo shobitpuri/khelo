@@ -9,11 +9,27 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#871f1f">
+<script>
+(function () {
+  var fonts = { matchbox: 'painted', kulfi: 'round', slate: 'clean' };
+  var bars = { kulfi: '#fbe9e8', slate: '#2b2122' };
+  var look = {};
+  try {
+    look = JSON.parse(localStorage.getItem('khelo-look')) || {};
+  } catch (e) {}
+  var theme = fonts[look.theme] ? look.theme : 'matchbox';
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.dataset.font = look.font || fonts[theme];
+  if (bars[theme]) document.querySelector('meta[name="theme-color"]').content = bars[theme];
+})();
+</script>
+<link rel="stylesheet" href="app/themes.css">
 <link rel="stylesheet" href="app/fonts.css">
 <link rel="stylesheet" href="app/base.css">
 <link rel="stylesheet" href="games/shared/label.css">
 <link rel="stylesheet" href="app/splash.css">
 <link rel="stylesheet" href="app/home.css">
+<link rel="stylesheet" href="app/settings.css">
 <link rel="stylesheet" href="app/bigscreen.css">
 <link rel="stylesheet" href="online/online.css">
 <link rel="stylesheet" href="games/shared/widgets.css">
@@ -35,7 +51,7 @@
 </script>
 <div id="splash" class="on-red" role="status" aria-label="Loading">
   <div class="m-box">
-    <div class="m-tray"><div class="m-sheet"><i class="m-piece" style="--c:#e03a3e"></i><i class="m-piece" style="--c:#1e9e57"></i><i class="m-piece" style="--c:#f5b800"></i><i class="m-piece" style="--c:#2563e0"></i></div></div>
+    <div class="m-tray"><div class="m-sheet"><i class="m-piece" style="--c:var(--p-red)"></i><i class="m-piece" style="--c:var(--p-green)"></i><i class="m-piece" style="--c:var(--p-yellow)"></i><i class="m-piece" style="--c:var(--p-blue)"></i></div></div>
     <div class="m-sleeve"><div class="m-label"><div class="m-pic"><svg viewBox="0 0 120 120" aria-hidden="true"><path transform="translate(46 66) scale(1.45)" d="M0-34a13 13 0 0 1 8 23c2 12 6 20 13 28v9h-42v-9c7-8 11-16 13-28a13 13 0 0 1 8-23Z" fill="var(--accent)" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/><g transform="translate(88 82) rotate(14)"><rect x="-20" y="-20" width="40" height="40" rx="8" fill="var(--paper)" stroke="var(--ink)" stroke-width="3.6"/><path d="M-9-10h0M9-10h0M-9 0h0M9 0h0M-9 10h0M9 10h0" stroke="var(--ink)" stroke-width="8" stroke-linecap="round"/></g></svg></div><div class="m-words"><b class="m-name">Khelo</b></div></div></div>
   </div>
 </div>
@@ -44,7 +60,8 @@
   <header class="home-top">
     <h1 class="m-display">Khelo</h1>
     <button class="soundbtn" id="homeSound" type="button"></button>
-    <a class="home-join" href="#join" data-online hidden>Join a game</a>
+    <a class="soundbtn" href="#settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.7"/><circle cx="8" cy="17" r="2.7"/></svg></a>
+    <a class="home-join" href="#join" data-online hidden>Join<span> a game</span></a>
   </header>
   <div class="home-players" id="players" role="group" aria-labelledby="playersTitle">
     <button class="home-layout" id="layout" type="button"></button>
@@ -55,7 +72,7 @@
   </div>
   <section class="m-box" id="box" aria-label="Chosen game">
     <div class="m-tray">
-      <div class="m-sheet home-pieces" aria-hidden="true"><i class="m-piece" style="--c:#e03a3e"></i><i class="m-piece" style="--c:#1e9e57"></i><i class="m-piece" style="--c:#f5b800"></i><i class="m-piece" style="--c:#2563e0"></i></div>
+      <div class="m-sheet home-pieces" aria-hidden="true"><i class="m-piece" style="--c:var(--p-red)"></i><i class="m-piece" style="--c:var(--p-green)"></i><i class="m-piece" style="--c:var(--p-yellow)"></i><i class="m-piece" style="--c:var(--p-blue)"></i></div>
       <div class="home-choices" inert>
         <a href="#big"><b>Big picture mode</b><span>The game on a big screen, everyone on their own device</span></a>
         <a href="#table"><b>Host a game</b><span>No big screen, everyone on their own device</span></a>
@@ -71,8 +88,15 @@
   </div>
 </main>
 
+<section class="settings on-red" id="settings" aria-labelledby="settingsTitle" hidden>
+  <header><button id="settingsBack" type="button" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 class="m-display" id="settingsTitle">Settings</h1></header>
+  <div role="group" aria-labelledby="themeTitle"><h2 id="themeTitle">Theme</h2><div class="setthemes"></div></div>
+  <div role="group" aria-labelledby="fontTitle"><h2 id="fontTitle">Font</h2><div class="setfonts"></div></div>
+  <div role="group" aria-labelledby="colourTitle"><h2 id="colourTitle">Colours</h2><div class="setcolours"></div><div class="setswatches"></div></div>
+</section>
+
 <section class="askbig on-navy" id="askBig" role="dialog" aria-modal="true" aria-labelledby="askTitle" aria-describedby="askText" hidden>
-  <svg viewBox="0 0 240 130" aria-hidden="true"><g stroke="#1c1336" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M96 104h48M120 88v16" fill="none"/><rect x="50" y="8" width="140" height="82" rx="8" fill="#fffdf5"/><rect x="62" y="20" width="58" height="58" fill="#cf2a1a"/><rect x="120" y="20" width="58" height="58" fill="#ffb81c"/><path transform="translate(91 56) scale(.78)" d="M0-34a13 13 0 0 1 8 23c2 12 6 20 13 28v9h-42v-9c7-8 11-16 13-28a13 13 0 0 1 8-23Z" fill="#fffdf5"/><rect x="132" y="32" width="34" height="34" rx="6" fill="#fffdf5"/><path d="M142 42h.01M156 42h.01M149 49h.01M142 56h.01M156 56h.01" fill="none" stroke-width="6"/><rect x="12" y="66" width="34" height="58" rx="7" fill="#00857f"/><rect x="194" y="66" width="34" height="58" rx="7" fill="#c4156b"/><path d="M25 114h8M207 114h8" fill="none" stroke="#fffdf5"/></g></svg>
+  <svg viewBox="0 0 240 130" aria-hidden="true"><g stroke="var(--ink)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M96 104h48M120 88v16" fill="none"/><rect x="50" y="8" width="140" height="82" rx="8" fill="var(--paper)"/><rect x="62" y="20" width="58" height="58" fill="var(--red)"/><rect x="120" y="20" width="58" height="58" fill="var(--gold)"/><path transform="translate(91 56) scale(.78)" d="M0-34a13 13 0 0 1 8 23c2 12 6 20 13 28v9h-42v-9c7-8 11-16 13-28a13 13 0 0 1 8-23Z" fill="var(--paper)"/><rect x="132" y="32" width="34" height="34" rx="6" fill="var(--paper)"/><path d="M142 42h.01M156 42h.01M149 49h.01M142 56h.01M156 56h.01" fill="none" stroke-width="6"/><rect x="12" y="66" width="34" height="58" rx="7" fill="#00857f"/><rect x="194" y="66" width="34" height="58" rx="7" fill="var(--rani)"/><path d="M25 114h8M207 114h8" fill="none" stroke="var(--paper)"/></g></svg>
   <h2 id="askTitle">Start big picture mode?</h2>
   <p id="askText">The game shows here, and everyone plays on their own device.</p>
   <div><button type="button" id="askYes">Yes, start</button><button type="button" id="askNo">No, thanks</button></div>

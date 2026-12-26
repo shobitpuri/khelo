@@ -3,7 +3,7 @@ import { colourOf as playerColour } from '../shared/people.js';
 
 /* Colour Clash without a screen. */
 
-export const COLOURS = { R: '#e03a3e', Y: '#f5b800', G: '#1e9e57', B: '#2563e0', K: '#1b1b1b' };
+export const COLOURS = { R: 'var(--p-red)', Y: 'var(--p-yellow)', G: 'var(--p-green)', B: 'var(--p-blue)', K: '#1b1b1b' };
 export const COLOUR_NAMES = { R: 'Red', Y: 'Yellow', G: 'Green', B: 'Blue' };
 const SYMBOLS = { S: '\u00D8', R: '\u21C4', D: '+2', W: '\u2605', F: '+4' };
 const VALUE_NAMES = { S: 'Skip', R: 'Reverse', D: 'Draw Two', W: 'Wild', F: 'Wild +4' };

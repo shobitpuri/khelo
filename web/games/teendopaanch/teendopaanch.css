@@ -5,10 +5,10 @@
 .tally :is(th,td){padding:.25em .6em;text-align:left;white-space:nowrap}
 .tally :is(th,td):last-child{text-align:right;font-variant-numeric:tabular-nums}
 .tally thead th{font-size:.85em;font-weight:600}
-.tally tbody tr{border-top:2px solid var(--ink)}
+.tally tbody tr{border-top:2px solid var(--line)}
 .tally tbody :is(th,td:last-child){font-weight:800}
 .tally tbody th{max-width:8em;overflow:hidden;text-overflow:ellipsis}
-.tally tbody th::before{content:'';display:inline-block;width:.65em;height:.65em;margin-right:.4em;border:2px solid var(--ink);border-radius:50%;background:var(--c)}
+.tally tbody th::before{content:'';display:inline-block;width:.65em;height:.65em;margin-right:.4em;border:2px solid var(--line);border-radius:50%;background:var(--c)}
 @container play (min-aspect-ratio:1/1) and (max-height:460px){
   .acts:has(:nth-child(4)){display:grid;grid-template-columns:1fr 1fr;gap:.3em}
   .acts:has(:nth-child(4)) .act{min-height:44px;padding:0 .8em}

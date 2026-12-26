@@ -1,6 +1,7 @@
 import { addPaceField } from '../games/shared/pace.js';
 import { ABOUT } from './about.js';
-import { LABELS, labelArt } from './labels.js';
+import { labelArt } from './labels.js';
+import { COLOURS, labelColour } from './look.js';
 import { GAMES } from './registry.js';
 
 const SHOWS_BOARD = new Set(['chess', 'partychess', 'connect4']);
@@ -74,9 +75,17 @@ function dressRules(root, id) {
   title.after(body);
 }
 
+function wearColour(root, id) {
+  root.querySelectorAll('.gamebody, .overlay').forEach(el => {
+    el.classList.remove(...COLOURS.map(colour => `on-${colour}`));
+    el.classList.add(`on-${labelColour(id)}`);
+  });
+}
+
 export function dressSheets(root, id) {
   dressSetup(root, id);
   dressRules(root, id);
   root.getElementById('setup').insertAdjacentHTML('afterend', resultsHtml(id));
-  root.querySelectorAll('.gamebody, .overlay').forEach(el => el.classList.add(`on-${LABELS[id].colour}`));
+  wearColour(root, id);
+  document.addEventListener('lookchanged', () => wearColour(root, id));
 }

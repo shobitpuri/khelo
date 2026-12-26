@@ -1,6 +1,6 @@
 .center{align-content:space-evenly;gap:.4em}
 .hmtop{display:flex;align-items:baseline;justify-content:center;gap:.8em;font-weight:600}
-.hmcat{font:400 1.5em/1.1 Shrikhand,serif}
+.hmcat{font:var(--display-weight) 1.5em/1.1 var(--display)}
 .hmbody{display:flex;align-items:center;justify-content:center;gap:1em 1.4em;width:94cqw}
 .hang{flex:none;width:min(26cqw,40cqh)}
 .hang .gallows{fill:none;stroke:var(--ink);stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
@@ -9,7 +9,7 @@
 .hang .face{stroke-width:3}
 .hmright{display:grid;flex:0 1 auto;justify-items:center;gap:.7em}
 .hmword{display:flex;flex-wrap:wrap;justify-content:center;gap:.3em}
-.hmword i{display:grid;place-items:center;width:1.15em;height:1.45em;border-bottom:4px solid var(--ink);font-size:min(7.4cqw,13cqh);font-style:normal;font-weight:800;line-height:1}
+.hmword i{display:grid;place-items:center;width:1.15em;height:1.45em;border-bottom:4px solid var(--line);font-size:min(7.4cqw,13cqh);font-style:normal;font-weight:800;line-height:1}
 .hmword i.gap{width:.5em;border:0}
 .hmword i.missed{color:var(--red)}
 .hmword i.new{animation:inked 240ms var(--arrive)}

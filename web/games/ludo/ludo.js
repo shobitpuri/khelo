@@ -56,7 +56,7 @@ export function mount(root, ctx) {
   }
 
   function drawBoard() {
-    const parts = ['<rect width="15" height="15" fill="#fffdf5"/>'];
+    const parts = ['<rect width="15" height="15" fill="var(--paper)"/>'];
     for (const color of COLORS) {
       const [y, x] = YARD_ORIGIN[color];
       const m = META[color];
@@ -67,7 +67,7 @@ export function mount(root, ctx) {
       const owner = COLORS.find(color => START[color] === index);
       parts.push(square(r, c, owner ? META[owner].c : PAPER));
       if (owner) parts.push(star(c + 0.5, r + 0.5, 0.32, PAPER));
-      if (STARS.includes(index)) parts.push(star(c + 0.5, r + 0.5, 0.36, '#ffb81c'));
+      if (STARS.includes(index)) parts.push(star(c + 0.5, r + 0.5, 0.36, 'var(--gold)'));
     });
     for (const color of COLORS) {
       HOME_COLUMN[color].forEach(([r, c]) => parts.push(square(r, c, META[color].c)));
@@ -76,7 +76,7 @@ export function mount(root, ctx) {
     parts.push(`<polygon points="6,6 9,6 7.5,7.5" fill="${META.green.c}"/>`);
     parts.push(`<polygon points="9,6 9,9 7.5,7.5" fill="${META.yellow.c}"/>`);
     parts.push(`<polygon points="6,9 9,9 7.5,7.5" fill="${META.blue.c}"/>`);
-    parts.push('<path d="M6 6L9 9M9 6L6 9M6 6h3v3h-3Z" fill="none" stroke="#1c1336" stroke-width=".07"/>');
+    parts.push('<path d="M6 6L9 9M9 6L6 9M6 6h3v3h-3Z" fill="none" stroke="var(--ink)" stroke-width=".07"/>');
     $('boardSvg').innerHTML = parts.join('');
   }
 

@@ -8,9 +8,9 @@ const RESULT_MS = 4200;
 
 export const ROLES = [
   { key: 'raja', name: 'Raja', points: 1000, color: '#d99a00', icon: '👑', tip: 'Sit back. You get 1000 points.' },
-  { key: 'mantri', name: 'Mantri', points: 800, color: '#2563e0', icon: '📜', tip: 'Find the Chor to keep your 800 points.' },
-  { key: 'chor', name: 'Chor', points: 0, color: '#e03a3e', icon: '🦹', tip: 'Act innocent! If the Mantri picks wrong, you take their 800.' },
-  { key: 'sipahi', name: 'Sipahi', points: 500, color: '#1e9e57', icon: '🛡️', tip: 'Keep a straight face. You get 500 points.' }
+  { key: 'mantri', name: 'Mantri', points: 800, color: 'var(--p-blue)', icon: '📜', tip: 'Find the Chor to keep your 800 points.' },
+  { key: 'chor', name: 'Chor', points: 0, color: 'var(--p-red)', icon: '🦹', tip: 'Act innocent! If the Mantri picks wrong, you take their 800.' },
+  { key: 'sipahi', name: 'Sipahi', points: 500, color: 'var(--p-green)', icon: '🛡️', tip: 'Keep a straight face. You get 500 points.' }
 ];
 const [RAJA, MANTRI, CHOR, SIPAHI] = [0, 1, 2, 3];
 const OPEN = [RAJA, MANTRI];

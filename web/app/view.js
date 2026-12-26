@@ -3,6 +3,7 @@ import { refreshHome } from './home.js';
 import { forgetFinished, remember } from './progress.js';
 import { GAMES } from './registry.js';
 import { isLoaded, loadGame, mountGame } from './loader.js';
+import { showSettings } from './settings.js';
 import { hideLoading, showLoading } from './splash.js';
 
 const hosts = {};
@@ -71,15 +72,20 @@ async function openGame(id, fresh) {
 }
 
 export function showView(id, fresh = false) {
-  current = GAMES[id] ? id : '';
+  current = GAMES[id] || id === 'settings' ? id : '';
+  const isGame = !!GAMES[current];
   for (const key in hosts) {
     hosts[key].hidden = key !== current;
     if (key !== current) contexts[key].table.pause();
   }
   document.getElementById('menu').hidden = !!current;
-  document.documentElement.classList.toggle('playing', !!current && !bigScreenFrame);
+  document.getElementById('settings').hidden = current !== 'settings';
+  document.documentElement.classList.toggle('playing', isGame && !bigScreenFrame);
   window.scrollTo(0, 0);
-  if (current) {
+  if (current === 'settings') {
+    document.title = 'Settings';
+    showSettings();
+  } else if (isGame) {
     document.title = GAMES[current].title;
     remember(current);
     openGame(current, fresh);

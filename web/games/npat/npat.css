@@ -1,20 +1,20 @@
 .center{align-content:space-evenly;overflow:auto}
-.npletter b{display:block;font:400 min(38cqw,40cqh)/1 Shrikhand,serif;animation:printed 320ms var(--arrive)}
-.npstop{margin:0;color:var(--red);font:400 1.6em/1.1 Shrikhand,serif;text-align:center}
+.npletter b{display:block;font:var(--display-weight) min(38cqw,40cqh)/1 var(--display);animation:printed 320ms var(--arrive)}
+.npstop{margin:0;color:var(--red);font:var(--display-weight) 1.6em/1.1 var(--display);text-align:center}
 .npcats{display:none}
 .npround{margin:0;font-weight:600}
 .npreview{width:100%}
 .nphead{margin:0 0 .4em;font-weight:600;text-align:center}
-.nphead b{font:400 1.7em/1 Shrikhand,serif}
+.nphead b{font:var(--display-weight) 1.7em/1 var(--display)}
 .npscroll{overflow-x:auto}
 .npreview table{width:100%;border-collapse:collapse}
-.npreview th,.npreview td{padding:.3em .45em;border:2px solid var(--ink);line-height:1.15;text-align:left;vertical-align:top}
+.npreview th,.npreview td{padding:.3em .45em;border:2px solid var(--line);line-height:1.15;text-align:left;vertical-align:top}
 .npreview tr > th:first-child{box-shadow:inset .4em 0 0 var(--c);padding-left:.8em}
 .npreview tr:first-child > th:first-child{box-shadow:none}
 .npreview td span{display:block;font-weight:700}
 .npreview td em{display:block;font-size:max(13px,.85em);font-style:normal}
 .npreview td.ten{background:#cfe9d6}
-.npreview td.five{background:#ffe7ac}
+.npreview td.five{background:var(--glow)}
 .npreview td.struck span{text-decoration:line-through}
 .npreview td.sum{font-size:1.2em;font-weight:800;text-align:center}
 @container play (max-aspect-ratio:1/1) and (max-height:700px){.npround{display:none}.center khelo-match{margin-top:1em}}

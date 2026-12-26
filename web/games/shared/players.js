@@ -1,5 +1,5 @@
-export const INK = '#1c1336';
-export const PAPER = '#fffdf5';
+export const INK = 'var(--ink)';
+export const PAPER = 'var(--paper)';
 
 const PAWN = 'M0-34a13 13 0 0 1 8 23c2 12 6 20 13 28v9h-42v-9c7-8 11-16 13-28a13 13 0 0 1 8-23Z';
 

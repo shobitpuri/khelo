@@ -122,7 +122,7 @@ export function mount(root, ctx) {
       const cy = ay + (by - ay) * s;
       rungs += `M${(cx + nx).toFixed(3)} ${(cy + ny).toFixed(3)}L${(cx - nx).toFixed(3)} ${(cy - ny).toFixed(3)}`;
     }
-    return `<g stroke-linecap="round"><path d="${rails}${rungs}" stroke="${INK}" stroke-width=".17"/><path d="${rails}${rungs}" stroke="#e9c78f" stroke-width=".08"/></g>`;
+    return `<g stroke-linecap="round"><path d="${rails}${rungs}" stroke="${INK}" stroke-width=".17"/><path d="${rails}${rungs}" stroke="var(--card)" stroke-width=".08"/></g>`;
   }
 
   function drawBoard() {
@@ -131,7 +131,7 @@ export function mount(root, ctx) {
       const [x, y] = cellXY(n);
       const row = Math.floor((n - 1) / 10);
       const col = Math.floor(x);
-      const fill = n === 100 ? '#ffb81c' : (row + col) % 2 ? ROW_TINTS[row % ROW_TINTS.length] : PAPER;
+      const fill = n === 100 ? 'var(--gold)' : (row + col) % 2 ? ROW_TINTS[row % ROW_TINTS.length] : PAPER;
       parts.push(`<rect x="${x - 0.5}" y="${y - 0.5}" width="1" height="1" fill="${fill}"/>`);
     }
     for (const bottom in LADDERS) parts.push(drawLadder(+bottom, LADDERS[bottom]));
@@ -140,7 +140,7 @@ export function mount(root, ctx) {
     parts.push(`<path d="M${fx - 0.26} ${fy + 0.22}l-.04-.34.17.13.13-.22.13.22.17-.13-.04.34z" fill="${PAPER}" stroke="${INK}" stroke-width=".04"/>`);
     for (let n = 1; n <= 100; n++) {
       const [x, y] = cellXY(n);
-      parts.push(`<text x="${x - 0.42}" y="${y - 0.2}" font-size=".26" font-weight="700" stroke="${PAPER}" stroke-width=".09" stroke-linejoin="round" paint-order="stroke" fill="${INK}" font-family="Mukta,sans-serif">${n}</text>`);
+      parts.push(`<text x="${x - 0.42}" y="${y - 0.2}" font-size=".26" font-weight="700" stroke="${PAPER}" stroke-width=".09" stroke-linejoin="round" paint-order="stroke" fill="${INK}" font-family="var(--text)">${n}</text>`);
     }
     $('boardSvg').innerHTML = parts.join('');
   }

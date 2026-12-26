@@ -11,5 +11,5 @@
 .mark.fresh path{stroke-dasharray:1 2;animation:mark 230ms cubic-bezier(.45,.05,.4,1) var(--since) backwards}
 .mark.fresh path + path{animation-delay:calc(var(--since) + 230ms)}
 .tttnote{margin:0;font-weight:600}
-@media (hover:hover) and (pointer:fine){.sq.open:hover{background:#ffe7ac}}
+@media (hover:hover) and (pointer:fine){.sq.open:hover{background:var(--glow)}}
 @keyframes mark{from{stroke-dashoffset:1}}
