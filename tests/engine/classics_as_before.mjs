@@ -36,8 +36,8 @@ function randomTrade(G, seat) {
 const GAMES = {
   snakes: {
     players: [2, 3, 4],
-    /* Since 4.0.2 a 6 only opens, so this compares games without that rule. */
-    rules: () => ({ drama: flag(), sixToStart: false, bounce: flag(), threeSixes: flag() }),
+    /* Since then a 6 only opens, and gives no second roll when it can't be used: games without those two. */
+    rules: () => ({ drama: flag(), sixToStart: false, bounce: true, threeSixes: flag() }),
     action: () => ({ a: 'roll' }),
     was: ({ game, lastRoll }) => ({ ...some(game, ['pos', 'turn', 'dice', 'over', 'msg', 'dry']), rolled: game.rolled || {}, events: game.events || {}, lastRoll }),
     is: G => some(G, ['pos', 'turn', 'dice', 'over', 'msg', 'dry', 'rolled', 'events', 'lastRoll']),

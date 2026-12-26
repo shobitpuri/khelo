@@ -121,14 +121,9 @@ function roll(G, tools) {
     walk(G, path, again, tools);
     return;
   }
-  const need = `${name} needs exactly ${GOAL - G.pos[color]} to finish.`;
-  pause(tools, need + (again ? ' Roll again.' : ''), NOTICE_MS);
-  if (!again) {
-    nextTurn(G);
-    return;
-  }
-  G.dice = null;
-  G.msg = `${need} Roll again.`;
+  /* Even a 6 gives no second roll when it can't be used. */
+  pause(tools, `${name} needs exactly ${GOAL - G.pos[color]} to finish. Turn passes.`, NOTICE_MS);
+  nextTurn(G);
 }
 
 /* The 6 only opens: the next roll moves. */

@@ -31,6 +31,23 @@ const roll = (G, value) => engine.act(G, G.turn, { a: 'roll' }, createTools(() =
 
 {
   const G = start({});
+  Object.assign(G, { pos: { red: 99, yellow: 40 }, opened: { red: true, yellow: true } });
+  roll(G, 6);
+  check('a 6 that is too big gives no second roll', G.pos.red === 99 && G.turn === 1, G);
+  roll(G, 2);
+  roll(G, 1);
+  check('and the exact number still wins', G.over && G.pos.red === 100, G.pos);
+}
+
+{
+  const G = start({ bounce: true });
+  Object.assign(G, { pos: { red: 97, yellow: 40 }, opened: { red: true, yellow: true } });
+  roll(G, 6);
+  check('with bouncing on, a 6 moves you, so you roll again', G.pos.red === 97 && G.turn === 0, G);
+}
+
+{
+  const G = start({});
   delete G.opened;
   roll(G, 6);
   check('a game that was running before the change goes on', G.opened.red && G.pos.red === 0, G);
