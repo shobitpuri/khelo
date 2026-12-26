@@ -28,7 +28,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - **Play everything**, on a phone, a laptop and the TV, and with friends far away. The TV question (3.3.0) has not been tried on a real TV yet: ask for the make and year.
 - **A poker chip sound**, if they want one: `STAND_INS` in `sounds.js` borrows the chess piece.
 - **Five games they asked for on 24 December.** Rules not found, or sources disagree, so not built: Patte pe Patta, Open Seep and Bichaan (no written rules), American Speed (no game by that name; is it plain Speed?), Rummy 21 (sources disagree on scoring). Bhabhi is the same game as our Donkey, almost rule for rule: ask if they want anything different.
-- **Single player games, asked for on 26 December, not built yet.** Mahjong tile matching, Snake, falling blocks, brick breaker, and Hangman alone, each with a multiplayer form too. Proposed: everyone gets the same challenge, in turns on one screen, at the same time on own devices, best score wins. Extra games suggested: Memory, Solitaire, Number merge, Sudoku, Mines, Five Letters, Carrom. Wait for their yes, then write the design.
+- **Games to play alone, asked for on 26 December, not built yet.** Theirs: Mahjong tile matching, and Hangman alone, each with a multiplayer form. Proposed: everyone gets the same challenge, in turns on one screen, at the same time on own devices, best score wins. Suggested: Solitaire, Memory, Marble Solitaire, Sudoku, Carrom. Wait for their yes, then write the design.
 
 ## The owner's bar
 
@@ -84,6 +84,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Score bars drawn as a line with a dot | They didn't look like matches |
 | Matchbox handling and shaking, match strikes, dhol for wins, tabla, cheering, rocket, sparkler, crackers, party popper, coins, pots and pans, applause, and six symphony finales (Musopen) | Passed over by ear |
 | Keeping the host's phone as the brain, with direct connections between phones | A bandage on a design that can't do what they want |
+| Video games (Snake, falling blocks, brick breaker) | Khelo stays with indoor games: boards, cards, pen and paper (26 December) |
 | Sections on the menu | From the first live test, before the redesign |
 
 ## Where things are
@@ -134,7 +135,6 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - Look at the pictures. The first devices test passed while the phone board was broken, because it only looked for things cut off.
 - `minmax(0,100cqw - 1.5em)` is invalid without `calc()`, and the whole grid is dropped silently.
 - A container no longer traps `position: fixed` children by itself. `.gamebody` needs `contain: layout`.
-
 - `.gamehost[hidden]` must stay `display:none` (`base.css`). Without it, a game left from its setup screen covers Home and blocks every tap.
 - `--ink` and `--paper` mean something else in the old online screens. The new ones live on the `on-*` classes.
 - A new test proves nothing until you have seen it fail with the fix removed.
