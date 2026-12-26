@@ -77,8 +77,10 @@ with sync_playwright() as p:
     check("No goes to the games, ready to play", not asked(tv) and tv.evaluate(FOCUSED) == "play")
     tv.keyboard.press("ArrowUp")
     check("the remote moves around the games too", tv.evaluate(FOCUSED).startswith("card-"), tv.evaluate(FOCUSED))
+    here = tv.evaluate(FOCUSED)
     tv.keyboard.press("ArrowRight")
-    check("sideways too", tv.evaluate(FOCUSED) == "card-atlas", tv.evaluate(FOCUSED))
+    beside = tv.evaluate("id => document.getElementById(id).parentElement.nextElementSibling.firstElementChild.id", here)
+    check("sideways too", tv.evaluate(FOCUSED) == beside, [here, tv.evaluate(FOCUSED), beside])
     picture(tv, "home")
     tv.context.close()
 

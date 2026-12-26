@@ -66,6 +66,10 @@
   .tvclose{order:2}
   .tvall li{overflow-wrap:anywhere}
 }
+@media (max-width:1100px) and (min-width:601px) and (min-height:501px){
+  .tvall{gap:.35em}
+  .tvall li{grid-template-rows:auto auto;padding:.3em .15em .15em;font-size:.76em}
+}
 @media (max-width:600px){
   .tvall{grid-template-columns:repeat(4,minmax(0,1fr))}
 }

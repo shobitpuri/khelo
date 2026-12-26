@@ -2,7 +2,7 @@
 import sys
 from helpers import *
 
-GAMES = ["Ludo", "Snakes & Ladders", "Business", "Chess", "Party Chess", "Word Tiles", "Chinese Checkers", "Connect 4", "Colour Clash", "Bluff", "Donkey", "Tambola", "Seep", "Teen Do Paanch", "Teen Patti", "Poker", "Name Place Animal Thing", "Tic Tac Toe", "Raja Mantri Chor Sipahi", "Dots and Boxes", "Hangman", "Atlas"]
+GAMES = ["Ludo", "Snakes & Ladders", "Business", "Chess", "Party Chess", "Word Tiles", "Chinese Checkers", "Connect 4", "Colour Clash", "Bluff", "Donkey", "Tambola", "Seep", "Teen Do Paanch", "Teen Patti", "Poker", "Name Place Animal Thing", "Tic Tac Toe", "Raja Mantri Chor Sipahi", "Dots and Boxes", "Hangman", "Atlas", "Mahjong Tiles", "Solitaire", "Memory", "Marble Solitaire", "Sudoku"]
 SIZES = [(390, 844), (360, 640), (844, 390), (1280, 720)]
 RESULTS = """async players => {
   const { showResults } = await import('/games/shared/results.js');
@@ -16,6 +16,8 @@ RESULTS = """async players => {
 }"""
 PRESS_LOBBY = "() => document.querySelector('.gamehost.device').shadowRoot.getElementById('changePlayers').click()"
 IN_LOBBY = "You're the host"
+NO_CPUS = ("Mahjong Tiles", "Solitaire", "Marble Solitaire", "Sudoku")
+ALONE = ("Hangman", "Memory", *NO_CPUS)
 problems = 0
 
 
@@ -35,22 +37,30 @@ def host_a_room(browser):
     return host
 
 
+def add_and_remove_a_cpu(host, title):
+    cpus = host.text_content(".phstep output")
+    check(f"{title}: no CPU player is added for you", cpus == "0", cpus)
+    host.click("button[aria-label='One more CPU player']")
+    host.wait_for_timeout(250)
+    added = host.text_content(".phstep output")
+    host.click("button[aria-label='One less CPU player']")
+    host.wait_for_timeout(250)
+    check(f"{title}: + adds one CPU player and − takes one away", [added, host.text_content(".phstep output")] == ["1", "0"], added)
+
+
 def every_game(browser, titles):
     host = host_a_room(browser)
     for title in titles:
         tap(host, title)
         host.locator("#phoneMain button", has_text="Start " + title).wait_for()
         host.wait_for_timeout(300)
-        cpus = host.text_content(".phstep output")
-        check(f"{title}: no CPU player is added for you", cpus == "0", cpus)
-        host.click("button[aria-label='One more CPU player']")
-        host.wait_for_timeout(250)
-        added = host.text_content(".phstep output")
-        host.click("button[aria-label='One less CPU player']")
-        host.wait_for_timeout(250)
-        check(f"{title}: + adds one CPU player and − takes one away", [added, host.text_content(".phstep output")] == ["1", "0"], added)
+        if title in NO_CPUS:
+            check(f"{title}: no CPU players to add", host.locator(".phstep").count() == 0)
+        else:
+            add_and_remove_a_cpu(host, title)
         why = host.locator(".pherr")
-        check(f"{title}: and it says why, right by the button", "Add a CPU player or wait for a friend" in why.inner_text() and why.bounding_box()["y"] < 844 - 120, why.bounding_box())
+        alone = title in ALONE
+        check(f"{title}: one player can start" if alone else f"{title}: and it says why, right by the button", why.count() == 0 if alone else "Add a CPU player or wait for a friend" in why.inner_text() and why.bounding_box()["y"] < 844 - 120, why.all_inner_texts())
         start = host.locator("#phoneMain button", has_text="Start " + title).bounding_box()
         strip = host.locator(".phreacts").bounding_box()
         check(f"{title}: the emoji row never covers Start", start["y"] + start["height"] <= strip["y"], [start, strip])
