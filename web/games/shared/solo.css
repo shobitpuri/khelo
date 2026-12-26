@@ -4,8 +4,6 @@
 .solo.alone .seats{display:none}
 .solo .status{display:none}
 .solo .center{display:grid;grid-template-rows:auto minmax(0,1fr);align-content:stretch;justify-items:stretch;gap:.4em;padding:.5em}
-.solo .center:not(:has(.sohead)){grid-template-rows:minmax(0,1fr)}
-.solo .center:not(:has(.sohead)) > *{container:none}
 .sohead{display:flex;align-items:center;justify-content:space-between;gap:.8em;min-height:1.7em;padding:0 .2em}
 .sohead:has(.sotext:empty):has(.sotime:empty){display:none}
 .sotext{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .7em;line-height:1.2}

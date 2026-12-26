@@ -4,6 +4,8 @@ import { GAMES } from '../../app/registry.js';
 import { createKit } from '../kit/kit.js';
 import { shake } from '../shared/pieces.js';
 import { colourOf } from '../shared/people.js';
+import { esc } from '../shared/util.js';
+import { youGrammar } from '../shared/wording.js';
 import { engine, pairsText, triesText } from './engine.js';
 
 const PICTURES = Object.keys(GAMES).filter(id => !['marbles', 'mahjong', 'memory'].includes(id));
@@ -33,7 +35,12 @@ export function mount(root, ctx) {
 
   function build(box, G) {
     const cards = G.faces.map((_, i) => `<button type="button" class="mem" data-i="${i}" style="--k:${i}"><span class="memin"><span class="memback"><i></i></span><span class="memface"></span></span></button>`).join('');
-    box.innerHTML = `<div class="memtable n${G.faces.length}">${cards}</div>`;
+    box.innerHTML = `<div class="sohead"><div class="sotext"></div></div><div class="memstage"><div class="memtable n${G.faces.length}">${cards}</div></div>`;
+  }
+
+  function headHtml(G) {
+    if (G.players.length > 1) return `<span>${esc(youGrammar(G.msg))}</span>`;
+    return `<b>${triesText(G.tries)}</b><span>${G.scores[0]} of ${pairsText(G.faces.length / 2)}</span>`;
   }
 
   function tap(event) {
@@ -74,6 +81,7 @@ export function mount(root, ctx) {
       shown = key;
       build(box, G);
     }
+    box.querySelector('.sotext').innerHTML = headHtml(G);
     box.querySelectorAll('.mem').forEach((card, i) => drawCard(card, G, i));
   }
 

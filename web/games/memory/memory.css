@@ -1,3 +1,4 @@
+.memstage{container:memory/size;display:grid;place-items:center;min-height:0}
 .memtable{--cols:4;--rows:6;--gap:min(2.4cqw,1.8cqh);--w:min((100cqw - var(--gap)*(var(--cols) - 1))/var(--cols),(100cqh - var(--gap)*(var(--rows) - 1))/var(--rows)/1.12);display:grid;grid-template-columns:repeat(var(--cols),var(--w));gap:var(--gap);place-content:center;align-self:center}
 .memtable.n16{--rows:4}
 .memtable.n36{--cols:6;--rows:6}
@@ -13,4 +14,4 @@
 .mem.found .memface{outline:max(4px,.8cqmin) solid var(--c);outline-offset:0;opacity:.62}
 .mem.found .memin{transform:rotateY(180deg) scale(.93)}
 .mem:active:not(.up) .memin{transform:scale(.95)}
-@container solo (min-aspect-ratio:1/1){.memtable.n24{--cols:6;--rows:4}.memtable.n36{--cols:9;--rows:4}}
+@container memory (min-aspect-ratio:1/1){.memtable.n24{--cols:6;--rows:4}.memtable.n36{--cols:9;--rows:4}}

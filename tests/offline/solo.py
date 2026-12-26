@@ -1,0 +1,274 @@
+"""Plays the games for one, or for everyone in turns, on one screen: with taps, drags and keys."""
+import os
+import sys
+from playwright.sync_api import sync_playwright
+
+BASE = os.environ.get("KHELO_URL", "http://127.0.0.1:8080")
+problems = 0
+
+
+def check(name, ok, detail=""):
+    global problems
+    problems += not ok
+    print("PASS" if ok else "FAIL", name, "" if ok else detail)
+
+
+def open_game(browser, game, players=1, script="", width=390, height=844):
+    page = browser.new_context(viewport={"width": width, "height": height}, service_workers="block", has_touch=width < 600).new_page()
+    page.set_default_timeout(8000)
+    page.on("pageerror", lambda e: check(f"{game}: no page errors", False, (e.stack or str(e))[:400]))
+    if script:
+        page.add_init_script(script)
+    page.goto(f"{BASE}/?test#{game}")
+    page.wait_for_function("id => window.__khelo && document.getElementById('splash').hidden && document.getElementById('game-' + id)?.shadowRoot?.querySelector('#setup .primary')", arg=game)
+    if players > 1:
+        page.locator(f"#game-{game} #countSeg [data-n='{players}']").click()
+        for seat in page.locator(f"#game-{game} #rows [data-kind=human]:visible").all():
+            seat.click()
+    page.locator(f"#game-{game} #setup .primary").click()
+    page.wait_for_timeout(500)
+    return page
+
+
+def state(page, game, what="G"):
+    return page.evaluate(f"(() => {{ const G = __khelo.ctx('{game}').table.whole; return {what}; }})()")
+
+
+def edit(page, game, script):
+    page.evaluate(f"__khelo.ctx('{game}').table.edit(G => {{ {script} }})")
+    page.wait_for_timeout(350)
+
+
+def mahjong(browser):
+    page = open_game(browser, "mahjong")
+    pair = "import('/games/mahjong/rules.js').then(({ pairsIn }) => pairsIn(__khelo.ctx('mahjong').table.game.boards[0].tiles)[0])"
+    tile = lambda i: page.locator(f"#game-mahjong .mj[data-key='{i}']:not(.gone)")
+    first, second = page.evaluate(pair)
+    tile(first).click()
+    check("mahjong: the tile you tap is marked", "sel" in tile(first).get_attribute("class"))
+    tile(second).click()
+    page.wait_for_timeout(500)
+    check("mahjong: a pair goes away", tile(first).count() == 0 and "10 points" in page.inner_text("#game-mahjong .sotext"), page.inner_text("#game-mahjong .sotext"))
+    blocked = page.evaluate("import('/games/mahjong/rules.js').then(({ isFree }) => { const t = __khelo.ctx('mahjong').table.game.boards[0].tiles; return t.findIndex((tile, i) => tile && !isFree(t, i)); })")
+    page.evaluate("i => document.getElementById('game-mahjong').shadowRoot.querySelector(`.mj[data-key='${i}']`).click()", blocked)
+    check("mahjong: a tile that is shut in can't be chosen", page.locator("#game-mahjong .mj.sel").count() == 0)
+    page.locator("#game-mahjong .act", has_text="Hint").click()
+    page.wait_for_timeout(200)
+    check("mahjong: a hint marks two tiles", page.locator("#game-mahjong .mj.hint").count() == 2)
+    for _ in range(80):
+        found = page.evaluate(pair)
+        if not found:
+            if state(page, "mahjong", "G.over"):
+                break
+            page.locator("#game-mahjong .act", has_text="Mix").click()
+            page.wait_for_timeout(120)
+            continue
+        page.evaluate("([i, j]) => __khelo.ctx('mahjong').table.act({ a: 'pair', i, j })", found)
+        page.wait_for_timeout(30)
+    page.wait_for_selector("#game-mahjong #over:not([hidden])")
+    check("mahjong: clearing the table shows how you did", "tiles cleared in" in page.inner_text("#game-mahjong #overText"), page.inner_text("#game-mahjong #overText"))
+    page.close()
+
+
+def marbles(browser):
+    page = open_game(browser, "marbles")
+    hole = lambda i: page.locator(f"#game-marbles [data-hole='{i}']")
+    marble = lambda i: page.locator(f"#game-marbles .mb[aria-label='Marble {i + 1}']:not(.gone)")
+    marble(10).click()
+    page.wait_for_timeout(450)
+    check("marbles: a marble with one way to go jumps at once", state(page, "marbles", "G.boards[0].holes[24]") == 1 and "31 marbles" in page.inner_text("#game-marbles .sotext"))
+    where = page.evaluate("(() => { const el = document.getElementById('game-marbles').shadowRoot.querySelector(\"[aria-label='Marble 25']\"); return el.dataset.key; })()")
+    check("marbles: the same marble moved, no new one appeared", where == "10", where)
+    page.locator("#game-marbles .act", has_text="Undo").click()
+    page.wait_for_timeout(450)
+    check("marbles: undo brings both back", page.locator("#game-marbles .mb:not(.gone)").count() == 32 and marble(10).get_attribute("data-key") == "10")
+    edit(page, "marbles", "G.boards[0].holes = G.boards[0].holes.map(h => h === null ? null : 0); [23, 24, 16].forEach(i => { G.boards[0].holes[i] = 1; }); G.boards[0].holes[17] = 1; G.boards[0].past = [];")
+    marble(24).click()
+    page.wait_for_timeout(150)
+    choices = page.locator("#game-marbles i.to").count()
+    check("marbles: with more ways to go, the holes light up", choices == 2, choices)
+    page.locator("#game-marbles i.to").first.click(force=True)
+    page.wait_for_timeout(400)
+    check("marbles: tapping a lit hole jumps there", state(page, "marbles", "G.boards[0].past.length") == 1)
+    page.close()
+
+
+def sudoku(browser):
+    page = open_game(browser, "sudoku", width=1200, height=800)
+    empty = state(page, "sudoku", "G.boards[0].cells.indexOf(0)")
+    answer = state(page, "sudoku", "G.boards[0].answer")
+    cell = lambda i: page.locator(f"#game-sudoku [data-cell='{i}']")
+    cell(empty).click()
+    page.locator("#game-sudoku [data-tool=notes]").click()
+    page.locator(f"#game-sudoku .sukeys [data-n='{answer[empty]}']").click()
+    check("sudoku: notes are small numbers", cell(empty).locator(".sunotes").count() == 1)
+    page.locator("#game-sudoku [data-tool=notes]").click()
+    page.locator(f"#game-sudoku .sukeys [data-n='{answer[empty]}']").click()
+    check("sudoku: a right number stays", cell(empty).inner_text() == str(answer[empty]) and "10 points" in page.inner_text("#game-sudoku .sotext"))
+    other = state(page, "sudoku", "G.boards[0].cells.indexOf(0)")
+    cell(other).click()
+    page.keyboard.press(str(answer[other] % 9 + 1))
+    check("sudoku: a wrong number is marked, from the keyboard too", "wrong" in cell(other).get_attribute("class"))
+    page.keyboard.press("Backspace")
+    check("sudoku: and can be cleared", cell(other).inner_text() == "")
+    page.keyboard.press("ArrowRight")
+    check("sudoku: the arrows move", "sel" in cell(other + 1).get_attribute("class"))
+    secret = page.evaluate("JSON.stringify(__khelo.ctx('sudoku').table.game.boards[0].answer)")
+    check("sudoku: the answer isn't on the page", set(secret) <= set("[0,]"), secret[:60])
+    page.evaluate("answer => answer.forEach((n, i) => __khelo.ctx('sudoku').table.act({ a: 'put', i, n }))", answer)
+    page.wait_for_selector("#game-sudoku #over:not([hidden])")
+    check("sudoku: the last number ends the game", "Solved in" in page.inner_text("#game-sudoku #overText"), page.inner_text("#game-sudoku #overText"))
+    page.close()
+
+
+TABLE = """Object.assign(G.boards[0], { draw: 1, faces: ['H12', 'S13', 'C12', 'S1', 'S2', 'H5', 'D11', ...Array(45).fill('D9')], stock: [7, 8], waste: [], homes: [[], [], [], []], turned: 0, past: [],
+  piles: [{ down: [5], up: [0] }, { down: [], up: [1] }, { down: [], up: [2, 6] }, { down: [], up: [] }, { down: [], up: [3] }, { down: [], up: [4] }, { down: [], up: [] }] });"""
+
+
+def solitaire(browser):
+    page = open_game(browser, "solitaire")
+    card = lambda slot: page.locator(f"#game-solitaire .so[data-key='{slot}']")
+    edit(page, "solitaire", TABLE)
+    card(3).click()
+    page.wait_for_timeout(350)
+    check("solitaire: tapping an ace sends it home", state(page, "solitaire", "G.boards[0].homes.flat().join()") == "3", state(page, "solitaire", "G.boards[0].homes"))
+    card(0).click()
+    page.wait_for_timeout(350)
+    check("solitaire: tapping a queen puts it on the king and turns a card", state(page, "solitaire", "G.boards[0].piles[1].up.join() + '|' + G.boards[0].piles[0].up.join()") == "1,0|5")
+    page.locator("#game-solitaire .act", has_text="Undo").click()
+    page.wait_for_timeout(350)
+    start, king = card(0).bounding_box(), card(1).bounding_box()
+    page.mouse.move(start["x"] + 15, start["y"] + 25)
+    page.mouse.down()
+    page.mouse.move(start["x"] + 25, start["y"] + 60, steps=4)
+    check("solitaire: a dragged card follows your finger", abs(card(0).bounding_box()["y"] - start["y"] - 35) < 4, card(0).bounding_box())
+    page.mouse.move(king["x"] + 20, king["y"] + 40, steps=5)
+    page.mouse.up()
+    page.wait_for_timeout(400)
+    check("solitaire: and stays where it fits", state(page, "solitaire", "G.boards[0].piles[1].up.join()") == "1,0")
+    five = card(5).bounding_box()
+    page.mouse.move(five["x"] + 15, five["y"] + 25)
+    page.mouse.down()
+    page.mouse.move(king["x"] + 20, king["y"] + 60, steps=5)
+    page.mouse.up()
+    page.wait_for_timeout(400)
+    back = card(5).bounding_box()
+    check("solitaire: a card that doesn't fit goes back", abs(back["x"] - five["x"]) < 2 and abs(back["y"] - five["y"]) < 2, [five, back])
+    page.locator("#game-solitaire .so[data-key='8']").click()
+    page.wait_for_timeout(350)
+    check("solitaire: tapping the pack gives a card", state(page, "solitaire", "G.boards[0].waste.length") == 1)
+    page.evaluate("dispatchEvent(new Event('resize'))")
+    page.set_viewport_size({"width": 844, "height": 390})
+    page.wait_for_timeout(500)
+    low = page.evaluate("(() => { const r = document.getElementById('game-solitaire').shadowRoot; const s = r.querySelector('.sostage').getBoundingClientRect(); return Math.max(...[...r.querySelectorAll('.so')].map(c => c.getBoundingClientRect().bottom)) - s.bottom; })()")
+    check("solitaire: turned sideways, every card stays on the table", low <= 1, low)
+    page.set_viewport_size({"width": 390, "height": 844})
+    edit(page, "solitaire", "const order = ['S', 'H', 'D', 'C'].flatMap(s => Array.from({ length: 13 }, (_, k) => s + (k + 1))); Object.assign(G.boards[0], { faces: order, stock: [], waste: [], homes: [[], [], [], []], past: [], piles: [0, 1, 2, 3].map(k => ({ down: [], up: Array.from({ length: 13 }, (_, n) => k * 13 + 12 - n) })).concat([0, 1, 2].map(() => ({ down: [], up: [] }))) });")
+    page.locator("#game-solitaire .act", has_text="Send home").click()
+    page.wait_for_selector("#game-solitaire #over:not([hidden])")
+    check("solitaire: the last cards go home by themselves", "Every card is home" in page.inner_text("#game-solitaire #overText"))
+    page.close()
+
+
+def memory(browser):
+    page = open_game(browser, "memory", 2)
+    faces = state(page, "memory", "G.faces")
+    card = lambda i: page.locator(f"#game-memory .mem[data-i='{i}']")
+    other = next(i for i, face in enumerate(faces) if face != faces[0])
+    card(0).click()
+    card(other).click()
+    page.wait_for_timeout(500)
+    check("memory: two cards show their pictures", page.locator("#game-memory .mem.up").count() == 2)
+    hidden = page.evaluate("__khelo.ctx('memory').table.game.faces.filter(f => f >= 0).length")
+    check("memory: the others aren't on the page", hidden == 2, hidden)
+    page.wait_for_function("document.getElementById('game-memory').shadowRoot.querySelectorAll('.mem.up').length === 0")
+    check("memory: then the next player goes", state(page, "memory", "G.turn") == 1)
+    card(0).click()
+    card(faces.index(faces[0], 1)).click()
+    page.wait_for_timeout(500)
+    check("memory: a pair is kept and scores", state(page, "memory", "G.scores.join()") == "0,1" and page.locator("#game-memory .mem.found").count() == 2)
+    page.close()
+
+
+def hangman(browser):
+    page = open_game(browser, "hangman")
+    page.locator("#game-hangman #newBtn").click()
+    page.locator("#game-hangman #askBtns button").first.click()
+    page.locator("#game-hangman #countSeg [data-n='1']").click()
+    page.locator("#game-hangman #setup .primary").click()
+    page.wait_for_timeout(400)
+    page.evaluate("__khelo.ctx('hangman').table.act({ a: 'solve', text: __khelo.ctx('hangman').table.whole.word })")
+    page.wait_for_function("__khelo.ctx('hangman').table.game.round === 2", timeout=9000)
+    for _ in range(7):
+        page.evaluate("__khelo.ctx('hangman').table.act({ a: 'solve', text: 'nothing' })")
+        page.wait_for_timeout(60)
+    page.wait_for_selector("#game-hangman #over:not([hidden])")
+    check("hangman alone: it ends with the word you miss", "1 word in a row" in page.inner_text("#game-hangman #overText"), page.inner_text("#game-hangman #overText"))
+    page.close()
+
+
+def best(browser):
+    page = open_game(browser, "marbles")
+    message = lambda: page.inner_text("#game-marbles #overText")
+    play = lambda jumps: [page.evaluate("([from, to]) => __khelo.ctx('marbles').table.act({ a: 'jump', from, to })", jump) or page.wait_for_timeout(300) for jump in jumps]
+    stop = lambda: (page.locator("#game-marbles .act", has_text="Stop").click(), page.locator("#game-marbles #askBtns button").first.click(), page.wait_for_selector("#game-marbles #over:not([hidden])"), page.wait_for_timeout(200))
+    play([(10, 24)])
+    stop()
+    check("best: the first result is kept without fuss", "best" not in message().lower() or "Your best yet" in message(), message())
+    page.locator("#game-marbles #rematch").click()
+    page.wait_for_timeout(400)
+    play([(10, 24), (19, 17)])
+    stop()
+    check("best: a better one says so", "A new best! It was 10 points" in message(), message())
+    page.locator("#game-marbles #rematch").click()
+    page.wait_for_timeout(400)
+    stop()
+    check("best: a worse one shows your best", "Your best is 20 points" in message(), message())
+    page.close()
+
+
+def goes_on(browser):
+    page = open_game(browser, "sudoku")
+    page.wait_for_timeout(2300)
+    page.evaluate("__khelo.ctx('sudoku').table.act({ a: 'note', i: __khelo.ctx('sudoku').table.game.boards[0].cells.indexOf(0), n: 3 })")
+    page.wait_for_timeout(100)
+    before = page.inner_text("#game-sudoku .soclock")
+    page.reload()
+    page.wait_for_function("window.__khelo && document.getElementById('splash').hidden && document.getElementById('game-sudoku')?.shadowRoot?.querySelector('.soclock')?.textContent")
+    after = page.inner_text("#game-sudoku .soclock")
+    check("a game you left goes on, clock and all", before >= "0:02" and before <= after <= "0:09" and state(page, "sudoku", "G.boards[0].notes.flat().length") == 1, [before, after])
+    page.close()
+
+
+def in_turns(browser):
+    page = open_game(browser, "marbles", 3)
+    check("together: the first player gets ready", "You go first" in page.inner_text("#game-marbles .soready"), page.inner_text("#game-marbles #center"))
+    page.locator("#game-marbles .act", has_text="Start").click()
+    page.wait_for_timeout(300)
+    check("together: a match burns while you play", page.locator("#game-marbles .sotime khelo-match").count() == 1)
+    page.locator("#game-marbles .mb[aria-label='Marble 11']").click()
+    page.wait_for_timeout(400)
+    page.locator("#game-marbles .act", has_text="Stop").click()
+    page.locator("#game-marbles #askBtns button").first.click()
+    page.wait_for_timeout(300)
+    ready = page.inner_text("#game-marbles .soready")
+    check("together: the next player sees what to beat", "Player 2" in ready and "Beat 10" in ready, ready)
+    for _ in range(2):
+        page.locator("#game-marbles .act", has_text="Start").click()
+        page.wait_for_timeout(250)
+        page.locator("#game-marbles .act", has_text="Stop").click()
+        page.locator("#game-marbles #askBtns button").first.click()
+        page.wait_for_timeout(250)
+    page.wait_for_selector("#game-marbles #over:not([hidden])")
+    check("together: the most points win", "Player 1 wins" in page.inner_text("#game-marbles #overTitle"), page.inner_text("#game-marbles #overTitle"))
+    page.close()
+
+
+SECTIONS = {"mahjong": mahjong, "marbles": marbles, "sudoku": sudoku, "solitaire": solitaire, "memory": memory, "hangman": hangman, "best": best, "goes_on": goes_on, "in_turns": in_turns}
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
+    for section in sys.argv[1:] or SECTIONS:
+        SECTIONS[section](browser)
+    browser.close()
+sys.exit(1 if problems else 0)

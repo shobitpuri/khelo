@@ -214,7 +214,8 @@ export const LABELS = {
   },
   solitaire: {
     colour: 'navy',
-    art: `${card(44, 40, 0, 1.05, ACCENT, 'K')}${card(60, 58, 0, 1.05, PAPER, 'Q', RED)}${card(76, 78, 0, 1.05, ACCENT, 'J')}`
+    art: [['K', 22, 8, ACCENT, INK], ['Q', 36, 31, PAPER, RED], ['J', 50, 54, ACCENT, INK]]
+      .map(([letter, x, y, fill, ink]) => `<rect x="${x}" y="${y}" width="46" height="60" rx="7" fill="${fill}" ${LINE}/>${text(x + 14, y + 21, 20, letter, ink)}`).join('')
   },
   memory: {
     colour: 'rani',
