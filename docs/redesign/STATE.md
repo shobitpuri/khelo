@@ -25,10 +25,11 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 
 ## Waiting for the owner
 
-- **Play everything**, on a phone, a laptop and the TV, and with friends far away. The TV question (3.3.0) has not been tried on a real TV yet: ask for the make and year.
-- **A poker chip sound**, if they want one: `STAND_INS` in `sounds.js` borrows the chess piece.
+- **Play everything** (and say if poker needs a chip sound of its own), on a phone, a laptop and the TV, and with friends far away. The TV question (3.3.0) has not been tried on a real TV yet: ask for the make and year.
 - **Five games they asked for on 24 December.** Rules not found, or sources disagree, so not built: Patte pe Patta, Open Seep and Bichaan (no written rules), American Speed (no game by that name; is it plain Speed?), Rummy 21 (sources disagree on scoring). Bhabhi is the same game as our Donkey, almost rule for rule: ask if they want anything different.
-- **Games to play alone, asked for on 26 December, not built yet.** Theirs: Mahjong tile matching, and Hangman alone, each with a multiplayer form. Proposed: everyone gets the same challenge, in turns on one screen, at the same time on own devices, best score wins. Suggested: Solitaire, Memory, Marble Solitaire, Sudoku, Carrom. Wait for their yes, then write the design.
+- **How Home should look on a phone.** Some players are tired of swiping. Idea: players choose, today's big box or a compact list. A draft is on the local branch `home-list`. Don't ship it before they have seen it.
+- **Ideas from friends, not decided, don't build yet:** Pinball, Queens and Crossword; and whether the default names (Chachu and the others) should stay.
+- **Being built (26 December, branch `solo-games`):** Hangman alone, Mahjong Tiles, Memory, Solitaire, Marble Solitaire, Sudoku. Alone, or together: the same challenge for everyone, in turns on one screen, at the same time on own devices, best score wins. No Carrom.
 
 ## The owner's bar
 
