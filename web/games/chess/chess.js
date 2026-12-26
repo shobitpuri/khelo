@@ -683,6 +683,7 @@ export function mount(root, ctx) {
     return true;
   }
 
+  ctx.setup = openSetup;
   ctx.boot = () => start({});
   ctx.resume = () => {
     render();

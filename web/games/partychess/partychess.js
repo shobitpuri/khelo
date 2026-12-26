@@ -371,6 +371,7 @@ export function mount(root, ctx) {
 
   /* ---------- boot ---------- */
 
+  ctx.setup = openSetup;
   ctx.boot = () => {
     load();
     bindSetup();

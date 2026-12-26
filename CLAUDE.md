@@ -88,7 +88,7 @@ Games by kind:
 
 ### Mounting
 
-`mount(root, ctx)` receives a shadow root that already holds the game's markup and styles. It must set `ctx.boot()` (start or restore) and `ctx.resume()` (re-render when shown again, and `table.resume()`). `ctx` carries:
+`mount(root, ctx)` receives a shadow root that already holds the game's markup and styles. It must set `ctx.boot()` (start or restore), `ctx.resume()` (re-render when shown again, and `table.resume()`) and `ctx.setup()` (open the setup, for New game on Home). `ctx` carries:
 
 - `active()`: whether this instance is the one on screen. Timers and keyboard handlers must check it.
 - `home()`: go back to the menu.

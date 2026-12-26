@@ -10,8 +10,8 @@ import { contextFor, currentView, setHash, showView } from './view.js';
 
 watchKeyboard();
 
-function openGame(id) {
-  showView(id);
+function openGame(id, fresh) {
+  showView(id, fresh);
   setHash(id);
 }
 

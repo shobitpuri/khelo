@@ -16,6 +16,13 @@ export function inProgress(id) {
   return !!(game && !game.over && !game.result);
 }
 
+/* A finished game makes room for a new one. Names and settings stay. */
+export function forgetFinished(id) {
+  const saved = read(GAMES[id].key);
+  if (!saved || !saved.game || inProgress(id)) return;
+  localStorage.setItem(GAMES[id].key, JSON.stringify({ ...saved, game: null }));
+}
+
 function recent() {
   const saved = read(RECENT);
   return Array.isArray(saved) ? saved.filter(id => GAMES[id]) : [];

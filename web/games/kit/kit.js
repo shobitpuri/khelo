@@ -532,5 +532,6 @@ export function createKit(root, ctx, { engine, GAME, STORE_KEY, renderCenter, se
     openTable();
   }
 
+  ctx.setup = openSetup;
   return { canTap, matchHtml, start, viewer, wake };
 }

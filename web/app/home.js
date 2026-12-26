@@ -47,6 +47,7 @@ function showChosen() {
   name.classList.toggle('long', title.length > LONG_NAME);
   box.querySelector('.m-meta').textContent = saved ? 'Game in progress' : seatsText(chosen);
   $('play').textContent = saved ? 'Continue' : 'Play';
+  $('fresh').hidden = !saved;
   strip.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.game === chosen)));
 }
 
@@ -107,13 +108,13 @@ function closeBox() {
   $('together').setAttribute('aria-expanded', 'false');
 }
 
-function play() {
+function play(fresh) {
   if (opening) return;
   opening = true;
   openBox('play');
   setTimeout(() => {
     opening = false;
-    openGame(chosen);
+    openGame(chosen, fresh);
   }, REDUCED ? 0 : OPENING);
 }
 
@@ -175,7 +176,8 @@ export function startHome(open) {
     const button = event.target.closest('[data-seats]');
     if (button) filterSeats(Number(button.dataset.seats));
   });
-  $('play').addEventListener('click', play);
+  $('play').addEventListener('click', () => play(!inProgress(chosen)));
+  $('fresh').addEventListener('click', () => play(true));
   $('together').addEventListener('click', toggleTogether);
   box.querySelector('a[href="#table"]').addEventListener('click', () => { app.wanted = chosen; });
   document.addEventListener('keydown', onKey);

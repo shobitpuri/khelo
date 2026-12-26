@@ -78,6 +78,15 @@ def fits(browser):
         page.close()
 
 
+def three_buttons_fit(browser):
+    cut = "[...document.querySelectorAll('.home-go button')].filter(b => b.scrollWidth > b.clientWidth || b.scrollHeight > b.clientHeight).map(b => b.textContent)"
+    for width, height in SIZES:
+        page = open_home(browser, width, height, saved="localStorage.setItem('ludo-v1', JSON.stringify({ game: { over: false } }))")
+        buttons = page.evaluate("[...document.querySelectorAll('.home-go button')].filter(b => b.offsetParent).map(b => b.textContent)")
+        check(f"Continue, New game and Play together fit at {width}x{height}", len(buttons) == 3 and not page.evaluate(cut), page.evaluate(cut))
+        page.close()
+
+
 def choosing(browser):
     page = open_home(browser)
     check("Ludo is first for a new visitor", chosen(page) == ["Ludo", "ludo", "Play"], chosen(page))
@@ -145,6 +154,87 @@ def playing(browser):
     broken.close()
 
 
+GAME = "(id, part) => document.getElementById('game-' + id)?.shadowRoot?.getElementById(part)"
+OPEN = f"id => ({GAME})(id, 'setup')?.hidden === false"
+CLOSED = f"id => ({GAME})(id, 'setup')?.hidden === true"
+
+
+FINISH = """async () => {
+  const { engine } = await import('/games/tictactoe/engine.js');
+  const { createTools } = await import('/engine/tools.js');
+  const saved = JSON.parse(localStorage.getItem('tictactoe-v1'));
+  const tools = createTools();
+  const players = saved.game.players.map(player => ({ ...player, cpu: true }));
+  const G = engine.setup({ players, level: 1, rules: { endless: false, target: 1 } }, tools);
+  for (let due = engine.next(G); due; due = engine.next(G)) {
+    if (due.kind === 'cpu') engine.act(G, due.seat, engine.think(G, due.seat), tools);
+    else engine.advance(G, due, tools);
+  }
+  localStorage.setItem('tictactoe-v1', JSON.stringify({ ...saved, game: { ...G, at: 1 } }));
+  return G.over;
+}"""
+
+
+def to_home(page):
+    page.go_back()
+    page.wait_for_selector("#menu:not([hidden])")
+
+
+def saved_players(page, game):
+    return page.evaluate("id => import('/app/registry.js').then(({ GAMES }) => JSON.stringify(JSON.parse(localStorage.getItem(GAMES[id].key))?.game?.players))", game)
+
+
+def start_and_leave(page, game):
+    page.click(f"#card-{game}")
+    offered = page.is_visible("#fresh")
+    page.click("#play")
+    page.wait_for_function(OPEN, arg=game)
+    page.evaluate("id => document.getElementById('game-' + id).shadowRoot.querySelector('form').requestSubmit()", game)
+    page.wait_for_function(CLOSED, arg=game)
+    page.wait_for_timeout(100)
+    to_home(page)
+    return offered
+
+
+def new_game_then_continue(page, game):
+    page.click(f"#card-{game}")
+    before = saved_players(page, game)
+    page.click("#fresh")
+    page.wait_for_function(OPEN, arg=game)
+    kept = before and saved_players(page, game) == before
+    to_home(page)
+    page.click("#play")
+    page.wait_for_selector("#menu", state="hidden")
+    went_on = page.evaluate(CLOSED, game)
+    to_home(page)
+    return kept and went_on
+
+
+def starting_over(browser):
+    """With a game in progress, Home offers it and a new one."""
+    page = open_home(browser)
+    page.emulate_media(reduced_motion="reduce")
+    games = shown(page)
+    early = [game for game in games if start_and_leave(page, game)]
+    check("New game only shows for a game in progress", len(games) == 22 and not early, early)
+    wrong = [game for game in games if not new_game_then_continue(page, game)]
+    check("New game opens the setup, and Continue still goes on, in all 22 games", not wrong, wrong)
+    page.reload()
+    page.wait_for_function("document.getElementById('splash').hidden")
+    wrong = [game for game in games if not new_game_then_continue(page, game)]
+    check("the same after opening Khelo again", not wrong, wrong)
+    page.evaluate(FINISH)
+    page.reload()
+    page.wait_for_function("document.getElementById('splash').hidden")
+    page.click("#card-tictactoe")
+    offered = page.is_visible("#fresh")
+    page.click("#play")
+    page.wait_for_selector("#menu", state="hidden")
+    page.wait_for_timeout(700)
+    check("after a finished game, Play opens the setup, not the old results", not offered and page.evaluate(OPEN, "tictactoe"))
+    page.close()
+
+
 def together(browser):
     page = open_home(browser)
     reachable = lambda: page.locator("#box a[href='#big']").evaluate("a => !a.closest('[inert]')")
@@ -171,7 +261,7 @@ def together(browser):
     alone.close()
 
 
-SECTIONS = {"fits": fits, "choosing": choosing, "colours": colours, "playing": playing, "together": together}
+SECTIONS = {"fits": fits, "three_buttons_fit": three_buttons_fit, "choosing": choosing, "colours": colours, "playing": playing, "starting_over": starting_over, "together": together}
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))

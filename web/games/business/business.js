@@ -665,6 +665,7 @@ export function mount(root, ctx) {
   }
 
   ctx.inspect = () => ({ S: { get game() { return game(); } }, render });
+  ctx.setup = openSetup;
   ctx.boot = () => start({});
   ctx.resume = () => {
     render();

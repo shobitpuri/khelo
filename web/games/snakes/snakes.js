@@ -469,6 +469,7 @@ export function mount(root, ctx) {
     if (!G.over) table.resume();
   }
 
+  ctx.setup = openSetup;
   ctx.boot = () => start({});
   ctx.resume = () => {
     render();

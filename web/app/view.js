@@ -1,6 +1,6 @@
 import { matchBars } from '../games/shared/bars.js';
 import { refreshHome } from './home.js';
-import { remember } from './progress.js';
+import { forgetFinished, remember } from './progress.js';
 import { GAMES } from './registry.js';
 import { isLoaded, loadGame, mountGame } from './loader.js';
 import { hideLoading, showLoading } from './splash.js';
@@ -38,16 +38,28 @@ export function mountLocal(id) {
   return contexts[id];
 }
 
-async function openGame(id) {
+/* Continue goes to the game, even when its setup was left open. */
+function closeSetup(id) {
+  const back = contexts[id].root.getElementById('cancelSetup');
+  if (back.offsetParent) back.click();
+}
+
+async function openGame(id, fresh) {
   if (hosts[id]) {
     contexts[id].resume();
+    if (fresh) contexts[id].setup();
+    else closeSetup(id);
     return;
   }
   const slow = !isLoaded(id);
   if (slow) showLoading(GAMES[id].title);
   try {
     await loadGame(id);
-    if (!hosts[id] && current === id) mountLocal(id);
+    if (!hosts[id] && current === id) {
+      if (fresh) forgetFinished(id);
+      mountLocal(id);
+      if (fresh) contexts[id].setup();
+    }
   } catch (e) {
     if (current === id) {
       showView('');
@@ -58,7 +70,7 @@ async function openGame(id) {
   }
 }
 
-export function showView(id) {
+export function showView(id, fresh = false) {
   current = GAMES[id] ? id : '';
   for (const key in hosts) {
     hosts[key].hidden = key !== current;
@@ -70,7 +82,7 @@ export function showView(id) {
   if (current) {
     document.title = GAMES[current].title;
     remember(current);
-    openGame(current);
+    openGame(current, fresh);
   } else {
     document.title = 'Khelo';
     refreshHome();

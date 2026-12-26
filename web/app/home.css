@@ -34,6 +34,8 @@
 .home-go{display:flex;gap:10px}
 .home-go .m-go{flex:1;padding:0 12px}
 #play{flex:1.25;background:var(--gold);color:var(--ink)}
+#fresh:not([hidden])~#together{line-height:1.05}
+#fresh:not([hidden])~#together,#fresh{padding:0 6px}
 .home-strip button:active,.home-choices a:active{transform:scale(.97)}
 
 @media (hover:hover) and (pointer:fine){
@@ -75,8 +77,9 @@
 
 @media (min-width:700px) and (min-aspect-ratio:1/1) and (max-height:560px){
   .home{gap:8px 20px;padding:8px max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-  .home-go .m-go{padding:0 8px;font-size:18px;white-space:nowrap}
-  #together{flex:none;padding:0 12px}
+  .home-go{gap:8px}
+  .home-go .m-go{padding:0 6px;font-size:17px}
+  #fresh[hidden]~#together{flex:none;padding:0 12px;white-space:nowrap}
   .home-join{padding:0 11px}
   .home-strip button{padding:4px}
   .home-strip{grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
