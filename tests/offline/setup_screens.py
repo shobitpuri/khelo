@@ -54,7 +54,7 @@ def kit_flow(page, game):
     game_state = page.evaluate(f"JSON.parse(localStorage.getItem('{game}-v1'))")
     players = game_state["game"]["players"]
     first = players[0]
-    check(f"{game}: the typed name and chosen colour reach the game", first["name"] == "Shobit" and first["color"] == "#2563e0", first)
+    check(f"{game}: the typed name and chosen colour reach the game", first["name"] == "Shobit" and first["color"] == "var(--p-blue)", first)
     if game in HOTSEAT:
         check(f"{game}: a second person can share the screen", players[1]["name"] == "Asha" and not players[1]["cpu"], players[1])
 
