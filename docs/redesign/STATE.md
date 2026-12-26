@@ -27,9 +27,9 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 
 - **Play everything** (and say if poker needs a chip sound of its own), on a phone, a laptop and the TV, and with friends far away. The TV question (3.3.0) has not been tried on a real TV yet: ask for the make and year.
 - **Five games they asked for on 24 December.** Rules not found, or sources disagree, so not built: Patte pe Patta, Open Seep and Bichaan (no written rules), American Speed (no game by that name; is it plain Speed?), Rummy 21 (sources disagree on scoring). Bhabhi is the same game as our Donkey, almost rule for rule: ask if they want anything different.
-- **How Home should look on a phone.** Some players are tired of swiping. Idea: players choose, today's big box or a compact list. A draft is on the local branch `home-list`. Don't ship it before they have seen it.
+- **Which look: themes, fonts, a settings page, and Home as a box or a list.** Mockups shown on 26 December, design in `docs/superpowers/specs/2026-12-26-themes-design.md`, draft of the list on the local branch `home-list`. Three themes in total: Matchbox, Kulfi (soft), Slate (dark). Build nothing before they pick.
 - **Ideas from friends, not decided, don't build yet:** Pinball, Queens and Crossword; and whether the default names (Chachu and the others) should stay.
-- **Being built (26 December, branch `solo-games`):** Hangman alone, Mahjong Tiles, Memory, Solitaire, Marble Solitaire, Sudoku. Alone, or together: the same challenge for everyone, in turns on one screen, at the same time on own devices, best score wins. No Carrom.
+- **Agreed, next to build (branch `solo-games`):** Hangman alone, Mahjong Tiles, Memory, Solitaire, Marble Solitaire, Sudoku. Alone, or together: the same challenge for everyone, in turns on one screen, at the same time on own devices, best score wins. No Carrom.
 
 ## The owner's bar
 
@@ -111,7 +111,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - Set up a Git Bash shell: `. tools/env.sh`. Start or restart the server on 8080: `sh tools/serve.sh`. Windows has no SIGHUP, so restart after changing `web/`.
 - Full suite, side by side, about 8 minutes: `python3 tools/run_parallel.py`. Part of it: `python3 tools/run_parallel.py parts labels`. Run the full one before handing over a step.
 - Phone on the same Wi-Fi: this PC's address, port 8080 (`ipconfig` shows it).
-- Last full run: 152 of 152 on 26 December, for 4.0.0.
+- Last full run: 154 of 154 on 26 December, for 4.0.6.
 
 ## Traps
 
@@ -146,6 +146,5 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - The first line-up is one person against CPUs. A test that needs two people calls `everyone_plays` from `tests/setup_help.py`.
 - A `MutationObserver` that sets the attribute it watches runs forever, even when the value is the same.
 - Browser tests can fake a notch: `Emulation.setSafeAreaInsetsOverride` (`tests/offline/notch.py`).
-- Restarting a test server ends the rooms of any test still using it.
-- Room codes have no vowels, so they can't spell words.
+- Restarting a test server ends the rooms of any test still using it. Room codes have no vowels, so they can't spell words.
 - Player colours are hard to see on label colours. Pieces always sit on paper, with an ink outline.
