@@ -31,6 +31,8 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 3.3.1 is on `main`: a clear way back to the lobby, and rooms start with no CPU players. The TV question (3.3.0) has not been tried on a real TV yet: ask for the make and year. Check which version is live before you say so. Ask before pushing or deploying.
 
+On `feature/chess-variants`, not merged: Chess 960 and Crazyhouse as options in Chess. The rules are in `chess/engine.js`, checked by `tests/engine/chess_variants.js`. Tried by hand on one screen, in a room and on the big screen. The Python suite has not been run on it.
+
 ## Waiting for the owner
 
 - **Play everything**, on a phone, a laptop and the TV: Ludo and Colour Clash first, they set the pattern. Nothing has been tried on a real phone or TV yet.
