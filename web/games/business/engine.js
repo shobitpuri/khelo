@@ -6,8 +6,9 @@ import { actorOf, remoteFor } from './remote.js';
 /* Business without a screen: the dice, the cards, auctions and debts. */
 
 export const DIE_MS = 780;
-export const HOP_MS = 115;
-export const JAIL_MS = 650;
+const HOP_MS = 260;
+const LONGEST_WALK_MS = 3900;
+export const JAIL_MS = 1000;
 const CARD_MS = 1300;
 const THINK_MS = 900;
 const BOARD = SQUARES.length;
@@ -71,26 +72,30 @@ function spin(G, tools) {
   return G.dice;
 }
 
-function step(G, tools, steps, backwards) {
+/* Long trips hurry a little. */
+const hopFor = steps => Math.round(Math.min(HOP_MS, LONGEST_WALK_MS / steps));
+
+function step(G, tools, steps, hop, backwards) {
   const player = me(G);
   if (!steps) return;
   player.pos = (player.pos + steps * (backwards ? BOARD - 1 : 1)) % BOARD;
-  show(G, tools, { t: 'walk', color: player.color, steps, backwards, ms: steps * HOP_MS }, ['players']);
+  show(G, tools, { t: 'walk', color: player.color, steps, hop, backwards, ms: steps * hop }, ['players']);
 }
 
 function walk(G, tools, steps, backwards = false) {
   const player = me(G);
   const toStart = BOARD - player.pos;
+  const hop = hopFor(steps);
   if (backwards || steps < toStart) {
-    step(G, tools, steps, backwards);
+    step(G, tools, steps, hop, backwards);
     return;
   }
-  step(G, tools, toStart, false);
+  step(G, tools, toStart, hop, false);
   player.cash += SALARY;
   player.passed = true;
   log(G, `${player.name} passed Start and collected ${fmt(SALARY)}.`);
   show(G, tools, { sound: 'small', toast: `${player.name} collected ${fmt(SALARY)} at Start` }, ['players', 'log']);
-  step(G, tools, steps - toStart, false);
+  step(G, tools, steps - toStart, hop, false);
 }
 
 function goToJail(G, tools, reason) {

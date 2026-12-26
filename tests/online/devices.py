@@ -54,8 +54,11 @@ def open_room(browser, script="", clock_off=False):
     return host, guest
 
 
-def start(host, guest, title):
+def start(host, guest, title, without=""):
     tap(host, title)
+    if without:
+        host.locator(f".phswitch[aria-label='{without}'][aria-pressed=true]").click()
+        host.wait_for_timeout(400)
     tap(host, "Start " + title)
     for page in (host, guest):
         page.wait_for_selector(".gamehost.device #newBtn", state="attached", timeout=20000)
@@ -130,7 +133,7 @@ def ludo(browser):
 
 def snakes(browser):
     host, guest = open_room(browser)
-    start(host, guest, "Snakes & Ladders")
+    start(host, guest, "Snakes & Ladders", without="Roll a 6 to start")
     for page in (host, guest):
         page.evaluate("follow('style')")
     host.locator("#die").click(force=True)

@@ -3,7 +3,7 @@ import { COLORS, HOME, META, SAFE, START, turnsOf } from './board.js';
 /* Ludo without a screen: the rules, the dice and the CPU players. */
 
 export const DIE_MS = 780;
-export const HOP_MS = 150;
+export const HOP_MS = 280;
 const CUT_MS = 480;
 const NOTICE_MS = 380;
 const NO_MOVES_MS = 1300;

@@ -39,7 +39,7 @@ def quiet_page(browser, name, size):
 def pace(log, lengths):
     """Median ms between two hops of a token, and from the dice to the first hop."""
     sounds = [(name, at) for kind, name, at in log if kind == "sound"]
-    hops = [b[1] - a[1] for a, b in zip(sounds, sounds[1:]) if a[0] == b[0] == lengths["piece"] and b[1] - a[1] < 400]
+    hops = [b[1] - a[1] for a, b in zip(sounds, sounds[1:]) if a[0] == b[0] == lengths["piece"] and b[1] - a[1] < 700]
     rolls = [b[1] - a[1] for a, b in zip(sounds, sounds[1:]) if a[0] == lengths["dice"] and b[0] == lengths["piece"]]
     return (median(hops) if hops else 0), (min(rolls) if rolls else 0)
 
@@ -101,7 +101,7 @@ def ludo(browser):
     lengths = alone.evaluate(SOUND_LENGTHS)
     logs = listen({"one screen": alone, "hosted game": guest, "big picture": tv.frames[1]}, lambda log: all(pace(log, lengths)) and len([row for row in log if row[1] == lengths["piece"]]) > 12)
     hop, roll = pace(logs["one screen"], lengths)
-    check(f"Ludo on one screen: a hop takes {hop:.0f} ms, dice to first hop {roll:.0f} ms", 130 < hop < 230 and roll > 700, [hop, roll])
+    check(f"Ludo on one screen: a hop takes {hop:.0f} ms, dice to first hop {roll:.0f} ms", 240 < hop < 340 and roll > 700, [hop, roll])
     for name in ("hosted game", "big picture"):
         its_hop, its_roll = pace(logs[name], lengths)
         check(f"Ludo {name}: the same pace ({its_hop:.0f} ms, {its_roll:.0f} ms)", abs(its_hop - hop) < 35 and abs(its_roll - roll) < 220, [its_hop, its_roll])

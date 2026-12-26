@@ -3,9 +3,10 @@ import { COLORS, LADDERS, META, SNAKES } from './board.js';
 /* Snakes & Ladders without a screen: the rules and the dice. */
 
 export const DIE_MS = 780;
-export const HOP_MS = 140;
-export const CLIMB_MS = 750;
-export const SLIDE_MS = 650;
+export const HOP_MS = 280;
+export const CLIMB_MS = 1200;
+export const SLIDE_MS = 1250;
+export const OPEN_MS = 700;
 const THINK_MS = 800;
 const NOTICE_MS = 1200;
 const THREE_SIXES_MS = 1400;
@@ -16,7 +17,8 @@ export const FRESH_RULES = { drama: false, sixToStart: true, bounce: false, thre
 
 const current = G => G.players[G.turn];
 const turnOf = G => (G.over ? -1 : G.turn);
-const waitingToStart = (G, color) => G.rules.sixToStart && G.pos[color] === 0;
+const isIn = (G, color) => !!(G.opened && G.opened[color]);
+export const waitingToStart = (G, color) => G.rules.sixToStart && G.pos[color] === 0 && !isIn(G, color);
 
 /* ---------- moving ---------- */
 
@@ -89,7 +91,8 @@ function nextTurn(G) {
 function roll(G, tools) {
   const { name, color } = current(G);
   const value = chooseRoll(G, color, tools);
-  const stuck = waitingToStart(G, color) && value !== 6;
+  const waiting = waitingToStart(G, color);
+  const stuck = waiting && value !== 6;
   const again = value === 6;
   G.dry[color] = stuck ? (G.dry[color] || 0) + 1 : 0;
   G.dice = value;
@@ -109,6 +112,10 @@ function roll(G, tools) {
     nextTurn(G);
     return;
   }
+  if (waiting) {
+    letIn(G, tools);
+    return;
+  }
   const path = pathFor(G, G.pos[color], value);
   if (path) {
     walk(G, path, again, tools);
@@ -122,6 +129,15 @@ function roll(G, tools) {
   }
   G.dice = null;
   G.msg = `${need} Roll again.`;
+}
+
+/* The 6 only opens: the next roll moves. */
+function letIn(G, tools) {
+  const { name, color } = current(G);
+  G.opened = { ...G.opened, [color]: true };
+  G.dice = null;
+  G.msg = `${name} rolled a 6 and is in! Roll again.`;
+  tools.step({ t: 'open', color, ms: OPEN_MS, sound: 'good', set: { opened: G.opened, msg: G.msg } });
 }
 
 function walk(G, path, again, tools) {
@@ -162,7 +178,7 @@ function tellLanding(G, landed, end, tools) {
 function placeText(G, color) {
   const square = G.pos[color];
   if (square) return `${GOAL - square} squares to 100`;
-  return G.rules.sixToStart ? 'Roll a 6 to start' : 'Ready to start';
+  return waitingToStart(G, color) ? 'Roll a 6 to start' : 'Ready to start';
 }
 
 /* ---------- the engine ---------- */
@@ -184,6 +200,7 @@ export const engine = {
       players: seated,
       rules: { ...FRESH_RULES, ...rules },
       pos: Object.fromEntries(seated.map(({ color }) => [color, 0])),
+      opened: {},
       turn: 0,
       dice: null,
       sixes: 0,

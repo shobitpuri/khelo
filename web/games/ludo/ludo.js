@@ -1,5 +1,6 @@
 import { createDie } from '../shared/die.js';
-import { REDUCED, ordinal, sleep } from '../shared/util.js';
+import { hopTo } from '../shared/hop.js';
+import { ordinal } from '../shared/util.js';
 import { createMoments } from '../shared/moments.js';
 import { createSounds } from '../shared/sounds.js';
 import { INK, PAPER, pawnHtml, playerRowsHtml, renderPlayerRow, stampOn } from '../shared/players.js';
@@ -17,7 +18,7 @@ export function mount(root, ctx) {
     3: [[-0.17, -0.17], [-0.17, 0.17], [0.18, 0]],
     4: [[-0.18, -0.18], [-0.18, 0.18], [0.18, -0.18], [0.18, 0.18]]
   };
-  const STEP_MS = REDUCED ? 60 : HOP_MS;
+  const SENT_MS = 900;
 
   const $ = id => root.getElementById(id);
   function defaultState() {
@@ -134,18 +135,13 @@ export function mount(root, ctx) {
     await die.roll(value);
   }
 
-  function hop(el) {
-    if (REDUCED) return;
-    el.firstChild.animate({ translate: ['0 0', '0 -30%', '0 0'] }, { duration: STEP_MS, easing: 'ease-out' });
-  }
-
   function sendHome(victims) {
     victims.forEach(v => {
       shown[v.color + v.i] = -1;
       tokenEls[v.color + v.i].classList.add('sent');
     });
     renderTokens();
-    setTimeout(() => root.querySelectorAll('.tok.sent').forEach(t => t.classList.remove('sent')), 700);
+    setTimeout(() => root.querySelectorAll('.tok.sent').forEach(t => t.classList.remove('sent')), SENT_MS);
   }
 
   async function showWalk({ color, i, path, victims }) {
@@ -154,11 +150,13 @@ export function mount(root, ctx) {
     const to = path[path.length - 1];
     el.classList.add('moving');
     for (const progress of path) {
-      shown[key] = progress;
-      renderTokens();
-      hop(el);
-      sounds.play('piece', 0.6);
-      await sleep(STEP_MS);
+      await hopTo(el, HOP_MS, {
+        move() {
+          shown[key] = progress;
+          renderTokens();
+        },
+        land: () => sounds.play('piece', 0.6)
+      });
     }
     el.classList.remove('moving');
     if (victims.length) {

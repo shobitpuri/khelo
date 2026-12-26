@@ -1,13 +1,14 @@
 import { createDie } from '../shared/die.js';
+import { hopTo } from '../shared/hop.js';
 import { REDUCED, sleep } from '../shared/util.js';
 import { createMoments } from '../shared/moments.js';
 import { createSounds } from '../shared/sounds.js';
-import { INK, PAPER, pawnHtml, playerRowsHtml, renderPlayerRow } from '../shared/players.js';
+import { INK, PAPER, pawnHtml, playerRowsHtml, renderPlayerRow, stampOn } from '../shared/players.js';
 import { createOverlays } from '../shared/overlays.js';
 import { showResults } from '../shared/results.js';
 import { bindSeats, colourRowsHtml, seatedPlayers } from '../shared/seats.js';
 import { COLORS, LADDERS, META, ROW_TINTS, SNAKES, SNAKE_COLORS, cellXY } from './board.js';
-import { CLIMB_MS, FRESH_RULES, HOP_MS, SLIDE_MS } from './engine.js';
+import { CLIMB_MS, FRESH_RULES, HOP_MS, OPEN_MS, SLIDE_MS, waitingToStart } from './engine.js';
 
 export function mount(root, ctx) {
   const { table } = ctx;
@@ -17,8 +18,8 @@ export function mount(root, ctx) {
     3: [[-0.17, -0.12], [0.17, -0.12], [0, 0.16]],
     4: [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]]
   };
-  const STEP_MS = REDUCED ? 60 : HOP_MS;
   const RUNGS = 3;
+  const EDGE = { x: -0.06, y: 9.72, apart: 0.56, scale: 0.6 };
 
   const $ = id => root.getElementById(id);
 
@@ -172,9 +173,10 @@ export function mount(root, ctx) {
     await die.roll(value);
   }
 
-  function hop(el) {
-    if (REDUCED) return;
-    el.firstChild.animate({ translate: ['0 0', '0 -30%', '0 0'] }, { duration: STEP_MS, easing: 'ease-out' });
+  async function showOpening({ color }) {
+    tokenEls[color].classList.remove('waiting');
+    stampOn($('board'), tokenEls[color], 'In!');
+    await hopTo(tokenEls[color], OPEN_MS, { move() {}, land: () => sounds.play('piece', 0.6) });
   }
 
   async function climb(color, el, top) {
@@ -204,11 +206,13 @@ export function mount(root, ctx) {
     const el = tokenEls[color];
     const landed = path[path.length - 1];
     for (const square of path) {
-      shown[color] = square;
-      renderTokens();
-      hop(el);
-      sounds.play('piece', 0.6);
-      await sleep(STEP_MS);
+      await hopTo(el, HOP_MS, {
+        move() {
+          shown[color] = square;
+          renderTokens();
+        },
+        land: () => sounds.play('piece', 0.6)
+      });
     }
     if (LADDERS[landed]) await climb(color, el, end);
     if (SNAKES[landed]) await slide(color, el, landed);
@@ -218,6 +222,7 @@ export function mount(root, ctx) {
 
   async function play(step) {
     if (step.t === 'roll') await showRoll(step);
+    if (step.t === 'open') await showOpening(step);
     if (step.t === 'walk') await showWalk(step);
   }
 
@@ -253,6 +258,18 @@ export function mount(root, ctx) {
     }
   }
 
+  /* Before the first square, tokens line up on the edge of the board. */
+  function spotOf(square, color) {
+    if (square) return cellXY(square);
+    const place = game().players.findIndex(p => p.color === color);
+    return [EDGE.x, EDGE.y - place * EDGE.apart];
+  }
+
+  function placeText(G, color) {
+    if (G.pos[color]) return `Square ${G.pos[color]}`;
+    return waitingToStart(G, color) ? 'Needs a 6' : 'Ready to start';
+  }
+
   function renderTokens() {
     const G = game();
     if (!G) return;
@@ -261,7 +278,7 @@ export function mount(root, ctx) {
       const override = shown[p.color];
       const free = Array.isArray(override);
       const square = free ? null : (override !== undefined ? override : G.pos[p.color]);
-      const place = { color: p.color, free, xy: free ? override : cellXY(square), key: free ? 'free' + p.color : 'sq' + Math.max(square, 1) };
+      const place = { color: p.color, free, xy: free ? override : spotOf(square, p.color), outside: !free && !square, key: free || !square ? 'free' + p.color : 'sq' + square };
       groups[place.key] = groups[place.key] || [];
       groups[place.key].push(place);
       return place;
@@ -269,7 +286,7 @@ export function mount(root, ctx) {
     const active = G.over ? null : current().color;
     for (const place of places) {
       let [x, y] = place.xy;
-      let scale = 1;
+      let scale = place.outside ? EDGE.scale : 1;
       const group = groups[place.key];
       if (group.length > 1) {
         const n = Math.min(group.length, 4);
@@ -283,6 +300,7 @@ export function mount(root, ctx) {
       el.style.top = y * 10 + '%';
       el.style.setProperty('--s', scale);
       el.classList.toggle('mine', place.color === active);
+      el.classList.toggle('waiting', waitingToStart(G, place.color));
     }
   }
 
@@ -291,8 +309,7 @@ export function mount(root, ctx) {
     const active = G && !G.over ? current().color : null;
     for (const color of COLORS) {
       const player = G && G.players.find(p => p.color === color);
-      const square = player ? G.pos[color] : 0;
-      renderPlayerRow($('panel-' + color), player, { online: table, on: color === active, sub: square ? `Square ${square}` : 'Not started' });
+      renderPlayerRow($('panel-' + color), player, { online: table, on: color === active, sub: player ? placeText(G, color) : '' });
     }
     die.setReady(!!active && G.dice === null && myTurn());
     if (G) $('stext').textContent = G.msg;

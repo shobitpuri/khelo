@@ -19,7 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-4.0.1 is on `main` (26 December): all 22 games on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
+4.0.2 is on `main` (26 December): all 22 games on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
 
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
@@ -53,11 +53,12 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Several agents at once for the last 17 games, after the pilots are approved. Not before | Offered on 24 December; they answered "works". How it runs is under section 7 of the design |
 | Every mode must feel the same: animations, sounds, big moments. Layout and controls may differ | No mode may feel like the lesser one (25 December) |
 | Moments are good or bad, each with its own sound (`mood` on an event). `quiet` when the moment already made its sound | So you can hear which it was |
-| Snakes & Ladders uses a classic board (9 ladders, 10 snakes), drama dice off, and a 6 to start on by default (since 4.0.1) | They asked for a real board |
+| Snakes & Ladders uses a classic board (9 ladders, 10 snakes), drama dice off, and a 6 to start on by default. The 6 only opens, the next roll moves (4.0.2) | They asked for a real board |
 | Business: a landmark for every city (`business/places.js`), real houses, one city card everywhere, tabs on the remote | They asked on 25 December |
 | TVs are asked "Start big picture mode?" each time they open Khelo. Only TVs, never monitors | A browser can't tell a screen's inches; they said to skip monitors (25 December) |
 | Rooms start with no CPU players; the host adds them. After a game the host sees Play again and Back to the lobby | They asked (25 December). One-screen games still start against CPUs |
 | Online play is rebuilt from the ground up, player's experience first, able to run on many servers | They refused a patch (26 December). They plan to move to a cloud one day |
+| Tokens in Ludo, Snakes & Ladders and Business walk by themselves, but slowly: about 0.28 s a square, landing with a tap (`shared/hop.js`) | They said the old speed was way too fast (26 December) |
 | Little details matter: cards pile up, pencil lines are drawn, boards turn, the table never changes size | These make the experience |
 | Poker (Texas Hold'em) and Teen Patti use play chips, never money. Pagat's rules | They asked for both on 25 December |
 | One sound switch per device, shared by Home, every game and the big screen (`shared/mute.js`). M toggles it. Guests start quiet until they choose. The host can mute the big screen | So people can mute as they please |

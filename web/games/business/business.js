@@ -1,4 +1,5 @@
 import { createDie } from '../shared/die.js';
+import { hopTo } from '../shared/hop.js';
 import { REDUCED, asCpu, esc, sleep } from '../shared/util.js';
 import { createMoments } from '../shared/moments.js';
 import { badgeFor, pawnHtml, stampOn } from '../shared/players.js';
@@ -8,7 +9,7 @@ import { showResults } from '../shared/results.js';
 import { bindSeats, colourRowsHtml, seatedPlayers } from '../shared/seats.js';
 import { COLORS, FINE, GROUPS, JAIL, META, SQUARES, fmt, gridPos, sideOf } from './board.js';
 import { buildings, deedHtml } from './deed.js';
-import { FRESH_RULES, HOP_MS, JAIL_MS, finishGame } from './engine.js';
+import { FRESH_RULES, JAIL_MS, finishGame } from './engine.js';
 import { alive, canBuild, canManage, canMortgage, canSellHouse, canUnmortgage, countOwned, deedOf, groupOf, houseCost, listOf, netWorth, ownedBy, rentFor, tradeProblem, tradeable, unmortgageCost } from './estate.js';
 import { placeArt } from './places.js';
 import { STEPS, actorOf, offerFor } from './remote.js';
@@ -19,7 +20,6 @@ export function mount(root, ctx) {
   const SPOTS = [[-0.22, -0.2], [0.22, -0.2], [-0.22, 0.2], [0.22, 0.2]];
   const SPREAD = { 1: [0], 2: [-0.2, 0.2], 3: [-0.27, 0, 0.27], 4: [-0.3, -0.1, 0.1, 0.3] };
   const EDGE = { bottom: [0, 0.3], top: [0, -0.3], left: [-0.3, 0], right: [0.3, 0] };
-  const STEP_MS = REDUCED ? 50 : HOP_MS;
   const MIDDLE = { style: { left: '50%', top: '50%' } };
   const ROLLS = ['roll', 'jailRoll'];
 
@@ -92,22 +92,19 @@ export function mount(root, ctx) {
     await Promise.all(values.map((value, k) => dice[k].roll(value)));
   }
 
-  async function showWalk({ color, steps, backwards }) {
+  async function showWalk({ color, steps, hop, backwards }) {
     const player = game().players.find(({ color: own }) => own === color);
     walking = true;
     for (let k = 0; k < steps; k++) {
-      player.pos = (player.pos + (backwards ? SQUARES.length - 1 : 1)) % SQUARES.length;
-      sounds.play('piece', 0.6);
-      render();
-      hop(tokenEls[color]);
-      await sleep(STEP_MS);
+      await hopTo(tokenEls[color], hop, {
+        move() {
+          player.pos = (player.pos + (backwards ? SQUARES.length - 1 : 1)) % SQUARES.length;
+          render();
+        },
+        land: () => sounds.play('piece', 0.6)
+      });
     }
     walking = false;
-  }
-
-  function hop(el) {
-    if (REDUCED || !el) return;
-    el.firstChild.animate({ translate: ['0 0', '0 -35%', '0 0'] }, { duration: STEP_MS, easing: 'ease-out' });
   }
 
   async function showJail({ color }) {

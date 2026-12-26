@@ -1,4 +1,6 @@
-.tok{position:absolute;z-index:10;width:8.4%;height:8.4%;transform:translate(-50%,-50%) scale(var(--s,1));transition:left .12s ease-out,top .12s ease-out,transform .2s;pointer-events:none}
+.tok{position:absolute;z-index:10;width:8.4%;height:8.4%;transform:translate(-50%,-50%) scale(var(--s,1));transition:left var(--glide,.23s) ease-in-out,top var(--glide,.23s) ease-in-out,transform .2s;pointer-events:none}
 .tok.mine::before{content:'';position:absolute;left:12%;right:12%;bottom:-6%;height:34%;border:2px solid #1c1336;border-radius:50%;background:#ffb81c}
-.tok.climb{transition:left .7s var(--slide),top .7s var(--slide),transform .2s}
-.tok.slide{transition:left .03s linear,top .03s linear,transform .2s}
+.tok .pawn{transition:filter .3s ease}
+.tok.waiting .pawn{filter:saturate(.4) brightness(1.45)}
+.tok.climb{transition:left 1.15s var(--slide),top 1.15s var(--slide),transform .2s}
+.tok.slide{transition:left .06s linear,top .06s linear,transform .2s}

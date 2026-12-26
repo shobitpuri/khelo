@@ -79,7 +79,7 @@ def all_jobs():
     jobs["bigscreen"] = ["node", "tests/engine/bigscreen.mjs"]
     for name in ("table", "clash", "ludo-same"):
         jobs[f"engine-{name}"] = ["node", f"tests/engine/{name}.mjs"]
-    for name in ("card_rules", "new_rules", "betting_games"):
+    for name in ("card_rules", "new_rules", "betting_games", "snakes"):
         jobs[f"rules-{name}"] = ["node", f"tests/rules/{name}.mjs"]
     for n in range(4):
         jobs[f"engine-games-{n}"] = ["node", "tests/engine/games.mjs", *GAMES[n::4]]

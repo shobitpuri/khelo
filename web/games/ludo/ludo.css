@@ -2,9 +2,9 @@
 .dots{display:flex;gap:.2em}
 .dots i{width:.68em;height:.68em;border:2px solid var(--ink);border-radius:50%}
 .dots i.f{background:var(--c)}
-.tok{position:absolute;z-index:10;width:calc(100%/15);height:calc(100%/15);padding:0;border:0;background:none;transform:translate(-50%,-50%) scale(var(--s,1));transition:left .13s ease-out,top .13s ease-out,transform .2s;cursor:default}
-.tok.sent{z-index:35;transition:left .5s var(--arrive),top .5s var(--arrive),transform .2s}
-.tok.sent .pawn{animation:flick .5s var(--arrive)}
+.tok{position:absolute;z-index:10;width:calc(100%/15);height:calc(100%/15);padding:0;border:0;background:none;transform:translate(-50%,-50%) scale(var(--s,1));transition:left var(--glide,.23s) ease-in-out,top var(--glide,.23s) ease-in-out,transform .2s;cursor:default}
+.tok.sent{z-index:35;transition:left .8s var(--slide),top .8s var(--slide),transform .2s}
+.tok.sent .pawn{animation:flick .8s var(--slide)}
 .tok.can{z-index:30;cursor:pointer}
 .tok.can::before{content:'';position:absolute;inset:-14%;border:2px solid #1c1336;border-radius:50%;background:#ffb81c;animation:ring .7s ease-in-out infinite alternate}
 .tok.can::after{content:'';position:absolute;inset:-45%;border-radius:50%}
