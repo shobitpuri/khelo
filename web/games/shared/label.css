@@ -27,16 +27,11 @@
 .m-name.long{font-size:10.4cqw}
 .m-meta{display:block;margin-top:6px;font-size:max(14px,4.6cqw);font-weight:600;line-height:1.2}
 
-/* A box seen from its upper right: label in front, striking strip on the long side, tray end on top. */
-.m-box{--deep:max(20px,3.2vmin);position:relative;display:grid;padding:var(--deep) var(--deep) 0 0}
-.m-sleeve,.m-tray{grid-area:1/1;position:relative}
-.m-sleeve{display:grid;transition:transform 420ms var(--slide)}
-.m-sleeve .m-label{border-width:8px;border-radius:0}
-.m-sleeve::after,.m-tray::after{content:'';position:absolute;top:0;bottom:0;left:100%;width:var(--deep);transform:skewY(-45deg);transform-origin:0 0}
-.m-sleeve::after{border:solid #d8d0b8;border-width:8px 3px;background:radial-gradient(#7d463b 1px,transparent 1.4px) 0 0/5px 5px,#4a221d}
-.m-tray{margin:0 3px;padding:8px;border:5px solid #c99c5b;background:var(--card);color:var(--ink)}
-.m-tray::after{top:-5px;bottom:-5px;left:calc(100% + 5px);background:#a87c40}
-.m-tray::before{content:'';position:absolute;right:-5px;bottom:calc(100% + 5px);left:-5px;height:var(--deep);background:#dcb273;transform:skewX(-45deg);transform-origin:0 100%}
+.m-box{position:relative;display:grid}
+.m-sleeve,.m-tray{grid-area:1/1}
+.m-sleeve{position:relative;display:grid;transition:transform 420ms var(--slide)}
+.m-sleeve .m-label{border-width:10px}
+.m-tray{margin:0 14px;padding:8px;border:5px solid #c99c5b;border-radius:6px;background:var(--card);color:var(--ink)}
 .m-box.open .m-sleeve{transform:translateY(var(--open,68px))}
 
 .m-sheet{padding:16px;border:3px solid var(--ink);border-radius:6px;background:var(--paper);color:var(--ink)}

@@ -19,7 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-4.0.4 is on `main` (26 December): all 22 games on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
+4.0.5 is on `main` (26 December): all 22 games on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
 
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
@@ -59,7 +59,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Rooms start with no CPU players; the host adds them. After a game the host sees Play again and Back to the lobby | They asked (25 December). One-screen games still start against CPUs |
 | Online play is rebuilt from the ground up, player's experience first, able to run on many servers | They refused a patch (26 December). They plan to move to a cloud one day |
 | Tokens in Ludo, Snakes & Ladders and Business walk by themselves, but slowly: about 0.28 s a square, landing with a tap (`shared/hop.js`) | They said the old speed was way too fast (26 December) |
-| The matchbox is drawn from its upper right: label in front, striking strip on the long side, tray end on top, where it slides out (`.m-box` in `label.css`). The small labels stay flat | The flat box didn't look like a matchbox (26 December) |
+| The matchbox on Home is flat: only the label, with an even paper edge and no striking strip. The tray shows when it opens | They looked at both and prefer flat (26 December) |
 | Little details matter: cards pile up, pencil lines are drawn, boards turn, the table never changes size | These make the experience |
 | Poker (Texas Hold'em) and Teen Patti use play chips, never money. Pagat's rules | They asked for both on 25 December |
 | One sound switch per device, shared by Home, every game and the big screen (`shared/mute.js`). M toggles it. Guests start quiet until they choose. The host can mute the big screen | So people can mute as they please |
@@ -77,7 +77,8 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Rejected | Why |
 | --- | --- |
 | Any sound made by code | Sounds like an old arcade game |
-| Matchbox seen flat from the front, strip along the bottom | Looked wrong: a real strip is never on the end that opens |
+| A brown striking strip under the label | Didn't look like a matchbox |
+| Matchbox drawn in 3D, at an angle | Flat looks better |
 | Flat icon flame | Not good-looking enough |
 | Score bars drawn as a line with a dot | They didn't look like matches |
 | Matchbox handling and shaking, match strikes, dhol for wins, tabla, cheering, rocket, sparkler, crackers, party popper, coins, pots and pans, applause, and six symphony finales (Musopen) | Passed over by ear |

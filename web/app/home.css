@@ -11,7 +11,7 @@
 .home-players button{min-height:44px;padding:0 11px;border:0;border-bottom:3px solid transparent;background:none;color:inherit;font:700 16px/1 Mukta,sans-serif;cursor:pointer}
 .home-players button[aria-pressed=true]{border-color:var(--gold)}
 
-.home .m-box{min-height:0;overflow:clip;touch-action:pan-y}
+.home .m-box{min-height:0;overflow:clip;border-radius:6px;touch-action:pan-y}
 .home .m-sleeve{cursor:grab}
 .home .m-box[data-tray=together]{--open:216px}
 .home-pieces{display:none;justify-content:center;gap:14px;padding:4px}
