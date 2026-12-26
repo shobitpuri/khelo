@@ -13,13 +13,13 @@ This file is the memory between sessions. It loads by itself through `CLAUDE.md`
 
 ## Keep this file true
 
-Update it in the same commit as the work, every time one of these changes: what is done, what is next, a decision, a rejection, an open question, a trap you fell into. This repo is public: write the owner's reasons plainly, keep their exact words and home network details out. Replace old lines in **Now**, never delete from **Decisions** or **Rejected**. Keep it under 150 lines: details belong in the design or the plan.
+Update it in the same commit as the work, every time one of these changes: what is done, what is next, a decision, a rejection, an open question, a trap you fell into. This repo is public: write the owner's reasons plainly, keep their exact words and home network details out. Replace old lines in **Now**, never delete from **Decisions** or **Rejected**. Keep it under 170 lines: details belong in the design or the plan.
 
 ## Now
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-4.2.0 is on `main` (27 December), with 27 games, themes, fonts and Settings. Since the redesign: all 22 games on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
+4.2.0 is on `main` (27 December), with 27 games, themes, fonts and Settings. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
 
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
