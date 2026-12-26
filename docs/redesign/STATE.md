@@ -28,7 +28,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - **Play everything**, on a phone, a laptop and the TV, and with friends far away. The TV question (3.3.0) has not been tried on a real TV yet: ask for the make and year.
 - **A poker chip sound**, if they want one: `STAND_INS` in `sounds.js` borrows the chess piece.
 - **Five games they asked for on 24 December.** Rules not found, or sources disagree, so not built: Patte pe Patta, Open Seep and Bichaan (no written rules), American Speed (no game by that name; is it plain Speed?), Rummy 21 (sources disagree on scoring). Bhabhi is the same game as our Donkey, almost rule for rule: ask if they want anything different.
-- **Home, setup, rules and results.** They have not seen them yet. The parts page is settled: every sound is chosen, and matches and flame were redrawn after their comments.
+- **Single player games, asked for on 26 December, not built yet.** Mahjong tile matching, Snake, falling blocks, brick breaker, and Hangman alone, each with a multiplayer form too. Proposed: everyone gets the same challenge, in turns on one screen, at the same time on own devices, best score wins. Extra games suggested: Memory, Solitaire, Number merge, Sudoku, Mines, Five Letters, Carrom. Wait for their yes, then write the design.
 
 ## The owner's bar
 
