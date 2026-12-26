@@ -16,6 +16,7 @@ const SLOW = 2.2;
 const MOST_PEOPLE = 12;
 const MOVING_MS = 15000;
 const MOVED = 1012;
+const COMES_BACK_MS = 20000;
 
 const plain = value => JSON.parse(JSON.stringify(value));
 
@@ -145,6 +146,7 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
       people.push(person);
     }
     clearTimeout(person.away);
+    clearTimeout(person.givenUp);
     const { window } = person;
     if (window.socket && window.socket !== socket) window.socket.replaced(window.page !== page);
     const news = !person.online || person.name !== name || person.watch !== watch;
@@ -173,6 +175,9 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
     clearTimeout(person.away);
     person.window.socket = null;
     person.online = false;
+    person.goneAt = Date.now();
+    clearTimeout(person.givenUp);
+    person.givenUp = setTimeout(dontWait, COMES_BACK_MS + 50);
     clearTimeout(emptyTimer);
     emptyTimer = setTimeout(endIfEmpty, EMPTY_GAME_MS);
     if (phase === 'lobby') fitCpus();
@@ -183,6 +188,8 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
     person.left = phase === 'lobby';
     person.window = newWindow();
     goOffline(person);
+    person.goneAt = 0;
+    dontWait();
   }
 
   function enterScreen(socket, { id, page, k = 0 }) {
@@ -257,6 +264,17 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
     table.setCpu(table.state.players.findIndex(player => player.id === pid), on);
   }
 
+  /* When only people who are gone still have to finish, their turn is over. */
+  function dontWait() {
+    const { waitingFor } = phase === 'game' ? engines[playing] : {};
+    if (!waitingFor) return;
+    const busy = waitingFor(table.state).map(seat => people.find(person => person.pid === table.state.players[seat].id));
+    const isGone = person => !person.online && Date.now() - person.goneAt >= COMES_BACK_MS;
+    if (!present().length || !busy.length || !busy.every(isGone)) return;
+    busy.forEach(person => letCpuPlay(person.pid, true));
+    tell();
+  }
+
   const COMMANDS = {
     game({ game }) {
       if (phase !== 'lobby' || !engines[game]) return;
@@ -310,6 +328,7 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
     if (!Number.isInteger(message.n) || message.n <= person.done) return;
     person.done = message.n;
     if (message.c === 'act') act(person, message);
+    if (message.c === 'act') dontWait();
     if (message.c === 'watch') person.watch = !!message.on;
     if (message.c === 'watch' && phase === 'lobby') fitCpus();
     if (message.c === 'reclaim' && phase === 'game') letCpuPlay(person.pid, false);
@@ -343,7 +362,7 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
     Object.assign(settings, rest.settings);
     ({ round, muted, lastPid } = rest);
     for (const entry of before) {
-      const person = { ...entry, away: 0, lastReact: 0, window: newWindow() };
+      const person = { ...entry, away: 0, givenUp: 0, goneAt: 0, lastReact: 0, window: newWindow() };
       if (person.online) person.away = setTimeout(() => goOffline(person), MOVING_MS);
       people.push(person);
     }
@@ -381,7 +400,10 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
     close() {
       if (table) table.stop();
       clearTimeout(emptyTimer);
-      people.forEach(person => clearTimeout(person.away));
+      people.forEach(person => {
+        clearTimeout(person.away);
+        clearTimeout(person.givenUp);
+      });
     },
     /* Everyone finds the room again on its new server. */
     moveOut() {

@@ -28,7 +28,7 @@ with sync_playwright() as p:
     tv.wait_for_function("/^[A-Z]{4}$/.test(document.getElementById('tvCode').textContent)")
     code = tv.text_content("#tvCode")
     lobby = tv.inner_text("#tvLobby")
-    check("lobby does not claim a game before the host picks", tv.locator(".tvgamecard .m-label").count() == 0 and tv.locator(".tvall li").count() == 22, lobby[:200])
+    check("lobby does not claim a game before the host picks", tv.locator(".tvgamecard .m-label").count() == 0 and tv.locator(".tvall li").count() == 27, lobby[:200])
     tv.screenshot(path="/tmp/bp_lobby.png")
     tv.mouse.move(300, 300)
     check("the lobby has just one exit button", tv.evaluate("document.getElementById('tvExit').hidden"))

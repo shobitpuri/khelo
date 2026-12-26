@@ -29,7 +29,7 @@ export function createSolo({ table, kit, drawBoard }) {
 
   function rowsHtml(G) {
     const order = G.players.map((_, seat) => seat).sort((a, b) => pointsNow(G, b) - pointsNow(G, a));
-    return `<ol class="sorows">${order.map(seat => {
+    return `<ol class="sorows" style="--n:${Math.max(3, G.players.length)}">${order.map(seat => {
       const shown = G.shown[seat] || { text: 'Not yet', part: 0 };
       const done = G.gains[seat] !== null;
       const note = done ? (G.cleared[seat] ? 'Finished!' : 'Stopped') : shown.text;
@@ -43,9 +43,12 @@ export function createSolo({ table, kit, drawBoard }) {
     return `<div class="soready"><p>${esc(G.players[G.turn].name)}</p><b>${target}</b></div>`;
   }
 
+  /* With one player the big screen shows their board: there is nobody to copy it. */
+  const seatShown = G => (isAlone(G) ? 0 : table.kind === 'big' ? -1 : kit().viewer());
+
   function modeOf(G) {
-    const me = kit().viewer();
-    if (table.kind === 'big' || me < 0) return 'rows';
+    const me = seatShown(G);
+    if (me < 0) return 'rows';
     if (G.phase === 'ready') return 'ready';
     if (G.phase === 'play' && G.boards[me] && G.gains[me] === null) return `board ${G.started} ${G.round} ${me}`;
     if (isAlone(G) && G.boards[me]) return `board ${G.started} ${G.round} ${me}`;
@@ -53,7 +56,7 @@ export function createSolo({ table, kit, drawBoard }) {
   }
 
   function drawHead(box, G) {
-    const me = kit().viewer();
+    const me = seatShown(G);
     const shown = mode.startsWith('board') && G.shown[me];
     const head = box.querySelector('.sohead');
     const text = shown ? `<b>${pointsText(shown.points)}</b><span>${esc(shown.text)}</span>` : '';
@@ -82,7 +85,7 @@ export function createSolo({ table, kit, drawBoard }) {
     tick(box);
     if (mode === 'rows') stage.innerHTML = youGrammar(rowsHtml(G));
     else if (mode === 'ready') stage.innerHTML = readyHtml(G);
-    else drawBoard(stage, G.boards[kit().viewer()], G);
+    else drawBoard(stage, G.boards[seatShown(G)], G);
   };
 }
 

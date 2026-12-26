@@ -68,7 +68,7 @@ def open_parts(browser, width, height, **options):
 def looks_right(browser, width, height):
     page = open_parts(browser, width, height)
     size = f"at {width}x{height}"
-    check(f"every game has a label {size}", page.locator("#labels .m-label").count() == 22)
+    check(f"every game has a label {size}", page.locator("#labels .m-label").count() == 27)
     check(f"all text is easy to read {size}", not page.evaluate(WEAK_TEXT), page.evaluate(WEAK_TEXT))
     check(f"every piece is outlined and on paper {size}", page.locator("#pieces .m-piece").count() == 12 and page.evaluate(BARE_PIECES) == 0)
     short = page.evaluate("[...document.querySelectorAll('.m-go')].filter(b => b.offsetHeight < 56).length")

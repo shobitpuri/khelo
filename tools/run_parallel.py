@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOGS = "C:/tmp/khelo-tests" if os.name == "nt" else "/tmp/khelo-tests"
 STATE = "docs/redesign/STATE.md"
-GAMES = "ludo snakes business chess partychess wordtiles checkers connect4 clash bluff donkey tambola seep teendopaanch teenpatti poker npat tictactoe rmcs dots hangman atlas".split()
+GAMES = "ludo snakes business chess partychess wordtiles checkers connect4 clash bluff donkey tambola seep teendopaanch teenpatti poker npat tictactoe rmcs dots hangman atlas mahjong solitaire memory marbles sudoku".split()
 PARTY = "tictactoe dots rmcs hangman atlas npat".split()
 SCRIPTS = """offline/party_games online/bigpicture offline/game_feel offline/new_games offline/setup_screens offline/menu_single
 offline/chess_ui offline/business_scenarios online/loading online/back_button online/lobby_steady
@@ -41,8 +41,8 @@ def all_jobs():
     jobs["bigscreens"] = python("ui/bigscreens", f"{LOGS}/big", "1600x900")
     for n in range(5):
         jobs[f"layout_audit-{n}"] = python("ui/layout_audit", *GAMES[n::5])
-    jobs["layout_kulfi"] = audit_in("kulfi", "round", "ludo", "business", "poker", "npat")
-    jobs["layout_slate"] = audit_in("slate", "clean", "snakes", "chess", "teenpatti", "wordtiles")
+    jobs["layout_kulfi"] = audit_in("kulfi", "round", "ludo", "business", "poker", "npat", "sudoku", "solitaire")
+    jobs["layout_slate"] = audit_in("slate", "clean", "snakes", "chess", "teenpatti", "wordtiles", "mahjong", "memory")
     for n in range(3):
         jobs[f"new_games_online-{n}"] = python("online/new_games_online", *PARTY[n::3])
     for title in ("Ludo", "Snakes & Ladders", "Business", "Chess", "Chinese Checkers", "Word Tiles"):
@@ -53,6 +53,9 @@ def all_jobs():
         jobs[f"parts-{section}"] = python("ui/parts", section)
     for section in ("fits", "three_buttons_fit", "choosing", "colours", "playing", "starting_over", "together"):
         jobs[f"home-{section}"] = python("offline/home", section)
+    for section in ("mahjong", "marbles", "sudoku", "solitaire", "memory", "hangman", "best", "goes_on", "in_turns"):
+        jobs[f"solo-{section}"] = python("offline/solo", section)
+    jobs["solo_rooms"] = python("online/solo_rooms")
     for section in ("choosing", "no_flash", "broken_storage", "by_keys", "fits", "box_or_list"):
         jobs[f"looks-{section}"] = python("offline/looks", section)
     for section in ("looks", "rules", "results"):
@@ -90,7 +93,7 @@ def all_jobs():
     jobs["bigscreen"] = ["node", "tests/engine/bigscreen.mjs"]
     for name in ("table", "clash", "ludo-same"):
         jobs[f"engine-{name}"] = ["node", f"tests/engine/{name}.mjs"]
-    for name in ("card_rules", "new_rules", "betting_games", "snakes"):
+    for name in ("card_rules", "new_rules", "betting_games", "snakes", "solo"):
         jobs[f"rules-{name}"] = ["node", f"tests/rules/{name}.mjs"]
     for n in range(4):
         jobs[f"engine-games-{n}"] = ["node", "tests/engine/games.mjs", *GAMES[n::4]]

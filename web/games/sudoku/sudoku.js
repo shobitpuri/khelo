@@ -56,7 +56,7 @@ export function mount(root, ctx) {
 
   function tap(event) {
     const button = event.target.closest('button');
-    if (!button) return;
+    if (!button || kit.viewer() < 0) return;
     const { cell, n, tool } = button.dataset;
     if (cell) pick(Number(cell));
     if (n) enter(Number(n));

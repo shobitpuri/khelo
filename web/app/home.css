@@ -9,7 +9,7 @@
 .home-join{display:grid;place-items:center;min-height:44px;padding:0 18px;border:2px solid;border-radius:6px;color:inherit;font-size:17px;font-weight:700;text-decoration:none}
 .home-players{display:flex;align-items:center;gap:4px}
 .home-players h2{margin:0 auto 0 0;font-size:16px;font-weight:600}
-.home-players button{min-height:44px;padding:0 11px;border:0;border-bottom:3px solid transparent;background:none;color:inherit;font:700 16px/1 var(--text);cursor:pointer}
+.home-players button{min-width:44px;min-height:44px;padding:0 11px;border:0;border-bottom:3px solid transparent;background:none;color:inherit;font:700 16px/1 var(--text);cursor:pointer}
 .home-players button[aria-pressed=true]{border-color:var(--pick)}
 
 .home .m-box{filter:var(--lift);min-height:0;overflow:clip;border-radius:6px;touch-action:pan-y}
@@ -86,7 +86,7 @@
   .home .m-box{grid-area:2/1}
   .home-go{grid-area:3/1}
   .home-go .m-go{min-height:clamp(56px,7vh,92px);font-size:clamp(18px,2.4vh,32px)}
-  .home-strip{grid-area:2/2/4/3;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:clamp(6px,1.7vh,24px);margin:0;padding:4px;overflow:visible}
+  .home-strip{grid-area:2/2/4/3;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:clamp(6px,1.7vh,24px);margin:0;padding:4px;overflow:visible}
   .home-strip li{min-height:0;scroll-snap-align:none}
   .home-strip button{grid-template-rows:minmax(0,1fr) minmax(2.2em,auto);width:100%;height:100%;padding:6% 6px;border-width:clamp(3px,.6vh,7px);font-size:clamp(14px,2.05vh,28px)}
   .home-strip svg{width:100%;height:100%;min-height:0}
@@ -99,8 +99,8 @@
   .home-go .m-go{padding:0 6px;font-size:17px}
   #fresh[hidden]~#together{flex:none;padding:0 12px;white-space:nowrap}
   .home-join{padding:0 11px}
-  .home-strip button{padding:4px}
-  .home-strip{grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
+  .home-strip button{padding:1px;border-width:2px}
+  .home-strip{grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
   .home-strip button{grid-template-rows:minmax(0,1fr)}
   .home-strip svg{max-height:64px}
   .home-strip span{display:none}

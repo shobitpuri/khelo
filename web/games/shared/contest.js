@@ -101,7 +101,7 @@ export function createContest(challenge) {
   }
 
   function viewOf(G, seat) {
-    const boards = (G.boards || []).map((board, owner) => (board && owner === seat ? challenge.hide(board) : null));
+    const boards = (G.boards || []).map((board, owner) => (board && (owner === seat || isAlone(G)) ? challenge.hide(board) : null));
     const shown = G.players.map((_, owner) => (G.boards[owner] ? progressOf(G.boards[owner]) : (G.shown && G.shown[owner]) || null));
     return { ...G, boards, shown };
   }
@@ -167,6 +167,9 @@ export function createContest(challenge) {
         if (G.round === round && G.phase === phase && isPlaying(G, seat)) endRun(G, seat, tools);
       });
     },
+
+    /* Who is still busy: a room doesn't wait for people who are gone. */
+    waitingFor: G => G.players.map((_, seat) => seat).filter(seat => isPlaying(G, seat) && !G.players[seat].cpu),
 
     /* Whoever left the room stops playing. */
     think: () => ({ a: 'stop' }),

@@ -8,10 +8,11 @@ TITLES = {
     "ludo": "Ludo", "snakes": "Snakes & Ladders", "business": "Business", "chess": "Chess", "partychess": "Party Chess", "wordtiles": "Word Tiles",
     "checkers": "Chinese Checkers", "connect4": "Connect 4", "clash": "Colour Clash", "bluff": "Bluff", "donkey": "Donkey", "teendopaanch": "Teen Do Paanch", "teenpatti": "Teen Patti", "poker": "Poker", "tambola": "Tambola",
     "seep": "Seep", "npat": "Name Place Animal Thing", "tictactoe": "Tic Tac Toe", "rmcs": "Raja Mantri Chor Sipahi", "dots": "Dots and Boxes",
-    "hangman": "Hangman", "atlas": "Atlas"}
+    "hangman": "Hangman", "atlas": "Atlas", "mahjong": "Mahjong Tiles", "solitaire": "Solitaire", "memory": "Memory", "marbles": "Marble Solitaire", "sudoku": "Sudoku"}
 SIZES = [(360, 640), (390, 844), (844, 390), (768, 1024), (1440, 900), (2560, 1440)]
 PLAIN_COLOURS = {"chess", "connect4"}
 SECRET = {"clash", "bluff", "donkey", "tambola", "seep", "teendopaanch", "teenpatti", "poker", "npat", "rmcs"}
+ALONE = ("mahjong", "solitaire", "memory", "marbles", "sudoku")
 COLOURS = ["#e03a3e", "#1e9e57", "#f5b800", "#2563e0", "#8b45c7", "#f0781e", "#0b7285", "#d6467f", "#5c940d", "#8d5a3b", "#3fa7dd", "#495057"]
 failures = []
 
@@ -61,7 +62,7 @@ def looks(browser, game):
           const rows = [...root.querySelectorAll('#setupForm .prow')];
           const wide = [...root.querySelectorAll('#setup *')].filter(e => e.checkVisibility() && !e.closest('svg') && e.getBoundingClientRect().right > innerWidth + 1).map(e => e.className || e.tagName);
           return { start: seen($('#setupForm [type=submit]')), title: seen($('#setup h2')) && $('#setup h2').textContent, back: seen($('#setup [data-home]')), tallest: Math.max(...rows.map(r => r.offsetHeight)), rows: rows.length, wide: wide.slice(0, 3) };""")
-        ok = state["start"] and state["title"] == TITLES[game] and state["back"] and state["rows"] >= 2 and state["tallest"] <= max(72, height * 0.09) and not state["wide"]
+        ok = state["start"] and state["title"] == TITLES[game] and state["back"] and state["rows"] >= (1 if game in ALONE else 2) and state["tallest"] <= max(72, height * 0.09) and not state["wide"]
         check(f"{game}: setup is one screen with Start in view at {width}x{height}", ok, state)
     page.close()
 
@@ -75,7 +76,8 @@ def players(browser, game):
     if game not in PLAIN_COLOURS:
         page.locator(f"#game-{game} .prow .pchip").first.click()
         opened = ask(page, game, "return [...root.querySelectorAll('.prow .sw')].filter(s => s.checkVisibility()).length;")
-        page.locator(f"#game-{game} .prow .swatch.taken").first.click()
+        other = ":not([aria-pressed=true])" if game in ALONE else ".taken"
+        page.locator(f"#game-{game} .prow .swatch{other}").first.click()
         after = ask(page, game, "return { open: [...root.querySelectorAll('.prow .sw')].filter(s => s.checkVisibility()).length, focus: root.activeElement && root.activeElement.className };")
         check(f"{game}: the chip opens the colours, and choosing one closes them", opened == 1 and after["open"] == 0 and "pchip" in (after["focus"] or ""), (opened, after))
     page.locator(f"#game-{game} #setupForm input[maxlength]").first.fill("Shobit")

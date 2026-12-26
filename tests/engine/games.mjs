@@ -128,7 +128,7 @@ function leak(id, G, view, seat) {
   if (id === 'wordtiles' && !G.over && view.players.some(({ rack }, owner) => owner !== seat && rack.some(Boolean))) return 'racks';
   if (id === 'hangman' && G.phase === 'play' && !G.over && [...view.word].some(ch => ch !== ' ' && ch !== '_' && G.guessed[ch.toLowerCase()] !== 'hit')) return 'word';
   if (id === 'rmcs' && G.phase === 'deal' && view.roles.filter(role => role >= 0).length > 1) return 'roles';
-  if (view.boards && view.boards.some((board, owner) => board && owner !== seat)) return 'boards';
+  if (view.boards && G.players.length > 1 && view.boards.some((board, owner) => board && owner !== seat)) return 'boards';
   if (id === 'sudoku' && view.boards.some(board => board && board.answer.some(Boolean))) return 'the answer';
   if (id === 'solitaire' && view.boards.some(board => board && [...board.stock, ...board.piles.flatMap(pile => pile.down)].some(slot => board.faces[slot]))) return 'face-down cards';
   if (id === 'memory' && view.faces.some((face, i) => face >= 0 && G.owner[i] < 0 && !G.open.includes(i))) return 'faces';

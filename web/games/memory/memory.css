@@ -1,4 +1,4 @@
-.memstage{container:memory/size;display:grid;place-items:center;min-height:0}
+.memstage{isolation:isolate;container:memory/size;display:grid;place-items:center;min-height:0}
 .memtable{--cols:4;--rows:6;--gap:min(2.4cqw,1.8cqh);--w:min((100cqw - var(--gap)*(var(--cols) - 1))/var(--cols),(100cqh - var(--gap)*(var(--rows) - 1))/var(--rows)/1.12);display:grid;grid-template-columns:repeat(var(--cols),var(--w));gap:var(--gap);place-content:center;align-self:center}
 .memtable.n16{--rows:4}
 .memtable.n36{--cols:6;--rows:6}

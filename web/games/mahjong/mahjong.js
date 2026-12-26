@@ -30,7 +30,7 @@ export function mount(root, ctx) {
 
   function tap(event) {
     const el = event.target.closest('[data-key]');
-    if (!el) return;
+    if (!el || kit.viewer() < 0) return;
     const i = Number(el.dataset.key);
     const { tiles } = ctx.table.game.boards[kit.viewer()];
     if (!isFree(tiles, i)) {

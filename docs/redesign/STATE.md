@@ -19,7 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-4.1.0 is on `main` (27 December), with themes, fonts and Settings: all 22 games on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
+4.2.0 is on `main` (27 December), with 27 games, themes, fonts and Settings. Since the redesign: all 22 games on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
 
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
@@ -29,7 +29,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - **Five games they asked for on 24 December.** Rules not found, or sources disagree, so not built: Patte pe Patta, Open Seep and Bichaan (no written rules), American Speed (no game by that name; is it plain Speed?), Rummy 21 (sources disagree on scoring). Bhabhi is the same game as our Donkey, almost rule for rule: ask if they want anything different.
 - **Try the themes and fonts** (4.1.0) on a phone, a laptop and the TV, and say what looks off.
 - **Ideas from friends, not decided, don't build yet:** Pinball, Queens and Crossword; and whether the default names (Chachu and the others) should stay.
-- **Agreed, next to build (branch `solo-games`):** Hangman alone, Mahjong Tiles, Memory, Solitaire, Marble Solitaire, Sudoku. Alone, or together: the same challenge for everyone, in turns on one screen, at the same time on own devices, best score wins. No Carrom.
+- **Try the six games for one** (4.2.0): Mahjong Tiles, Solitaire, Memory, Marble Solitaire, Sudoku, and Hangman alone. Also together.
 
 ## The owner's bar
 
@@ -63,6 +63,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | The matchbox on Home is flat: only the label, with an even paper edge and no striking strip. The tray shows when it opens | They looked at both and prefer flat (26 December) |
 | With a game in progress, Home shows Continue, New game and Play together. The old game is only lost when the new one starts | Nobody should have to continue first (26 December) |
 | Three themes: Matchbox (today's), Kulfi (soft and light), Slate (dark). Each has its own font: Painted, Round, Clean. Players can also pick Arial, Segoe or Easy to read, and one colour for all games | Some players find the colours too bold and the lettering hard to like; the owner likes them (27 December) |
+| Games to play alone have no CPU players. Together: the same challenge at once on own devices, in turns with a fresh one on one screen, most points win | Their idea was turns and points; the rest was left to us (27 December) |
 | Home on a phone is a box or a list, and the button for it stays on Home, not in Settings | Nobody would look for it in Settings (27 December) |
 | Little details matter: cards pile up, pencil lines are drawn, boards turn, the table never changes size | These make the experience |
 | Poker (Texas Hold'em) and Teen Patti use play chips, never money. Pagat's rules | They asked for both on 25 December |
@@ -88,6 +89,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Score bars drawn as a line with a dot | They didn't look like matches |
 | Matchbox handling and shaking, match strikes, dhol for wins, tabla, cheering, rocket, sparkler, crackers, party popper, coins, pots and pans, applause, and six symphony finales (Musopen) | Passed over by ear |
 | Keeping the host's phone as the brain, with direct connections between phones | A bandage on a design that can't do what they want |
+| Carrom | They said no when it was suggested |
 | Video games (Snake, falling blocks, brick breaker) | Khelo stays with indoor games: boards, cards, pen and paper (26 December) |
 | Sections on the menu | From the first live test, before the redesign |
 

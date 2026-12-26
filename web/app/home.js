@@ -25,7 +25,7 @@ const strip = $('strip');
 const sounds = createSounds();
 
 let chosen = '';
-let seats = 1;
+let seats = 0;
 let order = [];
 let opening = false;
 let fingerScroll = false;
@@ -102,7 +102,9 @@ function choose(id) {
   loadGame(id).catch(() => {});
 }
 
-const seating = () => order.filter(id => RULES[id].max >= seats);
+/* Alone means made for one, without CPU players. */
+const suits = ({ min, max }) => (seats === 1 ? min === 1 : max >= seats);
+const seating = () => order.filter(id => suits(RULES[id]));
 
 function step(direction) {
   const list = seating();

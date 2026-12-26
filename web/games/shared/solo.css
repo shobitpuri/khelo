@@ -3,7 +3,7 @@
 .tbl.solo.alone{grid-template:"center" minmax(0,1fr) "panel" auto/minmax(0,1fr)}
 .solo.alone .seats{display:none}
 .solo .status{display:none}
-.solo .center{display:grid;grid-template-rows:auto minmax(0,1fr);align-content:stretch;justify-items:stretch;gap:.4em;padding:.5em}
+.solo .center{display:grid;grid-template-rows:auto minmax(0,1fr);align-content:stretch;justify-items:stretch;gap:.65em;padding:.5em}
 .sohead{display:flex;align-items:center;justify-content:space-between;gap:.8em;min-height:1.7em;padding:0 .2em}
 .sohead:has(.sotext:empty):has(.sotime:empty){display:none}
 .sotext{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .7em;line-height:1.2}
@@ -12,9 +12,9 @@
 .sotime{flex:none}
 .sotime khelo-match{width:min(9em,34cqw);margin:.5em .6em 0 0}
 .soclock{font-size:1.15em;font-weight:800;font-variant-numeric:tabular-nums}
-.sostage{container:solo/size;display:grid;place-items:center;min-height:0}
+.sostage{isolation:isolate;container:solo/size;display:grid;place-items:center;min-height:0}
 .sostage > *{min-width:0}
-.solo .panel{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:.4em .8em;padding:.45em .6em}
+.solo .panel{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:.6em .8em;padding:.55em .6em}
 .solo .prompt{flex:1 1 11em;font-size:1em;text-align:left}
 .solo .panel .acts{flex:none;flex-wrap:nowrap}
 .solo .panel .act{padding:.2em .85em}
@@ -49,6 +49,10 @@
 }
 .tbl.solo:has(.panel[hidden]){grid-template:"seats" auto "center" minmax(0,1fr)/minmax(0,1fr)}
 
-:host(.online) .tbl.solo .center{position:absolute;inset:0 1.5% 3%;font-size:1.25em}
-:host(.online) .tbl.solo .seats{display:none}
-:host(.online) .sorows{width:min(100%,46em)}
+:host(.online) .solo .center{padding:.5em}
+:host(.online) .solo:has(.sostage) .center{position:absolute;inset:0 1.5% 3%;font-size:1.25em}
+:host(.online) .solo:has(.sostage) .seats{display:none}
+:host(.online) .sostage:not(.rows){margin-right:min(11vw,20vh)}
+:host(.online) .sorows{gap:.4em;width:82cqw;margin-right:6cqw;font-size:min(5.4cqh,34cqh/var(--n))}
+:host(.online) .supad{display:none}
+:host(.online) .sugrid{--cell:min((100cqw - 6px)/9,(100cqh - 6px)/9)}

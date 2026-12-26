@@ -36,7 +36,7 @@ def games_offered(phone):
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
     tv, code = open_tv(browser)
-    check(tv.locator(".tvall li").count() == 22, "the empty lobby shows all 22 games")
+    check(tv.locator(".tvall li").count() == 27, "the empty lobby shows all 27 games")
     host = open_phone(browser, code, "Asha")
     wait_text(host, "You're the host")
     others = [open_phone(browser, code, name) for name in ("Ravi", "Meenakshi", "Bittu", "Chachu", "Pinky")]

@@ -1,10 +1,13 @@
 """Home: one screen, choosing a box, the player filter, Continue and playing together."""
 import os
 import sys
+from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get("KHELO_URL", "http://127.0.0.1:8080")
 SIZES = [(360, 640), (390, 844), (844, 390), (768, 1024), (1024, 768), (1440, 900), (2000, 1020), (2560, 1440)]
+REGISTRY = (Path(__file__).parents[2] / "web/app/registry.js").read_text(encoding="utf-8")
+TOTAL = REGISTRY.count("title:")
 failures = []
 
 LAYOUT = """() => {
@@ -74,7 +77,7 @@ def fits(browser):
         ok = not layout["scrolls"] and layout["play"] and layout["name"] and layout["art"] >= 90 and layout["small"] >= 44 and not layout["clipped"]
         check(f"Home fits one screen at {width}x{height}", ok, layout)
         if width >= 1024:
-            check(f"all 22 labels show at {width}x{height}", layout["labels"] == 22, layout)
+            check(f"all {TOTAL} labels show at {width}x{height}", layout["labels"] == TOTAL, layout)
         page.close()
 
 
@@ -103,12 +106,12 @@ def choosing(browser):
     page.mouse.up()
     check("swiping right goes back one", chosen(page)[1] == "chess", chosen(page))
     counts = {}
-    for seats in ("5", "3", "1"):
+    for seats in ("5", "3", "1", "0"):
         page.click(f"[data-seats='{seats}']")
         counts[seats] = len(shown(page))
         if seats == "5":
             check("a game that can't seat everyone gives way to one that can", chosen(page)[1] in shown(page), chosen(page))
-    check("the player filter shows 22, 19 and 10 games", counts == {"1": 22, "3": 19, "5": 10}, counts)
+    check("the filter shows every game, 6 to play alone, 24 for 3 or 4 and 15 for 5 or more", counts == {"0": TOTAL, "1": 6, "3": 24, "5": 15}, counts)
     page.close()
 
 
@@ -216,9 +219,9 @@ def starting_over(browser):
     page.emulate_media(reduced_motion="reduce")
     games = shown(page)
     early = [game for game in games if start_and_leave(page, game)]
-    check("New game only shows for a game in progress", len(games) == 22 and not early, early)
+    check("New game only shows for a game in progress", len(games) == TOTAL and not early, early)
     wrong = [game for game in games if not new_game_then_continue(page, game)]
-    check("New game opens the setup, and Continue still goes on, in all 22 games", not wrong, wrong)
+    check("New game opens the setup, and Continue still goes on, in every game", not wrong, wrong)
     page.reload()
     page.wait_for_function("document.getElementById('splash').hidden")
     wrong = [game for game in games if not new_game_then_continue(page, game)]

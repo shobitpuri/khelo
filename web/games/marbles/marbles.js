@@ -55,6 +55,7 @@ export function mount(root, ctx) {
   }
 
   function tap(event) {
+    if (kit.viewer() < 0) return;
     const hole = event.target.closest('[data-hole]');
     const marble = event.target.closest('[data-key]');
     const board = myBoard();

@@ -1,6 +1,6 @@
 # Khelo
 
-Family games web app: 22 games, played on one screen, in **big picture mode** (a TV or laptop shows the live board and phones are the controllers), or **on our phones** (no TV: one phone hosts, everyone plays on their own phone). No accounts, no ads, no build step. Live at https://khelo.shobitpuri.com on the owner's Kubernetes homelab behind Cloudflare.
+Family games web app: 27 games, played on one screen, in **big picture mode** (a TV or laptop shows the live board and phones are the controllers), or **on our phones** (no TV: one phone hosts, everyone plays on their own phone). No accounts, no ads, no build step. Live at https://khelo.shobitpuri.com on the owner's Kubernetes homelab behind Cloudflare.
 
 Read `HANDOVER.md` for product decisions and history, `DEPLOY.md` for shipping.
 
@@ -84,6 +84,7 @@ web/
 Games by kind:
 
 - **Classic** (own markup and flow): ludo, snakes, business, chess, partychess, wordtiles, checkers, connect4.
+- **Alone or together** (kit, with a board of your own): mahjong, solitaire, memory, marbles, sudoku. Hangman can be played alone too.
 - **Kit** (`createKit`): clash, bluff, donkey, tambola, seep, teendopaanch, teenpatti, poker, npat, tictactoe, rmcs, dots, hangman, atlas.
 
 ## Contracts
@@ -141,6 +142,16 @@ const kit = createKit(root, ctx, { GAME, STORE_KEY, engine, renderCenter, seatIn
 - `renderCenter` may include `data-act='{"a":…}'` elements: tapping them sends that action. The kit fixes "You starts" into "You start".
 - CPU waits are multiplied by the CPU speed (Relaxed 2.2×, the default; Quick 1×). The loader adds the setup choice to every game; in a room the host picks it in the lobby.
 - `finish`, `moment` and `winsText` live in `shared/ending.js`. `moment(G, seat, text)` stamps the best moments.
+
+### Games to play alone, or together
+
+The design is `docs/superpowers/specs/2026-12-27-solo-games-design.md`. `shared/contest.js` turns a challenge into an engine: rounds, turns on one screen, everyone at once on own devices, time and points. A challenge gives `deal`, `act`, `done`, `points`, `progress`, `hide`, `prompt`, `buttons`, `ending` and `best`.
+
+- The kit takes `drawCenter(box, G)` instead of `renderCenter` when pieces must glide. `shared/solo.js` makes one for contests; `shared/pieces.js` keeps one element per piece; `shared/solo.css` is the layout (add it to the game's `styles`).
+- `people: true` in `RULES` and `GAME`: no CPU players. `min: 1` puts the game under Alone on Home.
+- `hide(board)` takes out what a player can't know. A device never gets another player's board, except the big screen when one person plays.
+- `engine.best(G)` is what one screen remembers for you. `engine.keepsTime`: a saved game keeps its clock. `engine.waitingFor(G)`: a room gives someone who is gone 20 seconds, then stops waiting.
+- Pieces with a `z-index` live inside `isolation: isolate`, or they cover the windows.
 
 ### Shared UI
 
