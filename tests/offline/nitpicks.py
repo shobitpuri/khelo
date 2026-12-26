@@ -48,6 +48,22 @@ def snake_is_heard_once(browser):
     page.close()
 
 
+def six_to_start(browser):
+    old = "if (!localStorage.getItem('snakes-v1')) localStorage.setItem('snakes-v1', JSON.stringify({ setup: { count: 2, players: ['red', 'green', 'yellow', 'blue'].map((color, i) => ({ name: '', color, cpu: i > 0 })) }, rules: { drama: true, sixToStart: false, bounce: false, threeSixes: true }, game: null }));"
+    seen = lambda page: page.locator("#game-snakes #rStart").evaluate("box => box.checked")
+    page = open_game(browser, "snakes")
+    check("snakes: a 6 to start is on by default", seen(page))
+    page.close()
+    page = open_game(browser, "snakes", old)
+    drama = page.locator("#game-snakes #rDrama").evaluate("box => box.checked")
+    check("snakes: also for someone who played before, with their other choices kept", seen(page) and drama)
+    page.locator("#game-snakes #rStart").evaluate("box => box.click()")
+    page.reload()
+    page.wait_for_function("document.getElementById('game-snakes')?.shadowRoot?.getElementById('rStart') && document.getElementById('splash').hidden")
+    check("snakes: switched off, it stays off", not seen(page))
+    page.close()
+
+
 def timers_tick(browser):
     page = open_game(browser, "atlas")
     start(page, "atlas")
@@ -149,7 +165,7 @@ def boxes_start_empty(browser):
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
     only = sys.argv[1:]
-    for job in (snake_is_heard_once, timers_tick, boards_turn, pencil_lines, cards_keep_clear, cards_pile_up, boxes_start_empty):
+    for job in (snake_is_heard_once, six_to_start, timers_tick, boards_turn, pencil_lines, cards_keep_clear, cards_pile_up, boxes_start_empty):
         if not only or job.__name__ in only:
             job(browser)
 

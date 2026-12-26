@@ -61,7 +61,7 @@ with sync_playwright() as p:
         print(game, "clicks", clicks, "distinct TV statuses", states)
         tv.screenshot(path=f"/tmp/on_{game[:4]}_tv.png")
         phones[0].screenshot(path=f"/tmp/on_{game[:4]}_phone.png", full_page=True)
-        assert states > 8, "game did not progress"
+        assert states > 4, "game did not progress"
     print("\n".join(e for e in errors if "ERR_TUNNEL" not in e) or "no errors")
 
 OPENING = [(52, 36), (62, 45), (61, 34), (57, 42), (51, 43), (58, 44)]

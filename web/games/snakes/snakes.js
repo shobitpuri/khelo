@@ -26,6 +26,7 @@ export function mount(root, ctx) {
     return {
       setup: { count: 4, players: COLORS.map((color, i) => ({ name: '', color, cpu: i > 0 })) },
       rules: { ...FRESH_RULES },
+      sixByDefault: true,
       game: null
     };
   }
@@ -425,7 +426,7 @@ export function mount(root, ctx) {
         if (raw) loaded = JSON.parse(raw);
       } catch (e) {}
     }
-    if (isValid(loaded)) S = { ...defaultState(), ...loaded, rules: { ...defaultState().rules, ...loaded.rules } };
+    if (isValid(loaded)) S = { ...defaultState(), ...loaded, sixByDefault: true, rules: rulesFrom(loaded) };
 
     drawBoard();
     $('dock').prepend(die.el);
@@ -437,6 +438,12 @@ export function mount(root, ctx) {
     if (table.kind !== 'here') return;
     if (S.game) restore(S.game);
     else openSetup();
+  }
+
+  /* Before 4.0.1 the 6 to start was off for everyone who never chose. */
+  function rulesFrom({ rules, sixByDefault }) {
+    const chosen = { ...FRESH_RULES, ...rules };
+    return sixByDefault ? chosen : { ...chosen, sixToStart: true };
   }
 
   /* Games saved before the engine kept some of this beside the game. */

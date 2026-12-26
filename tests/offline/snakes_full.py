@@ -34,7 +34,7 @@ with sync_playwright() as p:
             else:
                 page.wait_for_timeout(5)
         state = json.loads(page.evaluate("() => localStorage.getItem('snakes-v1')"))["game"]
-        print("bounce+six-to-start" if bounce else "default rules", "| rolls:", rolls, "| over:", state["over"], "| positions:", state["pos"], "| title:", page.text_content("#overTitle"))
+        print("bounce, no 6 needed" if bounce else "default rules", "| rolls:", rolls, "| over:", state["over"], "| positions:", state["pos"], "| title:", page.text_content("#overTitle"))
         if not bounce:
             page.screenshot(path="/tmp/s-over.png")
         page.close()

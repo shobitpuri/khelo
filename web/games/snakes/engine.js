@@ -12,7 +12,7 @@ const THREE_SIXES_MS = 1400;
 const GOAL = 100;
 const GREEN = '#2f9e44';
 const SEATS = { 2: ['red', 'yellow'], 3: ['red', 'green', 'yellow'], 4: COLORS };
-export const FRESH_RULES = { drama: false, sixToStart: false, bounce: false, threeSixes: true };
+export const FRESH_RULES = { drama: false, sixToStart: true, bounce: false, threeSixes: true };
 
 const current = G => G.players[G.turn];
 const turnOf = G => (G.over ? -1 : G.turn);
