@@ -6,7 +6,7 @@ from helpers import *
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp/big"
 WIDTH, HEIGHT = (int(v) for v in (sys.argv[2] if len(sys.argv) > 2 else "2560x1440").split("x"))
-GAMES = ["Ludo", "Snakes & Ladders", "Business", "Chess", "Party Chess", "Word Tiles", "Chinese Checkers", "Connect 4", "Colour Clash", "Bluff", "Donkey", "Tambola", "Seep", "Teen Do Paanch", "Teen Patti", "Poker", "Name Place Animal Thing", "Tic Tac Toe", "Raja Mantri Chor Sipahi", "Dots and Boxes", "Hangman", "Atlas"]
+GAMES = ["Ludo", "Snakes & Ladders", "Business", "Chess", "Party Chess", "Word Tiles", "Chinese Checkers", "Connect 4", "Colour Clash", "Bluff", "Donkey", "Tambola", "Seep", "Teen Do Paanch", "Teen Patti", "Poker", "Name Place Animal Thing", "Tic Tac Toe", "Raja Mantri Chor Sipahi", "Dots and Boxes", "Hangman", "Atlas", "Mahjong Tiles", "Solitaire", "Memory", "Marble Solitaire", "Sudoku"]
 os.makedirs(OUT, exist_ok=True)
 AUDIT = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "audit.js")).read()
 problems = []
@@ -39,7 +39,7 @@ with sync_playwright() as p:
     tv.screenshot(path=f"{OUT}/00-lobby.png")
     audit(tv, "tv lobby")
     audit(asha, "phone lobby")
-    for k, title in enumerate(GAMES, 1):
+    for k, title in enumerate(sys.argv[3:] or GAMES, 1):
         slug = f"{k:02d}-{title.split()[0].lower()}"
         tap(asha, title)
         time.sleep(0.6)
