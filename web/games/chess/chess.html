@@ -37,6 +37,8 @@
     <div class="swap"><button type="button" id="swapBtn">Swap colours</button></div>
     <details id="options">
       <summary>Game options</summary>
+      <label class="tg"><span><b>Chess 960</b><small>The back row starts shuffled.</small></span><input type="checkbox" id="chess960"></label>
+      <label class="tg"><span><b>Crazyhouse</b><small>Pieces you capture are yours to drop back on the board.</small></span><input type="checkbox" id="crazyhouse"></label>
       <fieldset class="field" id="levelField">
         <legend>CPU strength</legend>
         <div class="seg" id="levelSeg">
@@ -74,10 +76,22 @@
       <li>En passant: a pawn that has just moved two squares can be captured by an enemy pawn beside it, as if it had moved one. Only on the very next move.</li>
       <li>Promotion: a pawn reaching the last rank becomes a queen, rook, bishop or knight of your choice.</li>
     </ul>
+    <h3>Chess 960</h3>
+    <ul>
+      <li>The back row is shuffled into one of 960 line-ups, the same for both sides. The bishops stand on different colours and the king starts between the rooks.</li>
+      <li>To castle, tap your king and then your rook. The king and rook land on the same squares as in normal chess.</li>
+    </ul>
+    <h3>Crazyhouse</h3>
+    <ul>
+      <li>A piece you capture joins your side. Instead of moving, tap it beside your name, then tap an empty square to drop it there.</li>
+      <li>Pawns can't be dropped on the first or last row. A drop may give check, or even checkmate.</li>
+      <li>A promoted piece turns back into a pawn when it is captured.</li>
+      <li>Turn on both options to play Crazyhouse from a shuffled start.</li>
+    </ul>
     <h3>How a game ends</h3>
     <ul>
       <li>Checkmate wins. A player can also resign, or run out of time when the clock is on.</li>
-      <li>It's a draw by stalemate (no legal move but not in check), the same position three times, 50 moves each without a capture or pawn move, too few pieces to checkmate, or agreement.</li>
+      <li>It's a draw by stalemate (no legal move but not in check), the same position three times, 50 moves each without a capture, pawn move or drop, too few pieces to checkmate, or agreement.</li>
     </ul>
     <h3>Buttons</h3>
     <ul>

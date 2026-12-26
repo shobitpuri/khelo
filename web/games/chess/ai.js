@@ -1,4 +1,4 @@
-import { kingInCheck, legalMoves, makeMove, positionKey } from './engine.js';
+import { boardMoves, kingInCheck, legalMoves, makeMove, positionKey } from './engine.js';
 /* ---------- computer opponent ---------- */
 
 export const PIECE_VALUE = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
@@ -18,18 +18,28 @@ export const PST = {
 };
 export const KING_ENDGAME = [-50, -40, -30, -20, -20, -30, -40, -50, -30, -20, -10, 0, 0, -10, -20, -30, -30, -10, 20, 30, 30, 20, -10, -30, -30, -10, 30, 40, 40, 30, -10, -30,
   -30, -10, 30, 40, 40, 30, -10, -30, -30, -10, 20, 30, 30, 20, -10, -30, -30, -30, 0, 0, 0, 0, -30, -30, -50, -30, -30, -30, -30, -30, -30, -50];
+export const POCKET_BONUS = 25;
 export const MATE = 100000;
 export const TIMEOUT = { timeout: true };
 export let deadline = Infinity;
 export let nodes = 0;
+
+function pocketScore(pockets) {
+  let score = 0;
+  for (const p in pockets) {
+    const value = pockets[p] * (PIECE_VALUE[p.toLowerCase()] + POCKET_BONUS);
+    score += p === p.toUpperCase() ? value : -value;
+  }
+  return score;
+}
 
 export function evaluate(position) {
   let officers = 0;
   for (const p of position.board) {
     if (p && 'nbrqNBRQ'.includes(p)) officers += PIECE_VALUE[p.toLowerCase()];
   }
-  const endgame = officers <= 1300;
-  let score = 0;
+  const endgame = !position.pockets && officers <= 1300;
+  let score = pocketScore(position.pockets);
   position.board.forEach((p, sq) => {
     if (!p) return;
     const kind = p.toLowerCase();
@@ -58,7 +68,7 @@ export function quiesce(position, alpha, beta, depth) {
   if (stand >= beta) return beta;
   if (stand > alpha) alpha = stand;
   if (depth === 0) return alpha;
-  const captures = orderMoves(legalMoves(position).filter(m => m.capture || m.promo));
+  const captures = orderMoves(boardMoves(position).filter(m => m.capture || m.promo));
   for (const m of captures) {
     const score = -quiesce(makeMove(position, m), -beta, -alpha, depth - 1);
     if (score >= beta) return beta;

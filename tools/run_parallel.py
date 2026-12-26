@@ -65,6 +65,7 @@ def all_jobs():
     jobs["lint"] = ["node", "node_modules/eslint/bin/eslint.js", "web"]
     jobs["hardening"] = ["node", "tests/server/hardening.mjs"]
     jobs["partychess_sim"] = ["node", "tests/engine/partychess_sim.js"]
+    jobs["chess_variants"] = ["node", "tests/engine/chess_variants.js"]
     jobs["teendopaanch"] = ["node", "tests/engine/teendopaanch.js"]
     jobs["betting"] = ["node", "tests/engine/betting.js"]
     jobs["tictactoe"] = ["node", "tests/engine/tictactoe.js"]

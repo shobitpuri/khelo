@@ -31,7 +31,7 @@ The owner is building a polished, friction-free set of family games:
 2. **Game select screen.** A menu with cards for every game.
 3. **Snakes & Ladders** with "drama dice", and **Business** (Indian Monopoly-style, ₹, Indian cities).
 4. The owner asked why Business left out three rules. Added **auctions** (bids of +₹100, +₹500 or +₹1,000, or pass), **trading** (cities and cash between players) and **mortgages**, plus building houses and hotels evenly.
-5. **Chess.** A full rules engine (verified with perft on the standard test positions), clock options, and a computer opponent at three levels.
+5. **Chess.** A full rules engine (verified with perft on the standard test positions), clock options, and a computer opponent at three levels. The host can turn on Chess 960 (shuffled back row, castle by tapping the rook) and Crazyhouse (drop the pieces you capture), alone or together.
 6. **Navigation.** Every game has a "‹ Games" button (labelled on phones), an "All games" link on its setup and game-over screens, and browser back works.
 7. **CPU players in every game.** Each seat in setup has a Person/CPU toggle.
 8. **One file.** Everything merged into a single `index.html`, with each game in its own shadow root.
@@ -111,7 +111,7 @@ There is no build step. `server/server.js` serves the `web/` folder as plain ES 
 | Ludo | 2–4 | heuristic (`bestToken`: cut, escape, safety) | lucky dice, house-rule toggles |
 | Snakes & Ladders | 2–4 | rolls | drama dice |
 | Business | 2–4 | buys, bids, builds, mortgages, pays debts, offers and judges trades (`cpuValue`, `cpuBid`, `cpuManage`, `cpuPayDebt`, `tradeIsFair`, `cpuTryTrade`) | ₹15,000 start, ₹500 jail fine, 36 squares, auctions, trades, mortgages, bankruptcy |
-| Chess | 2 | alpha-beta negamax with piece-square tables, Easy, Medium and Hard | perft-verified moves, clocks, draw offers, promotion |
+| Chess | 2 | alpha-beta negamax with piece-square tables, Easy, Medium and Hard | perft-verified moves, clocks, draw offers, promotion, Chess 960 and Crazyhouse |
 | Party Chess | 3 or 4 | best-reply search (rivals share one reply), Easy, Medium and Hard | 14×14 cross board, last king standing, pawns queen on their 8th row, grey blockers for players who are out |
 | Word Tiles | 2–4 | full move generator (Appel–Jacobson style with cross-checks), 3 levels | ENABLE list, blanks, swaps, bingo +50 |
 | Chinese Checkers | 2, 3, 4 or 6 | greedy two-ply | star board, chain jumps, a rule against blocking a home triangle |
@@ -188,7 +188,7 @@ There is no build step. `server/server.js` serves the `web/` folder as plain ES 
   - Sound uses `allow="autoplay"`. Tambola's spoken numbers go through `ctx.online.speak` on the parent page.
 - **House rules.** Each adapter may list `options`: toggles, or choices with `choices: [[label, value]]`. The host sees them in the lobby, and `start(seats, { level, rules })` receives them.
   - Ludo, Snakes and Business: their setup toggles.
-  - Chess: the clock.
+  - Chess: Chess 960, Crazyhouse, the clock.
   - Tambola: calling speed.
 - **The real game on every device.** Without a big screen, every device runs the same game code and plays the same moves (`online/device.js`, `playback.js`). `snapshot(id)` leaves out what that player may not see. With a big screen, Chess, Party Chess, Chinese Checkers and Word Tiles still show the real board; the others give a remote.
 - **Spectators.** "Just watch" when joining (or the switch in the lobby). Spectators never get a seat and never become host. They see the board (mirror games) or the table (card games) and can react.
@@ -280,7 +280,7 @@ Start the server (`npm start` after `cd server && npm ci`), install ESLint once 
 - `tests/online/run_all.sh`: Connect 4, resilience, Business trades, Ludo and Snakes autoplay, chess and checkers from phones, Word Tiles.
 - `tests/online/cards_online.py` and `tests/online/new_games_online.py`: every card and party game played to the end from two phones.
 
-Screenshots: `tests/ui/screens.py` (every screen at three sizes) and `tests/ui/bigscreens.py OUT 2560x1440` (every game on the TV and the host phone). `tests/engine/` has standalone Node checks (chess perft and AI, checkers and Word Tiles simulations).
+Screenshots: `tests/ui/screens.py` (every screen at three sizes) and `tests/ui/bigscreens.py OUT 2560x1440` (every game on the TV and the host phone). `tests/engine/` has standalone Node checks (chess perft and AI, Chess 960 and Crazyhouse rules, checkers and Word Tiles simulations).
 
 ## 8. Known limits
 

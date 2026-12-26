@@ -9,8 +9,8 @@ import { showResults } from '../shared/results.js';
 import { kindHtml, seatName } from '../shared/seats.js';
 import { turnBoard } from '../shared/turn.js';
 import { pieceArt } from '../shared/chesspieces.js';
-import { FILES, START_COUNT, VALUES, cannotMate, colorOf, insufficientMaterial, kingInCheck, legalMoves, makeMove, opponent, positionKey, squareName, startPosition, toSan } from './engine.js';
-import { chooseMove, scoreFor } from './ai.js';
+import { CLASSIC_ROW, DROPPABLE, FILES, START_COUNT, VALUES, cannotMate, colorOf, insufficientMaterial, kingInCheck, legalMoves, makeMove, opponent, positionKey, shuffledRow, squareName, startPosition, toSan } from './engine.js';
+import { chooseMove, sameMove, scoreFor } from './ai.js';
 
 const ARRIVE_MS = 240;
 
@@ -29,11 +29,12 @@ export function mount(root, ctx) {
   const STORE_KEY = 'chess-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
   const SIDES = ['w', 'b'];
   const NAMES = { w: 'White', b: 'Black' };
+  const PIECE_NAMES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
   const DISCS = { w: '#fffaf0', b: '#2b1d12' };
   const $ = id => root.getElementById(id);
 
   function defaultState() {
-    return { setup: { white: '', black: '', clock: 0, autoFlip: false, cpu: { w: false, b: true }, level: 2 }, game: null };
+    return { setup: { white: '', black: '', clock: 0, autoFlip: false, chess960: false, crazyhouse: false, cpu: { w: false, b: true }, level: 2 }, game: null };
   }
 
   let S = defaultState();
@@ -58,13 +59,14 @@ export function mount(root, ctx) {
   /* ---------- game flow ---------- */
 
   function rebuild() {
-    pos = startPosition();
+    const { row, chess960, crazyhouse } = game();
+    pos = startPosition({ row, chess960, crazyhouse });
     legal = legalMoves(pos);
     sans = [];
     keys = [positionKey(pos)];
     lastMove = null;
     for (const saved of game().moves) {
-      const m = legal.find(o => o.from === saved.from && o.to === saved.to && (o.promo || null) === (saved.promo || null));
+      const m = legal.find(o => sameMove(o, saved));
       if (!m) break;
       sans.push(toSan(pos, m, legal));
       pos = makeMove(pos, m);
@@ -83,17 +85,20 @@ export function mount(root, ctx) {
     }
     if (pos.half >= 100) return { winner: null, reason: 'fifty' };
     if (keys.filter(k => k === keys[keys.length - 1]).length >= 3) return { winner: null, reason: 'repetition' };
-    if (insufficientMaterial(pos.board)) return { winner: null, reason: 'material' };
+    if (!pos.pockets && insufficientMaterial(pos.board)) return { winner: null, reason: 'material' };
     return null;
   }
 
-  function startGame(white, black, clockMin, autoFlip, cpu, level) {
+  function startGame(white, black, clockMin, autoFlip, cpu, level, { chess960 = false, crazyhouse = false } = {}) {
     clearTimeout(cpuTimer);
     S.game = {
       white,
       black,
       cpu: { w: !!(cpu && cpu.w), b: !!(cpu && cpu.b) },
       level: level || 2,
+      chess960,
+      crazyhouse,
+      row: chess960 ? shuffledRow() : CLASSIC_ROW,
       moves: [],
       result: null,
       flipped: false,
@@ -259,7 +264,7 @@ export function mount(root, ctx) {
     if (G.clock[pos.turn] <= 0) {
       G.clock[pos.turn] = 0;
       const loser = pos.turn;
-      if (cannotMate(pos.board, opponent(loser))) endGame(null, 'timeDraw');
+      if (!pos.pockets && cannotMate(pos.board, opponent(loser))) endGame(null, 'timeDraw');
       else endGame(opponent(loser), 'time');
       return;
     }
@@ -295,10 +300,19 @@ export function mount(root, ctx) {
 
   let shownFlipped = null;
 
+  function arrival(m, i, flipped) {
+    if (m.drop) return { arrive: ' landed', style: '' };
+    const from = displayIndex(m.from, flipped);
+    const dx = ((from & 7) - (i & 7)) * 100;
+    const dy = ((from >> 3) - (i >> 3)) * 100;
+    return { arrive: ' arrive', style: ` style="--dx:${dx}%;--dy:${dy}%"` };
+  }
+
   function renderBoard() {
     const G = game();
     const flipped = bottomSide() === 'b';
-    const targets = selected >= 0 ? legal.filter(m => m.from === selected) : [];
+    const targets = legal.filter(m => m.from === selected);
+    const landed = lastMove && (lastMove.kingTo ?? lastMove.to);
     const checkSq = G && kingInCheck(pos, pos.turn) ? pos.board.indexOf(pos.turn === 'w' ? 'K' : 'k') : -1;
     const cells = [];
     for (let i = 0; i < 64; i++) {
@@ -307,7 +321,7 @@ export function mount(root, ctx) {
       const f = sq & 7;
       const p = pos.board[sq];
       const classes = ['cell', (r + f) % 2 ? 'd' : 'l'];
-      if (lastMove && (sq === lastMove.from || sq === lastMove.to)) classes.push('last');
+      if (lastMove && (sq === lastMove.from || sq === landed)) classes.push('last');
       if (sq === selected) classes.push('sel');
       if (sq === checkSq) classes.push('check');
       const target = targets.find(m => m.to === sq);
@@ -318,24 +332,18 @@ export function mount(root, ctx) {
       if (i % 8 === 0) coords += `<span class="co r">${8 - r}</span>`;
       let piece = '';
       if (p) {
-        let style = '';
-        let arrive = '';
-        if (animate && lastMove && sq === lastMove.to) {
-          const from = displayIndex(lastMove.from, flipped);
-          const dx = ((from & 7) - (i & 7)) * 100;
-          const dy = ((from >> 3) - (i >> 3)) * 100;
-          style = ` style="--dx:${dx}%;--dy:${dy}%"`;
-          arrive = ' arrive';
-        }
+        const moving = animate && lastMove && sq === landed;
+        const { arrive, style } = moving ? arrival(lastMove, i, flipped) : { arrive: '', style: '' };
         const fallen = G && G.result && G.result.reason === 'checkmate' && sq === checkSq ? ' fallen' : '';
         piece = `<span class="pw${arrive}${fallen}"${style}>${pieceSvg(p)}</span>`;
       }
-      const label = squareName(sq) + (p ? `, ${NAMES[colorOf(p)].toLowerCase()} ${({ p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' })[p.toLowerCase()]}` : '');
+      const label = squareName(sq) + (p ? `, ${NAMES[colorOf(p)].toLowerCase()} ${PIECE_NAMES[p.toLowerCase()]}` : '');
       cells.push(`<div class="${classes.join(' ')}" data-sq="${sq}" role="gridcell" aria-label="${label}">${coords}${piece}</div>`);
     }
     $('cboard').innerHTML = cells.join('');
     if (shownFlipped !== null && shownFlipped !== flipped) turnBoard($('cboard'), $('cboard').querySelectorAll('.pw svg, .co'), 180, animate ? ARRIVE_MS : 0);
     shownFlipped = flipped;
+    root.querySelectorAll('[data-drop]').forEach(b => b.classList.toggle('sel', b.dataset.drop === selected));
     animate = false;
   }
 
@@ -357,15 +365,28 @@ export function mount(root, ctx) {
     return pos.board.reduce((sum, p) => sum + (p && colorOf(p) === side ? VALUES[p.toLowerCase()] : 0), 0);
   }
 
-  function barHtml(side) {
-    const G = game();
+  function capsHtml(side) {
     const taken = capturedBy(side);
     const lead = material(side) - material(opponent(side));
     const caps = taken.map(pieceSvg).join('') + (lead > 0 ? `<em>+${lead}</em>` : '');
+    return `<span class="caps" aria-label="Captured ${taken.length} pieces">${caps}</span>`;
+  }
+
+  function pocketHtml(side) {
+    const slots = [...DROPPABLE].map(kind => {
+      const piece = side === 'w' ? kind.toUpperCase() : kind;
+      const count = pos.pockets[piece];
+      return `<button type="button" class="slot${piece === selected ? ' sel' : ''}" data-drop="${piece}" aria-label="${NAMES[side]} ${PIECE_NAMES[kind]}s to drop: ${count}"${count ? '' : ' disabled'}>${pieceSvg(piece)}${count > 1 ? `<i>${count}</i>` : ''}</button>`;
+    });
+    return `<span class="pocket">${slots.join('')}</span>`;
+  }
+
+  function barHtml(side) {
+    const G = game();
     const clock = G.clock ? `<span class="clock${G.clock[side] < 30000 ? ' low' : ''}">${clockText(G.clock[side])}</span>` : '';
     const badge = badgeFor({ id: G.ids && G.ids[side], cpu: G.cpu && G.cpu[side] }, online);
     return `<span class="chip" style="--c:${DISCS[side]}" aria-hidden="true"></span><b class="pname">${esc(nameOf(side))}</b>${badge ? `<span class="badge">${badge}</span>` : ''}
-      <span class="caps" aria-label="Captured ${taken.length} pieces">${caps}</span>${clock}`;
+      ${pos.pockets ? `${clock}${pocketHtml(side)}` : `${capsHtml(side)}${clock}`}`;
   }
 
   function renderBars() {
@@ -440,8 +461,15 @@ export function mount(root, ctx) {
     $('moves').scrollTop = $('moves').scrollHeight;
   }
 
+  function gameTitle(G) {
+    if (G && G.crazyhouse) return G.chess960 ? 'Crazyhouse 960' : 'Crazyhouse';
+    return G && G.chess960 ? 'Chess 960' : 'Chess';
+  }
+
   function render() {
     const G = game();
+    root.querySelector('.bar h1').textContent = gameTitle(G);
+    $('table').classList.toggle('pockets', !!pos.pockets);
     renderBoard();
     renderBars();
     renderStatus();
@@ -468,21 +496,39 @@ export function mount(root, ctx) {
     return G && !G.result && !anyOpen() && !cpuToMove();
   }
 
+  function pickUp(e, from) {
+    const size = $('cboard').firstElementChild.getBoundingClientRect().width;
+    selected = from;
+    drag = { from, x: e.clientX, y: e.clientY, started: false, size };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    renderBoard();
+  }
+
+  function onPocketDown(e) {
+    const slot = e.target.closest('[data-drop]');
+    if (!slot || !canPlay()) return;
+    const piece = slot.dataset.drop;
+    if (colorOf(piece) !== pos.turn) return;
+    if (selected === piece) {
+      selected = -1;
+      renderBoard();
+      return;
+    }
+    pickUp(e, piece);
+  }
+
   function onPointerDown(e) {
     if (!canPlay()) return;
     const cell = e.target.closest('.cell');
     if (!cell) return;
     const sq = +cell.dataset.sq;
-    if (selected >= 0 && legal.some(m => m.from === selected && m.to === sq)) {
+    if (legal.some(m => m.from === selected && m.to === sq)) {
       tryMove(selected, sq);
       return;
     }
     const p = pos.board[sq];
     if (p && colorOf(p) === pos.turn) {
-      selected = sq;
-      drag = { from: sq, x: e.clientX, y: e.clientY, started: false, size: cell.getBoundingClientRect().width };
-      $('cboard').setPointerCapture(e.pointerId);
-      renderBoard();
+      pickUp(e, sq);
     } else {
       selected = -1;
       renderBoard();
@@ -499,7 +545,7 @@ export function mount(root, ctx) {
       ghost.id = 'ghost';
       ghost.style.width = drag.size + 'px';
       ghost.style.height = drag.size + 'px';
-      ghost.innerHTML = pieceSvg(pos.board[drag.from]);
+      ghost.innerHTML = pieceSvg(pos.board[drag.from] || drag.from);
       root.querySelector('.gamebody').appendChild(ghost);
       renderBoard();
     }
@@ -566,6 +612,8 @@ export function mount(root, ctx) {
     const st = S.setup;
     setupDraft = { names: { w: st.white, b: st.black }, clock: st.clock, cpu: { ...st.cpu }, level: st.level || 2 };
     $('autoFlip').checked = st.autoFlip;
+    $('chess960').checked = st.chess960;
+    $('crazyhouse').checked = st.crazyhouse;
     renderClockSeg();
     renderKinds();
     $('cancelSetup').hidden = !(S.game && !S.game.result);
@@ -622,10 +670,14 @@ export function mount(root, ctx) {
 
   function bindEvents() {
     const board = $('cboard');
+    const bars = [$('barTop'), $('barBottom')];
     board.addEventListener('pointerdown', onPointerDown);
-    board.addEventListener('pointermove', onPointerMove);
-    board.addEventListener('pointerup', e => endDrag(e, true));
-    board.addEventListener('pointercancel', e => endDrag(e, false));
+    bars.forEach(bar => bar.addEventListener('pointerdown', onPocketDown));
+    [board, ...bars].forEach(area => {
+      area.addEventListener('pointermove', onPointerMove);
+      area.addEventListener('pointerup', e => endDrag(e, true));
+      area.addEventListener('pointercancel', e => endDrag(e, false));
+    });
 
     $('homeBtn').addEventListener('click', goHome);
     root.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click', goHome));
@@ -703,7 +755,7 @@ export function mount(root, ctx) {
     $('seeBoard').addEventListener('click', closeAll);
     $('rematch').addEventListener('click', () => {
       const G = game();
-      startGame(G.black, G.white, G.clockMin, G.autoFlip, { w: G.cpu && G.cpu.b, b: G.cpu && G.cpu.w }, G.level);
+      startGame(G.black, G.white, G.clockMin, G.autoFlip, { w: G.cpu && G.cpu.b, b: G.cpu && G.cpu.w }, G.level, G);
       toast(`${G.black} now plays White`);
     });
     $('changePlayers').addEventListener('click', openSetup);
@@ -739,8 +791,9 @@ export function mount(root, ctx) {
       sounds.wake();
       const { names, cpu, clock, level } = setupDraft;
       const autoFlip = $('autoFlip').checked;
-      S.setup = { white: names.w.trim(), black: names.b.trim(), clock, autoFlip, cpu: { ...cpu }, level };
-      startGame(sideName('w', 0, names.w), sideName('b', 1, names.b), clock, autoFlip, cpu, level);
+      const variants = { chess960: $('chess960').checked, crazyhouse: $('crazyhouse').checked };
+      S.setup = { white: names.w.trim(), black: names.b.trim(), clock, autoFlip, ...variants, cpu: { ...cpu }, level };
+      startGame(sideName('w', 0, names.w), sideName('b', 1, names.b), clock, autoFlip, cpu, level, variants);
     });
 
     document.addEventListener('keydown', e => {
@@ -749,7 +802,7 @@ export function mount(root, ctx) {
       if (!$('promo').hidden) $('promoCancel').click();
       else if (!$('rules').hidden) $('closeRules').click();
       else if (!$('ask').hidden || !$('over').hidden) closeAll();
-      else if (selected >= 0) {
+      else if (selected !== -1) {
         selected = -1;
         renderBoard();
       }
@@ -769,7 +822,7 @@ export function mount(root, ctx) {
   online.adapter = {
     start(seats, options) {
       drawOffer = null;
-      startGame(seats[0].name, seats[1].name, (options.rules && options.rules.clock) || 0, false, { w: seats[0].cpu, b: seats[1].cpu }, options.level);
+      startGame(seats[0].name, seats[1].name, (options.rules && options.rules.clock) || 0, false, { w: seats[0].cpu, b: seats[1].cpu }, options.level, options.rules);
       S.game.ids = { w: seats[0].id, b: seats[1].id };
       save();
     },
@@ -853,6 +906,8 @@ export function mount(root, ctx) {
   };
 
   online.adapter.options = [
+    { key: 'chess960', label: 'Chess 960', sub: 'The back row starts shuffled', value: false },
+    { key: 'crazyhouse', label: 'Crazyhouse', sub: 'Drop the pieces you capture', value: false },
     { key: 'clock', label: 'Clock', sub: 'Minutes each', choices: [['Off', 0], ['5 min', 5], ['10 min', 10], ['15 min', 15]], value: 0 }
   ];
   online.adapter.snapshot = () => ({ game: S.game });

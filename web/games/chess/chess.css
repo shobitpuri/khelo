@@ -1,11 +1,21 @@
 :host{--light:#fffdf5;--dark:#d9a35e}
-.table{grid-template:"top" auto "board" minmax(0,calc(100cqw - 1.5em)) "bottom" auto "dock" minmax(5.2em,1fr)/minmax(0,1fr)}
+.table{grid-template:"top" auto "board" minmax(0,calc(100cqw - 1.5em)) "bottom" auto "dock" minmax(var(--dock,5.2em),1fr)/minmax(0,1fr)}
 .side .pbar:not(.off){display:flex;grid-area:top;gap:.5em;min-height:2.9em}
 .side .pbar.bottom{grid-area:bottom}
 .pbar.top.on{transform:translateY(-3px)}
 .caps{display:flex;flex:1;align-items:center;justify-content:flex-end;min-width:0;padding-right:.4em}
 .caps .pc{flex:0 1 auto;width:1.35em;height:1.35em;margin-right:-.45em}
 .caps em{margin-left:.7em;font-size:.9em;font-style:normal;font-weight:700}
+.pockets{--dock:6.7em}
+.pockets .side .pbar:not(.off){flex-wrap:wrap;row-gap:.55em}
+.pockets .pname{flex:1}
+.pocket{display:grid;flex:1 0 100%;grid-template-columns:repeat(5,1fr);gap:.3em}
+.slot{position:relative;display:grid;place-items:center;height:max(40px,2.5em);padding:0;border:2px solid var(--ink);border-radius:4px;background:var(--dark);font-size:1em;touch-action:none;cursor:pointer}
+.slot:disabled{border-color:#d8cdb8;background:none;cursor:default}
+.slot:disabled .pc{opacity:.22}
+.slot.sel{background:#8fbd7c}
+.slot .pc{width:auto;height:2.2em}
+.slot i{position:absolute;right:.25em;bottom:.1em;font-size:max(13px,.9em);font-style:normal;font-weight:800;line-height:1.1}
 .clock{flex:none;min-width:3.6em;padding:.05em .4em;border:2px solid var(--ink);border-radius:4px;font-size:1.15em;font-weight:800;font-variant-numeric:tabular-nums;text-align:center}
 .pbar.on .clock{background:var(--gold)}
 .pbar .clock.low{background:var(--red);color:var(--paper)}
@@ -30,6 +40,7 @@
 .co.r{top:5%;left:5%}
 .pw{position:absolute;inset:0;z-index:2;display:grid;place-items:center;pointer-events:none}
 .pw.arrive{animation:slide 240ms var(--slide)}
+.pw.landed{animation:landed 240ms var(--arrive)}
 .pw.fallen .pc{transform-origin:50% 88%;transform:rotate(84deg) translate(-6%,-18%);animation:topple 700ms 300ms cubic-bezier(.5,0,.75,.6) backwards}
 .cell.lift .pw{opacity:.3}
 .pc{width:90%;height:90%}
@@ -61,4 +72,5 @@
 :host(.online) .ctrls{display:none}
 :host(.online) .moves{flex-basis:12em}
 @keyframes slide{from{transform:translate(var(--dx),var(--dy))}}
+@keyframes landed{from{opacity:0;transform:scale(1.6)}}
 @keyframes topple{from{transform:none}}

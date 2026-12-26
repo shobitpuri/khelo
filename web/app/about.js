@@ -2,7 +2,7 @@ export const ABOUT = {
   ludo: 'Race four tokens round the board and home, cutting rivals on the way. Lucky dice keep it chaotic.',
   snakes: 'Climb the ladders, dodge the snakes and land exactly on 100 first. One long ladder can change everything.',
   business: 'Buy Indian cities from Patna to Mumbai, charge rent, build hotels and bankrupt your friends.',
-  chess: 'Two players, one board. Legal move hints, castling, promotion, a move list and an optional chess clock.',
+  chess: 'Two players, one board. Legal move hints, an optional chess clock, and Chess 960 or Crazyhouse for a twist.',
   partychess: 'Chess for three or four on one big board. Every army for itself, and the last king standing wins.',
   wordtiles: 'Build crossing words from seven letter tiles and chase the bonus squares. Every word is checked as you play.',
   checkers: 'Hop marbles across the star in long chains of jumps and fill the point opposite your start.',

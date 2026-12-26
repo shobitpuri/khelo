@@ -13,13 +13,45 @@ export const opponent = c => (c === 'w' ? 'b' : 'w');
 export const squareName = sq => FILES[sq & 7] + (8 - (sq >> 3));
 export const inside = (r, f) => r >= 0 && r < 8 && f >= 0 && f < 8;
 
-export function startPosition() {
-  const rows = ['rnbqkbnr', 'pppppppp', '', '', '', '', 'PPPPPPPP', 'RNBQKBNR'];
+export const CLASSIC_ROW = 'rnbqkbnr';
+export const DROPPABLE = 'pnbrq';
+
+export function shuffledRow(random = Math.random) {
+  const row = Array(8).fill(null);
+  const pick = list => list[Math.floor(random() * list.length)];
+  const free = () => [0, 1, 2, 3, 4, 5, 6, 7].filter(f => !row[f]);
+  row[pick([0, 2, 4, 6])] = 'b';
+  row[pick([1, 3, 5, 7])] = 'b';
+  for (const kind of 'qnn') row[pick(free())] = kind;
+  const [left, middle, right] = free();
+  row[left] = 'r';
+  row[middle] = 'k';
+  row[right] = 'r';
+  return row.join('');
+}
+
+const emptyPockets = () => ({ P: 0, N: 0, B: 0, R: 0, Q: 0, p: 0, n: 0, b: 0, r: 0, q: 0 });
+
+export function startPosition({ row = CLASSIC_ROW, chess960 = false, crazyhouse = false } = {}) {
+  const rows = [row, 'pppppppp', '', '', '', '', 'PPPPPPPP', row.toUpperCase()];
   const board = [];
-  rows.forEach(row => {
-    for (let f = 0; f < 8; f++) board.push(row[f] || null);
+  rows.forEach(line => {
+    for (let f = 0; f < 8; f++) board.push(line[f] || null);
   });
-  return { board, turn: 'w', castle: { K: true, Q: true, k: true, q: true }, ep: -1, half: 0, full: 1 };
+  const left = row.indexOf('r');
+  const right = row.lastIndexOf('r');
+  return {
+    board,
+    turn: 'w',
+    castle: { K: true, Q: true, k: true, q: true },
+    rooks: { K: 56 + right, Q: 56 + left, k: right, q: left },
+    chess960,
+    pockets: crazyhouse ? emptyPockets() : null,
+    promoted: [],
+    ep: -1,
+    half: 0,
+    full: 1
+  };
 }
 
 export function attacked(board, sq, by) {
@@ -126,45 +158,97 @@ export function pseudoMoves(pos) {
   return moves;
 }
 
+function squaresBetween(a, b) {
+  const first = Math.min(a, b);
+  return Array.from({ length: Math.abs(a - b) + 1 }, (_, i) => first + i);
+}
+
+function castleSquares(right) {
+  const row = right === right.toUpperCase() ? 56 : 0;
+  return right.toLowerCase() === 'k' ? { kingTo: row + 6, rookTo: row + 5 } : { kingTo: row + 2, rookTo: row + 3 };
+}
+
 export function addCastling(pos, sq, add) {
-  const { board, castle, turn } = pos;
-  const enemy = opponent(turn);
-  const empty = list => list.every(s => !board[s]);
-  const safe = list => list.every(s => !attacked(board, s, enemy));
-  if (turn === 'w' && sq === 60) {
-    if (castle.K && board[63] === 'R' && empty([61, 62]) && safe([60, 61, 62])) add(60, 62, { castle: 'K' });
-    if (castle.Q && board[56] === 'R' && empty([57, 58, 59]) && safe([60, 59, 58])) add(60, 58, { castle: 'Q' });
-  }
-  if (turn === 'b' && sq === 4) {
-    if (castle.k && board[7] === 'r' && empty([5, 6]) && safe([4, 5, 6])) add(4, 6, { castle: 'k' });
-    if (castle.q && board[0] === 'r' && empty([1, 2, 3]) && safe([4, 3, 2])) add(4, 2, { castle: 'q' });
+  const { board, castle, rooks, turn } = pos;
+  const rook = turn === 'w' ? 'R' : 'r';
+  for (const right of turn === 'w' ? 'KQ' : 'kq') {
+    const rookFrom = rooks[right];
+    if (!castle[right] || board[rookFrom] !== rook) continue;
+    const { kingTo, rookTo } = castleSquares(right);
+    const kingPath = squaresBetween(sq, kingTo);
+    const path = [...kingPath, ...squaresBetween(rookFrom, rookTo)];
+    if (path.some(s => board[s] && s !== sq && s !== rookFrom)) continue;
+    if (kingPath.some(s => attacked(board, s, opponent(turn)))) continue;
+    // In 960 the king taps its rook.
+    add(sq, pos.chess960 ? rookFrom : kingTo, { castle: right, kingTo, capture: null });
   }
 }
 
-export const ROOK_HOPS = { K: [63, 61], Q: [56, 59], k: [7, 5], q: [0, 3] };
+export function dropMoves(pos) {
+  const { board, pockets, turn } = pos;
+  if (!pockets) return [];
+  const moves = [];
+  for (const kind of DROPPABLE) {
+    const piece = turn === 'w' ? kind.toUpperCase() : kind;
+    if (!pockets[piece]) continue;
+    for (let to = 0; to < 64; to++) {
+      const lastRow = to < 8 || to > 55;
+      if (board[to] || (kind === 'p' && lastRow)) continue;
+      moves.push({ from: piece, to, piece, capture: null, drop: true });
+    }
+  }
+  return moves;
+}
+
+function nextPockets(pos, m) {
+  if (!pos.pockets) return null;
+  const pockets = { ...pos.pockets };
+  if (m.drop) pockets[m.piece] -= 1;
+  if (m.capture) {
+    const kind = pos.promoted.includes(m.to) ? 'p' : m.capture.toLowerCase();
+    pockets[pos.turn === 'w' ? kind.toUpperCase() : kind] += 1;
+  }
+  return pockets;
+}
+
+function nextPromoted(pos, m) {
+  if (!pos.pockets) return pos.promoted;
+  const promoted = pos.promoted.filter(sq => sq !== m.from && sq !== m.to);
+  if (m.promo || pos.promoted.includes(m.from)) promoted.push(m.to);
+  return promoted;
+}
 
 export function makeMove(pos, m) {
   const board = pos.board.slice();
-  const piece = board[m.from];
-  board[m.from] = null;
-  if (m.ep) board[m.to + (pos.turn === 'w' ? 8 : -8)] = null;
-  board[m.to] = m.promo || piece;
+  const { piece } = m;
   if (m.castle) {
-    const [rookFrom, rookTo] = ROOK_HOPS[m.castle];
-    board[rookTo] = board[rookFrom];
+    const { kingTo, rookTo } = castleSquares(m.castle);
+    const rookFrom = pos.rooks[m.castle];
+    const rook = board[rookFrom];
+    board[m.from] = null;
     board[rookFrom] = null;
+    board[kingTo] = piece;
+    board[rookTo] = rook;
+  } else {
+    if (!m.drop) board[m.from] = null;
+    if (m.ep) board[m.to + (pos.turn === 'w' ? 8 : -8)] = null;
+    board[m.to] = m.promo || piece;
   }
   const castle = { ...pos.castle };
   if (piece === 'K') castle.K = castle.Q = false;
   if (piece === 'k') castle.k = castle.q = false;
-  for (const [corner, right] of [[63, 'K'], [56, 'Q'], [7, 'k'], [0, 'q']]) {
+  for (const right in pos.rooks) {
+    const corner = pos.rooks[right];
     if (m.from === corner || m.to === corner) castle[right] = false;
   }
-  const resets = piece.toLowerCase() === 'p' || m.capture;
+  const resets = piece.toLowerCase() === 'p' || m.capture || m.drop;
   return {
+    ...pos,
     board,
     turn: opponent(pos.turn),
     castle,
+    pockets: nextPockets(pos, m),
+    promoted: nextPromoted(pos, m),
     ep: m.double ? (m.from + m.to) / 2 : -1,
     half: resets ? 0 : pos.half + 1,
     full: pos.turn === 'b' ? pos.full + 1 : pos.full
@@ -176,21 +260,31 @@ export function kingInCheck(pos, color) {
   return attacked(pos.board, king, opponent(color));
 }
 
+const isSafe = (pos, m) => !kingInCheck(makeMove(pos, m), pos.turn);
+
+export function boardMoves(pos) {
+  return pseudoMoves(pos).filter(m => isSafe(pos, m));
+}
+
 export function legalMoves(pos) {
-  return pseudoMoves(pos).filter(m => !kingInCheck(makeMove(pos, m), pos.turn));
+  const drops = dropMoves(pos);
+  const mustBlock = drops.length && kingInCheck(pos, pos.turn);
+  return [...boardMoves(pos), ...(mustBlock ? drops.filter(m => isSafe(pos, m)) : drops)];
 }
 
 export function toSan(pos, m, legal) {
   let san;
   if (m.castle) {
     san = m.castle.toLowerCase() === 'k' ? 'O-O' : 'O-O-O';
+  } else if (m.drop) {
+    san = m.piece.toUpperCase() + '@' + squareName(m.to);
   } else {
     const kind = m.piece.toLowerCase();
     const dest = squareName(m.to);
     if (kind === 'p') {
       san = (m.capture ? FILES[m.from & 7] + 'x' : '') + dest + (m.promo ? '=' + m.promo.toUpperCase() : '');
     } else {
-      const rivals = legal.filter(o => o.piece === m.piece && o.to === m.to && o.from !== m.from);
+      const rivals = legal.filter(o => o.piece === m.piece && o.to === m.to && o.from !== m.from && !o.drop);
       let hint = '';
       if (rivals.length) {
         const sameFile = rivals.some(o => (o.from & 7) === (m.from & 7));
@@ -209,7 +303,8 @@ export function toSan(pos, m, legal) {
 
 export function positionKey(pos) {
   const c = pos.castle;
-  return pos.board.map(p => p || '.').join('') + pos.turn + (c.K ? 'K' : '') + (c.Q ? 'Q' : '') + (c.k ? 'k' : '') + (c.q ? 'q' : '') + pos.ep;
+  const extra = pos.pockets ? Object.values(pos.pockets).join() + '/' + pos.promoted.slice().sort().join() : '';
+  return extra + pos.board.map(p => p || '.').join('') + pos.turn + (c.K ? 'K' : '') + (c.Q ? 'Q' : '') + (c.k ? 'k' : '') + (c.q ? 'q' : '') + pos.ep;
 }
 
 export function cannotMate(board, color) {
