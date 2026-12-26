@@ -203,6 +203,36 @@ export const LABELS = {
       <path d="M56 18c-28 26-28 66 0 92 28-26 28-66 0-92ZM10 64h92M18 40h76M18 88h76" fill="none" stroke="${INK}" stroke-width="2.6"/>
       <path d="M88 8a20 20 0 0 1 20 20c0 14-20 32-20 32S68 42 68 28A20 20 0 0 1 88 8Z" fill="${ACCENT}" ${LINE}/>
       <circle cx="88" cy="28" r="7" fill="${INK}"/>`
+  },
+  mahjong: {
+    colour: 'leaf',
+    art: `<g ${LINE}>
+        <rect x="40" y="20" width="56" height="74" rx="8" fill="${ACCENT}"/>
+        <rect x="24" y="30" width="56" height="74" rx="8" fill="${PAPER}"/>
+        <circle cx="52" cy="50" r="11" fill="${RED}"/><circle cx="40" cy="82" r="8" fill="${TEAL}"/><circle cx="64" cy="82" r="8" fill="${NAVY}"/>
+      </g>`
+  },
+  solitaire: {
+    colour: 'navy',
+    art: `${card(44, 40, 0, 1.05, ACCENT, 'K')}${card(60, 58, 0, 1.05, PAPER, 'Q', RED)}${card(76, 78, 0, 1.05, ACCENT, 'J')}`
+  },
+  memory: {
+    colour: 'rani',
+    art: `${card(40, 62, -12, 1.35, PAPER, '')}${card(82, 62, 12, 1.35, PAPER, '')}
+      <path transform="translate(40 62) rotate(-12)" d="M0 15C-22 0-14-17 0-7 14-17 22 0 0 15Z" fill="${RED}" ${LINE}/>
+      <path transform="translate(82 62) rotate(12)" d="M0 15C-22 0-14-17 0-7 14-17 22 0 0 15Z" fill="${RED}" ${LINE}/>`
+  },
+  marbles: {
+    colour: 'teal',
+    art: `<circle cx="60" cy="60" r="50" fill="${ACCENT}" ${LINE}/>
+      ${[[60, 26], [26, 60], [60, 94], [94, 60]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" fill="${PAPER}" ${LINE}/>`).join('')}
+      <circle cx="60" cy="60" r="14" fill="${RED}" ${LINE}/>`
+  },
+  sudoku: {
+    colour: 'gold',
+    art: `<rect x="14" y="14" width="92" height="92" rx="8" fill="${PAPER}" ${LINE}/>
+      <path d="M44.700 14v92M75.300 14v92M14 44.700h92M14 75.300h92" stroke="${INK}" stroke-width="3.6"/>
+      ${text(29, 40, 28, '5')}${text(60, 71, 28, '9', RED)}${text(91, 101, 28, '1')}${text(91, 40, 28, '3')}${text(29, 101, 28, '7')}`
   }
 };
 

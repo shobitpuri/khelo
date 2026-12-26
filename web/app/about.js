@@ -20,5 +20,10 @@ export const ABOUT = {
   rmcs: 'Four secret chits. The Mantri must catch the Chor, or lose 800 points to them.',
   dots: 'Join the dots, close a box, go again. Leave a third side open and someone pounces.',
   hangman: 'Guess the hidden word letter by letter. Right letters score, seven wrong ones and it is gone.',
-  atlas: 'Delhi, India, Agra, Amsterdam… Name a place that starts with the last letter before time runs out.'
+  atlas: 'Delhi, India, Agra, Amsterdam… Name a place that starts with the last letter before time runs out.',
+  mahjong: 'Find two free tiles that match and take them away, layer by layer, until the table is empty.',
+  solitaire: 'The card game for a quiet moment. Build down in red and black, and bring every suit home from Ace to King.',
+  memory: 'Turn over two cards and remember where they were. Find a pair and you go again.',
+  marbles: 'Jump one marble over another to take it off. Can you end with a single marble, right in the centre?',
+  sudoku: 'Fill the grid so every row, column and box holds 1 to 9. No sums, just logic.'
 };

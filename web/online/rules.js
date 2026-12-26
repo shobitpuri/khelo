@@ -1,4 +1,4 @@
-/* How many play each game, and the emojis. The server uses it too. */
+/* How many play each game (people: no CPU players), and the emojis. The server uses it too. */
 
 export const RULES = {
   ludo: { min: 2, max: 4 },
@@ -19,10 +19,15 @@ export const RULES = {
   poker: { min: 2, max: 6, levels: true },
   tictactoe: { min: 2, max: 2, levels: true },
   dots: { min: 2, max: 4, levels: true },
-  hangman: { min: 2, max: 8, levels: true },
+  hangman: { min: 1, max: 8, levels: true },
   atlas: { min: 2, max: 8, levels: true },
   rmcs: { min: 4, max: 4 },
-  npat: { min: 2, max: 8, levels: true }
+  npat: { min: 2, max: 8, levels: true },
+  mahjong: { min: 1, max: 8, people: true },
+  solitaire: { min: 1, max: 8, people: true },
+  memory: { min: 1, max: 6, levels: true },
+  marbles: { min: 1, max: 8, people: true },
+  sudoku: { min: 1, max: 8, people: true }
 };
 
 export const REACTIONS = ['😂', '🔥', '😱', '👏', '😡', '🎉', '😭', '🤯', '👍'];

@@ -7,13 +7,33 @@ import { diff, patch } from '../../web/engine/patch.js';
 import { Unsure, createSureTools, createTools } from '../../web/engine/tools.js';
 import { legalMoves } from '../../web/games/chess/rules.js';
 import { legalMoves as partyLegal } from '../../web/games/partychess/rules.js';
+import { pairsIn } from '../../web/games/mahjong/rules.js';
+import { jumpsFrom } from '../../web/games/marbles/engine.js';
 import { placesStartingWith } from '../../web/games/shared/places.js';
 
 const NOW = 1e12;
 const FEWER = { business: 4, chess: 6, partychess: 6, checkers: 4, wordtiles: 6 };
 const letters = [...'abcdefghijklmnopqrstuvwxyz'];
 
+/* What a player could try in a contest: their own board decides. */
+const contest = (tries, extra = {}) => ({
+  players: [1, 2, 3],
+  patient: true,
+  online: seed => seed % 2 === 0,
+  actions: G => (G.phase === 'ready' ? [{ a: 'go' }] : G.players.flatMap((_, as) => (G.boards[as] && G.gains[as] === null ? [...tries(G.boards[as]), ...(G.boards[as].past && G.boards[as].past.length < 28 ? [] : [{ a: 'stop' }])].map(action => ({ ...action, as })) : []))),
+  wrong: G => G.podium.length !== G.players.length || G.totals.some(points => points < 0),
+  ...extra
+});
+const SPOTS = ['waste', 'home0', 'home1', ...Array.from({ length: 7 }, (_, k) => `pile${k}`)];
+const solitaireTries = () => [{ a: 'draw' }, { a: 'draw' }, { a: 'undo' }, { a: 'finish' }, ...SPOTS.flatMap(from => ['home', ...SPOTS.slice(3)].flatMap(to => [1, 2, 3, 5].map(count => ({ a: 'move', from, to, count }))))];
+const sudokuTries = board => board.cells.flatMap((n, i) => (n && !board.wrong[i] ? [] : [{ a: 'put', i, n: board.answer[i] }, { a: 'put', i, n: 1 + i % 9 }, { a: 'note', i, n: 5 }, { a: 'clear', i }])).concat({ a: 'help', i: 40 });
+
 const GAMES = {
+  mahjong: contest(board => [...pairsIn(board.tiles).map(([i, j]) => ({ a: 'pair', i, j })), { a: 'hint' }, { a: 'mix' }], { rules: seed => ({ tiles: [72, 108, 144][seed % 3], rounds: [1, 3][seed % 2] }) }),
+  solitaire: contest(solitaireTries, { rules: seed => ({ draw: seed % 2 ? 1 : 3, rounds: 1 }) }),
+  marbles: contest(board => board.holes.flatMap((_, from) => jumpsFrom(board, from).map(to => ({ a: 'jump', from, to }))).concat({ a: 'undo' }), { rules: seed => ({ start: 1 + seed % 3, rounds: 3 }) }),
+  sudoku: contest(sudokuTries, { rules: seed => ({ puzzle: 1 + seed % 3, rounds: 1 }) }),
+  memory: { players: [1, 2, 4], actions: G => G.faces.map((_, i) => ({ a: 'flip', i })), rules: seed => ({ cards: [16, 24, 36][seed % 3] }), wrong: G => total(G.scores) !== G.faces.length / 2 },
   connect4: { players: [2], actions: () => Array.from({ length: 7 }, (_, c) => ({ a: 'drop', c })), over: G => !!G.result },
   clash: {
     players: [2, 3, 5, 8],
@@ -108,6 +128,10 @@ function leak(id, G, view, seat) {
   if (id === 'wordtiles' && !G.over && view.players.some(({ rack }, owner) => owner !== seat && rack.some(Boolean))) return 'racks';
   if (id === 'hangman' && G.phase === 'play' && !G.over && [...view.word].some(ch => ch !== ' ' && ch !== '_' && G.guessed[ch.toLowerCase()] !== 'hit')) return 'word';
   if (id === 'rmcs' && G.phase === 'deal' && view.roles.filter(role => role >= 0).length > 1) return 'roles';
+  if (view.boards && view.boards.some((board, owner) => board && owner !== seat)) return 'boards';
+  if (id === 'sudoku' && view.boards.some(board => board && board.answer.some(Boolean))) return 'the answer';
+  if (id === 'solitaire' && view.boards.some(board => board && [...board.stock, ...board.piles.flatMap(pile => pile.down)].some(slot => board.faces[slot]))) return 'face-down cards';
+  if (id === 'memory' && view.faces.some((face, i) => face >= 0 && G.owner[i] < 0 && !G.open.includes(i))) return 'faces';
   if (id === 'npat' && G.phase !== 'review' && !G.over && view.answers.some((row, owner) => owner !== seat && Object.values(row).some(text => text && !/^(.)\1\1$/.test(text)))) return 'answers';
   return '';
 }
@@ -144,7 +168,8 @@ export function playOut(id, engine, game, count, seed) {
   const time = { now: NOW };
   const newTools = () => createTools(random, time);
   const rules = game.rules ? game.rules(seed) : {};
-  let G = engine.setup({ players: people(count), level: 1 + seed % 3, rules }, newTools());
+  const online = !!game.online && game.online(seed);
+  let G = engine.setup({ players: people(count), level: 1 + seed % 3, rules, online }, newTools());
   const seen = people(count).map(() => ({}));
   let sure = 0;
   for (let turn = 0; turn < 9000; turn++) {

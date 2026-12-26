@@ -1,0 +1,67 @@
+import { createContest } from '../shared/contest.js';
+import { deal, isFree, mix, pairsIn } from './rules.js';
+
+/* Mahjong Tiles without a screen: match free tiles in pairs until none are left. */
+
+const PAIR = 10;
+const HINT = 5;
+const MIX = 20;
+const MINUTES = { 72: 5, 108: 8, 144: 10 };
+
+const sizeOf = rules => rules.tiles || 72;
+const leftIn = board => board.tiles.filter(Boolean).length;
+const matched = board => (board.tiles.length - leftIn(board)) / 2;
+
+function pair(board, i, j, tools) {
+  const [one, other] = [board.tiles[i], board.tiles[j]];
+  if (!one || !other || i === j) return false;
+  if (!isFree(board.tiles, i) || !isFree(board.tiles, j)) return false;
+  if (one.f !== other.f) return false;
+  board.tiles[i] = null;
+  board.tiles[j] = null;
+  board.hint = [];
+  tools.step({ sound: 'good' });
+  return true;
+}
+
+function hint(board) {
+  const [first] = pairsIn(board.tiles);
+  if (!first || board.hint.length) return false;
+  board.hint = first;
+  board.hints += 1;
+  return true;
+}
+
+function shuffle(board, tools) {
+  tools.race();
+  board.tiles = mix(board.tiles, tools);
+  board.hint = [];
+  board.mixes += 1;
+  tools.step({ sound: 'card' });
+  return true;
+}
+
+export const engine = createContest({
+  start: 'Tap two tiles that match.',
+  options: [{ key: 'tiles', label: 'Tiles', sub: 'How many to clear', choices: [['72', 72], ['108', 108], ['144', 144]], value: 72 }],
+  seconds: rules => MINUTES[sizeOf(rules)] * 60,
+  deal: (rules, tools) => ({ tiles: deal(sizeOf(rules), tools), hint: [], hints: 0, mixes: 0 }),
+
+  act(board, { a, i, j }, tools) {
+    if (a === 'pair') return pair(board, i, j, tools);
+    if (a === 'hint') return hint(board);
+    return a === 'mix' && shuffle(board, tools);
+  },
+
+  done: board => leftIn(board) === 0,
+  points: board => matched(board) * PAIR - board.hints * HINT - board.mixes * MIX,
+  progress: board => ({ text: `${leftIn(board)} tiles left`, part: matched(board) * 2 / board.tiles.length }),
+  hide: board => board,
+  prompt: board => (pairsIn(board.tiles).length ? 'Find two free tiles that match' : 'No pairs left. Mix the tiles'),
+  buttons(board) {
+    const stuck = !pairsIn(board.tiles).length;
+    return [{ label: 'Hint', alt: true, off: stuck || board.hint.length > 0, act: { a: 'hint' } }, { label: 'Mix', alt: !stuck, act: { a: 'mix' } }];
+  },
+  ending: (board, cleared, time) => (cleared ? `All ${board.tiles.length} tiles cleared in ${time}.` : `${leftIn(board)} tiles were left.`),
+  best: G => ({ key: `${sizeOf(G.rules)}`, value: G.totals[0], text: `${G.totals[0]} points` })
+});

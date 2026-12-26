@@ -11,7 +11,10 @@ const LETTER_POINTS = 10;
 const HIDDEN_POINTS = 5;
 const BONUS = 20;
 
+export const isAlone = G => G.players.length === 1;
 export const rounds = G => (G.rules && G.rules.rounds) || 5;
+const wordsAlone = G => G.round - 1;
+const wordsText = count => (count === 1 ? '1 word' : `${count} words`);
 export const pointsText = count => (count === 1 ? '1 point' : `${count} points`);
 export const isOpen = G => G.phase === 'break' || G.over;
 export const wordShown = G => (isOpen(G) ? G.word : pattern(G.word, G.guessed));
@@ -39,7 +42,7 @@ function startRound(G, tools) {
   G.phase = 'play';
   G.starter = (G.starter + 1) % G.players.length;
   G.turn = G.starter;
-  G.msg = `Word ${G.round}: ${category}. ${G.players[G.turn].name} goes first.`;
+  G.msg = isAlone(G) ? `Word ${G.round}: ${category}.` : `Word ${G.round}: ${category}. ${G.players[G.turn].name} goes first.`;
   tools.step({ sound: 'card' });
 }
 
@@ -74,7 +77,7 @@ function missed(G, text, tools) {
   }
   tools.step({ sound: 'bad' });
   G.turn = (G.turn + 1) % G.players.length;
-  G.msg = `${text} ${G.players[G.turn].name}'s turn.`;
+  G.msg = isAlone(G) ? text : `${text} ${G.players[G.turn].name}'s turn.`;
 }
 
 function solve(G, pi, text, tools) {
@@ -101,7 +104,14 @@ function endRound(G, text, winner, tools) {
     moment(G, winner, 'Got it!');
     tools.step({ big: G.word, mood: 'good', text: `${name} got it`, color: colourOf(G, winner), ids: [id] });
   } else {
-    tools.step({ big: G.word, mood: 'bad', text: 'Nobody got it this time', color: BROWN, ids: [] });
+    tools.step({ big: G.word, mood: 'bad', text: isAlone(G) ? 'That was the word' : 'Nobody got it this time', color: BROWN, ids: [] });
+  }
+  if (isAlone(G) && winner >= 0) return;
+  if (isAlone(G)) {
+    const words = wordsAlone(G);
+    G.msg = `${wordsText(words)} in a row. This one was ${G.word}.`;
+    finish(G, [0], words ? 'Well done!' : 'Good try!', () => pointsText(G.scores[0]));
+    return;
   }
   if (G.round < rounds(G)) return;
   const order = G.players.map((_, pi) => pi).sort((a, b) => G.scores[b] - G.scores[a]);
@@ -152,6 +162,7 @@ export const engine = {
   advance: (G, due, tools) => startRound(G, tools),
   think,
   view: G => ({ ...G, word: wordShown(G), used: [] }),
+  best: G => ({ key: 'words', value: wordsAlone(G), text: `${wordsText(wordsAlone(G))} in a row` }),
 
   remote(G, seat, busy) {
     if (!G.players[seat]) return { status: G.msg, board: null, buttons: [] };

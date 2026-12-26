@@ -85,10 +85,15 @@ export function createTable({ engine, state = null, pace = () => 1, think, rando
       onChange({ G, steps: tools.steps, fresh: true });
       plan();
     },
+    /* What to keep of a game: some games also keep how much time was left. */
+    get kept() {
+      if (!G || !G.timer || !engine.keepsTime) return G;
+      return { ...G, left: Math.max(0, G.timer.until - (stopped ? stoppedAt : Date.now())) };
+    },
     /* A saved game goes on. The table waits until it is resumed. */
-    restore(saved) {
+    restore({ left, ...saved }) {
       G = { ...saved, at: saved.at || 1 };
-      if (G.timer) G.timer.until = Date.now() + G.timer.total * 1000;
+      if (G.timer) G.timer.until = Date.now() + (left ?? G.timer.total * 1000);
       stopped = true;
       stoppedAt = Date.now();
       onChange({ G, steps: [], fresh: true });

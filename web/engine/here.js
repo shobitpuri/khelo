@@ -28,7 +28,7 @@ export function tableHere(engine, ctx) {
     me: '',
     clock: () => Date.now(),
     get game() { return screen.game; },
-    get whole() { return table.state; },
+    get whole() { return table.kept; },
     busy: () => screen.busy(),
     seat: () => (screen.game ? handSeat(screen.game) : -1),
     act: action => screen.act(action),

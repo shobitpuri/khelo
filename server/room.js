@@ -211,7 +211,7 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
   function fitCpus() {
     const { game } = settings;
     if (!game) return;
-    const room = RULES[game].max - humansFor(game).length;
+    const room = RULES[game].people ? 0 : RULES[game].max - humansFor(game).length;
     settings.cpus = Math.max(0, Math.min(settings.cpus, room));
   }
 

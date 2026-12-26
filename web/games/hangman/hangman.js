@@ -1,13 +1,13 @@
 import { createKit } from '../kit/kit.js';
 import { esc } from '../shared/util.js';
-import { engine, pointsText, rounds, wordShown } from './engine.js';
+import { engine, isAlone, pointsText, rounds, wordShown } from './engine.js';
 import { MAX_MISSES } from './rules.js';
 
 export function mount(root, ctx) {
   const GAME = {
     title: 'Hangman',
     sides: true,
-    min: 2,
+    min: 1,
     max: 8,
     defaultCpus: 2,
     levels: true,
@@ -18,6 +18,7 @@ export function mount(root, ctx) {
       <li>A wrong letter adds a line to the drawing and the turn passes on. Seven wrong guesses and nobody gets the word.</li>
       <li>Think you know it? Solve it on your turn for 5 points per hidden letter plus a 20 point bonus. A wrong answer counts as a wrong letter.</li>
       <li>Most points after the last word wins.</li>
+      <li><b>Alone</b> you keep going until you miss a word. Khelo remembers your best run on this device.</li>
     </ul>`
   };
   const kit = createKit(root, ctx, { GAME, STORE_KEY: 'hangman-v1', engine, renderCenter, seatInfo });
@@ -55,7 +56,7 @@ export function mount(root, ctx) {
   function renderCenter(G) {
     const misses = Object.keys(G.guessed).filter(l => G.guessed[l] === 'miss').map(l => l.toUpperCase()).sort();
     if (shown.round !== G.round) shown = { round: G.round, misses: 0, letters: '' };
-    const html = `<div class="hmtop"><span class="hmcat">${esc(G.category)}</span><span class="hmround">Word ${G.round} of ${rounds(G)}</span></div>
+    const html = `<div class="hmtop"><span class="hmcat">${esc(G.category)}</span><span class="hmround">Word ${G.round}${isAlone(G) ? '' : ` of ${rounds(G)}`}</span></div>
       <div class="hmbody">${drawing(G.misses)}<div class="hmright"><div class="hmword">${tilesHtml(G)}</div>
       <p class="hmmiss">${misses.length ? `Wrong: ${misses.map(l => `<s>${l}</s>`).join(' ')}` : 'No wrong guesses yet'} · ${MAX_MISSES - G.misses} left</p></div></div>`;
     shown = { round: G.round, misses: G.misses, letters: wordShown(G) };

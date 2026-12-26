@@ -15,7 +15,7 @@ const CARDS_IN_A_ROW = 9;
 
 /* The card table: everything a kit game shares. The rules are in the game's engine. */
 
-export function createKit(root, ctx, { engine, GAME, STORE_KEY, renderCenter, seatInfo }) {
+export function createKit(root, ctx, { engine, GAME, STORE_KEY, renderCenter, drawCenter, seatInfo }) {
   const { table } = ctx;
   const $ = id => root.getElementById(id);
 
@@ -71,7 +71,7 @@ export function createKit(root, ctx, { engine, GAME, STORE_KEY, renderCenter, se
     const wanted = 1 + GAME.defaultCpus;
     return {
       count: counts.includes(wanted) ? wanted : counts[0],
-      players: Array.from({ length: GAME.max }, (_, i) => ({ name: '', color: i % PALETTE.length, cpu: i > 0 })),
+      players: Array.from({ length: GAME.max }, (_, i) => ({ name: '', color: i % PALETTE.length, cpu: i > 0 && !GAME.people })),
       level: 2,
       rules: {}
     };
@@ -82,6 +82,7 @@ export function createKit(root, ctx, { engine, GAME, STORE_KEY, renderCenter, se
     if (!setup || !Array.isArray(setup.players) || setup.players.length !== GAME.max) return { ...fresh, level: (setup && setup.level) || 2, rules: (setup && setup.rules) || {} };
     if (!seatCounts().includes(setup.count)) setup.count = fresh.count;
     if (!engine.passAround) setup.players.forEach((p, i) => { p.cpu = i > 0; });
+    if (GAME.people) setup.players.forEach(player => { player.cpu = false; });
     return setup;
   }
 
@@ -119,11 +120,27 @@ export function createKit(root, ctx, { engine, GAME, STORE_KEY, renderCenter, se
     openOverlay('ask');
   }
 
+  /* Alone you play against your own best, kept on this device. */
+  function bestText(G) {
+    const now = table.kind === 'here' && engine.best && engine.best(G);
+    if (!now) return '';
+    const before = S.best && S.best[now.key];
+    const better = !before || (now.low ? now.value < before.value : now.value > before.value);
+    if (better && S.bestGame !== G.started) {
+      S.best = { ...S.best, [now.key]: { value: now.value, text: now.text } };
+      S.bestGame = G.started;
+      save();
+      return before ? ` A new best! It was ${before.text}.` : '';
+    }
+    return S.bestGame === G.started ? ' Your best yet!' : ` Your best is ${before.text}.`;
+  }
+
   function showOver() {
     const G = game();
     if (!G || !G.over) return;
     const rows = G.podium.map(({ pi, note }) => ({ name: G.players[pi].name, colour: colorOf(pi), note }));
-    showResults(root, { title: G.overTitle || 'Game over', text: youGrammar(G.msg), colour: rows.length ? rows[0].colour : '', rows });
+    const text = youGrammar(G.msg) + (G.players.length === 1 ? bestText(G) : '');
+    showResults(root, { title: G.overTitle || 'Game over', text, colour: rows.length ? rows[0].colour : '', rows });
     openOverlay('over');
     moments.win(root.querySelector('.s-winner'), { colour: rows.length ? rows[0].colour : 'var(--gold)' });
   }
@@ -294,7 +311,9 @@ export function createKit(root, ctx, { engine, GAME, STORE_KEY, renderCenter, se
     $('stext').textContent = G ? youGrammar(G.msg) : 'Set up a game to begin.';
     if (G) $('sdot').style.setProperty('--c', colorOf(G.turn || 0));
     renderSeats();
-    $('center').innerHTML = G ? youGrammar(renderCenter(G)) : '';
+    if (drawCenter) drawCenter($('center'), G);
+    else $('center').innerHTML = G ? youGrammar(renderCenter(G)) : '';
+    $('tbl').classList.toggle('alone', !!G && G.players.length === 1);
     animateTable(from);
     showMoment();
     renderPanel();
@@ -315,7 +334,8 @@ export function createKit(root, ctx, { engine, GAME, STORE_KEY, renderCenter, se
   function actButton(b, extraAct) {
     const classes = ['act', b.alt ? 'alt' : '', b.warn ? 'warn' : '', b.paint ? 'paint' : ''].join(' ');
     const paint = b.paint ? ` style="--c:${b.paint}" aria-label="${esc(b.label)}"` : '';
-    const run = () => table.act({ ...b.act, ...(extraAct || {}) });
+    const act = () => table.act({ ...b.act, ...(extraAct || {}) });
+    const run = b.confirm ? () => ask(b.confirm, '', [{ label: b.label, primary: true, run: act }, { label: 'Keep playing' }]) : act;
     return `<button type="button" class="${classes}"${paint} ${b.off ? 'disabled' : ''} ${panelHandler(run)}>${esc(b.short || b.label)}</button>`;
   }
 
@@ -526,6 +546,8 @@ export function createKit(root, ctx, { engine, GAME, STORE_KEY, renderCenter, se
     S.setup = fixSetup(S.setup);
     $('title').textContent = GAME.title;
     $('tbl').classList.toggle('sides', !!GAME.sides);
+    $('tbl').classList.toggle('solo', !!drawCenter);
+    $('setupForm').classList.toggle('people', !!GAME.people);
     $('setupNote').hidden = engine.passAround;
     $('rulesBody').innerHTML = GAME.rules;
     bindEvents();
@@ -533,5 +555,5 @@ export function createKit(root, ctx, { engine, GAME, STORE_KEY, renderCenter, se
   }
 
   ctx.setup = openSetup;
-  return { canTap, matchHtml, start, viewer, wake };
+  return { canTap, matchHtml, sounds, start, toast, viewer, wake };
 }

@@ -11,8 +11,8 @@ for (const id in LABELS) {
   assert.doesNotMatch(labelArt(id), /\sid="/, `${id} art has no ids`);
   assert.doesNotMatch(labelArt(id), /undefined|NaN/, `${id} art is complete`);
 }
-assert.equal(new Set(Object.values(LABELS).map(label => label.art)).size, 22);
+assert.equal(new Set(Object.values(LABELS).map(label => label.art)).size, Object.keys(GAMES).length);
 assert.equal(LABELS.ludo.colour, 'red');
 assert.equal(LABELS.business.colour, 'gold');
 assert.equal(LABELS.atlas.colour, 'leaf');
-console.log('labels: 22 games, all with their own art');
+console.log(`labels: ${Object.keys(GAMES).length} games, all with their own art`);

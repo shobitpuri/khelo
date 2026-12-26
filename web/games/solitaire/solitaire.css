@@ -1,0 +1,8 @@
+.sotable{position:relative;width:100%;height:100%;touch-action:none}
+.sotable > i{position:absolute;display:grid;place-items:center;width:var(--cw);aspect-ratio:5/7;border:2px dashed var(--faint);border-radius:calc(var(--cw)*.1);color:var(--faint);font:800 calc(var(--cw)*.42)/1 var(--text)}
+.sotable > i[data-spot=waste]{visibility:hidden}
+.sotable > i[data-spot=stock]{cursor:pointer}
+.so{position:absolute;padding:0;border:0;background:none;line-height:0;cursor:pointer;touch-action:none;transition:left 240ms var(--arrive),top 240ms var(--arrive)}
+.so.held{transition:none;cursor:grabbing;filter:drop-shadow(0 8px 10px rgb(28 19 54/.34))}
+.so.open .turn{display:inline-block;animation:turned 200ms ease-out}
+@keyframes turned{from{transform:scaleX(.1)}}
