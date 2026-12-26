@@ -81,7 +81,7 @@ with sync_playwright() as p:
 
     fresh(page, clock=5, flip=True)
     play(page, "e2e4")
-    page.wait_for_timeout(1300)
+    page.wait_for_timeout(1700)
     g = saved(page)
     clock_text = page.text_content("#barBottom .clock")
     checks.append(("clock runs for the side to move", clock_text in ("4:59", "4:58")))

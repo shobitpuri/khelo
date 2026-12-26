@@ -114,7 +114,7 @@ def guests_choose(browser):
     guest.fill("#phName", "Ravi")
     guest.click("text=Join and play")
     wait_text(guest, "You're in")
-    begin(host, "Tic Tac Toe")
+    begin(host, "Connect 4")
     sound = ".gamehost.device #soundBtn"
     for page in (host, guest):
         page.wait_for_selector(sound, timeout=20000)
@@ -124,7 +124,7 @@ def guests_choose(browser):
     in_sheet(host, "Back to the lobby")
     in_sheet(host, "End game")
     wait_text(guest, "You're in")
-    begin(host, "Tic Tac Toe")
+    begin(host, "Connect 4")
     guest.wait_for_selector(sound, timeout=20000)
     check("a guest who turned sound on keeps it for the next game", pressed(guest, sound))
     host.context.close()
@@ -140,7 +140,7 @@ def big_screen(browser):
     tv.click("#tvMute")
     check("the big screen has its own button", not pressed(tv, "#tvMute"))
     tv.click("#tvMute")
-    begin(host, "Snakes & Ladders")
+    begin(host, "Ludo")
     tv.wait_for_selector("#tvHud:not([hidden])")
     frame = next(f for f in tv.frames if "frame" in f.url)
     host.wait_for_timeout(700)

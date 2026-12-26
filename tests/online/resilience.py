@@ -1,60 +1,60 @@
+"""Phones and big screens come and go in the middle of a game."""
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from helpers import *
 
+problems = 0
+CHIPS = "() => [...document.querySelector('.tvframe').contentDocument.querySelector('.gamehost').shadowRoot.querySelectorAll('.slot .chip')].length"
+
+
+def check(name, ok, detail=""):
+    global problems
+    problems += not ok
+    print("PASS" if ok else "FAIL", name, "" if ok else detail)
+
+
+def drop(page, column):
+    page.wait_for_selector(".wcolumns.live", timeout=9000)
+    page.locator(f".wcol[data-c='{column}']").click()
+
+
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
     tv, code = open_tv(browser)
     asha = open_phone(browser, code, "Asha")
+    wait_text(asha, "You're the host")
     ravi = open_phone(browser, code, "Ravi")
     meera = open_phone(browser, code, "Meera")
-    wait_text(asha, "You're the host")
-    tap(asha, "Chess")
-    tap(asha, "Start Chess")
-    meera.wait_for_selector("#deviceNote:has-text('watching')")
-    print("PASS third phone watches a 2-player game")
+    tap(asha, "Connect 4")
+    tap(asha, "Start Connect 4")
+    wait_text(meera, "You're watching")
+    check("a third player watches a two-player game", True)
 
-    asha.locator("#deviceGame .cell[data-sq='52']").click()
-    asha.locator("#deviceGame .cell[data-sq='36']").click()
-    wait_game(ravi, "Ravi to move")
-    print("PASS move from phone reaches the other phone")
-
+    drop(asha, 3)
+    drop(ravi, 2)
+    tv.wait_for_function(f"n => ({CHIPS})() === n", arg=2, timeout=9000)
     tv.reload()
-    tv.wait_for_function("/^[A-Z]{4}$/.test(document.getElementById('tvCode').textContent)")
-    time.sleep(2)
-    assert tv.text_content("#tvCode") == code, "room code changed after TV reload"
-    pawn = tv.evaluate("() => [...document.querySelector('.tvframe').contentWindow.document.querySelectorAll('.gamehost')].find(h => !h.hidden).shadowRoot.querySelector('#stext').textContent")
-    print("PASS TV reload keeps room", code, "and game:", pawn)
-    ravi.locator("#deviceGame .cell[data-sq='12']").click()
-    ravi.locator("#deviceGame .cell[data-sq='28']").click()
-    wait_game(asha, "Asha to move")
-    print("PASS play continues after TV reload")
+    tv.wait_for_function(f"n => {{ try {{ return ({CHIPS})() === n; }} catch (e) {{ return false; }} }}", arg=2, timeout=20000)
+    check("a big screen that reloads finds its room and its game", tv.text_content("#tvCode") == code)
+    drop(asha, 3)
+    tv.wait_for_function(f"n => ({CHIPS})() === n", arg=3, timeout=9000)
+    check("and play goes on", True)
 
     ravi.context.set_offline(True)
     ravi.close()
-    time.sleep(3)
-    asha.locator(".gamehost.device #newBtn").click()
+    tv.wait_for_selector("#tvOffline:not([hidden])", timeout=9000)
+    check("the big screen says who is offline", "Ravi" in tv.inner_text("#tvOffline"))
+    asha.locator("#phoneMain .phicon", has_text="Host").click()
     asha.locator("#phoneSheet button", has_text="Let the CPU play").click()
-    asha.locator("#deviceGame .cell[data-sq='62']").click()
-    asha.locator("#deviceGame .cell[data-sq='45']").click()
-    time.sleep(3)
-    wait_game(asha, "Asha to move")
-    print("PASS host hands an offline seat to the CPU and the CPU replies")
+    tv.wait_for_function(f"n => ({CHIPS})() === n", arg=4, timeout=15000)
+    check("the host lets a CPU play for them, and it does", True)
 
-    ravi2 = open_phone(browser, code, "Ravi")
-    ravi2.wait_for_selector("#deviceNote:not([hidden])")
-    print("new device for Ravi sees:", ravi2.inner_text("#deviceNote"))
-
+    ravi = open_phone(browser, code, "Ravi")
+    wait_text(ravi, "You're watching")
+    check("a new device with the same name is a new person", True)
     asha.reload()
-    wait_game(asha, "Asha to move")
-    print("PASS host phone reload rejoins its seat")
-
-    asha.locator(".gamehost.device #newBtn").click()
-    asha.locator("#phoneSheet button", has_text="Back to the lobby").click()
-    asha.locator("#phoneSheet button", has_text="End game").click()
-    wait_text(asha, "You're the host")
-    wait_text(tv, "starts the game")
-    print("PASS back to lobby")
-    tv.screenshot(path="/tmp/lobby_tv.png")
-    print("\n".join(e for e in errors if "ERR_TUNNEL" not in e and "ERR_INTERNET_DISCONNECTED" not in e) or "no errors")
+    asha.wait_for_selector(".wcolumns.live", timeout=15000)
+    check("a phone that reloads is back in its seat", "Host" in asha.inner_text("#phTop"))
+    print("\n".join(e for e in errors if "ERR_INTERNET_DISCONNECTED" not in e) or "no errors")
+sys.exit(1 if problems else 0)

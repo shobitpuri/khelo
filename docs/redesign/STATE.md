@@ -2,11 +2,11 @@
 
 This file is the memory between sessions. It loads by itself through `CLAUDE.md`. If it disagrees with a conversation summary, this file wins. If it disagrees with git, git wins.
 
-**Last updated:** 25 December 2026
+**Last updated:** 26 December 2026
 
 ## Start here
 
-1. Run `git status -sb` and `git log --oneline -5`. 3.3.1 is on `main`. Start new work on a branch from `main`. The step by step history of the redesign is on the local branch `redesign/fresh-start`, which is not pushed.
+1. Run `git status -sb` and `git log --oneline -5`. Start new work on a branch from `main`. The step by step history of the redesign is on the local branch `redesign/fresh-start`, which is not pushed.
 2. Read **Now** and **Waiting for the owner** below.
 3. Read the part of the design you are about to build. Don't build from memory.
 4. Before saying anything is done, check it against **The owner's bar**.
@@ -17,25 +17,15 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 ## Now
 
-| Step | State |
-| --- | --- |
-| 0. Test bench, TV Join card | Done. Fix is on `fix/tv-join-card`, also merged into `redesign/fresh-start`. It went out with 3.0.0 |
-| 1. Design system | Done, with every sound chosen. See it at `/parts.html` |
-| 2. Home, loading screen, icons | Built. Plan: `docs/superpowers/plans/2026-12-24-home.md`. Waiting for the owner to try it |
-| 3. Setup, results and rules | Built for all 19 games. Plan: `docs/superpowers/plans/2026-12-24-setup-results-rules.md`. Waiting for the owner to try it |
-| 4. Pilots: Ludo and Colour Clash | Built for one screen, for every device in a room, and for the big screen. Plan: `docs/superpowers/plans/2026-12-24-pilots.md`. Waiting for the owner to play them |
-| 5. The other ten kit games | Built. Plan: `docs/superpowers/plans/2026-12-24-kit-games.md` |
-| 6. The other seven classics | Built: Snakes & Ladders, Connect 4, Chess, Party Chess, Chinese Checkers, Word Tiles, Business. The old board copies are gone |
-| 7. Big screen lobby, banners, join, host list, remotes | Built. Waiting for the owner to try it |
-| 8. Game feel, final check, docs, release | Done, and pushed to `main` as 3.0.0. `web/parts.html` stays: the sound, match and moment tests use it |
+The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-3.3.1 is on `main`: a clear way back to the lobby, and rooms start with no CPU players. The TV question (3.3.0) has not been tried on a real TV yet: ask for the make and year. Check which version is live before you say so. Ask before pushing or deploying.
+4.0.0 is on `main` (26 December): all 22 games on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: ask before every push.
 
-On `feature/chess-variants`, not merged: Chess 960 and Crazyhouse as options in Chess. The rules are in `chess/engine.js`, checked by `tests/engine/chess_variants.js`. Tried by hand on one screen, in a room and on the big screen. The Python suite has not been run on it.
+The live site runs it without a store for now, so an update still ends running games. The homelab session has Valkey and rolling updates prepared and applies them with the owner's yes. The scripts in `server/store.js` have only run against `tools/pretend_store.mjs`: check them against a real Valkey first. The owner doesn't want a second (test) site.
 
 ## Waiting for the owner
 
-- **Play everything**, on a phone, a laptop and the TV: Ludo and Colour Clash first, they set the pattern. Nothing has been tried on a real phone or TV yet.
+- **Play everything**, on a phone, a laptop and the TV, and with friends far away. The TV question (3.3.0) has not been tried on a real TV yet: ask for the make and year.
 - **A poker chip sound**, if they want one: `STAND_INS` in `sounds.js` borrows the chess piece.
 - **Five games they asked for on 24 December.** Rules not found, or sources disagree, so not built: Patte pe Patta, Open Seep and Bichaan (no written rules), American Speed (no game by that name; is it plain Speed?), Rummy 21 (sources disagree on scoring). Bhabhi is the same game as our Donkey, almost rule for rule: ask if they want anything different.
 - **Home, setup, rules and results.** They have not seen them yet. The parts page is settled: every sound is chosen, and matches and flame were redrawn after their comments.
@@ -67,6 +57,7 @@ On `feature/chess-variants`, not merged: Chess 960 and Crazyhouse as options in 
 | Business: a landmark for every city (`business/places.js`), real houses, one city card everywhere, tabs on the remote | They asked on 25 December |
 | TVs are asked "Start big picture mode?" each time they open Khelo. Only TVs, never monitors | A browser can't tell a screen's inches; they said to skip monitors (25 December) |
 | Rooms start with no CPU players; the host adds them. After a game the host sees Play again and Back to the lobby | They asked (25 December). One-screen games still start against CPUs |
+| Online play is rebuilt from the ground up, player's experience first, able to run on many servers | They refused a patch (26 December). They plan to move to a cloud one day |
 | Little details matter: cards pile up, pencil lines are drawn, boards turn, the table never changes size | These make the experience |
 | Poker (Texas Hold'em) and Teen Patti use play chips, never money. Pagat's rules | They asked for both on 25 December |
 | One sound switch per device, shared by Home, every game and the big screen (`shared/mute.js`). M toggles it. Guests start quiet until they choose. The host can mute the big screen | So people can mute as they please |
@@ -75,7 +66,8 @@ On `feature/chess-variants`, not merged: Chess 960 and Crazyhouse as options in 
 | New games: only build when the rules are certain | Ask instead of guessing |
 | Teen Do Paanch built (Pagat's rules, 3, 6 or 9 deals) | One of seven games they asked for |
 | This file is how sessions stay in step | Nothing may get lost between sessions |
-| Push to `main` only when asked. The owner asked for it on 25 December, for 3.0.0. Never deploy without asking | Their call every time |
+| Push to `main` only when asked. A push deploys by itself | Their call every time |
+| One site only, no test copy | Their call (26 December). They test on the live site and report glitches |
 | Claude runs this project | Handed over on 24 December |
 
 ## Rejected
@@ -86,11 +78,8 @@ On `feature/chess-variants`, not merged: Chess 960 and Crazyhouse as options in 
 | Flat icon flame | Not good-looking enough |
 | Score bars drawn as a line with a dot | They didn't look like matches |
 | Matchbox handling and shaking, match strikes, dhol for wins, tabla, cheering, rocket, sparkler, crackers, party popper, coins, pots and pans, applause, and six symphony finales (Musopen) | Passed over by ear |
+| Keeping the host's phone as the brain, with direct connections between phones | A bandage on a design that can't do what they want |
 | Sections on the menu | From the first live test, before the redesign |
-
-## Known online problems the redesign must clear
-
-All 19 games were checked on 24 December. The table is in section 2 of the design. Worst: the board is cut off on laptops in Ludo, Snakes & Ladders, Business, Chess, Party Chess and Chinese Checkers. `python3 tools/online_sizes.py` measures it again.
 
 ## Where things are
 
@@ -102,7 +91,9 @@ All 19 games were checked on 24 December. The table is in section 2 of the desig
 | Home | `web/app/{home,progress}.js`, `web/app/home.css` |
 | Setup, rules, results | `web/app/sheets.js` wraps every game's own fields, `web/games/shared/{sheets.css,seats.js,results.js}` |
 | A game in play | `web/games/shared/play.css` (page, header, player rows, bottom bar), `shared/die.js`, `kit/table.css` (card table and hand) |
-| Rooms without a big screen | `web/online/device.js` shows the real game, `playback.js` plays moves in order |
+| Rooms without a big screen | `web/online/device.js` shows the real game, `web/engine/screen.js` plays steps in order |
+| Servers, rooms, the store | `server/`, and "Rooms and servers" in `CLAUDE.md` |
+| Old rules against new ones | `tests/engine/same_as_before.mjs`, `classics_as_before.mjs` |
 | Lobby, join, host list, remotes | `web/online/online.css`, `phone.js`, `tv.js`, `web/games/shared/remote.css`. `wearColour(game)` sets the label colour |
 | Labels and art | `web/app/labels.js` |
 | Parts (classes start with `m-`) | `web/games/shared/label.css` |
@@ -113,30 +104,28 @@ All 19 games were checked on 24 December. The table is in section 2 of the desig
 - Set up a Git Bash shell: `. tools/env.sh`. Start or restart the server on 8080: `sh tools/serve.sh`. Windows has no SIGHUP, so restart after changing `web/`.
 - Full suite, side by side, about 8 minutes: `python3 tools/run_parallel.py`. Part of it: `python3 tools/run_parallel.py parts labels`. Run the full one before handing over a step.
 - Phone on the same Wi-Fi: this PC's address, port 8080 (`ipconfig` shows it).
-- Last full run: 133 of 133 on 25 December, for 3.3.1.
-
-## Moving a game to the new look
-
-1. Rooms show the real game on every device. With a big screen, devices show it too, unless the adapter says `tableOnly`: those get a remote.
-2. Kit games: give `createKit` a `hideSecrets(G, seat)` that blanks everyone else's cards. Use `moment(seat, text)` for the best moment: it lives in the state, so every device shows it.
-3. Classic games: call `online.move(move)` before showing a move, and write `adapter.play(move)` with the same function. Where a tap acts, use `canAct()` and send the action when `online.device` is set. `ludo.js` is the example. `online.hold(true)` keeps new states waiting while a move plays.
-4. Layouts use container queries on `play`, never the window: tall, wide, and wide but short.
-5. Add the game to `tests/online/devices.py`.
+- Last full run: 152 of 152 on 26 December, for 4.0.0.
 
 ## Traps
 
-- Rooms were only tested on one PC, with no delay. `tests/online/far_away.py` adds uneven delays and freezes: run it for any game whose moves change. A sound that belongs to a banner goes with the banner's event, never before it.
+- Raise an engine's `version` whenever its saved state changes shape: running games survive updates now.
+- Test rooms with delay: `tests/online/real_net.py` adds a slow line and cuts it. A sound that belongs to a banner goes with the banner's event, never before it.
 - A phone's keyboard shrinks the page on Android, which looks like a sideways phone. `app/keyboard.js` keeps the shape: use `:host(.typing)`, `--full` and `--keyboard`, and `@container play` instead of `@media` in games. `tests/online/keyboard.py` checks every place you can type.
 - A layout test that sees one random moment can pass by luck. Business's middle is measured for all 36 squares and every card (`remote_tabs.py middle`).
 - A touch only counts as a tap for sound when the finger lifts. Wake sound on `pointerup`, `touchend` and `click`, not only `pointerdown`.
 - What the owner notices goes into `tests/offline/nitpicks.py`, so it stays fixed.
 - The phone's own bars take the colour at the top of the page (`shared/bars.js`). Call `matchBars()` after changing it.
+- A test that "crashes" the page after exactly your time limit was killed by it: look at the clock first.
+- A phone's own taps must never be lost: `screen.js` keeps a tap made during a step. Check new games by tapping fast.
 - Buttons borrowed from one-screen play mean something else in a room. `nameButtons()` in `online/device.js` names them.
 - What someone types is remembered by its field's key. The key needs `G.started`, or a new game shows the last game's words.
 - `:has(:nth-child(5))` looks inside children too. Use `:has(> :nth-child(5))`.
 - Don't run other browser tests beside the full suite: this PC runs out of memory and tests crash.
 - Passing tests hid silent card games on the big screen and silent rooms. After changing a game, run `python3 tools/same_feel.py <game>`: it plays every mode and lists the sounds, banners and animations one of them lacks.
-- Sounds and big moments go through `online.event({ big, text })`, `{ sound }` or `{ toast }`, so every device gets them. Calling `sounds.play()` in code only the host runs leaves devices silent.
+- Sounds and big moments are steps (`tools.step({ big, text })`, `{ sound }`, `{ toast }`), so every screen gets them.
+- In a step, `set` goes to every device: never put cards or racks in it.
+- A tap right after the other side's move must count: don't ask `table.busy()` before letting someone pick a piece.
+- Dice are rolled on the server, so a test can't fix them. For a certain position use `editable_server()` and `edit_game()` in `tests/online/helpers.py`.
 - Look at the pictures. The first devices test passed while the phone board was broken, because it only looked for things cut off.
 - `minmax(0,100cqw - 1.5em)` is invalid without `calc()`, and the whole grid is dropped silently.
 - A container no longer traps `position: fixed` children by itself. `.gamebody` needs `contain: layout`.

@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: khelo-valkey
+  namespace: khelo
+  labels:
+    app: khelo-valkey
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: khelo-valkey
+  template:
+    metadata:
+      labels:
+        app: khelo-valkey
+    spec:
+      containers:
+        - name: valkey
+          image: valkey/valkey:8-alpine
+          args: [--save, "", --appendonly, "no", --maxmemory, 64mb, --maxmemory-policy, noeviction]
+          ports:
+            - name: valkey
+              containerPort: 6379
+          readinessProbe:
+            tcpSocket:
+              port: valkey
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 96Mi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: khelo-valkey
+  namespace: khelo
+spec:
+  selector:
+    app: khelo-valkey
+  ports:
+    - name: valkey
+      port: 6379

@@ -1,4 +1,4 @@
-import { boardMoves, kingInCheck, legalMoves, makeMove, positionKey } from './engine.js';
+import { boardMoves, kingInCheck, legalMoves, makeMove, positionKey } from './rules.js';
 /* ---------- computer opponent ---------- */
 
 export const PIECE_VALUE = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };

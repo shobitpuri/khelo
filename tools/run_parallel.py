@@ -15,8 +15,9 @@ STATE = "docs/redesign/STATE.md"
 GAMES = "ludo snakes business chess partychess wordtiles checkers connect4 clash bluff donkey tambola seep teendopaanch teenpatti poker npat tictactoe rmcs dots hangman atlas".split()
 PARTY = "tictactoe dots rmcs hangman atlas npat".split()
 SCRIPTS = """offline/party_games online/bigpicture offline/game_feel offline/new_games offline/setup_screens offline/menu_single
-offline/chess_ui offline/business_scenarios rules/card_rules rules/new_rules rules/betting_games online/loading online/back_button online/lobby_steady
-online/table online/join_card online/mute online/room_look offline/pwa offline/notch offline/nitpicks online/connect4 online/resilience online/business_trade online/big_on_phone online/big_question""".split()
+offline/chess_ui offline/business_scenarios online/loading online/back_button online/lobby_steady
+online/table online/join_card online/mute online/room_look online/updates offline/pwa offline/notch offline/nitpicks online/resilience online/big_on_phone online/big_question""".split()
+KIT = "teendopaanch dots teenpatti poker bluff donkey tictactoe seep hangman atlas rmcs npat tambola".split()
 BAD = re.compile(r"FAIL|Traceback|\bFalse\b|Error:|not ok|✗|^\s*[1-9]\d* problem", re.MULTILINE)
 
 
@@ -30,6 +31,7 @@ def all_jobs():
     jobs["cardsonline-clash"] = python("online/cards_online", "clash", "Colour Clash", "1")
     jobs["cardsonline-donkey"] = python("online/cards_online", "donkey", "Donkey", "1")
     jobs["cardsonline-seep"] = python("online/cards_online", "seep", "Seep", "2")
+    jobs["business_trade"] = python("online/business_trade")
     jobs["bigscreens"] = python("ui/bigscreens", f"{LOGS}/big", "1600x900")
     for n in range(5):
         jobs[f"layout_audit-{n}"] = python("ui/layout_audit", *GAMES[n::5])
@@ -53,12 +55,15 @@ def all_jobs():
         jobs["sound-" + title.replace(" ", "").lower()] = python("online/sound", title)
     for game in ("clash", "bluff", "donkey", "seep", "teendopaanch", "teenpatti", "poker"):
         jobs[f"steady-{game}"] = python("offline/steady", game)
-    for part in ("alone", "rooms"):
-        jobs[f"keyboard-{part}"] = python("online/keyboard", part)
-    for title in ("Snakes & Ladders", "Ludo", "Business", "banners", "Chess", "Word Tiles", "Colour Clash", "Poker"):
-        jobs["far_away-" + title.split()[0].lower()] = python("online/far_away", title)
+    jobs["keyboard-alone"] = python("online/keyboard", "alone")
+    jobs["keyboard-rooms"] = python("online/keyboard", "rooms")
+    for part in ("connect4-hosted", "connect4-big", "ludo-hosted", "ludo-big", "clash-hosted", "clash-big"):
+        jobs[f"real_net-{part}"] = python("online/real_net", part)
+    for game in ("ludo", "clash"):
+        jobs[f"parity-{game}"] = python("online/parity", game)
+    jobs["remote_tabs-here"] = python("online/remote_tabs", "", "middle", "bars")
     jobs["remote_tabs-cities"] = python("online/remote_tabs", "", "cities")
-    jobs["remote_tabs-rest"] = python("online/remote_tabs", "", "middle", "bars", "device", "buying", "lists")
+    jobs["remote_tabs-rest"] = python("online/remote_tabs", "", "device", "buying", "lists")
     for part in ("finished", "big", "0", "1", "2"):
         jobs[f"after_game-{part}"] = python("online/after_game", part)
     jobs["setup-many"] = python("offline/setup", "many")
@@ -72,7 +77,17 @@ def all_jobs():
     jobs["wording"] = ["node", "tests/engine/wording.js"]
     jobs["labels"] = ["node", "tests/engine/labels.js"]
     jobs["bigscreen"] = ["node", "tests/engine/bigscreen.mjs"]
-    jobs["playback"] = ["node", "tests/engine/playback.js"]
+    for name in ("table", "clash", "ludo-same"):
+        jobs[f"engine-{name}"] = ["node", f"tests/engine/{name}.mjs"]
+    for name in ("card_rules", "new_rules", "betting_games"):
+        jobs[f"rules-{name}"] = ["node", f"tests/rules/{name}.mjs"]
+    for n in range(4):
+        jobs[f"engine-games-{n}"] = ["node", "tests/engine/games.mjs", *GAMES[n::4]]
+        jobs[f"engine-before-{n}"] = ["node", "tests/engine/same_as_before.mjs", *KIT[n::4]]
+    for game in ("snakes", "checkers", "chess", "partychess", "wordtiles", "business"):
+        jobs[f"engine-before-{game}"] = ["node", "tests/engine/classics_as_before.mjs", game]
+    jobs["rooms"] = ["node", "tests/server/rooms.mjs"]
+    jobs["many_servers"] = ["node", "tests/server/many_servers.mjs"]
     return jobs
 
 

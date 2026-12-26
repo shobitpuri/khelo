@@ -1,14 +1,12 @@
 """Remotes with a long list keep their full size: cities, prizes and answers get their own tab."""
 import sys
+import helpers
 from helpers import *
+
+helpers.BASE = BASE = editable_server()
 
 SMALLEST = 14
 NAMES = ("Shobhitanand", "Swayamprakash")
-SAVED = """change => {
-  const saved = JSON.parse(localStorage.getItem('business-v1-online'));
-  new Function('G', change)(saved.game);
-  window.addEventListener('pagehide', () => localStorage.setItem('business-v1-online', JSON.stringify(saved)));
-}"""
 RICH = """
   const cities = [1,3,5,6,7,8,10,11,12,13,15,16,17,19,21,22,23,24,25,26,28,30,31,32,33,35];
   cities.forEach((i, k) => { G.owner[i] = k < COUNT ? 0 : 1; });
@@ -57,10 +55,8 @@ def full_size(phone, name, least=1):
     check(f"{name}: full size, nothing cut", good, size)
 
 
-def with_cities(tv, count):
-    tv.evaluate(SAVED, RICH.replace("COUNT", str(count)))
-    tv.reload()
-    tv.wait_for_selector("#tvHud:not([hidden])", timeout=20000)
+def with_cities(code, count):
+    edit_game(code, RICH.replace("COUNT", str(count)))
 
 
 def tab(phone, name):
@@ -83,7 +79,7 @@ def business(browser, pictures):
     tab(phone, "Yours")
     check("before you own a city, the tab says so", "no cities yet" in phone.inner_text("#phTop"))
     for count in (10, 18):
-        with_cities(tv, count)
+        with_cities(code, count)
         phone.wait_for_function("text => document.querySelector('.phtabs')?.textContent.includes(text)", arg=str(count), timeout=20000)
         phone.wait_for_timeout(500)
         full_size(phone, f"play, {count} cities")
@@ -193,8 +189,7 @@ def buying(browser, pictures):
     tap(phone, "Business")
     tap(phone, "Start Business")
     phone.wait_for_selector(".phtabs")
-    tv.evaluate(SAVED, "G.turn = 0; G.phase = 'buy'; G.players[0].pos = 33; G.houses[35] = 4; G.owner[35] = 1; G.houses[10] = 5; G.owner[10] = 1; G.houses[1] = 3; G.owner[1] = 0; G.msg = 'Asha landed on Delhi.';")
-    tv.reload()
+    edit_game(code, "G.turn = 0; G.phase = 'buy'; G.players[0].pos = 33; G.houses[35] = 4; G.owner[35] = 1; G.houses[10] = 5; G.owner[10] = 1; G.houses[1] = 3; G.owner[1] = 0; G.msg = 'Asha landed on Delhi.';")
     phone.wait_for_selector(".phfit .deed.short", timeout=20000)
     text = phone.inner_text(".phfit .deed")
     check("before you buy, you see the city and its rent", "Delhi" in text and "₹400" in text and "₹18,400" in text, text)

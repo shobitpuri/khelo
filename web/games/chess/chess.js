@@ -1,5 +1,4 @@
-import { cpuPace } from '../shared/pace.js';
-import { REDUCED, asCpu, esc } from '../shared/util.js';
+import { REDUCED, esc, sleep } from '../shared/util.js';
 import { createMoments } from '../shared/moments.js';
 import { badgeFor, stampOn } from '../shared/players.js';
 import { createSounds } from '../shared/sounds.js';
@@ -9,10 +8,10 @@ import { showResults } from '../shared/results.js';
 import { kindHtml, seatName } from '../shared/seats.js';
 import { turnBoard } from '../shared/turn.js';
 import { pieceArt } from '../shared/chesspieces.js';
-import { CLASSIC_ROW, DROPPABLE, FILES, START_COUNT, VALUES, cannotMate, colorOf, insufficientMaterial, kingInCheck, legalMoves, makeMove, opponent, positionKey, shuffledRow, squareName, startPosition, toSan } from './engine.js';
-import { chooseMove, sameMove, scoreFor } from './ai.js';
+import { ARRIVE_MS, NAMES, agree, engine, nameOf, resign, resultText, statusOf } from './engine.js';
+import { DROPPABLE, FILES, START_COUNT, VALUES, colorOf, kingInCheck, legalMoves, opponent, squareName, startPosition } from './rules.js';
 
-const ARRIVE_MS = 240;
+const CLOCK_MS = 250;
 
 export function mount(root, ctx) {
   /* ---------- pieces ---------- */
@@ -25,10 +24,9 @@ export function mount(root, ctx) {
 
   /* ---------- app state ---------- */
 
-  const online = ctx.online || { active: false, changed() {}, event() {} };
-  const STORE_KEY = 'chess-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
+  const { table } = ctx;
+  const STORE_KEY = 'chess-v1';
   const SIDES = ['w', 'b'];
-  const NAMES = { w: 'White', b: 'Black' };
   const PIECE_NAMES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
   const DISCS = { w: '#fffaf0', b: '#2b1d12' };
   const $ = id => root.getElementById(id);
@@ -40,109 +38,70 @@ export function mount(root, ctx) {
   let S = defaultState();
   let pos = startPosition();
   let legal = legalMoves(pos);
-  let sans = [];
-  let keys = [positionKey(pos)];
   let lastMove = null;
+  let flipped = false;
   let selected = -1;
   let animate = false;
   let drag = null;
   let pendingPromo = null;
 
-  const game = () => S.game;
-  const nameOf = side => (side === 'w' ? S.game.white : S.game.black);
+  const game = () => table.game;
+  const playerOf = side => game().players[side === 'w' ? 0 : 1];
+  const isCpu = side => !!playerOf(side).cpu;
+  const people = () => SIDES.filter(side => !isCpu(side));
+  const mySide = () => SIDES[table.seat()] || '';
 
   /* ---------- sound ---------- */
 
-  const sounds = createSounds(() => !online.table);
+  const sounds = createSounds();
   const moments = createMoments({ play: sounds.play, confettiBox: $('confetti') });
 
   /* ---------- game flow ---------- */
 
-  function rebuild() {
-    const { row, chess960, crazyhouse } = game();
-    pos = startPosition({ row, chess960, crazyhouse });
-    legal = legalMoves(pos);
-    sans = [];
-    keys = [positionKey(pos)];
-    lastMove = null;
-    for (const saved of game().moves) {
-      const m = legal.find(o => sameMove(o, saved));
-      if (!m) break;
-      sans.push(toSan(pos, m, legal));
-      pos = makeMove(pos, m);
-      legal = legalMoves(pos);
-      keys.push(positionKey(pos));
-      lastMove = m;
-    }
+  function follow(G) {
+    pos = G.pos;
+    legal = G.result ? [] : legalMoves(pos);
+    lastMove = G.lastMove;
   }
 
-  function outcome() {
-    if (!legal.length) {
-      if (kingInCheck(pos, pos.turn)) {
-        return { winner: opponent(pos.turn), reason: 'checkmate' };
-      }
-      return { winner: null, reason: 'stalemate' };
-    }
-    if (pos.half >= 100) return { winner: null, reason: 'fifty' };
-    if (keys.filter(k => k === keys[keys.length - 1]).length >= 3) return { winner: null, reason: 'repetition' };
-    if (!pos.pockets && insufficientMaterial(pos.board)) return { winner: null, reason: 'material' };
-    return null;
-  }
-
-  function startGame(white, black, clockMin, autoFlip, cpu, level, { chess960 = false, crazyhouse = false } = {}) {
-    clearTimeout(cpuTimer);
-    S.game = {
-      white,
-      black,
-      cpu: { w: !!(cpu && cpu.w), b: !!(cpu && cpu.b) },
-      level: level || 2,
-      chess960,
-      crazyhouse,
-      row: chess960 ? shuffledRow() : CLASSIC_ROW,
-      moves: [],
-      result: null,
-      flipped: false,
-      autoFlip,
-      clockMin,
-      clock: clockMin ? { w: clockMin * 60000, b: clockMin * 60000 } : null
-    };
-    selected = -1;
-    rebuild();
+  function startGame(players, level, rules) {
+    flipped = false;
     closeAll();
-    render();
-    save();
+    table.start({ players, level, rules });
   }
 
   function commit(m) {
-    if (online.device) {
-      selected = -1;
-      if (sideOf(online.me) === pos.turn) online.send({ a: 'move', from: m.from, to: m.to, promo: m.promo ? m.promo.toLowerCase() : undefined });
-      renderBoard();
-      return;
-    }
-    const G = game();
+    selected = -1;
     sounds.wake();
-    sans.push(toSan(pos, m, legal));
-    pos = makeMove(pos, m);
-    legal = legalMoves(pos);
-    keys.push(positionKey(pos));
-    lastMove = m;
-    G.moves.push({ from: m.from, to: m.to, promo: m.promo || null });
+    table.act({ a: 'move', from: m.from, to: m.to, promo: m.promo || null });
+  }
+
+  /* One move, the same on every screen. */
+  async function play(step, G) {
+    if (step.t !== 'move') return;
+    Object.assign(G, step.set);
+    follow(G);
     selected = -1;
     animate = !REDUCED;
-    const result = outcome();
-    if (result) {
-      G.result = result;
-      announceResult(result);
-    } else if (kingInCheck(pos, pos.turn)) {
-      online.event({ big: 'CHECK!', text: `${nameOf(opponent(pos.turn))} puts ${nameOf(pos.turn)} in check`, color: '#e03a3e', ids: [G.ids && G.ids[pos.turn]] });
-    } else if (m.capture && m.capture.toLowerCase() === 'q') {
-      online.event({ big: 'QUEEN TAKEN!', mood: 'bad', text: `${nameOf(opponent(pos.turn))} captures the queen`, color: '#8b45c7', ids: [G.ids && G.ids[pos.turn]] });
-    }
     render();
-    feel(m);
-    save();
-    if (result) setTimeout(showOver, REDUCED ? 0 : 1500);
+    sounds.play(step.capture ? 'capture' : 'piece');
+    await sleep(REDUCED ? 0 : step.ms);
+  }
+
+  function show(G, before) {
+    const moved = !before || before.moves.length !== G.moves.length;
+    follow(G);
+    if (moved) selected = -1;
+    if (!G.result && !$('over').hidden) overlays.hideAll();
+    render();
+    showDrawOffer(G);
+    if (G.result && !(before && before.result)) showResult(before);
+  }
+
+  function showResult(before) {
+    const mated = game().result.reason === 'checkmate';
+    if (before && mated) stampMate();
+    setTimeout(showOver, REDUCED || !before ? 0 : mated ? 1500 : 600);
   }
 
   function kingSpot() {
@@ -152,11 +111,9 @@ export function mount(root, ctx) {
     return { style: { left: `${(i % 8 + 0.5) * 12.5}%`, top: `${(Math.floor(i / 8) + 0.5) * 12.5}%` } };
   }
 
-  function feel(m) {
-    sounds.play(m.capture ? 'capture' : 'piece');
+  function stampMate() {
     const king = kingSpot();
     if (!king) return;
-    if (!game().result) return;
     sounds.play('big');
     stampOn($('cboard'), king, 'Checkmate!');
   }
@@ -174,105 +131,21 @@ export function mount(root, ctx) {
   }
 
   function takeBack() {
-    const G = game();
-    if (!G || !G.moves.length) return;
-    clearTimeout(cpuTimer);
-    G.moves.pop();
-    G.result = null;
-    selected = -1;
-    rebuild();
-    const oneHuman = G.cpu && G.cpu.w !== G.cpu.b;
-    while (oneHuman && G.moves.length && G.cpu[pos.turn]) {
-      G.moves.pop();
-      rebuild();
-    }
-    render();
-    save();
+    if (!table.busy()) table.edit(engine.undo);
   }
 
-  function announceResult(result) {
-    const G = game();
-    if (!result.winner) {
-      online.event({ big: 'DRAW!', text: REASONS[result.reason], color: '#8b45c7', ids: [] });
-      return;
-    }
-    const big = result.reason === 'checkmate' ? 'CHECKMATE!' : 'WINNER!';
-    online.event({ big, text: resultText(result).text, color: result.winner === 'w' ? '#f5b800' : '#2b1d12', ids: [G.ids && G.ids[result.winner]], win: true });
-  }
-
-  function endGame(winner, reason) {
-    const G = game();
-    G.result = { winner, reason };
-    announceResult(G.result);
-    selected = -1;
-    render();
-    save();
-    showOver();
-  }
-
-  /* ---------- computer turns ---------- */
-
-  let cpuTimer = 0;
-  let thinking = false;
-  const cpuToMove = () => !!(game() && game().cpu && game().cpu[pos.turn]);
-
-  function scheduleCpu() {
-    clearTimeout(cpuTimer);
-    if (online.device || !ctx.active()) return;
-    const G = game();
-    if (!G || G.result || anyOpen() || thinking || !cpuToMove()) return;
-    cpuTimer = setTimeout(cpuMove, 450 * cpuPace());
-  }
-
-  function cpuMove() {
-    const G = game();
-    if (!G || G.result || anyOpen() || !cpuToMove()) return;
-    thinking = true;
-    renderStatus();
-    const plies = G.moves.length;
-    setTimeout(() => {
-      let move = null;
-      if (game() === G && G.moves.length === plies && !G.result) move = chooseMove(pos, G.level, keys);
-      thinking = false;
-      if (move && game() === G && G.moves.length === plies && !G.result && !anyOpen()) commit(move);
-      else render();
-    }, 40);
-  }
+  const cpuToMove = () => !!game() && isCpu(pos.turn);
 
   /* ---------- clock ---------- */
 
-  let lastTick = performance.now();
-  let sinceSave = 0;
-
-  function clockRunning() {
-    const G = game();
-    return G && G.clock && !G.result && G.moves.length > 0 && !anyOpen() && ctx.active();
+  function timeLeft(side) {
+    const { clock, timer } = game();
+    if (!timer || side !== pos.turn) return clock[side];
+    return Math.max(0, timer.until - table.clock());
   }
 
   function tick() {
-    const now = performance.now();
-    const elapsed = now - lastTick;
-    lastTick = now;
-    if (!clockRunning()) return;
-    const G = game();
-    G.clock[pos.turn] = Math.max(0, G.clock[pos.turn] - elapsed);
-    if (online.device) {
-      renderBars();
-      return;
-    }
-    sinceSave += elapsed;
-    if (G.clock[pos.turn] <= 0) {
-      G.clock[pos.turn] = 0;
-      const loser = pos.turn;
-      if (!pos.pockets && cannotMate(pos.board, opponent(loser))) endGame(null, 'timeDraw');
-      else endGame(opponent(loser), 'time');
-      return;
-    }
-    if (sinceSave > 3000) {
-      sinceSave = 0;
-      save();
-    }
-    renderBars();
+    if (ctx.active() && game() && game().timer && !anyOpen()) renderBars();
   }
 
   function clockText(ms) {
@@ -286,12 +159,11 @@ export function mount(root, ctx) {
 
   function bottomSide() {
     const G = game();
-    if (online.device && G && G.ids) return sideOf(online.me) || 'w';
+    if (table.device) return mySide() || 'w';
     let side = 'w';
-    if (G && G.cpu && G.cpu.w !== G.cpu.b) side = G.cpu.w ? 'b' : 'w';
-    else if (G && G.autoFlip && !G.result) side = pos.turn;
-    if (G && G.flipped) side = opponent(side);
-    return side;
+    if (G && people().length === 1) [side] = people();
+    else if (G && G.rules.autoFlip && !G.result) side = pos.turn;
+    return flipped ? opponent(side) : side;
   }
 
   function displayIndex(sq, flipped) {
@@ -383,9 +255,10 @@ export function mount(root, ctx) {
 
   function barHtml(side) {
     const G = game();
-    const clock = G.clock ? `<span class="clock${G.clock[side] < 30000 ? ' low' : ''}">${clockText(G.clock[side])}</span>` : '';
-    const badge = badgeFor({ id: G.ids && G.ids[side], cpu: G.cpu && G.cpu[side] }, online);
-    return `<span class="chip" style="--c:${DISCS[side]}" aria-hidden="true"></span><b class="pname">${esc(nameOf(side))}</b>${badge ? `<span class="badge">${badge}</span>` : ''}
+    const left = G.clock ? timeLeft(side) : 0;
+    const clock = G.clock ? `<span class="clock${left < 30000 ? ' low' : ''}">${clockText(left)}</span>` : '';
+    const badge = badgeFor(playerOf(side), table);
+    return `<span class="chip" style="--c:${DISCS[side]}" aria-hidden="true"></span><b class="pname">${esc(playerOf(side).name)}</b>${badge ? `<span class="badge">${badge}</span>` : ''}
       ${pos.pockets ? `${clock}${pocketHtml(side)}` : `${capsHtml(side)}${clock}`}`;
   }
 
@@ -404,50 +277,14 @@ export function mount(root, ctx) {
     $('barBottom').classList.toggle('on', !G.result && pos.turn === bottom);
   }
 
-  const REASONS = {
-    checkmate: 'Checkmate.',
-    stalemate: 'Stalemate: no legal move, but not in check.',
-    fifty: '50 moves each without a capture or pawn move.',
-    repetition: 'The same position came up three times.',
-    material: 'Neither side has enough pieces left to checkmate.',
-    agreed: 'Both players agreed to a draw.',
-    resign: 'resigned.',
-    time: 'ran out of time.',
-    timeDraw: 'Time ran out, but the other side cannot checkmate.'
-  };
-
-  function resultText(result) {
-    if (!result.winner) return { title: 'Draw', text: REASONS[result.reason] };
-    const winner = nameOf(result.winner);
-    const loser = nameOf(opponent(result.winner));
-    if (result.reason === 'resign') return { title: `${winner} wins!`, text: `${loser} ${REASONS.resign}` };
-    if (result.reason === 'time') return { title: `${winner} wins!`, text: `${loser} ${REASONS.time}` };
-    return { title: `${winner} wins!`, text: `Checkmate. ${winner} wins with ${NAMES[result.winner]}.` };
-  }
-
   function renderStatus() {
     const G = game();
-    const status = $('status');
-    status.classList.remove('alert');
-    if (!G) {
-      $('stext').textContent = 'Set up a game to begin.';
-      return;
-    }
-    if (G.result) {
-      const { title, text } = resultText(G.result);
-      $('stext').textContent = `${title} ${text}`;
-      return;
-    }
-    const side = pos.turn;
-    if (kingInCheck(pos, side)) {
-      status.classList.add('alert');
-      $('stext').textContent = `Check! ${nameOf(side)} (${NAMES[side]}) must get out of check.`;
-    } else {
-      $('stext').textContent = cpuToMove() ? `${asCpu(nameOf(side))} is thinking.` : `${nameOf(side)} to move (${NAMES[side]}).`;
-    }
+    $('status').classList.toggle('alert', !!G && !G.result && kingInCheck(pos, pos.turn));
+    $('stext').textContent = G ? statusOf(G) : 'Set up a game to begin.';
   }
 
   function renderMoves() {
+    const sans = game() ? game().sans : [];
     if (!sans.length) {
       $('moves').innerHTML = '<li class="none">No moves yet. White starts.</li>';
       return;
@@ -462,8 +299,9 @@ export function mount(root, ctx) {
   }
 
   function gameTitle(G) {
-    if (G && G.crazyhouse) return G.chess960 ? 'Crazyhouse 960' : 'Crazyhouse';
-    return G && G.chess960 ? 'Chess 960' : 'Chess';
+    const { chess960, crazyhouse } = G ? G.rules : {};
+    if (crazyhouse) return chess960 ? 'Crazyhouse 960' : 'Crazyhouse';
+    return chess960 ? 'Chess 960' : 'Chess';
   }
 
   function render() {
@@ -475,11 +313,9 @@ export function mount(root, ctx) {
     renderStatus();
     renderMoves();
     $('undoBtn').disabled = !G || !G.moves.length;
-    $('drawBtn').disabled = !G || !!G.result || !G.moves.length || (!online.device && cpuToMove());
-    $('resignBtn').disabled = !G || !!G.result;
+    $('drawBtn').disabled = !G || !!G.result || !G.moves.length || (!table.device && cpuToMove());
+    $('resignBtn').disabled = !G || !!G.result || (table.device && !mySide());
     $('flipBtn').disabled = !G;
-    scheduleCpu();
-    online.changed();
   }
 
   /* ---------- board input ---------- */
@@ -490,11 +326,7 @@ export function mount(root, ctx) {
     return cell ? +cell.dataset.sq : -1;
   }
 
-  function canPlay() {
-    const G = game();
-    if (online.device) return G && !G.result && sideOf(online.me) === pos.turn && $('promo').hidden;
-    return G && !G.result && !anyOpen() && !cpuToMove();
-  }
+  const canPlay = () => !!game() && !game().result && !anyOpen() && table.seat() === SIDES.indexOf(pos.turn) && !cpuToMove();
 
   function pickUp(e, from) {
     const size = $('cboard').firstElementChild.getBoundingClientRect().width;
@@ -571,15 +403,16 @@ export function mount(root, ctx) {
 
   const OVERLAYS = ['setup', 'rules', 'ask', 'promo', 'over'];
   const overlays = createOverlays($, OVERLAYS);
-  const openOverlay = overlays.open;
+  const openOverlay = id => {
+    table.pause();
+    overlays.open(id);
+  };
   const anyOpen = overlays.anyOpen;
 
   function closeAll() {
     overlays.hideAll();
-    lastTick = performance.now();
-    scheduleCpu();
+    table.resume();
   }
-
 
   function ask(title, text, buttons) {
     $('askTitle').textContent = title;
@@ -616,7 +449,7 @@ export function mount(root, ctx) {
     $('crazyhouse').checked = st.crazyhouse;
     renderClockSeg();
     renderKinds();
-    $('cancelSetup').hidden = !(S.game && !S.game.result);
+    $('cancelSetup').hidden = !(game() && !game().result);
     openOverlay('setup');
   }
 
@@ -642,7 +475,7 @@ export function mount(root, ctx) {
   function showOver() {
     const G = game();
     if (!G || !G.result) return;
-    const { title, text } = resultText(G.result);
+    const { title, text } = resultText(G);
     const { winner } = G.result;
     showResults(root, { title, text, colour: winner ? DISCS[winner] : '' });
     openOverlay('over');
@@ -650,11 +483,12 @@ export function mount(root, ctx) {
   }
 
   const toast = createToast($('toast'));
+
   /* ---------- saving ---------- */
 
   function save() {
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify(S));
+      if (table.kind === 'here') localStorage.setItem(STORE_KEY, JSON.stringify({ ...S, game: table.whole }));
     } catch (e) {}
   }
 
@@ -683,10 +517,10 @@ export function mount(root, ctx) {
     root.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click', goHome));
     $('rulesBtn').addEventListener('click', () => openOverlay('rules'));
     $('closeRules').addEventListener('click', () => {
-      if (S.game) closeAll(); else openSetup();
+      if (game()) closeAll(); else openSetup();
     });
     $('newBtn').addEventListener('click', () => {
-      if (S.game && !S.game.result && S.game.moves.length) {
+      if (game() && !game().result && game().moves.length) {
         ask('Start a new game?', 'The game in progress will end and its moves will be lost.', [
           { label: 'New game', primary: true, run: openSetup },
           { label: 'Keep playing' }
@@ -697,47 +531,12 @@ export function mount(root, ctx) {
     });
     $('undoBtn').addEventListener('click', takeBack);
     $('flipBtn').addEventListener('click', () => {
-      if (!S.game) return;
-      S.game.flipped = !S.game.flipped;
+      if (!game()) return;
+      flipped = !flipped;
       render();
-      save();
     });
-    $('drawBtn').addEventListener('click', () => {
-      if (online.device) {
-        online.send({ a: 'draw' });
-        return;
-      }
-      const G = game();
-      if (!G || G.result) return;
-      const offerer = pos.turn;
-      if (G.cpu && G.cpu[opponent(offerer)]) {
-        const humanScore = scoreFor(pos, 2);
-        if (humanScore > 150) {
-          endGame(null, 'agreed');
-        } else {
-          toast(`${asCpu(nameOf(opponent(offerer)))} declines the draw`);
-        }
-        return;
-      }
-      ask('Offer a draw?', `${nameOf(offerer)} offers a draw. ${nameOf(opponent(offerer))}, do you accept?`, [
-        { label: 'Accept draw', primary: true, run: () => endGame(null, 'agreed') },
-        { label: 'Decline and keep playing', run: () => toast(`${nameOf(opponent(offerer))} declined the draw`) }
-      ]);
-    });
-    $('resignBtn').addEventListener('click', () => {
-      const G = game();
-      if (!G || G.result) return;
-      if (online.device) {
-        ask('Resign the game?', 'The other side wins.', [{ label: 'Resign', run: () => online.send({ a: 'resign' }) }, { label: 'Keep playing', primary: true }]);
-        return;
-      }
-      const humans = ['w', 'b'].filter(side => !(G.cpu && G.cpu[side]));
-      const choices = humans.map(side => ({ label: `${nameOf(side)} resigns (${NAMES[side]})`, run: () => endGame(opponent(side), 'resign') }));
-      ask('Resign the game?', humans.length > 1 ? 'Choose who is resigning. The other player wins.' : 'The other side wins.', [
-        ...choices,
-        { label: 'Keep playing', primary: true }
-      ]);
-    });
+    $('drawBtn').addEventListener('click', askDraw);
+    $('resignBtn').addEventListener('click', askResign);
     $('promoBtns').addEventListener('click', e => {
       const b = e.target.closest('[data-p]');
       if (!b || !pendingPromo) return;
@@ -754,9 +553,9 @@ export function mount(root, ctx) {
     });
     $('seeBoard').addEventListener('click', closeAll);
     $('rematch').addEventListener('click', () => {
-      const G = game();
-      startGame(G.black, G.white, G.clockMin, G.autoFlip, { w: G.cpu && G.cpu.b, b: G.cpu && G.cpu.w }, G.level, G);
-      toast(`${G.black} now plays White`);
+      const { players: [white, black], level, rules } = game();
+      startGame([black, white], level, rules);
+      toast(`${black.name} now plays White`);
     });
     $('changePlayers').addEventListener('click', openSetup);
     $('cancelSetup').addEventListener('click', closeAll);
@@ -793,7 +592,8 @@ export function mount(root, ctx) {
       const autoFlip = $('autoFlip').checked;
       const variants = { chess960: $('chess960').checked, crazyhouse: $('crazyhouse').checked };
       S.setup = { white: names.w.trim(), black: names.b.trim(), clock, autoFlip, ...variants, cpu: { ...cpu }, level };
-      startGame(sideName('w', 0, names.w), sideName('b', 1, names.b), clock, autoFlip, cpu, level, variants);
+      const players = SIDES.map((side, i) => ({ name: sideName(side, i, names[side]), cpu: cpu[side] }));
+      startGame(players, level, { ...variants, clock, autoFlip });
     });
 
     document.addEventListener('keydown', e => {
@@ -809,143 +609,50 @@ export function mount(root, ctx) {
     });
   }
 
-  /* ---------- online ---------- */
+  /* ---------- draws and resigning ---------- */
 
-  let drawOffer = null;
+  const twoAtOneScreen = () => !table.device && people().length === 2;
 
-  function sideOf(id) {
-    const G = game();
-    if (!G || !G.ids) return null;
-    return G.ids.w === id ? 'w' : G.ids.b === id ? 'b' : null;
-  }
-
-  online.adapter = {
-    start(seats, options) {
-      drawOffer = null;
-      startGame(seats[0].name, seats[1].name, (options.rules && options.rules.clock) || 0, false, { w: seats[0].cpu, b: seats[1].cpu }, options.level, options.rules);
-      S.game.ids = { w: seats[0].id, b: seats[1].id };
-      save();
-    },
-    setCpu(id, cpu) {
-      const side = sideOf(id);
-      if (!side) return;
-      game().cpu[side] = cpu;
-      if (cpu && drawOffer) drawOffer = null;
-      render();
-      save();
-    },
-    view(id) {
-      const G = game();
-      if (!G) return null;
-      const view = { status: $('stext').textContent, buttons: [] };
-      const side = sideOf(id);
-      if (!side) return view;
-      view.me = { name: nameOf(side), color: side === 'w' ? '#fffaf0' : '#2b1d12', sub: NAMES[side] };
-      const live = !G.result && !G.cpu[side];
-      const myTurn = live && pos.turn === side && !thinking && !anyOpen();
-      view.turn = myTurn;
-      if (myTurn) view.prompt = kingInCheck(pos, side) ? 'Check! Get your king out of danger' : 'Your move';
-      view.board = {
-        kind: 'chess',
-        squares: pos.board,
-        flip: side === 'b',
-        last: lastMove ? [lastMove.from, lastMove.to] : [],
-        check: kingInCheck(pos, pos.turn) ? pos.board.indexOf(pos.turn === 'w' ? 'K' : 'k') : -1,
-        moves: myTurn ? legal.map(m => [m.from, m.to, m.promo ? 1 : 0]) : []
-      };
-      if (live) {
-        view.buttons = [
-          { label: 'Offer a draw', alt: true, off: !G.moves.length || drawOffer === side, act: { a: 'draw' } },
-          { label: 'Resign', warn: true, confirm: 'Resign this game? The other side wins.', act: { a: 'resign' } }
-        ];
-        view.columns = 2;
-      }
-      if (live && drawOffer === opponent(side)) {
-        view.ask = {
-          title: 'Draw offered',
-          text: `${nameOf(drawOffer)} offers a draw. Do you accept?`,
-          buttons: [{ label: 'Accept draw', act: { a: 'drawAnswer', yes: true } }, { label: 'Keep playing', alt: true, act: { a: 'drawAnswer', yes: false } }]
-        };
-      }
-      return view;
-    },
-    act(id, action) {
-      const G = game();
-      const side = sideOf(id);
-      if (!G || G.result || !side || G.cpu[side]) return;
-      if (action.a === 'move' && pos.turn === side && !thinking && !anyOpen()) {
-        const options = legal.filter(m => m.from === action.from && m.to === action.to);
-        const move = options.find(m => !m.promo || m.promo.toLowerCase() === action.promo) || null;
-        if (!move) return;
-        drawOffer = null;
-        commit(move);
-      }
-      if (action.a === 'resign') {
-        drawOffer = null;
-        endGame(opponent(side), 'resign');
-      }
-      if (action.a === 'draw' && G.moves.length && !drawOffer) {
-        if (G.cpu[opponent(side)]) {
-          if (scoreFor(pos, 2) * (side === pos.turn ? 1 : -1) > 150) endGame(null, 'agreed');
-          else online.event({ toast: `${asCpu(nameOf(opponent(side)))} declines the draw` });
-          return;
-        }
-        drawOffer = side;
-        online.event({ toast: `${nameOf(side)} offers a draw` });
-        render();
-      }
-      if (action.a === 'drawAnswer' && drawOffer === opponent(side)) {
-        drawOffer = null;
-        if (action.yes) endGame(null, 'agreed');
-        else {
-          online.event({ toast: `${nameOf(side)} declined the draw` });
-          render();
-        }
-      }
-    }
-  };
-
-  online.adapter.options = [
-    { key: 'chess960', label: 'Chess 960', sub: 'The back row starts shuffled', value: false },
-    { key: 'crazyhouse', label: 'Crazyhouse', sub: 'Drop the pieces you capture', value: false },
-    { key: 'clock', label: 'Clock', sub: 'Minutes each', choices: [['Off', 0], ['5 min', 5], ['10 min', 10], ['15 min', 15]], value: 0 }
-  ];
-  online.adapter.snapshot = () => ({ game: S.game });
-  online.adapter.play = () => Promise.resolve();
-
-  let answered = '';
-
-  function showDrawOffer(offer) {
-    if (!offer) {
-      answered = '';
+  function askDraw() {
+    if (!twoAtOneScreen()) {
+      table.act({ a: 'draw' });
       return;
     }
-    if (answered === offer.text || !$('ask').hidden) return;
-    answered = offer.text;
-    ask(offer.title, offer.text, offer.buttons.map((b, i) => ({ label: b.label, primary: !i, run: () => online.send(b.act) })));
+    const other = nameOf(game(), opponent(pos.turn));
+    ask('Offer a draw?', `${nameOf(game(), pos.turn)} offers a draw. ${other}, do you accept?`, [
+      { label: 'Accept draw', primary: true, run: () => table.edit(agree) },
+      { label: 'Decline and keep playing', run: () => toast(`${other} declined the draw`) }
+    ]);
   }
 
-  online.adapter.apply = (state, view) => {
-    const before = S.game;
-    const played = before ? before.moves.length : 0;
-    S.game = state.game;
-    if (!S.game) return;
-    const moved = S.game.moves.length !== played || !before;
-    if (moved) {
-      rebuild();
-      selected = -1;
+  function askResign() {
+    const keep = { label: 'Keep playing', primary: true };
+    if (!twoAtOneScreen()) {
+      ask('Resign the game?', 'The other side wins.', [{ label: 'Resign', run: () => table.act({ a: 'resign' }) }, keep]);
+      return;
     }
-    animate = !REDUCED && S.game.moves.length === played + 1;
-    if (!S.game.result && !$('over').hidden) overlays.hideAll();
-    if (!moved && !S.game.result) {
-      renderBars();
-    } else {
-      render();
+    const choices = SIDES.map(side => ({ label: `${nameOf(game(), side)} resigns (${NAMES[side]})`, run: () => table.edit((G, tools) => resign(G, side, tools)) }));
+    ask('Resign the game?', 'Choose who is resigning. The other player wins.', [...choices, keep]);
+  }
+
+  let offered = '';
+
+  /* The other player asks for a draw: answer it, or it goes away by itself. */
+  function showDrawOffer({ offer }) {
+    const mine = table.device && offer && offer === opponent(mySide());
+    const now = mine ? offer : '';
+    if (now === offered) return;
+    offered = now;
+    if (!now) {
+      if (!$('ask').hidden) closeAll();
+      return;
     }
-    if (animate || (moved && S.game.moves.length === played + 1)) feel(lastMove);
-    showDrawOffer(view && view.ask);
-    if (S.game.result && !(before && before.result)) setTimeout(showOver, REDUCED ? 0 : 1500);
-  };
+    const answer = yes => () => table.act({ a: 'answer', yes });
+    ask('Draw offered', `${nameOf(game(), offer)} offers a draw. Do you accept?`, [
+      { label: 'Accept draw', primary: true, run: answer(true) },
+      { label: 'Keep playing', run: answer(false) }
+    ]);
+  }
 
   /* ---------- boot ---------- */
 
@@ -961,30 +668,24 @@ export function mount(root, ctx) {
     S.setup.cpu = { w: false, b: false, ...S.setup.cpu };
 
     bindEvents();
-    if (online.device) {
-      S.game = null;
-    }
-    if (online.device) {
-      setInterval(tick, 200);
-      return;
-    }
+    setInterval(tick, CLOCK_MS);
+    table.attach({ play, show, save });
+    render();
+    if (table.kind !== 'here') return;
+    if (!goOn()) openSetup();
+  }
 
-    if (S.game) {
-      try {
-        rebuild();
-        render();
-        if (S.game.result) showOver();
-      } catch (e) {
-        S.game = null;
-      }
-    }
-    if (!S.game) {
-      render();
-      openSetup();
-    }
-    setInterval(tick, 200);
+  /* A saved game goes on, unless an older version saved it. */
+  function goOn() {
+    if (!S.game || !S.game.at) return false;
+    table.restore(S.game);
+    if (!S.game.result) table.resume();
+    return true;
   }
 
   ctx.boot = () => start({});
-  ctx.resume = () => render();
+  ctx.resume = () => {
+    render();
+    if (game() && !anyOpen()) table.resume();
+  };
 }

@@ -257,7 +257,6 @@
 .phitem .phbtns{margin-top:8px}
 .phitem .phbtn{min-height:44px;font-size:15px}
 .phlist{display:grid;gap:8px}
-.tablehost{position:fixed;inset:0;width:100%;height:100%;border:0;opacity:0;pointer-events:none;z-index:-1}
 .tablemode .wdice{--s:52px;flex-direction:row;justify-content:center;gap:18px;padding:12px 16px}
 .tablemode .wdicerow{min-height:calc(var(--s) + 8px);gap:14px}
 .tablemode .wdicelabel{font-size:19px}

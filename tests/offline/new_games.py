@@ -47,9 +47,10 @@ with sync_playwright() as p:
     for c in [0, 1, 0, 1, 0, 1, 0]:
         page.click(f".slot[data-c='{c}']")
         page.wait_for_timeout(60)
+    page.wait_for_selector(".chip.win")
     g = state(page, "connect4-v1")["game"]
     checks.append(("connect4: vertical four wins", g["result"] and g["result"]["winner"] == 0 and page.locator(".chip.win").count() == 4))
-    page.wait_for_timeout(900)
+    page.wait_for_timeout(400)
     page.screenshot(path="/tmp/c4-win.png")
     page.click("#undoBtn")
     g = state(page, "connect4-v1")["game"]

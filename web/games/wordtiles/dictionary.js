@@ -5,9 +5,16 @@ export function loadDictionary() {
   return loading;
 }
 
+/* On the server the list is a file next to this one. */
+async function readPacked(url) {
+  if (url.protocol !== 'file:') return (await fetch(url)).text();
+  const { readFile } = await import('node:fs/promises');
+  return readFile(url, 'utf8');
+}
+
 async function readWords() {
-  const response = await fetch(new URL('words.txt', import.meta.url));
-  const packed = Uint8Array.from(atob((await response.text()).trim()), ch => ch.charCodeAt(0));
+  const encoded = await readPacked(new URL('words.txt', import.meta.url));
+  const packed = Uint8Array.from(atob(encoded.trim()), ch => ch.charCodeAt(0));
   const stream = new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'));
   const text = await new Response(stream).text();
   return { ...decode(text) };

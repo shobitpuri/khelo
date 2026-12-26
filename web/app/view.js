@@ -60,7 +60,10 @@ async function openGame(id) {
 
 export function showView(id) {
   current = GAMES[id] ? id : '';
-  for (const key in hosts) hosts[key].hidden = key !== current;
+  for (const key in hosts) {
+    hosts[key].hidden = key !== current;
+    if (key !== current) contexts[key].table.pause();
+  }
   document.getElementById('menu').hidden = !!current;
   document.documentElement.classList.toggle('playing', !!current && !bigScreenFrame);
   window.scrollTo(0, 0);

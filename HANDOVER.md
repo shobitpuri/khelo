@@ -88,7 +88,7 @@ The owner is building a polished, friction-free set of family games:
 
 ## 3. Code layout and building
 
-There is no build step. `server/server.js` serves the `web/` folder as plain ES modules and runs the relay. `CLAUDE.md` describes every folder, the mount, adapter and kit contracts, the shared widgets, the commands and the quality bar. In short:
+There is no build step. `server/server.js` serves the `web/` folder as plain ES modules and runs the rooms. `CLAUDE.md` describes every folder, the mount, engine and kit contracts, the shared widgets, the commands and the quality bar. In short:
 
 - `web/app/`: entry, registry, lazy game loader, menu routing.
 - `web/online/`: big picture mode (TV, phone, boards, sheets, routing).
@@ -185,12 +185,12 @@ There is no build step. `server/server.js` serves the `web/` folder as plain ES 
 - **No game until the host picks one.** The lobby shows "Big picture" and waits for the host to pick.
 - **Scaling.** The game runs inside a same-origin iframe (`/?frame`) laid out at 1600 × 900 or larger, and CSS `zoom` scales it to fill any screen, for example 1.6 on 2560 × 1440. Media queries and vw/vh units inside the game stay consistent because the frame has its own viewport.
   - The parent mounts games into the frame with `frame.contentWindow.khelo.mount(id, ctx)`.
-  - Sound uses `allow="autoplay"`. Tambola's spoken numbers go through `ctx.online.speak` on the parent page.
-- **House rules.** Each adapter may list `options`: toggles, or choices with `choices: [[label, value]]`. The host sees them in the lobby, and `start(seats, { level, rules })` receives them.
+  - Sound uses `allow="autoplay"`. Tambola's numbers are a step with `speak`.
+- **House rules.** Each engine may list `options`: toggles, or choices with `choices: [[label, value]]`. The host sees them in the lobby, and `setup({ players, level, rules })` receives them.
   - Ludo, Snakes and Business: their setup toggles.
   - Chess: Chess 960, Crazyhouse, the clock.
   - Tambola: calling speed.
-- **The real game on every device.** Without a big screen, every device runs the same game code and plays the same moves (`online/device.js`, `playback.js`). `snapshot(id)` leaves out what that player may not see. With a big screen, Chess, Party Chess, Chinese Checkers and Word Tiles still show the real board; the others give a remote.
+- **The real game on every device.** Without a big screen, every device shows the real game and plays the same steps (`online/device.js`). `engine.view(G, seat)` leaves out what that player may not see. With a big screen, Chess, Party Chess, Chinese Checkers and Word Tiles still show the real board; the others give a remote.
 - **Spectators.** "Just watch" when joining (or the switch in the lobby). Spectators never get a seat and never become host. They see the board (mirror games) or the table (card games) and can react.
 - **Card animations.** In the kit:
   - Cards fly from the player who played them to the table.
@@ -201,70 +201,14 @@ There is no build step. `server/server.js` serves the `web/` folder as plain ES 
 
 ### Architecture
 
-- **The TV is the authority.** It runs the unchanged game code in an "online" instance (a separate shadow root with `ctx.online.active = true`). Phones only send intents. The TV checks each one through the game's adapter and sends every phone its own view.
-- **The server is a dumb relay** with in-memory rooms. It never sees game rules.
-- **Recovery.**
-  - TV: the TV saves `{code, key, settings, phase, seats, players}` in `khelo-tv` and each game under `<key>-v1-online`. A refreshed TV reclaims the same room with its secret key and resumes the game.
-  - Phones: they keep `{id, name, code}` in `khelo-phone` and rejoin by themselves after a refresh, a sleep or a dropped connection, keeping their seat.
-- **Wake Lock** keeps the TV screen on. Sound plays only on the TV.
-- The menu shows the online strip only when `/healthz` answers `ok`. On the claude.ai artifact and on plain static hosting it stays hidden, and `#tv` or `?room=` quietly return to the menu.
-
-### Game adapter contract
-
-Each game page sets `online.adapter`. Seat limits live in `RULES` in `core.js`.
-
-```js
-online.adapter = {
-  start(seats, { level }) {},  // seats: [{ id, name, cpu }] in turn order; CPU seats have ids like 'cpu1'
-  setCpu(id, cpu) {},          // hand a human seat to the CPU, or give it back
-  view(id) {},                 // what this player's phone shows (below); view('') gives the watcher status
-  act(id, action) {}           // an intent from a phone; ignore anything that isn't valid right now
-};
-online.changed();              // at the end of render(): the shell sends any changed views
-online.event({ big, text, color, ids, win });  // a big moment; ids get a vibration
-```
-
-A view is plain JSON. The phone ignores fields it doesn't get.
-
-```js
-{
-  me: { name, color, sub },            // seat chip
-  turn: true,                          // the phone glows and vibrates when this turns true
-  prompt: 'Pick a column',
-  status: 'text from the TV status line',
-  buttons: [{ label, sub, act, alt, warn, off, disc, confirm }],
-  columns: 7,                          // lay buttons out in a row
-  board: { kind: 'chess' | 'points' | 'words', ... },
-  ask: { title, text, buttons },       // a question for this player (trade offer, draw offer)
-  list: { title, items: [{ label, sub, color, buttons }] },
-  trade: { me, others },               // Business trade builder data
-  note: { n, text }                    // a one-off message, shown once as a toast
-}
-```
-
-The shell adds room information around the view: lobby settings, host flag, whether you are seated, game over and offline seats.
-
-### Protocol (JSON over `wss://<host>/ws`)
-
-| From | Message | Meaning |
-| --- | --- | --- |
-| TV | `{t:'host', code?, key?}` | open a room, or reclaim one with its key |
-| server → TV | `{t:'room', code, key, players}` | room ready (players = known phones and whether they're online) |
-| phone | `{t:'join', code, id, name}` | join; the server tells the TV with `{t:'join', id, name}` |
-| server → phone | `{t:'joined', code, screen}` / `{t:'error', reason}` | `no-room`, `room-full`, `removed` |
-| TV | `{t:'to', id, data}` / `{t:'all', data}` | to one phone or all phones (arrives as `{t:'data', data}`) |
-| phone | `{t:'up', data}` | to the TV (arrives as `{t:'up', id, data}`) |
-| server | `{t:'left', id}` / `{t:'screen', online:false}` | a phone or the TV dropped |
-
-The `data` payloads are: TV → phone `{t:'state', s}` and `{t:'event', …}`; phone → TV `{t:'act', act}`, `{t:'react', i}`, `{t:'reclaim'}` and `{t:'host', cmd, …}`. Host commands are `game`, `cpus`, `level`, `start`, `again`, `lobby` and `cpuFor`.
-
-Server details:
-
-- Codes are 4 letters without I or O.
-- Ping every 25 s, so dead sockets drop and proxies stay open.
-- Rooms with nobody connected expire after 2 hours.
-- 256 KB message limit; 12 phones per room.
-- Close codes 4000, 4001 and 4002 mean "replaced by another TV tab", "replaced by another tab of the same phone" and "removed".
+- **The server runs the game** (since 4.0.0). Every device, the big screen included, is a window onto its room: it sends what its player does and shows the steps the server sends back. `CLAUDE.md` describes the engine every game has.
+- **A device shows its own certain moves at once.** It has the same engine, so it can work out a move that needs no chance and no secret. The server's answer replaces it.
+- **The big screen is not special.** If it goes away, players' devices switch from the remote to the full game, and back when it returns. The host is a role: when they leave, the next player leads.
+- **Nothing gets lost.** Every message is numbered and sent again until the room has counted it. A device that hears nothing for 1.5 s opens a second line next to the first and asks for what it missed.
+- **Rooms outlive their server** when there is a store (Valkey): updates and crashes don't end a game. `DEPLOY.md` has the settings.
+- **Secrets stay on the server.** Other players' cards, the deck, the hidden word: a device only gets what its player may see.
+- Devices keep `{ id, name, code }` in `khelo-phone`, a big screen `{ id, code, key }` in `khelo-tv`. Both find their room again after a refresh.
+- Wake Lock keeps the big screen on. The menu shows the online strip only when `/healthz` answers `ok`.
 
 ## 7. Testing
 
@@ -273,9 +217,12 @@ Layout: `tests/ui/layout_audit.py` must report 0 problems (it is part of the ful
 Start the server (`npm start` after `cd server && npm ci`), install ESLint once (`npm install`), then run everything with `CHROME=/usr/bin/google-chrome npm test` (`tests/run_everything.sh`). It lints, then runs:
 
 - `tests/offline/`: menu and navigation, Connect 4, Chinese Checkers and Word Tiles CPU games, chess UI, Business scenarios, card games against CPUs with reloads (`cards.py`), and the six party games played to the end on one screen (`party_games.py`).
-- `tests/rules/card_rules.py` (50 checks) and `tests/rules/new_rules.py` (29 checks): rule scenarios through the `?test` hook and the pure modules.
+- `tests/rules/*.mjs`: rule scenarios for the card, party and betting games, without a browser.
+- `tests/engine/games.mjs`: every engine plays random games. `same_as_before.mjs` and `classics_as_before.mjs` play 3.3.1 next to them.
 - `tests/online/bigpicture.py`: lobby, exits, spectators, house rules, phone remotes, scaling, auto-close.
 - `tests/online/loading.py`: on a slowed-down connection, the loading screen stays up until big picture's QR, a phone's lobby and a game's first screen are complete.
+- `tests/server/rooms.mjs` and `many_servers.mjs`: rooms through a bad network, and servers that stop in the middle of a game.
+- `tests/online/real_net.py`: how long moves take over a slow line, and `parity.py`: every mode shows the same.
 - `tests/server/hardening.mjs`: starts its own server and checks it survives a `//` request and a malformed WebSocket message, and sends `Cache-Control: private, no-cache`.
 - `tests/online/run_all.sh`: Connect 4, resilience, Business trades, Ludo and Snakes autoplay, chess and checkers from phones, Word Tiles.
 - `tests/online/cards_online.py` and `tests/online/new_games_online.py`: every card and party game played to the end from two phones.
@@ -284,7 +231,7 @@ Screenshots: `tests/ui/screens.py` (every screen at three sizes) and `tests/ui/b
 
 ## 8. Known limits
 
-- One server replica; a restart ends running rooms (the TV reopens a fresh room by itself).
+- Without a store (`STORE_URL`), one server replica, and a restart ends running rooms.
 - A player who switches to a different phone gets a new identity, so they watch until the next game; the host can hand their old seat to the CPU.
 - The phone's Word Tiles board is 15×15 on a narrow screen; it fits a 360 px wide phone, but the cells are small.
 
@@ -303,8 +250,8 @@ Screenshots: `tests/ui/screens.py` (every screen at three sizes) and `tests/ui/b
 To add a game:
 
 1. Create `web/games/<id>/` with `<id>.js` (`export function mount(root, ctx)`), its CSS, and its markup unless it uses the kit. Put rules, AI and data in their own modules.
-2. Add it to `app/registry.js`, give it a card in `web/index.html`, and add its player counts to `RULES` in `online/core.js`.
-3. Write its online adapter (the kit does this for kit games) and `online.event` calls.
+2. Add it to `app/registry.js`, give it a card in `web/index.html`, and add its player counts to `RULES` in `online/rules.js`.
+3. Write its engine (`CLAUDE.md`, "The engine"). That makes it work on one screen, in rooms and on the big screen.
 4. If phones need a new kind of board, add a widget in `games/shared/widgets.js` (or a board in `online/boards.js` for something game-specific).
 5. Add tests and screenshots, and run the full suite.
 

@@ -149,7 +149,7 @@ def together(browser):
     page = open_home(browser)
     reachable = lambda: page.locator("#box a[href='#big']").evaluate("a => !a.closest('[inert]')")
     check("the choices wait inside the closed box", not reachable())
-    page.click("#card-seep")
+    page.click("#card-clash")
     page.click("#together")
     page.wait_for_timeout(600)
     top = page.evaluate("(() => { const r = document.querySelector(\"#box a[href='#table']\").getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).closest('a').textContent.trim(); })()")
@@ -161,7 +161,7 @@ def together(browser):
     page.click("#box a[href='#table']")
     page.fill("#phName", "Asha")
     page.click("#phTable button[type=submit]")
-    page.locator("#phoneMain button", has_text="Start Seep").wait_for(timeout=15000)
+    page.locator("#phoneMain button", has_text="Start Colour Clash").wait_for(timeout=15000)
     check("Host a game starts with the chosen game", True)
     page.close()
 

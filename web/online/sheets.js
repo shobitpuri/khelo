@@ -1,6 +1,6 @@
 import { watchInputs } from '../games/shared/widgets.js';
 import { $o, esc } from './core.js';
-import { act, command, phone, savePhone, stopPhoneLink, stopTable } from './phone.js';
+import { act, command, phone, savePhone, stopPhoneLink } from './phone.js';
 import { leave } from './routing.js';
 
 /* ---------- phone sheets ---------- */
@@ -32,10 +32,8 @@ export function confirmSheet(text, label, run) {
 }
 
 export function confirmLeave() {
-  const title = phone.table ? 'Close the room for everyone?' : 'Leave this room?';
-  confirmSheet(title, phone.table ? 'Close the room' : 'Leave', () => {
+  confirmSheet('Leave this room?', 'Leave', () => {
     stopPhoneLink();
-    stopTable();
     phone.code = '';
     savePhone();
     leave();

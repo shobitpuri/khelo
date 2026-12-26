@@ -1,4 +1,3 @@
-import { cpuPace } from '../shared/pace.js';
 import { currentTempo } from '../shared/tempo.js';
 import { REDUCED, asCpu, esc } from '../shared/util.js';
 import { createMoments } from '../shared/moments.js';
@@ -7,21 +6,12 @@ import { createSounds } from '../shared/sounds.js';
 import { createOverlays } from '../shared/overlays.js';
 import { showResults } from '../shared/results.js';
 import { bindSeats, colourRowsHtml, seatedPlayers } from '../shared/seats.js';
-import { CELLS, NEIGHBORS, POINT_CELLS, SEATS, allMoves, destinations, hasWon, homeCount, remaining } from './board.js';
-import { bestMove } from './ai.js';
+import { CELLS, NEIGHBORS, POINT_CELLS, destinations, homeCount, remaining } from './board.js';
+import { COLORS, META, hopMs, jumpsIn } from './engine.js';
 
 export function mount(root, ctx) {
-  const COLORS = ['red', 'green', 'yellow', 'blue', 'purple', 'orange'];
-  const META = {
-    red:    { label: 'Red',    c: '#e03a3e', d: '#a51f25', on: '#ffffff' },
-    green:  { label: 'Green',  c: '#1e9e57', d: '#0f6b39', on: '#ffffff' },
-    yellow: { label: 'Yellow', c: '#f5b800', d: '#b07f00', on: '#2b1d00' },
-    blue:   { label: 'Blue',   c: '#2563e0', d: '#163f9c', on: '#ffffff' },
-    purple: { label: 'Purple', c: '#8b45c7', d: '#5a2486', on: '#ffffff' },
-    orange: { label: 'Orange', c: '#f0781e', d: '#a84a08', on: '#ffffff' }
-  };
-  const online = ctx.online || { active: false, changed() {}, event() {}, move() {}, hold() {} };
-  const STORE_KEY = 'checkers-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
+  const { table } = ctx;
+  const STORE_KEY = 'checkers-v1';
   const $ = id => root.getElementById(id);
 
   /* ---------- state ---------- */
@@ -29,50 +19,39 @@ export function mount(root, ctx) {
   function defaultState() {
     return {
       setup: { count: 2, players: COLORS.map((color, i) => ({ name: '', color, cpu: i > 0 })) },
-      
       game: null
     };
   }
 
   let S = defaultState();
-  let busy = false;
   let selected = -1;
   let targets = new Map();
   let mover = null;
 
-  const game = () => S.game;
-  const current = () => S.game.players[S.game.turn];
+  const game = () => table.game;
+  const current = () => game().players[game().turn];
 
   /* ---------- sound ---------- */
 
-  const sounds = createSounds(() => !online.table);
+  const sounds = createSounds();
   const moments = createMoments({ play: sounds.play, confettiBox: $('confetti') });
 
   /* ---------- play ---------- */
 
   function startGame(players) {
-    clearTimeout(cpuTimer);
-    const seats = SEATS[players.length];
-    const board = Array(CELLS.length).fill(-1);
-    const list = players.map((p, i) => ({ ...p, start: seats[i], goal: (seats[i] + 3) % 6 }));
-    list.forEach((p, i) => POINT_CELLS[p.start].forEach(cell => { board[cell] = i; }));
-    S.game = { players: list, board, turn: 0, moves: 0, over: false, winner: -1, last: null, lastMove: {}, msg: '' };
+    closeAll();
+    table.start({ players });
+  }
+
+  const canAct = () => !table.busy() && table.seat() === game().turn && !current().cpu;
+
+  function letGo() {
     selected = -1;
     targets = new Map();
-    busy = false;
-    closeAll();
-    render();
-    save();
   }
 
-  function canAct() {
-    const player = current();
-    if (online.device) return player.id === online.me && !player.cpu;
-    return !player.cpu;
-  }
-
-  function slide(a, b, jumps) {
-    const duration = (jumps ? 170 : 200) / currentTempo();
+  function slide(a, b, jumps, ms) {
+    const duration = ms / currentTempo();
     const lift = jumps ? 0.9 : 0.35;
     const start = performance.now();
     return new Promise(resolve => {
@@ -90,109 +69,44 @@ export function mount(root, ctx) {
     });
   }
 
-  const jumpsIn = ({ from, to, path }) => (path.length > 2 || !NEIGHBORS[from].includes(to) ? path.length - 1 : 0);
-
-  async function showHop(hop) {
-    const G = game();
-    const { from, to, path } = hop;
+  async function play(hop, G) {
+    if (hop.t !== 'hop') return;
+    const { from, path } = hop;
     const owner = G.board[from];
     G.board[from] = -1;
+    letGo();
     mover = { p: owner, x: CELLS[from].px, y: CELLS[from].py };
     render();
     for (let k = 1; k < path.length; k++) {
-      await slide(CELLS[path[k - 1]], CELLS[path[k]], jumpsIn(hop));
+      await slide(CELLS[path[k - 1]], CELLS[path[k]], jumpsIn(hop), hopMs(hop));
       sounds.play('piece', 0.7);
     }
     mover = null;
-    G.board[to] = owner;
   }
 
-  async function makeMove(from, to, path) {
-    if (online.device) {
-      online.send({ a: 'move', from, to });
-      selected = -1;
-      targets = new Map();
-      render();
-      return;
-    }
-    const G = game();
-    if (busy || !G || G.over) return;
-    busy = true;
-    selected = -1;
-    targets = new Map();
-    const p = G.turn;
-    const hop = { t: 'hop', from, to, path };
-    online.move(hop);
-    online.hold(true);
-    await showHop(hop);
-    online.hold(false);
-    if (game() !== G) return;
-    G.last = { from, to, path };
-    G.lastMove[p] = { from, to };
-    G.moves += 1;
-    const name = G.players[p].name;
-    const jumps = jumpsIn(hop);
-    if (hasWon(G, p)) {
-      G.over = true;
-      G.winner = p;
-      G.msg = `${name} wins!`;
-      online.event({ big: 'WINNER!', text: `${name} wins Chinese Checkers`, color: META[G.players[p].color].c, ids: [G.players[p].id], win: true });
-      busy = false;
-      render();
-      save();
-      setTimeout(showOver, REDUCED ? 0 : 500);
-      return;
-    }
-    G.msg = jumps > 2 ? `${name} chained ${jumps} jumps!` : '';
-    if (jumps > 2) online.event({ big: `${jumps} JUMPS!`, mood: 'good', text: `${name} chained ${jumps} jumps`, color: META[G.players[p].color].c, ids: [G.players[p].id] });
-    nextTurn();
-    busy = false;
+  function show(G, before) {
+    if (!before || G.moves !== before.moves) letGo();
+    if (!G.over && !$('over').hidden) overlays.hideAll();
+    $('star').style.transform = facing(G);
     render();
-    save();
-  }
-
-  function nextTurn() {
-    const G = game();
-    for (let k = 0; k < G.players.length; k++) {
-      G.turn = (G.turn + 1) % G.players.length;
-      if (allMoves(G.board, G.turn).length) return;
-    }
+    if (G.over && !(before && before.over)) setTimeout(showOver, REDUCED || !before ? 0 : 500);
   }
 
   function select(i) {
     const G = game();
-    if (busy || !G || G.over || !canAct() || anyOpen()) return;
+    if (!G || G.over || !canAct() || anyOpen()) return;
     if (targets.has(i)) {
-      const path = targets.get(i);
       sounds.wake();
-      makeMove(selected, i, path);
+      table.act({ a: 'move', from: selected, to: i });
       return;
     }
     if (G.board[i] === G.turn && i !== selected) {
       selected = i;
       targets = destinations(G.board, i);
     } else {
-      selected = -1;
-      targets = new Map();
+      letGo();
     }
     render();
-  }
-
-  /* ---------- computer turns ---------- */
-
-  let cpuTimer = 0;
-
-  function scheduleCpu() {
-    clearTimeout(cpuTimer);
-    if (online.device || !ctx.active()) return;
-    const G = game();
-    if (!G || G.over || busy || anyOpen() || !current().cpu) return;
-    cpuTimer = setTimeout(() => {
-      const H = game();
-      if (!H || H.over || busy || anyOpen() || !current().cpu) return;
-      const move = bestMove(H, H.turn);
-      if (move) makeMove(move.from, move.to, move.path);
-    }, (REDUCED ? 250 : 550) * cpuPace());
   }
 
   /* ---------- rendering ---------- */
@@ -268,7 +182,7 @@ export function mount(root, ctx) {
       return;
     }
     $('players').innerHTML = G.players.map((p, i) => {
-      const badge = badgeFor(p, online);
+      const badge = badgeFor(p, table);
       const on = !G.over && i === G.turn;
       return `<section class="player${on ? ' on' : ''}" style="--c:${META[p.color].c}"><span class="chip"></span><b class="pname">${esc(p.name)}</b>${badge ? `<span class="badge">${badge}</span>` : ''}<span class="info"><span class="sub">${homeCount(G, i)} of 10 home</span></span></section>`;
     }).join('');
@@ -280,26 +194,26 @@ export function mount(root, ctx) {
     else if (selected >= 0) text = targets.size ? 'Tap a glowing hole to move there.' : 'That marble is boxed in. Pick another.';
     else text = `${G.msg ? G.msg + ' ' : ''}${p.name}, pick a marble to move.`;
     $('stext').textContent = text;
-    scheduleCpu();
-    online.changed();
   }
 
   /* ---------- overlays ---------- */
 
   const OVERLAYS = ['setup', 'rules', 'ask', 'over'];
   const overlays = createOverlays($, OVERLAYS);
-  const openOverlay = overlays.open;
+  const openOverlay = id => {
+    table.pause();
+    overlays.open(id);
+  };
   const anyOpen = overlays.anyOpen;
 
   function closeAll() {
     overlays.hideAll();
-    scheduleCpu();
+    table.resume();
   }
-
 
   function openSetup() {
     renderSetup();
-    $('cancelSetup').hidden = !(S.game && !S.game.over);
+    $('cancelSetup').hidden = !(game() && !game().over);
     openOverlay('setup');
   }
 
@@ -326,7 +240,7 @@ export function mount(root, ctx) {
 
   function save() {
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify(S));
+      if (table.kind === 'here') localStorage.setItem(STORE_KEY, JSON.stringify({ ...S, game: table.whole }));
     } catch (e) {}
   }
 
@@ -349,16 +263,16 @@ export function mount(root, ctx) {
     });
     $('rulesBtn').addEventListener('click', () => openOverlay('rules'));
     $('closeRules').addEventListener('click', () => {
-      if (S.game) closeAll(); else openSetup();
+      if (game()) closeAll(); else openSetup();
     });
     $('newBtn').addEventListener('click', () => {
-      if (S.game && !S.game.over && S.game.moves) openOverlay('ask'); else openSetup();
+      if (game() && !game().over && game().moves) openOverlay('ask'); else openSetup();
     });
     $('keepPlaying').addEventListener('click', closeAll);
     $('confirmNew').addEventListener('click', openSetup);
     $('cancelSetup').addEventListener('click', closeAll);
     $('changePlayers').addEventListener('click', openSetup);
-    $('rematch').addEventListener('click', () => startGame(S.game.players.map(p => ({ name: p.name, color: p.color, cpu: p.cpu }))));
+    $('rematch').addEventListener('click', () => startGame(game().players.map(p => ({ name: p.name, color: p.color, cpu: p.cpu }))));
     $('countSeg').addEventListener('click', e => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -379,94 +293,21 @@ export function mount(root, ctx) {
       if (!$('rules').hidden) $('closeRules').click();
       else if (!$('ask').hidden || !$('over').hidden) closeAll();
       else if (selected >= 0) {
-        selected = -1;
-        targets = new Map();
+        letGo();
         render();
       }
     });
   }
 
-  /* ---------- online ---------- */
-
-  const ONLINE_GEOMETRY = CELLS.map(c => [Math.round(c.px * 100) / 100, Math.round(c.py * 100) / 100]);
-
-  function onlineRotation(point) {
-    const cells = POINT_CELLS[point];
-    const x = cells.reduce((sum, i) => sum + CELLS[i].px, 0) / cells.length;
-    const y = cells.reduce((sum, i) => sum + CELLS[i].py, 0) / cells.length;
-    return Math.round(90 - Math.atan2(y, x) * 180 / Math.PI);
+  /* On your own device, your marbles start at the bottom. */
+  function facing({ players }) {
+    const me = table.device && players.find(p => p.id === table.me);
+    if (!me) return '';
+    const cells = POINT_CELLS[me.start].map(i => CELLS[i]);
+    const x = cells.reduce((sum, cell) => sum + cell.px, 0);
+    const y = cells.reduce((sum, cell) => sum + cell.py, 0);
+    return `rotate(${Math.round(90 - Math.atan2(y, x) * 180 / Math.PI)}deg)`;
   }
-
-  online.adapter = {
-    start(seats) {
-      const points = SEATS[seats.length];
-      startGame(seats.map((seat, i) => ({ id: seat.id, name: seat.name, cpu: seat.cpu, color: COLORS[points[i]] })));
-    },
-    setCpu(id, cpu) {
-      const player = S.game && S.game.players.find(p => p.id === id);
-      if (!player) return;
-      player.cpu = cpu;
-      render();
-      save();
-    },
-    view(id) {
-      const G = game();
-      if (!G) return null;
-      const view = { status: $('stext').textContent, buttons: [] };
-      const index = G.players.findIndex(p => p.id === id);
-      if (index < 0) return view;
-      const player = G.players[index];
-      view.me = { name: player.name, color: META[player.color].c, sub: `${homeCount(G, index)} of 10 home` };
-      const myTurn = !G.over && !busy && !player.cpu && G.turn === index;
-      view.turn = myTurn;
-      const moves = {};
-      if (myTurn) {
-        for (const move of allMoves(G.board, index)) (moves[move.from] = moves[move.from] || []).push(move.to);
-        view.prompt = 'Tap a marble, then where it goes';
-      }
-      view.board = {
-        kind: 'points',
-        cells: ONLINE_GEOMETRY,
-        owner: G.board,
-        colors: G.players.map(p => META[p.color].c),
-        mine: index,
-        goal: POINT_CELLS[player.goal],
-        rotate: onlineRotation(player.start),
-        last: G.last ? [G.last.from, G.last.to] : [],
-        moves
-      };
-      return view;
-    },
-    act(id, action) {
-      const G = game();
-      if (!G || G.over || busy || action.a !== 'move') return;
-      const player = G.players[G.turn];
-      if (player.id !== id || player.cpu || G.board[action.from] !== G.turn) return;
-      const path = destinations(G.board, action.from).get(action.to);
-      if (path) makeMove(action.from, action.to, path);
-    }
-  };
-
-  online.adapter.snapshot = () => ({ game: S.game });
-
-  online.adapter.play = async move => {
-    if (S.game && move.t === 'hop') await showHop(move);
-  };
-
-  online.adapter.apply = state => {
-    const before = S.game;
-    S.game = state.game;
-    if (!S.game) return;
-    if (!before || S.game.moves !== before.moves) {
-      selected = -1;
-      targets = new Map();
-    }
-    if (!S.game.over && !$('over').hidden) overlays.hideAll();
-    const me = S.game.players.find(p => p.id === online.me);
-    $('star').style.transform = me ? `rotate(${onlineRotation(me.start)}deg)` : '';
-    render();
-    if (S.game.over && !(before && before.over)) setTimeout(showOver, REDUCED ? 0 : 500);
-  };
 
   /* ---------- boot ---------- */
 
@@ -481,20 +322,20 @@ export function mount(root, ctx) {
     if (isValid(loaded)) S = { ...defaultState(), ...loaded };
 
     bindEvents();
-    if (online.device) {
-      S.game = null;
-    }
-    if (online.device) return;
-
+    table.attach({ play, show, save });
+    render();
+    if (table.kind !== 'here') return;
     if (S.game) {
-      render();
-      if (S.game.over) showOver();
+      table.restore(S.game);
+      if (!S.game.over) table.resume();
     } else {
-      render();
       openSetup();
     }
   }
 
   ctx.boot = () => start({});
-  ctx.resume = () => render();
+  ctx.resume = () => {
+    render();
+    if (game() && !anyOpen()) table.resume();
+  };
 }

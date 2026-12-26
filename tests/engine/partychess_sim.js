@@ -1,4 +1,4 @@
-import { EMPTY, KING, PAWN, QUEEN, ROOK, WALL, cellAt, inCheck, kindOf, legalMoves, pieceOf, play, positionKey, ranking, replay, resign, startPosition } from '../../web/games/partychess/engine.js';
+import { EMPTY, KING, PAWN, QUEEN, ROOK, WALL, cellAt, inCheck, kindOf, legalMoves, pieceOf, play, positionKey, ranking, replay, resign, startPosition } from '../../web/games/partychess/rules.js';
 import { chooseMove } from '../../web/games/partychess/ai.js';
 
 const results = [];

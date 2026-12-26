@@ -6,13 +6,13 @@ This is a short guide for the agent that deploys Khelo to the homelab Kubernetes
 
 ## What runs
 
-One small Node.js container (node:22-alpine with the `ws` package). It does three things on port 8080:
+One small Node.js container (node:22-alpine with the `ws` and `iovalkey` packages). It does three things on port 8080:
 
 - `/` and every file under `web/`: the app, as plain ES modules (HTML, CSS and JS are gzipped when the browser accepts it). A missing file with an extension gets 404; any other path redirects to `/` and keeps the query string, so `/?room=ABCD` keeps working.
 - `/healthz`: answers `ok`. The app also uses this to decide whether to show "Play together on a TV".
-- `/ws`: the WebSocket relay that connects the TV screen to the phones.
+- `/ws`: the rooms. The server runs the games; every device is a window onto its room.
 
-Rooms live in memory. **Run exactly one replica** (the Deployment uses `replicas: 1` and `Recreate`). A restart ends any games in progress, and the TV makes a fresh room when it reconnects.
+Rooms are kept in Valkey when `STORE_URL` is set. Then running games survive updates and crashes, and more than one replica works. Without it, rooms live in memory: **run exactly one replica**, and a restart ends running games.
 
 ## Where it goes
 
@@ -23,12 +23,12 @@ Rooms live in memory. **Run exactly one replica** (the Deployment uses `replicas
 
 1. Build and push the image from the repo root:
    ```sh
-   docker build --tag REGISTRY/khelo:3.3.1 .
-   docker push REGISTRY/khelo:3.3.1
+   docker build --tag REGISTRY/khelo:4.0.0 .
+   docker push REGISTRY/khelo:4.0.0
    ```
    For a single-node homelab without a registry, import the image into the node instead (for example `k3s ctr images import`, or `kind load docker-image`) and set `imagePullPolicy: IfNotPresent`.
 2. In `k8s/`, replace these placeholders:
-   - `REGISTRY/khelo:3.3.1` in `deployment.yaml`.
+   - `REGISTRY/khelo:4.0.0` in `deployment.yaml`.
    - `INGRESS_CLASS` in `ingress.yaml`: use the class the cluster's other `*.shobitpuri.com` apps use (`kubectl get ingressclass`).
    - `CLUSTER_ISSUER` in `ingress.yaml`: use the cert-manager issuer those apps use (`kubectl get clusterissuer`). If TLS ends at Cloudflare or a wildcard certificate is already in place, drop the annotation and the `tls` block, or point `secretName` at the existing wildcard secret, matching how the other apps do it.
 3. Apply:
@@ -55,7 +55,11 @@ Then open `https://khelo.shobitpuri.com/#big` on a laptop. A four-letter code an
 
 ## Scaling
 
-Keep one replica. Rooms live in the server's memory, so a TV and its phones must reach the same pod, and with several replicas behind one Service they would land on different pods and fail to find each other. One pod measured 600 busy rooms (4,200 connections) at 22% of a core and 113 MB. The 256Mi memory limit allows roughly 1,500 such rooms. In practice your home connection's upload speed runs out first: a busy six-phone room sends about 10 KB/s.
+With `STORE_URL` and `ADDRESS` set, any replica can take any connection and any room. An update hands running games to the new pod: use `RollingUpdate` with `maxUnavailable: 0`, and `terminationGracePeriodSeconds: 20`. Players notice a blink (0.2 s in the tests); after a crash, about 5 s.
+
+Valkey needs no disk: `--save "" --appendonly no --maxmemory 64mb --maxmemory-policy noeviction`. A room is a few KB and is forgotten after an hour without players. If Valkey stops, running games go on in memory.
+
+More replicas on one machine don't make play faster. They let updates happen mid-game.
 
 ## Updating
 
@@ -66,6 +70,8 @@ There is no build step. The image copies `web/` as it is. After a change, build 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `PORT` | `8080` | HTTP and WebSocket port |
+| `STORE_URL` | none | Valkey, for example `redis://khelo-valkey:6379`. Rooms outlive the server |
+| `ADDRESS` | `127.0.0.1:PORT` | Where other servers reach this one: the pod's IP and port |
 | `PUBLIC_DIR` | `../web` next to `server.js` (the image sets `/app/web`) | Folder served as the site |
 
 Sending `SIGHUP` reloads every file in the site folder without dropping rooms (handy in development).

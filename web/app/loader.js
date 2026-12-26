@@ -1,6 +1,6 @@
 import { bindSoundButton } from '../games/shared/mute.js';
-import { wakeAudio } from '../games/shared/sounds.js';
 import { createAnnouncer } from './announce.js';
+import { tableHere } from '../engine/here.js';
 import { GAMES } from './registry.js';
 import { dressSheets } from './sheets.js';
 
@@ -19,6 +19,8 @@ export function loadAllGames() {
   return Promise.all(Object.keys(GAMES).map(loadGame));
 }
 
+export const engineOf = id => loaded[id].engine;
+
 export function isLoaded(id) {
   return !!loaded[id];
 }
@@ -30,13 +32,14 @@ function styleFiles(id) {
 
 async function fetchGame(id) {
   const file = path => new URL(`../games/${path}`, import.meta.url);
-  const [module, markup, ...styles] = await Promise.all([
+  const [rules, module, markup, ...styles] = await Promise.all([
+    import(file(`${id}/engine.js`).href),
     import(file(`${id}/${id}.js`).href),
     readText(file(GAMES[id].kit ? 'kit/kit.html' : `${id}/${id}.html`)),
     ...styleFiles(id).map(path => readText(file(path)))
   ]);
   if (module.preload) await module.preload();
-  loaded[id] = { module, markup, css: styles.join('\n') };
+  loaded[id] = { module, markup, css: styles.join('\n'), engine: rules.engine };
   return loaded[id];
 }
 
@@ -46,27 +49,15 @@ async function readText(url) {
   return response.text();
 }
 
-function shareMoments(ctx) {
-  const online = ctx.online || { active: false, changed() {}, move() {}, hold() {}, event() {} };
-  const tellOthers = online.event;
-  if (!online.device && !online.table) {
-    online.event = event => {
-      ctx.announce(event);
-      tellOthers(event);
-    };
-  }
-  if (online.active && !online.table) wakeAudio();
-  ctx.online = online;
-}
-
 export function mountGame(host, id, ctx) {
   const game = loaded[id];
   if (!game) throw new Error(`${id} is not loaded yet`);
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `<style>${game.css}</style>${game.markup}`;
   dressSheets(root, id);
-  ctx.announce = createAnnouncer(root, id, () => ctx.active() && !(ctx.online && ctx.online.table));
-  shareMoments(ctx);
+  ctx.announce = createAnnouncer(root, id, ctx.active);
+  ctx.root = root;
+  ctx.table = ctx.table ? ctx.table(ctx) : tableHere(game.engine, ctx);
   bindSoundButton(root.getElementById('soundBtn'));
   game.module.mount(root, ctx);
   ctx.boot();

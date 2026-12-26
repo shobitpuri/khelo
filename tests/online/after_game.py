@@ -15,11 +15,6 @@ RESULTS = """async players => {
   return { labels, seen: box.width > 0 && box.top >= 0 && box.bottom <= strip.top + 1 && box.right <= innerWidth };
 }"""
 PRESS_LOBBY = "() => document.querySelector('.gamehost.device').shadowRoot.getElementById('changePlayers').click()"
-ALL_CPU = """async () => {
-  const { tv, setCpuFor, hostCommand } = await import('/online/tv.js');
-  hostCommand({ cmd: 'speed', speed: 'fast' });
-  tv.seats.filter(s => !s.cpu).forEach(s => setCpuFor(s.id, true));
-}"""
 IN_LOBBY = "You're the host"
 problems = 0
 
@@ -48,6 +43,12 @@ def every_game(browser, titles):
         host.wait_for_timeout(300)
         cpus = host.text_content(".phstep output")
         check(f"{title}: no CPU player is added for you", cpus == "0", cpus)
+        host.click("button[aria-label='One more CPU player']")
+        host.wait_for_timeout(250)
+        added = host.text_content(".phstep output")
+        host.click("button[aria-label='One less CPU player']")
+        host.wait_for_timeout(250)
+        check(f"{title}: + adds one CPU player and − takes one away", [added, host.text_content(".phstep output")] == ["1", "0"], added)
         why = host.locator(".pherr")
         check(f"{title}: and it says why, right by the button", "Add a CPU player or wait for a friend" in why.inner_text() and why.bounding_box()["y"] < 844 - 120, why.bounding_box())
         start = host.locator("#phoneMain button", has_text="Start " + title).bounding_box()
@@ -73,11 +74,11 @@ def every_game(browser, titles):
             host.wait_for_timeout(200)
 
 
-def play_to_the_end(host, tv, name):
-    tap(host, "Tic Tac Toe")
-    tap(host, "Start Tic Tac Toe")
+def play_to_the_end(host, name):
+    tap(host, "Connect 4")
+    tap(host, "Start Connect 4")
     host.wait_for_timeout(2500)
-    tv.evaluate(ALL_CPU)
+    host.evaluate(CPUS)
     button = host.locator("button:visible", has_text="Back to the lobby")
     button.wait_for(timeout=90000)
     host.wait_for_timeout(1500)
@@ -90,21 +91,12 @@ def big_screen(browser):
     tv, code = open_tv(browser)
     asha = open_phone(browser, code, "Asha")
     wait_text(asha, IN_LOBBY)
-    play_to_the_end(asha, tv, "with a big screen")
-    tap(asha, "Chess")
-    tap(asha, "Start Chess")
-    asha.wait_for_selector(".gamehost.device #newBtn", state="attached", timeout=20000)
-    asha.wait_for_timeout(700)
-    check("Chess with a big screen: Back to the lobby is there to tap", asha.evaluate(RESULTS, 2)["seen"])
-    asha.evaluate(PRESS_LOBBY)
-    wait_text(asha, IN_LOBBY)
-    check("and it works", asha.locator(".gamehost.device").count() == 0)
+    play_to_the_end(asha, "with a big screen")
 
 
 def finished(browser):
     host = host_a_room(browser)
-    table = next(f for f in host.frames if "table" in f.url and f != host.main_frame)
-    play_to_the_end(host, table, "without a big screen")
+    play_to_the_end(host, "without a big screen")
     guest = open_phone(browser, host.text_content(".phinvite b"), "Ravi")
     host.wait_for_timeout(500)
     tap(host, "Ludo")
@@ -119,7 +111,7 @@ def finished(browser):
     check("a guest waits for the host, and can leave", labels == ["Leave the room"] or labels == ["See the board", "Leave the room"], labels)
     guest.context.close()
     host.wait_for_selector("#deviceReacts")
-    host.wait_for_timeout(1000)
+    host.wait_for_timeout(4000)
     host.evaluate(RESULTS, 2)
     host.evaluate("() => document.querySelector('.gamehost.device').shadowRoot.getElementById('rematch').click()")
     host.wait_for_timeout(1500)

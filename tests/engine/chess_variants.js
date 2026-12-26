@@ -1,5 +1,5 @@
 /* Rules of classic chess, Chess 960 and Crazyhouse, checked with perft and small positions. */
-import { boardMoves, cannotMate, insufficientMaterial, kingInCheck, legalMoves, makeMove, positionKey, shuffledRow, squareName, startPosition, toSan } from '../../web/games/chess/engine.js';
+import { boardMoves, cannotMate, insufficientMaterial, kingInCheck, legalMoves, makeMove, positionKey, shuffledRow, squareName, startPosition, toSan } from '../../web/games/chess/rules.js';
 import { chooseMove } from '../../web/games/chess/ai.js';
 
 let failed = 0;

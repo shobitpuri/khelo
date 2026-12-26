@@ -1,0 +1,214 @@
+/*
+ * Every engine plays many random games: nothing breaks, every game ends, a replay is identical,
+ * no player is sent a secret, and a move shown before the server answers is the move the server makes.
+ */
+import { isDeepStrictEqual } from 'node:util';
+import { diff, patch } from '../../web/engine/patch.js';
+import { Unsure, createSureTools, createTools } from '../../web/engine/tools.js';
+import { legalMoves } from '../../web/games/chess/rules.js';
+import { legalMoves as partyLegal } from '../../web/games/partychess/rules.js';
+import { placesStartingWith } from '../../web/games/shared/places.js';
+
+const NOW = 1e12;
+const FEWER = { business: 4, chess: 6, partychess: 6, checkers: 4, wordtiles: 6 };
+const letters = [...'abcdefghijklmnopqrstuvwxyz'];
+
+const GAMES = {
+  connect4: { players: [2], actions: () => Array.from({ length: 7 }, (_, c) => ({ a: 'drop', c })), over: G => !!G.result },
+  clash: {
+    players: [2, 3, 5, 8],
+    actions(G, seat) {
+      const plays = G.hands[seat].flatMap(id => (id[0] === 'K' ? ['R', 'Y', 'G', 'B'].map(color => ({ a: 'play', id, color })) : [{ a: 'play', id }]));
+      const others = G.players.map((_, k) => k).filter(k => k !== seat);
+      return [...plays, ...plays, { a: 'draw' }, { a: 'keep' }, { a: 'call' }, ...others.map(as => ({ a: 'catch', as }))];
+    },
+    wrong: G => new Set([...G.deck, ...G.discard, ...G.hands.flat()]).size !== 108 || !G.hands[G.podium[0].pi].length === false
+  },
+  ludo: {
+    players: [2, 3, 4],
+    actions: () => [{ a: 'roll' }, { a: 'pick', i: 0 }, { a: 'pick', i: 1 }, { a: 'pick', i: 2 }, { a: 'pick', i: 3 }],
+    rules: seed => ({ luckyDice: seed % 2 === 0, threeSixes: seed % 3 > 0, homeBonus: seed % 5 > 0, oneEnters: seed % 7 === 0 }),
+    wrong: G => new Set(G.ranks).size !== G.players.length || Object.values(G.tokens).flat().some(p => p < -1 || p > 56)
+  },
+  snakes: { players: [2, 3, 4], rules: seed => ({ drama: seed % 2 === 0, sixToStart: seed % 3 === 0, bounce: seed % 5 === 0, threeSixes: seed % 4 > 0 }), wrong: G => Object.values(G.pos).filter(square => square === 100).length !== 1 },
+  checkers: { players: [2, 3, 4, 6], actions: (G, seat) => [thought('checkers', G, seat)], wrong: G => G.board.filter(owner => owner >= 0).length !== 10 * G.players.length },
+  chess: { players: [2], rules: seed => ({ chess960: seed % 2 === 0, crazyhouse: seed % 3 === 0, clock: 5 }), actions: G => [...chessMoves(G.pos), ...(G.moves.length > 200 ? [{ a: 'resign' }] : []), { a: 'draw' }, { a: 'answer', yes: false, as: 0 }], over: G => !!G.result, patient: true },
+  partychess: { players: [3, 4], actions: G => [...partyMoves(G.pos), ...(G.moves.length > 200 ? [{ a: 'resign' }] : [])], wrong: G => !G.pos.result },
+  wordtiles: { players: [2, 3, 4], actions: (G, seat) => [thought('wordtiles', G, seat)], wrong: G => G.board.filter(Boolean).length + G.bag.length + G.players.reduce((sum, { rack }) => sum + rack.length, 0) !== 100 },
+  business: {
+    players: [2, 3, 4],
+    rules: seed => ({ auctions: seed % 2 === 0, passStart: seed % 3 === 0, restSkips: seed % 4 > 0 }),
+    actions: G => offers(engines.business, G),
+    over: G => G.over || G.turns > 400,
+    wrong: G => G.players.some(({ cash }) => cash < 0) || G.owner.some(pi => pi >= 0 && G.players[pi].out)
+  },
+  bluff: { players: [2, 4, 6], actions: (G, seat) => [...bluffs(G, seat), { a: 'pass' }, ...everyone(G, { a: 'bluff' })], wrong: G => G.podium.length !== G.players.length },
+  donkey: { players: [3, 4, 6], wrong: G => G.podium.length !== G.players.length },
+  teendopaanch: { players: [3], wrong: G => G.podium.length !== 3 },
+  seep: { players: [2, 4], wrong: G => G.taken.flat().length !== 52 },
+  teenpatti: { players: [2, 4, 6], rules: seed => ({ hands: [5, 10, 0][seed % 3], boot: 100 }), wrong: G => total(G.chips) !== 1000 * G.players.length },
+  poker: { players: [2, 4, 6], rules: seed => ({ hands: [5, 10, 0][seed % 3], blind: 50 }), wrong: G => total(G.chips) !== 1000 * G.players.length },
+  tictactoe: { players: [2], rules: seed => ({ endless: seed % 2, target: 1 + seed % 3 }) },
+  dots: { players: [2, 3, 4], actions: G => ['h', 'v'].flatMap(d => G.board[d].map((_, i) => ({ a: 'line', d, i }))), wrong: G => total(G.scores) !== G.board.boxes.length },
+  hangman: { players: [2, 3, 8], actions: G => [...letters.map(letter => ({ a: 'guess', letter })), { a: 'solve', text: 'wrong' }, { a: 'solve', text: G.word }] },
+  atlas: { players: [2, 3, 8], actions: G => [...placesStartingWith(G.letter).map(text => ({ a: 'say', text })), { a: 'pass' }, { a: 'pass' }] },
+  rmcs: { players: [4], wrong: G => G.round !== 8 },
+  npat: { players: [2, 3, 8], actions: G => G.players.flatMap((_, as) => [...['name', 'place', 'animal', 'thing'].flatMap(cat => ['ab', '', G.letter + 'xy', G.letter + 'ab'].map(value => ({ a: 'answer', cat, value, as }))), { a: 'stop', as }, { a: 'ready', as }, { a: 'ready', as }, { a: 'challenge', target: 0, cat: 'name', as }]), wrong: G => G.round !== 5 },
+  tambola: { players: [2, 5, 12], actions: G => G.players.flatMap((_, as) => [...G.tickets[as].filter(Boolean).map(n => ({ a: 'mark', n, as })), { a: 'claim', prize: 'full', as }, { a: 'claim', prize: 'top', as }]) }
+};
+const SECRET_LISTS = ['deck', 'stock', 'fan', 'pile', 'bag', 'hunt', 'cpuStops', 'claims', 'used'];
+const PUBLIC_PILES = ['teenpatti', 'poker'];
+const STRANGE = [null, 7, 'x', [], {}, { a: 'play' }, { a: 'play', id: {}, cards: [null], i: -1 }, { a: 'move', card: 'S1', index: 'length' }, { a: 'line', d: '__proto__', i: 'x' }, { a: 'raise', total: NaN }, { a: 'answer', cat: '__proto__', value: {} }, { a: 'challenge', target: 'x', cat: 'constructor' }, { a: 'take', k: 0.5 }, { a: 'claim', prize: '__proto__' }, { a: 'say', text: {} }, { a: 'guess', letter: ['a'] }, { a: 'accuse', target: '1' }];
+const ROUNDS = Number(process.env.ROUNDS) || 60;
+const only = process.argv.slice(2);
+let failed = 0;
+
+const engines = {};
+const thought = (id, G, seat) => engines[id].think(G, seat);
+const chessMoves = pos => legalMoves(pos).map(({ from, to, promo }) => ({ a: 'move', from, to, promo }));
+const partyMoves = pos => partyLegal(pos).map(({ from, to }) => ({ a: 'move', from, to }));
+const total = numbers => numbers.reduce((sum, n) => sum + n, 0);
+const plain = value => JSON.parse(JSON.stringify(value));
+const everyone = (G, action) => G.players.map((_, as) => ({ ...action, as }));
+const bluffs = (G, seat) => G.hands[seat].flatMap((id, k) => [1, 5, 13].map(rank => ({ a: 'play', cards: G.hands[seat].slice(k, k + 1 + k % 4), rank })));
+
+function check(name, ok, detail = '') {
+  if (!ok) failed += 1;
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok ? '' : `  ${JSON.stringify(detail).slice(0, 700)}`}`);
+}
+
+function seeded(seed) {
+  let value = seed * 7919 + 17;
+  return () => {
+    value = (value * 48271) % 2147483647;
+    return value / 2147483647;
+  };
+}
+
+const people = count => Array.from({ length: count }, (_, i) => ({ id: 'p' + i, name: 'Player ' + i, cpu: false }));
+
+/* Every button any player has now. */
+function offers(engine, G) {
+  return G.players.flatMap((_, as) => {
+    const text = JSON.stringify(engine.remote(engine.view(G, as), as, false));
+    return (text.match(/"act":\{[^{}]*\}/g) || []).map(found => ({ ...JSON.parse(found.slice(6)), as }));
+  });
+}
+
+/* ---------- what must hold after every step ---------- */
+
+function leak(id, G, view, seat) {
+  for (const key of SECRET_LISTS) {
+    if (key === 'pile' && PUBLIC_PILES.includes(id)) continue;
+    if (view[key] && (view[key].seat !== undefined || view[key].some(Boolean))) return key;
+  }
+  const shown = owner => owner === seat || (G.shown || []).includes(owner) || (id === 'clash' && G.over);
+  if (view.hands && view.hands.some((hand, owner) => !shown(owner) && hand.some(Boolean))) return 'hands';
+  if (id === 'teenpatti' && seat >= 0 && !G.seen[seat] && !G.shown.includes(seat) && view.hands[seat].some(Boolean)) return 'own cards';
+  if (id === 'wordtiles' && !G.over && view.players.some(({ rack }, owner) => owner !== seat && rack.some(Boolean))) return 'racks';
+  if (id === 'hangman' && G.phase === 'play' && !G.over && [...view.word].some(ch => ch !== ' ' && ch !== '_' && G.guessed[ch.toLowerCase()] !== 'hit')) return 'word';
+  if (id === 'rmcs' && G.phase === 'deal' && view.roles.filter(role => role >= 0).length > 1) return 'roles';
+  if (id === 'npat' && G.phase !== 'review' && !G.over && view.answers.some((row, owner) => owner !== seat && Object.values(row).some(text => text && !/^(.)\1\1$/.test(text)))) return 'answers';
+  return '';
+}
+
+/* What the player's own screen would show at once, or null when it has to wait for the server. */
+function predicted(engine, G, seat, action) {
+  const draft = engine.view(structuredClone(G), seat);
+  const tools = createSureTools({ now: NOW });
+  try {
+    return engine.act(draft, seat, action, tools) === true ? { view: plain(engine.view(draft, seat)), steps: tools.steps } : 'refused';
+  } catch (error) {
+    if (error instanceof Unsure) return null;
+    throw error;
+  }
+}
+
+function wrongGuess(engine, before, after, seat, action, steps) {
+  const guess = predicted(engine, before, seat, action);
+  if (!guess) return '';
+  if (guess === 'refused') return { action, guess };
+  const truth = plain(engine.view(after, seat));
+  const key = Object.keys({ ...truth, ...guess.view }).find(name => !isDeepStrictEqual(guess.view[name], truth[name]));
+  if (key) return { action, key, guess: guess.view[key], truth: truth[key] };
+  return isDeepStrictEqual(plain(guess.steps), plain(steps)) ? '' : { action, guess: guess.steps, truth: steps };
+}
+
+/* ---------- one random game ---------- */
+
+const isOver = (game, G) => (game.over ? game.over(G) : G.over);
+
+export function playOut(id, engine, game, count, seed) {
+  const pick = seeded(seed + 5000);
+  const random = seeded(seed);
+  const time = { now: NOW };
+  const newTools = () => createTools(random, time);
+  const rules = game.rules ? game.rules(seed) : {};
+  let G = engine.setup({ players: people(count), level: 1 + seed % 3, rules }, newTools());
+  const seen = people(count).map(() => ({}));
+  let sure = 0;
+  for (let turn = 0; turn < 9000; turn++) {
+    if (isOver(game, G)) return { G, turn, sure };
+    if (engine.turnOf(G) < 0) return { G, turn, bad: 'nobody to move, but not over' };
+    const due = engine.next(G);
+    const seat = engine.turnOf(G);
+    const options = game.actions ? game.actions(G, seat) : offers(engine, G);
+    const start = Math.floor(pick() * options.length);
+    let done = false;
+    for (let k = 0; k < options.length && !(due && pick() < (game.patient ? 0.002 : 0.3)); k++) {
+      const { as = seat, ...action } = options[(start + k) % options.length];
+      const draft = structuredClone(G);
+      const tools = newTools();
+      if (engine.act(draft, as, action, tools) !== true) continue;
+      const bad = wrongGuess(engine, G, draft, as, action, tools.steps);
+      if (bad) return { G, turn, bad };
+      if (predicted(engine, G, as, action)) sure += 1;
+      G = draft;
+      done = true;
+      break;
+    }
+    if (!done && !due) return { G, turn, bad: 'stuck', options };
+    if (!done) engine.advance(G, due, newTools());
+    engine.remote(engine.view(G, -1), -1, false);
+    for (let k = -1; k < count; k++) {
+      const secret = leak(id, G, engine.view(G, k), k);
+      if (secret) return { G, turn, bad: `seat ${k} was sent ${secret}` };
+    }
+    seen.forEach((view, k) => {
+      engine.remote(engine.view(G, k), k, false);
+      const next = plain(engine.view(G, k));
+      seen[k] = patch(view, plain(diff(view, next) ?? null));
+      if (!isDeepStrictEqual(seen[k], next)) throw new Error(`patch lost something for seat ${k}`);
+    });
+    if (turn % 10 === 0) {
+      const before = JSON.stringify(G);
+      const strange = STRANGE[Math.floor(pick() * STRANGE.length)] || {};
+      const draft = structuredClone(G);
+      if (engine.act(draft, seat, strange, newTools()) !== true && JSON.stringify(G) !== before) return { G, turn, bad: 'junk changed the game' };
+    }
+  }
+  return { G, turn: 'never ends', bad: 'never ends' };
+}
+
+for (const id of only.length ? only : Object.keys(GAMES)) {
+  const { engine } = await import(`../../web/games/${id}/engine.js`);
+  if (engine.load) await engine.load();
+  engines[id] = engine;
+  const rounds = Math.ceil(ROUNDS / (FEWER[id] || 1));
+  const game = GAMES[id];
+  const bad = [];
+  let turns = 0;
+  let sure = 0;
+  for (let seed = 1; seed <= rounds && !bad.length; seed++) {
+    const end = playOut(id, engine, game, game.players[seed % game.players.length], seed);
+    if (end.bad || (game.wrong && game.wrong(end.G))) bad.push([seed, end.turn, end.bad || 'a wrong end', end.options]);
+    turns += Number(end.turn) || 0;
+    sure += end.sure || 0;
+  }
+  check(`${id}: ${rounds} random games end properly, keep every secret and guess right (about ${Math.round(turns / rounds)} turns each, ${Math.round(100 * sure / turns)}% shown at once)`, !bad.length, bad);
+  Math.random = () => 0.5;
+  const play = seed => JSON.stringify(playOut(id, engine, game, game.players[0], seed));
+  check(`${id}: the same chances give the same game`, [1, 2, 3].every(seed => play(seed) === play(seed)));
+}
+
+process.exit(failed ? 1 : 0);

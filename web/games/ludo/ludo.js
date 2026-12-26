@@ -1,4 +1,3 @@
-import { cpuPace } from '../shared/pace.js';
 import { createDie } from '../shared/die.js';
 import { REDUCED, ordinal, sleep } from '../shared/util.js';
 import { createMoments } from '../shared/moments.js';
@@ -7,39 +6,37 @@ import { INK, PAPER, pawnHtml, playerRowsHtml, renderPlayerRow, stampOn } from '
 import { createOverlays } from '../shared/overlays.js';
 import { showResults } from '../shared/results.js';
 import { bindSeats, colourRowsHtml, seatedPlayers } from '../shared/seats.js';
-import { COLORS, FINISH, HOME_COLUMN, META, SAFE, STARS, START, TRACK, YARD, YARD_ORIGIN, turnsOf } from './board.js';
+import { COLORS, FINISH, HOME, HOME_COLUMN, META, STARS, START, TRACK, YARD, YARD_ORIGIN } from './board.js';
+import { HOP_MS, legalTokens } from './engine.js';
 
 export function mount(root, ctx) {
-  const online = ctx.online || { active: false, changed() {}, event() {}, move() {} };
-  const STORE_KEY = 'ludo-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
+  const { table } = ctx;
+  const STORE_KEY = 'ludo-v1';
   const STACK = {
     2: [[0, -0.2], [0, 0.2]],
     3: [[-0.17, -0.17], [-0.17, 0.17], [0.18, 0]],
     4: [[-0.18, -0.18], [-0.18, 0.18], [0.18, -0.18], [0.18, 0.18]]
   };
-  const STEP_MS = REDUCED ? 60 : 150;
+  const STEP_MS = REDUCED ? 60 : HOP_MS;
 
   const $ = id => root.getElementById(id);
   function defaultState() {
     return {
       setup: { count: 4, players: COLORS.map((color, i) => ({ name: '', color, cpu: i > 0 })) },
       rules: { luckyDice: false, threeSixes: true, homeBonus: true, oneEnters: false },
-      
-      lastRoll: 6,
       game: null
     };
   }
 
   let S = defaultState();
-  let busy = false;
   const shown = {};
   const tokenEls = {};
 
   /* ---------- sound and moments ---------- */
 
-  const sounds = createSounds(() => !online.table);
+  const sounds = createSounds();
   const moments = createMoments({ play: sounds.play, confettiBox: $('confetti') });
-  const die = createDie(() => roll(false));
+  const die = createDie(() => roll());
 
   /* ---------- board ---------- */
 
@@ -94,205 +91,46 @@ export function mount(root, ctx) {
     const panel = $('panel-' + color);
     const player = G && G.players.find(p => p.color === color);
     const rank = player ? G.ranks.indexOf(color) : -1;
-    renderPlayerRow(panel, player, { online, on: color === active, sub: rank >= 0 ? ordinal(rank + 1) : '' });
+    renderPlayerRow(panel, player, { online: table, on: color === active, sub: rank >= 0 ? ordinal(rank + 1) : '' });
     $('yard-' + color).classList.toggle('off', !!G && !player);
     if (!player) return;
-    const home = G.tokens[color].filter(p => p === 56).length;
+    const home = G.tokens[color].filter(p => p === HOME).length;
     panel.querySelectorAll('.dots i').forEach((dot, i) => dot.classList.toggle('f', i < home));
     panel.querySelector('.dots').setAttribute('aria-label', `${home} of 4 home`);
   }
 
-  /* ---------- game rules ---------- */
+  /* ---------- play ---------- */
 
-  const game = () => S.game;
-  const current = () => S.game.players[S.game.turn];
+  const game = () => table.game;
+  const current = () => game().players[game().turn];
 
-  function canAct() {
-    const player = current();
-    if (online.device) return player.id === online.me && !player.cpu;
-    return !player.cpu;
-  }
-
-  function askTable(action) {
-    const asked = S.game;
-    busy = true;
-    render();
-    online.send(action);
-    setTimeout(() => {
-      if (S.game !== asked) return;
-      busy = false;
-      render();
-    }, 2500);
-  }
-
-  function canMove(progress, roll) {
-    if (progress < 0) return roll === 6 || (S.rules.oneEnters && roll === 1);
-    if (progress >= 56) return false;
-    return progress + roll <= 56;
-  }
-
-  function legalTokens(color, roll) {
-    const result = [];
-    S.game.tokens[color].forEach((progress, i) => {
-      if (canMove(progress, roll)) result.push(i);
-    });
-    return result;
-  }
-
-  function nameOf(color) {
-    return S.game.players.find(p => p.color === color).name;
-  }
-
-  function say(text) {
-    S.game.msg = text;
-  }
+  const nameOf = color => game().players.find(p => p.color === color).name;
+  const myTurn = () => !table.busy() && table.seat() === game().turn && !current().cpu;
 
   function startGame(players) {
-    const first = players[0].color;
-    const seat = p => (turnsOf(p.color) - turnsOf(first) + 4) % 4;
-    const order = [...players].sort((a, b) => seat(a) - seat(b));
-    const tokens = {};
-    order.forEach(p => { tokens[p.color] = [-1, -1, -1, -1]; });
-    S.game = { players: order, turn: 0, tokens, dice: null, awaiting: false, sixes: 0, ranks: [], over: false, msg: '', dry: {} };
-    say(`${order[0].name} goes first. Roll the dice.`);
-    busy = false;
-    buildTokens();
     closeAll();
-    render();
-    save();
+    table.start({ players, rules: S.rules });
   }
 
-  function nextTurn() {
-    const G = game();
-    G.sixes = 0;
-    G.dice = null;
-    G.awaiting = false;
-    do {
-      G.turn = (G.turn + 1) % G.players.length;
-    } while (G.ranks.includes(current().color));
-    say(`${current().name}'s turn. Roll the dice.`);
-  }
-
-  function randomUnit() {
-    try {
-      return crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
-    } catch (e) {
-      return Math.random();
-    }
-  }
-
-  function victimsFor(color, from, roll) {
-    const to = from < 0 ? 0 : from + roll;
-    if (to > 50) return [];
-    const square = (START[color] + to) % 52;
-    if (SAFE.has(square)) return [];
-    const found = [];
-    for (const p of S.game.players) {
-      if (p.color === color) continue;
-      for (const other of S.game.tokens[p.color]) {
-        if (other >= 0 && other <= 50 && (START[p.color] + other) % 52 === square) found.push(other);
-      }
-    }
-    return found;
-  }
-
-  function isStuck(color) {
-    return S.game.tokens[color].every(p => p < 0 || p === 56);
-  }
-
-  function rollWeight(color, value) {
-    const G = game();
-    const tokens = G.tokens[color];
-    const moves = legalTokens(color, value);
-    let weight = moves.length ? 1 : 0.55;
-    let furthestVictim = -1;
-    for (const i of moves) {
-      for (const progress of victimsFor(color, tokens[i], value)) {
-        furthestVictim = Math.max(furthestVictim, progress);
-      }
-      if (tokens[i] + value === 56) weight += 0.5;
-    }
-    if (furthestVictim >= 0) weight += 1.8 + furthestVictim / 50 * 1.4;
-    if (value === 6 && isStuck(color)) weight += 0.5 * (G.dry[color] || 0);
-    if (value === 6 && S.rules.threeSixes && G.sixes === 2) weight *= 0.5;
-    if (value === S.lastRoll) weight *= 0.45;
-    return weight;
-  }
-
-  function chooseRoll(color) {
-    if (!S.rules.luckyDice) return 1 + Math.floor(randomUnit() * 6);
-    const weights = [1, 2, 3, 4, 5, 6].map(value => rollWeight(color, value));
-    const total = weights.reduce((sum, w) => sum + w, 0);
-    let pick = randomUnit() * total;
-    for (let value = 1; value <= 6; value++) {
-      pick -= weights[value - 1];
-      if (pick < 0) return value;
-    }
-    return 6;
-  }
-
-  async function roll(byCpu) {
-    const G = game();
-    if (busy || !G || G.over || G.awaiting || G.dice !== null) return;
+  function roll() {
+    if (!game() || anyOpen()) return;
     sounds.wake();
-    if (byCpu !== true && !canAct()) return;
-    if (online.device) {
-      askTable({ a: 'roll' });
-      return;
-    }
-    busy = true;
-    const player = current();
-    G.dry = G.dry || {};
-    const value = chooseRoll(player.color);
-    const dryRoll = isStuck(player.color) && value !== 6;
-    G.dry[player.color] = dryRoll ? (G.dry[player.color] || 0) + 1 : 0;
-    G.dice = value;
-    G.rolled = G.rolled || {};
-    G.rolled[player.color] = (G.rolled[player.color] || 0) + 1;
-    S.lastRoll = value;
-    G.sixes = value === 6 ? G.sixes + 1 : 0;
-    render();
-    online.move({ t: 'roll', value });
-    await showRoll(value);
-
-    if (S.rules.threeSixes && value === 6 && G.sixes >= 3) {
-      say(`${player.name} rolled three 6s in a row. Turn passes.`);
-      online.event({ big: 'THREE SIXES!', mood: 'bad', text: `${player.name} loses the turn`, color: META[player.color].c, ids: [player.id] });
-      render();
-      await sleep(1400);
-      nextTurn();
-      finishStep();
-      return;
-    }
-
-    const moves = legalTokens(player.color, value);
-    if (moves.length === 0) {
-      say(`${player.name} rolled a ${value}. No moves, turn passes.`);
-      render();
-      await sleep(1300);
-      nextTurn();
-      finishStep();
-      return;
-    }
-
-    const spots = moves.map(i => G.tokens[player.color][i]);
-    const allSame = spots.every(p => p === spots[0]);
-    if (moves.length === 1 || allSame) {
-      say(`${player.name} rolled a ${value}.`);
-      render();
-      await sleep(REDUCED ? 100 : 380);
-      busy = false;
-      await moveToken(player.color, moves[0]);
-      return;
-    }
-
-    G.awaiting = true;
-    say(`${player.name} rolled a ${value}. Pick a token to move.`);
-    finishStep();
+    table.act({ a: 'roll' });
   }
 
-  async function showRoll(value) {
+  function pick(color, i) {
+    if (game() && color === current().color) table.act({ a: 'pick', i });
+  }
+
+  /* The tap is heard at once; the number comes from the table. */
+  function expect(action) {
+    if (action.a !== 'roll') return;
     sounds.play('dice');
+    die.start();
+  }
+
+  async function showRoll({ value }) {
+    if (!die.rolling()) sounds.play('dice');
     await die.roll(value);
   }
 
@@ -301,28 +139,9 @@ export function mount(root, ctx) {
     el.firstChild.animate({ translate: ['0 0', '0 -30%', '0 0'] }, { duration: STEP_MS, easing: 'ease-out' });
   }
 
-  function victimsAt(color, progress) {
-    if (progress > 50) return [];
-    const square = (START[color] + progress) % 52;
-    if (SAFE.has(square)) return [];
-    const victims = [];
-    for (const p of S.game.players) {
-      if (p.color === color) continue;
-      S.game.tokens[p.color].forEach((other, i) => {
-        if (other >= 0 && other <= 50 && (START[p.color] + other) % 52 === square) victims.push({ color: p.color, i });
-      });
-    }
-    return victims;
-  }
-
-  function pathOf(from, roll) {
-    if (from < 0) return [0];
-    return Array.from({ length: roll }, (_, step) => from + step + 1);
-  }
-
   function sendHome(victims) {
     victims.forEach(v => {
-      S.game.tokens[v.color][v.i] = -1;
+      shown[v.color + v.i] = -1;
       tokenEls[v.color + v.i].classList.add('sent');
     });
     renderTokens();
@@ -341,8 +160,6 @@ export function mount(root, ctx) {
       sounds.play('piece', 0.6);
       await sleep(STEP_MS);
     }
-    delete shown[key];
-    S.game.tokens[color][i] = to;
     el.classList.remove('moving');
     if (victims.length) {
       await moments.big(el.firstChild, {
@@ -353,159 +170,29 @@ export function mount(root, ctx) {
         }
       });
     }
-    if (to === 56) {
-      renderTokens();
+    if (to === HOME) {
       stampOn($('board'), el, 'Home!');
       moments.small(el.firstChild, { sound: '' });
     }
   }
 
-  async function moveToken(color, i) {
-    const G = game();
-    if (busy || !G || G.dice === null) return;
-    const value = G.dice;
-    const from = G.tokens[color][i];
-    if (!canMove(from, value)) return;
-    busy = true;
-    G.awaiting = false;
-    const path = pathOf(from, value);
-    const to = path[path.length - 1];
-    const victims = victimsAt(color, to);
-    const walk = { t: 'walk', color, i, path, victims };
+  async function play(step) {
+    if (step.t === 'roll') await showRoll(step);
+    if (step.t === 'walk') await showWalk(step);
+  }
+
+  function show(G, before) {
+    const samePeople = before && before.players.map(p => p.color).join() === G.players.map(p => p.color).join();
+    if (!samePeople) buildTokens();
+    if (!before) die.show(G.dice || G.lastRoll);
+    for (const key in shown) delete shown[key];
+    if (die.rolling() && !table.busy()) {
+      die.stop();
+      die.show(G.lastRoll);
+    }
+    if (!G.over && !$('over').hidden) overlays.hideAll();
     render();
-    online.move(walk);
-    online.hold(true);
-    await showWalk(walk);
-    online.hold(false);
-    if (game() !== G) return;
-
-    const name = nameOf(color);
-    let again = value === 6;
-    let message = `${name} rolled a 6. Roll again.`;
-
-    if (victims.length) {
-      again = true;
-      const who = [...new Set(victims.map(v => nameOf(v.color)))].join(' and ');
-      message = `${name} cut ${who}! Roll again.`;
-      online.event({ big: 'CUT!', mood: 'bad', text: `${name} cut ${who}`, color: META[color].c, ids: [idOf(color), ...victims.map(v => idOf(v.color))] });
-    }
-
-    if (to === 56) {
-      if (!G.tokens[color].every(p => p === 56)) online.event({ big: 'HOME!', mood: 'good', text: `${name} got a token home`, color: META[color].c, ids: [idOf(color)] });
-      if (S.rules.homeBonus) {
-        again = true;
-        message = `${name} got a token home. Roll again.`;
-      }
-    }
-
-    G.dice = null;
-
-    if (G.tokens[color].every(p => p === 56)) {
-      G.ranks.push(color);
-      const left = G.players.filter(p => !G.ranks.includes(p.color));
-      if (left.length <= 1) {
-        if (left.length) G.ranks.push(left[0].color);
-        G.over = true;
-        say(`${nameOf(G.ranks[0])} wins!`);
-        online.event({ big: 'WINNER!', text: `${nameOf(G.ranks[0])} wins Ludo`, color: META[G.ranks[0]].c, ids: [idOf(G.ranks[0])], win: true });
-        finishStep();
-        showOver();
-        return;
-      }
-      online.event({ big: `${ordinal(G.ranks.length).toUpperCase()} PLACE!`, mood: 'good', text: `${name} got all four tokens home`, color: META[color].c, ids: [idOf(color)] });
-      nextTurn();
-      finishStep();
-      return;
-    }
-
-    if (again) {
-      say(message);
-    } else {
-      nextTurn();
-    }
-    finishStep();
-  }
-
-  function finishStep() {
-    busy = false;
-    render();
-    save();
-  }
-
-  function pick(color, i) {
-    const G = game();
-    if (!G || busy || !G.awaiting || !canAct()) return;
-    if (color !== current().color || !canMove(G.tokens[color][i], G.dice)) return;
-    if (online.device) {
-      askTable({ a: 'pick', i });
-      return;
-    }
-    moveToken(color, i);
-  }
-
-  /* ---------- computer players ---------- */
-
-  let cpuTimer = 0;
-
-  function scheduleCpu() {
-    clearTimeout(cpuTimer);
-    if (online.device || !ctx.active()) return;
-    const G = game();
-    if (!G || G.over || busy || anyOpen() || !current().cpu) return;
-    cpuTimer = setTimeout(cpuAct, (G.awaiting ? 550 : 800) * cpuPace());
-  }
-
-  function cpuAct() {
-    const G = game();
-    if (!G || G.over || busy || anyOpen() || !current().cpu) return;
-    if (G.awaiting) {
-      moveToken(current().color, bestToken(current().color, G.dice));
-    } else if (G.dice === null) {
-      roll(true);
-    }
-  }
-
-  function threatsAt(color, progress) {
-    if (progress < 0 || progress > 50) return 0;
-    const square = (START[color] + progress) % 52;
-    if (SAFE.has(square)) return 0;
-    let threats = 0;
-    for (const p of S.game.players) {
-      if (p.color === color || S.game.ranks.includes(p.color)) continue;
-      for (const other of S.game.tokens[p.color]) {
-        if (other < 0 || other > 50) continue;
-        const gap = (square - (START[p.color] + other) % 52 + 52) % 52;
-        if (gap >= 1 && gap <= 6 && other + gap <= 50) threats += 1;
-      }
-    }
-    return threats;
-  }
-
-  function bestToken(color, roll) {
-    const options = legalTokens(color, roll);
-    let best = options[0];
-    let bestScore = -Infinity;
-    for (const i of options) {
-      const from = S.game.tokens[color][i];
-      const to = from < 0 ? 0 : from + roll;
-      let score = to / 10;
-      if (from < 0) score += 45;
-      if (to === 56) score += 70;
-      else if (to > 50 && from <= 50) score += 35;
-      if (to <= 50) {
-        const victims = victimsFor(color, from, roll);
-        if (victims.length) score += 90 + Math.max(...victims) / 2;
-        if (SAFE.has((START[color] + to) % 52)) score += 18;
-        score -= threatsAt(color, to) * 28;
-      }
-      score += threatsAt(color, from) * 22;
-      score += Math.random() * 4;
-      if (score > bestScore) {
-        bestScore = score;
-        best = i;
-      }
-    }
-    return best;
+    if (G.over && !(before && before.over && samePeople)) showOver();
   }
 
   /* ---------- rendering ---------- */
@@ -514,15 +201,14 @@ export function mount(root, ctx) {
     const box = $('tokens');
     for (const key in tokenEls) delete tokenEls[key];
     box.innerHTML = '';
-    if (!S.game) return;
-    for (const p of S.game.players) {
+    for (const p of game().players) {
       const m = META[p.color];
       for (let i = 0; i < 4; i++) {
         const el = document.createElement('button');
         el.type = 'button';
         el.className = 'tok';
         el.style.setProperty('--c', m.c);
-        el.innerHTML = pawnHtml + (online.active ? `<b class="tnum">${i + 1}</b>` : '');
+        el.innerHTML = pawnHtml + (table.kind === 'big' ? `<b class="tnum">${i + 1}</b>` : '');
         el.addEventListener('click', () => pick(p.color, i));
         box.appendChild(el);
         tokenEls[p.color + i] = el;
@@ -532,9 +218,9 @@ export function mount(root, ctx) {
 
   function placeOf(color, i) {
     const key = color + i;
-    const progress = key in shown ? shown[key] : S.game.tokens[color][i];
+    const progress = key in shown ? shown[key] : game().tokens[color][i];
     if (progress < 0) return { cell: YARD[color][i], kind: 'yard', progress };
-    if (progress >= 56) return { cell: FINISH[color][i], kind: 'home', progress };
+    if (progress >= HOME) return { cell: FINISH[color][i], kind: 'home', progress };
     if (progress > 50) return { cell: HOME_COLUMN[color][progress - 51], kind: 'column', progress };
     return { cell: TRACK[(START[color] + progress) % 52], kind: 'track', progress };
   }
@@ -543,7 +229,7 @@ export function mount(root, ctx) {
     const base = `${META[color].label} token ${i + 1}`;
     if (place.kind === 'yard') return `${base}, in the yard`;
     if (place.kind === 'home') return `${base}, home`;
-    return `${base}, ${56 - place.progress} steps from home`;
+    return `${base}, ${HOME - place.progress} steps from home`;
   }
 
   function renderTokens() {
@@ -565,7 +251,7 @@ export function mount(root, ctx) {
       }
     }
     const active = G.over ? null : current().color;
-    const movable = !busy && G.awaiting && canAct() ? legalTokens(active, G.dice) : [];
+    const movable = !G.over && G.awaiting && myTurn() ? legalTokens(G, active, G.dice) : [];
 
     for (const place of places) {
       const el = tokenEls[place.color + place.i];
@@ -595,29 +281,30 @@ export function mount(root, ctx) {
     const G = game();
     const active = G && !G.over ? current().color : null;
     COLORS.forEach(color => renderPanel(color, active));
-    die.setReady(!!active && !busy && !G.awaiting && G.dice === null && canAct());
+    die.setReady(!!active && !G.awaiting && G.dice === null && myTurn());
     if (G) $('stext').textContent = G.msg;
     renderTokens();
-    scheduleCpu();
-    online.changed();
   }
 
   /* ---------- overlays ---------- */
 
   const OVERLAYS = ['setup', 'rules', 'confirm', 'over'];
   const overlays = createOverlays($, OVERLAYS);
-  const openOverlay = overlays.open;
+  const openOverlay = id => {
+    table.pause();
+    overlays.open(id);
+  };
   const anyOpen = overlays.anyOpen;
 
   function closeAll() {
     overlays.hideAll();
-    scheduleCpu();
+    table.resume();
   }
 
 
   function openSetup() {
     renderSetup();
-    $('cancelSetup').hidden = !(S.game && !S.game.over);
+    $('cancelSetup').hidden = !(game() && !game().over);
     openOverlay('setup');
   }
 
@@ -647,7 +334,7 @@ export function mount(root, ctx) {
 
   function save() {
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify(S));
+      if (table.kind === 'here') localStorage.setItem(STORE_KEY, JSON.stringify({ ...S, game: table.whole }));
     } catch (e) {}
   }
 
@@ -666,16 +353,16 @@ export function mount(root, ctx) {
     root.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click', goHome));
     $('rulesBtn').addEventListener('click', () => openOverlay('rules'));
     $('closeRules').addEventListener('click', () => {
-      if (S.game) closeAll(); else openSetup();
+      if (game()) closeAll(); else openSetup();
     });
     $('newBtn').addEventListener('click', () => {
-      if (S.game && !S.game.over) openOverlay('confirm'); else openSetup();
+      if (game() && !game().over) openOverlay('confirm'); else openSetup();
     });
     $('keepPlaying').addEventListener('click', closeAll);
     $('confirmNew').addEventListener('click', openSetup);
     $('cancelSetup').addEventListener('click', closeAll);
     $('changePlayers').addEventListener('click', openSetup);
-    $('rematch').addEventListener('click', () => startGame(S.game.players.map(p => ({ ...p }))));
+    $('rematch').addEventListener('click', () => startGame(game().players.map(p => ({ ...p }))));
 
     $('countSeg').addEventListener('click', e => {
       const b = e.target.closest('button');
@@ -705,13 +392,13 @@ export function mount(root, ctx) {
         else if (!$('confirm').hidden) closeAll();
         return;
       }
-      if (anyOpen() || !S.game || S.game.over) return;
+      if (anyOpen() || !game() || game().over) return;
       const t = e.composedPath()[0];
       if (t.matches('input, textarea, select')) return;
       if (e.key === ' ' || e.key === 'Enter') {
         const isToken = t.classList.contains('tok');
         if (t.tagName === 'BUTTON' && !isToken) return;
-        if (isToken && S.game.awaiting) return;
+        if (isToken && game().awaiting) return;
         e.preventDefault();
         roll();
         return;
@@ -719,112 +406,6 @@ export function mount(root, ctx) {
       if (/^[1-4]$/.test(e.key)) pick(current().color, +e.key - 1);
     });
   }
-
-  /* ---------- online ---------- */
-
-  function phoneDice(player, live) {
-    const G = game();
-    const mine = current() === player;
-    const value = mine && G.dice !== null ? G.dice : (S.lastRoll || 6);
-    let note = '';
-    if (!mine && !G.over) note = `${current().name} is playing`;
-    if (mine && G.awaiting) note = 'Now move a token';
-    return { kind: 'dice', key: 'ludo-' + player.color, roll: (G.rolled || {})[player.color] || 0, values: [value], live, act: { a: 'roll' }, note };
-  }
-
-  function tokenHint(color, progress, roll) {
-    if (progress < 0) return 'Out!';
-    if (progress + roll === 56) return 'Home!';
-    if (victimsFor(color, progress, roll).length) return 'Cut!';
-    const square = (START[color] + progress + roll) % 52;
-    if (progress + roll <= 50 && SAFE.has(square)) return 'Safe ★';
-    return '';
-  }
-
-  function phoneTokens(player, live) {
-    const G = game();
-    const color = player.color;
-    const movable = live ? legalTokens(color, G.dice) : [];
-    const tokens = G.tokens[color].map((progress, i) => {
-      let where = `${56 - progress} to go`;
-      if (progress < 0) where = 'In the yard';
-      if (progress === 56) where = 'Home';
-      const can = movable.includes(i);
-      return { n: i + 1, where, progress: Math.max(0, Math.round(progress / 56 * 100)), home: progress === 56, can, hint: can ? tokenHint(color, progress, G.dice) : '' };
-    });
-    return { kind: 'tokens', color: META[color].c, live, act: { a: 'pick' }, tokens };
-  }
-
-  const ONLINE_COLORS = { 2: ['red', 'yellow'], 3: ['red', 'green', 'yellow'], 4: COLORS };
-  const idOf = color => (S.game.players.find(p => p.color === color) || {}).id;
-
-  online.adapter = {
-    start(seats, options) {
-      const colors = ONLINE_COLORS[seats.length];
-      S.rules = { ...S.rules, ...(options.rules || {}) };
-      startGame(seats.map((seat, i) => ({ id: seat.id, name: seat.name, cpu: seat.cpu, color: colors[i] })));
-    },
-    setCpu(id, cpu) {
-      const player = S.game && S.game.players.find(p => p.id === id);
-      if (!player) return;
-      player.cpu = cpu;
-      render();
-      save();
-    },
-    view(id) {
-      const G = game();
-      if (!G) return null;
-      const view = { status: G.msg, buttons: [] };
-      const player = G.players.find(p => p.id === id);
-      if (!player) return view;
-      const color = player.color;
-      view.me = { name: player.name, color: META[color].c, sub: `${G.tokens[color].filter(p => p === 56).length} of 4 home` };
-      const myTurn = !G.over && !busy && !player.cpu && current() === player;
-      const canRoll = myTurn && !G.awaiting && G.dice === null;
-      const canPick = myTurn && G.awaiting;
-      view.turn = myTurn;
-      if (canRoll) view.prompt = 'Your turn!';
-      if (canPick) view.prompt = `You rolled a ${G.dice}. Pick a token.`;
-      if (!myTurn && !G.over && current() === player && G.dice !== null) view.prompt = G.awaiting ? 'Your move' : `You rolled a ${G.dice}!`;
-      view.board = { kind: 'stack', parts: [phoneDice(player, canRoll), phoneTokens(player, canPick)] };
-      return view;
-    },
-    act(id, action) {
-      const G = game();
-      if (!G || G.over || current().id !== id || current().cpu) return;
-      if (action.a === 'roll') roll(false);
-      if (action.a === 'pick') pick(current().color, action.i);
-    }
-  };
-
-  online.adapter.options = [
-    { key: 'luckyDice', label: 'Lucky dice', sub: 'More cuts and comebacks', value: defaultState().rules.luckyDice },
-    { key: 'threeSixes', label: 'Three 6s lose the turn', sub: '', value: defaultState().rules.threeSixes },
-    { key: 'homeBonus', label: 'Extra roll for getting home', sub: '', value: defaultState().rules.homeBonus },
-    { key: 'oneEnters', label: 'A 1 also leaves the yard', sub: '', value: defaultState().rules.oneEnters }
-  ];
-
-  online.adapter.snapshot = () => S;
-  online.adapter.tableOnly = true;
-
-  online.adapter.play = async move => {
-    if (!S.game) return;
-    if (move.t === 'roll') await showRoll(move.value);
-    if (move.t === 'walk') await showWalk(move);
-  };
-
-  online.adapter.apply = state => {
-    const before = S.game;
-    const same = before && state.game && JSON.stringify(before.players.map(p => p.color)) === JSON.stringify(state.game.players.map(p => p.color));
-    S = state;
-    busy = false;
-    if (!S.game) return;
-    if (!same) buildTokens();
-    if (!S.game.over && !$('over').hidden) overlays.hideAll();
-    if (!before) die.show(S.game.dice || S.lastRoll || 6);
-    render();
-    if (S.game.over && !(before && before.over)) showOver();
-  };
 
   /* ---------- boot ---------- */
 
@@ -841,28 +422,24 @@ export function mount(root, ctx) {
     drawBoard();
     buildPanels();
     bindEvents();
-    die.show(S.lastRoll || 6);
-    if (online.device) {
-      S.game = null;
-      return;
-    }
+    table.attach({ play, show, expect, save });
+    die.show(6);
+    render();
+    if (table.kind !== 'here') return;
+    if (S.game) restore(S.game);
+    else openSetup();
+  }
 
-    if (S.game) {
-      try {
-        if (S.game.dice !== null && !S.game.awaiting) S.game.dice = null;
-        buildTokens();
-        render();
-        if (S.game.over) showOver();
-      } catch (e) {
-        S.game = null;
-      }
-    }
-    if (!S.game) {
-      render();
-      openSetup();
-    }
+  /* Games saved before the engine kept some of this beside the game. */
+  function restore(G) {
+    const dice = G.awaiting ? G.dice : null;
+    table.restore({ dry: {}, rolled: {}, lastRoll: S.lastRoll || 6, rules: S.rules, ...G, dice });
+    if (!G.over) table.resume();
   }
 
   ctx.boot = () => start({});
-  ctx.resume = () => render();
+  ctx.resume = () => {
+    render();
+    if (game() && !anyOpen()) table.resume();
+  };
 }

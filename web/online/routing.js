@@ -1,8 +1,8 @@
-import { isLoaded, loadAllGames, loadGame, mountGame } from '../app/loader.js';
+import { engineOf, isLoaded, loadAllGames, loadGame, mountGame } from '../app/loader.js';
 import { showView } from '../app/view.js';
 import { app, onlineParts, show } from './core.js';
 import { keepAwake, startTv, stopTv, tv } from './tv.js';
-import { holdAwake, phone, startPhone, startTable, stopPhoneLink, stopTable } from './phone.js';
+import { holdAwake, phone, startPhone, startTable, stopPhoneLink } from './phone.js';
 
 /* ---------- routing ---------- */
 
@@ -19,7 +19,7 @@ export function startFrame() {
   document.getElementById('menu').hidden = true;
   document.documentElement.style.background = 'transparent';
   document.body.style.background = 'transparent';
-  window.khelo = { mount: mountInFrame, load: loadGame, isLoaded };
+  window.khelo = { mount: mountInFrame, load: loadGame, isLoaded, engineOf };
   setTimeout(() => loadAllGames().catch(() => {}), 3000);
 }
 
@@ -44,10 +44,7 @@ export function route() {
     checked.then(ok => {
       if (ok) return;
       if (app.mode === 'tv') stopTv();
-      if (app.mode === 'phone') {
-        stopPhoneLink();
-        stopTable();
-      }
+      if (app.mode === 'phone') stopPhoneLink();
       leave();
     });
   }
@@ -64,10 +61,7 @@ export function route() {
     return true;
   }
   if (app.mode === 'tv') stopTv();
-  if (app.mode === 'phone') {
-    stopPhoneLink();
-    stopTable();
-  }
+  if (app.mode === 'phone') stopPhoneLink();
   if (app.mode) {
     show('');
     showView(location.hash.slice(1));
@@ -75,18 +69,24 @@ export function route() {
   return false;
 }
 
-document.addEventListener('visibilitychange', () => {
+/* Coming back, or changing networks: check the line at once. */
+function wakeLines() {
   if (document.visibilityState !== 'visible') return;
-  if (app.mode === 'tv') {
-    keepAwake();
-    if (tv.link) tv.link.wake();
-  }
+  if (app.mode === 'tv' && tv.link) tv.link.wake();
   if (app.mode === 'phone' && phone.link) phone.link.wake();
+  keepAwake();
   if (app.mode === 'phone') holdAwake();
-});
+}
+
+document.addEventListener('visibilitychange', wakeLines);
+addEventListener('online', wakeLines);
+if (navigator.connection) navigator.connection.addEventListener('change', wakeLines);
 
 export const checked = fetch('/healthz', { cache: 'no-store' })
-  .then(r => (r.ok ? r.text() : ''))
+  .then(r => {
+    app.version = r.headers.get('x-khelo-version') || '';
+    return r.ok ? r.text() : '';
+  })
   .then(text => text.trim() === 'ok')
   .catch(() => false)
   .then(ok => {

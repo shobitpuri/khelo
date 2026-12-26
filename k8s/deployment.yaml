@@ -6,10 +6,13 @@ metadata:
   labels:
     app: khelo
 spec:
-  # Rooms live in memory, so this must stay at exactly one replica.
-  replicas: 1
+  # Rooms live in Valkey, so an update hands them to the new pod.
+  replicas: 2
   strategy:
-    type: Recreate
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
   selector:
     matchLabels:
       app: khelo
@@ -18,9 +21,19 @@ spec:
       labels:
         app: khelo
     spec:
+      terminationGracePeriodSeconds: 20
       containers:
         - name: khelo
-          image: REGISTRY/khelo:3.3.1
+          image: REGISTRY/khelo:4.0.0
+          env:
+            - name: STORE_URL
+              value: redis://khelo-valkey:6379
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: ADDRESS
+              value: $(POD_IP):8080
           ports:
             - name: http
               containerPort: 8080
@@ -28,7 +41,7 @@ spec:
             httpGet:
               path: /healthz
               port: http
-            periodSeconds: 10
+            periodSeconds: 2
           livenessProbe:
             httpGet:
               path: /healthz

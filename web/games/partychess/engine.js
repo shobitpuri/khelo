@@ -1,343 +1,150 @@
-/* ---------- board geometry ---------- */
+import { PALETTE } from '../shared/people.js';
+import { chooseMove } from './ai.js';
+import { QUEEN, inCheck, kindOf, legalMoves, ownerOf, play, replay, resign, startPosition } from './rules.js';
 
-export const GRID = 14;
-const ARM = 3;
-const PAD = 2;
-const WIDTH = GRID + 2 * PAD;
-const LAST = GRID - 1;
+/* Party Chess without a screen: turns, who is out, and how a game ends. */
 
-export const WALL = -1;
-export const EMPTY = 0;
-export const PAWN = 1;
-export const KNIGHT = 2;
-export const BISHOP = 3;
-export const ROOK = 4;
-export const QUEEN = 5;
-export const KING = 6;
+export const ARRIVE_MS = 260;
+export const COLOURS = [0, 3, 2, 1];
+const THINK_MS = 450;
+const PURPLE = '#8b45c7';
 
-export const SIDES = { 3: [0, 1, 3], 4: [0, 1, 2, 3] };
-export const PROMOTION_RANK = 7;
-
-const FORWARD = [-WIDTH, 1, WIDTH, -1];
-const RIGHTWARD = [1, WIDTH, -1, -WIDTH];
-const ORTHO = [1, -1, WIDTH, -WIDTH];
-const DIAG = [WIDTH + 1, WIDTH - 1, -WIDTH + 1, -WIDTH - 1];
-const ROYAL = [...ORTHO, ...DIAG];
-const LEAPS = [2 * WIDTH + 1, 2 * WIDTH - 1, -2 * WIDTH + 1, -2 * WIDTH - 1, WIDTH + 2, WIDTH - 2, -WIDTH + 2, -WIDTH - 2];
-const SLIDES = { [BISHOP]: DIAG, [ROOK]: ORTHO, [QUEEN]: ROYAL };
-const PAWN_TAKES = FORWARD.map((step, side) => [step - RIGHTWARD[side], step + RIGHTWARD[side]]);
-
-const BACK_RANK = [ROOK, KNIGHT, BISHOP, QUEEN, KING, BISHOP, KNIGHT, ROOK];
-const KING_FILE = 7;
-const CASTLES = {
-  short: { rook: 10, kingTo: 9, rookTo: 8, empty: [8, 9], safe: [8] },
-  long: { rook: 3, kingTo: 5, rookTo: 6, empty: [4, 5, 6], safe: [6] }
+export const DRAW_REASONS = {
+  stalemate: 'Stalemate: no legal move, but not in check.',
+  material: 'Nobody has enough pieces left to checkmate.',
+  repetition: 'The same position came up three times.',
+  fifty: '50 rounds without a capture or pawn move.'
 };
 
-export const pieceOf = (owner, kind) => owner * 8 + kind;
-export const ownerOf = piece => piece >> 3;
-export const kindOf = piece => piece & 7;
-export const rowOf = cell => Math.floor(cell / WIDTH) - PAD;
-export const colOf = cell => (cell % WIDTH) - PAD;
-const cellFrom = (row, col) => (row + PAD) * WIDTH + col + PAD;
+export const nameOf = (G, player) => G.players[player].name;
+export const colorOf = (G, player) => PALETTE[G.players[player].color];
+const asCpu = name => (/cpu/i.test(name) ? name : name + ' (CPU)');
+const turnOf = G => (G.over ? -1 : G.pos.turn);
 
-export function cellAt(side, file, rank) {
-  if (side === 0) return cellFrom(LAST - rank, file);
-  if (side === 1) return cellFrom(file, rank);
-  if (side === 2) return cellFrom(rank, LAST - file);
-  return cellFrom(LAST - file, LAST - rank);
+/* ---------- words ---------- */
+
+function outText(G, { player, reason }) {
+  const name = nameOf(G, player);
+  if (reason === 'checkmate') return `${name} is checkmated and out.`;
+  if (reason === 'captured') return `${name}'s king is captured. They are out.`;
+  if (reason === 'stuck') return `${name} has no legal move and is out.`;
+  return `${name} resigned.`;
 }
 
-export function rankOf(side, cell) {
-  if (side === 0) return LAST - rowOf(cell);
-  if (side === 1) return colOf(cell);
-  if (side === 2) return rowOf(cell);
-  return LAST - colOf(cell);
-}
+export const resultTitle = (G, { winner }) => (winner < 0 ? 'Draw' : `${nameOf(G, winner)} wins!`);
 
-/* ---------- setup ---------- */
-
-const isEdge = n => n < ARM || n > LAST - ARM;
-
-function emptyBoard(sides) {
-  const board = Array(WIDTH * WIDTH).fill(WALL);
-  for (let row = 0; row < GRID; row++) {
-    for (let col = 0; col < GRID; col++) {
-      if (isEdge(row) && isEdge(col)) continue;
-      board[cellFrom(row, col)] = EMPTY;
-    }
-  }
-  const closed = [0, 1, 2, 3].filter(side => !sides.includes(side));
-  for (const side of closed) {
-    for (let file = 0; file < GRID; file++) {
-      for (let rank = 0; rank < ARM; rank++) board[cellAt(side, file, rank)] = WALL;
-    }
-  }
-  return board;
-}
-
-export function startPosition(count) {
-  const sides = SIDES[count];
-  const board = emptyBoard(sides);
-  sides.forEach((side, player) => {
-    BACK_RANK.forEach((kind, i) => {
-      board[cellAt(side, ARM + i, 0)] = pieceOf(player, kind);
-      board[cellAt(side, ARM + i, 1)] = pieceOf(player, PAWN);
-    });
-  });
-  const pos = {
-    board,
-    sides,
-    alive: sides.map(() => true),
-    out: [],
-    turn: 0,
-    castle: sides.map(() => ({ short: true, long: true })),
-    skipped: sides.map(() => null),
-    quiet: 0,
-    seen: [],
-    result: null
-  };
-  pos.seen = [positionKey(pos)];
-  return pos;
-}
-
-/* ---------- attacks ---------- */
-
-export function isAttacked(board, sides, alive, cell, me) {
-  const hostile = (piece, kind) => piece > 0 && kindOf(piece) === kind && ownerOf(piece) !== me && alive[ownerOf(piece)];
-  for (const step of LEAPS) {
-    if (hostile(board[cell + step], KNIGHT)) return true;
-  }
-  for (const step of ROYAL) {
-    if (hostile(board[cell + step], KING)) return true;
-    let at = cell + step;
-    while (board[at] === EMPTY) at += step;
-    const slider = ORTHO.includes(step) ? ROOK : BISHOP;
-    if (hostile(board[at], slider) || hostile(board[at], QUEEN)) return true;
-  }
-  for (let player = 0; player < sides.length; player++) {
-    if (player === me || !alive[player]) continue;
-    const pawn = pieceOf(player, PAWN);
-    for (const step of PAWN_TAKES[sides[player]]) {
-      if (board[cell - step] === pawn) return true;
-    }
-  }
-  return false;
-}
-
-export const kingCell = (pos, player) => pos.board.indexOf(pieceOf(player, KING));
-
-export function inCheck(pos, player) {
-  return isAttacked(pos.board, pos.sides, pos.alive, kingCell(pos, player), player);
+export function statusOf(G) {
+  const { pos, over, players } = G;
+  if (over) return pos.result.winner < 0 ? `Draw. ${DRAW_REASONS[pos.result.reason]}` : resultTitle(G, pos.result);
+  const name = nameOf(G, pos.turn);
+  if (players[pos.turn].cpu) return `${asCpu(name)} is thinking.`;
+  return inCheck(pos, pos.turn) ? `Check! ${name} must save the king.` : `${name} to move.`;
 }
 
 /* ---------- moves ---------- */
 
-function pawnMoves(pos, from, player, moves) {
-  const { board, sides, skipped } = pos;
-  const side = sides[player];
-  const add = (to, extra) => {
-    const move = { from, to, capture: board[to], ...extra };
-    if (rankOf(side, to) === PROMOTION_RANK) move.promo = true;
-    moves.push(move);
-  };
-  const one = from + FORWARD[side];
-  if (board[one] === EMPTY) {
-    add(one);
-    const two = one + FORWARD[side];
-    if (rankOf(side, from) === 1 && board[two] === EMPTY) add(two, { skips: one });
+function follow(G, before, move, tools) {
+  G.over = !!G.pos.result;
+  const { pos, moves, last, over } = G;
+  const capture = !!(move && before.board[move.to]);
+  tools.step({ t: 'move', move, capture, ms: move ? ARRIVE_MS : 0, soft: true, set: { pos, moves, last, over } });
+  tell(G, before, move, tools);
+}
+
+function tell(G, before, move, tools) {
+  const { pos, players } = G;
+  const fallen = pos.out.slice(before.out.length);
+  for (const loss of fallen) {
+    tools.step({ big: loss.reason === 'checkmate' ? 'CHECKMATE!' : 'OUT!', text: outText(G, loss), color: colorOf(G, loss.player).c, ids: [players[loss.player].id] });
   }
-  for (const step of PAWN_TAKES[side]) {
-    const to = from + step;
-    if (board[to] > 0 && ownerOf(board[to]) !== player) add(to);
-    if (board[to] !== EMPTY) continue;
-    const passed = skipped.findIndex((skip, q) => skip && q !== player && skip.cell === to && board[skip.pawn] === pieceOf(q, PAWN));
-    if (passed >= 0) add(to, { capture: pieceOf(passed, PAWN), passing: skipped[passed].pawn });
+  if (pos.result) {
+    tellResult(G, tools);
+    return;
+  }
+  if (fallen.length) return;
+  if (inCheck(pos, pos.turn)) {
+    tools.step({ big: 'CHECK!', text: `${nameOf(G, pos.turn)} is in check`, color: colorOf(G, pos.turn).c, ids: [players[pos.turn].id] });
+    return;
+  }
+  const victim = move ? ownerOf(move.capture) : -1;
+  if (move && kindOf(move.capture) === QUEEN && before.alive[victim]) {
+    tools.step({ big: 'QUEEN TAKEN!', mood: 'bad', text: `${nameOf(G, before.turn)} captures ${nameOf(G, victim)}'s queen`, color: colorOf(G, before.turn).c, ids: [players[victim].id] });
   }
 }
 
-export function pseudoMoves(pos, player) {
-  const { board } = pos;
-  const moves = [];
-  const canLand = to => board[to] === EMPTY || (board[to] > 0 && ownerOf(board[to]) !== player);
-  for (let from = 0; from < board.length; from++) {
-    const piece = board[from];
-    if (piece <= 0 || ownerOf(piece) !== player) continue;
-    const kind = kindOf(piece);
-    if (kind === PAWN) {
-      pawnMoves(pos, from, player, moves);
-    } else if (kind === KNIGHT || kind === KING) {
-      for (const step of kind === KNIGHT ? LEAPS : ROYAL) {
-        if (canLand(from + step)) moves.push({ from, to: from + step, capture: board[from + step] });
-      }
-    } else {
-      for (const step of SLIDES[kind]) {
-        let to = from + step;
-        while (board[to] === EMPTY) {
-          moves.push({ from, to, capture: EMPTY });
-          to += step;
-        }
-        if (canLand(to)) moves.push({ from, to, capture: board[to] });
-      }
-    }
-  }
-  return moves;
+function tellResult(G, tools) {
+  const { result } = G.pos;
+  if (result.winner < 0) tools.step({ big: 'DRAW!', text: DRAW_REASONS[result.reason], color: PURPLE, ids: [] });
+  else tools.step({ big: 'WINNER!', text: resultTitle(G, result), color: colorOf(G, result.winner).c, ids: [G.players[result.winner].id], win: true });
 }
 
-function castleMoves(pos, player) {
-  const { board, sides, alive } = pos;
-  const side = sides[player];
-  const home = cellAt(side, KING_FILE, 0);
-  const rights = pos.castle[player];
-  if (!rights.short && !rights.long) return [];
-  if (isAttacked(board, sides, alive, home, player)) return [];
-  return Object.entries(CASTLES)
-    .filter(([name, plan]) => rights[name]
-      && plan.empty.every(file => board[cellAt(side, file, 0)] === EMPTY)
-      && plan.safe.every(file => !isAttacked(board, sides, alive, cellAt(side, file, 0), player)))
-    .map(([, plan]) => ({
-      from: home,
-      to: cellAt(side, plan.kingTo, 0),
-      capture: EMPTY,
-      rook: { from: cellAt(side, plan.rook, 0), to: cellAt(side, plan.rookTo, 0) }
-    }));
+function move(G, { from, to }, tools) {
+  const before = G.pos;
+  const found = legalMoves(before).find(option => option.from === from && option.to === to);
+  if (!found) return false;
+  G.moves.push({ from, to });
+  G.last[before.turn] = { from, to };
+  G.pos = play(before, found);
+  follow(G, before, found, tools);
+  return true;
 }
 
-function boardAfter(board, move) {
-  const next = board.slice();
-  const piece = next[move.from];
-  next[move.from] = EMPTY;
-  if (move.passing) next[move.passing] = EMPTY;
-  next[move.to] = move.promo ? pieceOf(ownerOf(piece), QUEEN) : piece;
-  if (move.rook) {
-    next[move.rook.to] = next[move.rook.from];
-    next[move.rook.from] = EMPTY;
-  }
-  return next;
+function leave(G, seat, tools) {
+  const before = G.pos;
+  if (!before.alive[seat]) return false;
+  G.moves.push({ resign: seat });
+  G.pos = resign(before, seat);
+  follow(G, before, null, tools);
+  return true;
 }
 
-function keepsKingSafe(pos, player, move) {
-  const board = boardAfter(pos.board, move);
-  const alive = pos.alive.slice();
-  if (kindOf(move.capture) === KING) alive[ownerOf(move.capture)] = false;
-  return !isAttacked(board, pos.sides, alive, board.indexOf(pieceOf(player, KING)), player);
-}
-
-// A dead king is ordinary material.
-const takesKing = (pos, move) => kindOf(move.capture) === KING && pos.alive[ownerOf(move.capture)];
-
-export function legalMoves(pos, player = pos.turn) {
-  return [...pseudoMoves(pos, player), ...castleMoves(pos, player)].filter(move => keepsKingSafe(pos, player, move));
-}
-
-export function hasLegalMove(pos, player = pos.turn) {
-  return pseudoMoves(pos, player).some(move => keepsKingSafe(pos, player, move));
-}
-
-/* ---------- playing ---------- */
-
-export function positionKey(pos) {
-  const rights = pos.castle.map(c => `${+c.short}${+c.long}`).join('');
-  const skips = pos.skipped.map(s => (s ? s.cell : '')).join('.');
-  const text = `${pos.board.join()}|${pos.turn}|${pos.alive.map(Number).join('')}|${rights}|${skips}`;
-  let hash = 2166136261;
-  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
-  return hash >>> 0;
-}
-
-export const aliveCount = pos => pos.alive.filter(Boolean).length;
-
-function eliminate(pos, player, reason) {
-  pos.alive = pos.alive.map((alive, p) => alive && p !== player);
-  pos.out = [...pos.out, { player, reason }];
-}
-
-function nextAlive(pos, player) {
-  let next = player;
-  do next = (next + 1) % pos.alive.length;
-  while (!pos.alive[next]);
-  return next;
-}
-
-function advanceTurn(pos) {
-  while (aliveCount(pos) > 1) {
-    pos.turn = nextAlive(pos, pos.turn);
-    if (hasLegalMove(pos)) return;
-    const checked = inCheck(pos, pos.turn);
-    if (!checked && aliveCount(pos) === 2) {
-      pos.result = { winner: -1, reason: 'stalemate' };
-      return;
-    }
-    eliminate(pos, pos.turn, checked ? 'checkmate' : 'stuck');
-  }
-  pos.turn = pos.alive.indexOf(true);
-  pos.result = { winner: pos.turn, reason: 'last' };
-}
-
-function onlyKingsLeft(pos) {
-  const officers = pos.board.filter(piece => piece > 0 && kindOf(piece) !== KING && pos.alive[ownerOf(piece)]).map(kindOf);
-  return !officers.length || (officers.length === 1 && [KNIGHT, BISHOP].includes(officers[0]));
-}
-
-function checkDraw(pos) {
-  if (pos.result) return;
-  const now = pos.seen[pos.seen.length - 1];
-  if (onlyKingsLeft(pos)) pos.result = { winner: -1, reason: 'material' };
-  else if (pos.seen.filter(key => key === now).length >= 3) pos.result = { winner: -1, reason: 'repetition' };
-  else if (pos.quiet >= 50 * aliveCount(pos)) pos.result = { winner: -1, reason: 'fifty' };
-}
-
-function castleRightsAfter(pos, move) {
-  const touched = cell => cell === move.from || cell === move.to;
-  return pos.castle.map((rights, player) => {
-    const side = pos.sides[player];
-    const kingMoved = touched(cellAt(side, KING_FILE, 0));
-    return {
-      short: rights.short && !kingMoved && !touched(cellAt(side, CASTLES.short.rook, 0)),
-      long: rights.long && !kingMoved && !touched(cellAt(side, CASTLES.long.rook, 0))
-    };
+function lastMoves(G, positions) {
+  const last = G.players.map(() => null);
+  G.moves.forEach((played, i) => {
+    if (!('resign' in played)) last[positions[i].turn] = played;
   });
+  return last;
 }
 
-export function play(pos, move) {
-  const player = pos.turn;
-  const irreversible = move.capture > 0 || kindOf(pos.board[move.from]) === PAWN;
-  const next = { ...pos, board: boardAfter(pos.board, move), castle: castleRightsAfter(pos, move) };
-  next.skipped = pos.skipped.map((skip, p) => (p === player ? null : skip));
-  if (move.skips) next.skipped[player] = { cell: move.skips, pawn: move.to };
-  next.quiet = irreversible ? 0 : pos.quiet + 1;
-  if (takesKing(pos, move)) eliminate(next, ownerOf(move.capture), 'captured');
-  advanceTurn(next);
-  next.seen = [...(irreversible ? [] : pos.seen), positionKey(next)];
-  checkDraw(next);
-  return next;
-}
+/* ---------- the engine ---------- */
 
-export function resign(pos, player) {
-  const next = { ...pos };
-  eliminate(next, player, 'resigned');
-  if (pos.turn === player || aliveCount(next) === 1) advanceTurn(next);
-  next.seen = [positionKey(next)];
-  checkDraw(next);
-  return next;
-}
+export const engine = {
+  passAround: true,
+  wholeBoard: true,
+  turnOf,
+  anytime: ({ a }) => a === 'resign',
 
-export function replay(count, moves) {
-  const positions = [startPosition(count)];
-  for (const saved of moves) {
-    const pos = positions[positions.length - 1];
-    if ('resign' in saved) {
-      positions.push(resign(pos, saved.resign));
-      continue;
-    }
-    const move = legalMoves(pos).find(m => m.from === saved.from && m.to === saved.to);
-    if (!move) break;
-    positions.push(play(pos, move));
+  setup({ players, level = 2 }) {
+    const seated = players.map((player, i) => ({ ...player, color: player.color ?? COLOURS[i] }));
+    return { players: seated, level, moves: [], last: players.map(() => null), over: false, pos: startPosition(players.length) };
+  },
+
+  act(G, seat, action, tools) {
+    if (G.over) return false;
+    if (action.a === 'resign') return leave(G, seat, tools);
+    return action.a === 'move' && turnOf(G) === seat && move(G, action, tools);
+  },
+
+  next: G => (!G.over && G.players[G.pos.turn].cpu ? { kind: 'cpu', seat: G.pos.turn, wait: THINK_MS } : null),
+
+  think(G) {
+    const { from, to } = chooseMove(G.pos, G.level);
+    return { a: 'move', from, to };
+  },
+
+  view: G => G,
+  remote: G => ({ status: statusOf(G), buttons: [] }),
+
+  /* Back to the last moment a person could choose. */
+  undo(G) {
+    if (!G.moves.length) return;
+    const positions = replay(G.players.length, G.moves);
+    const noPeople = G.players.every(player => player.cpu);
+    let keep = G.moves.length - 1;
+    while (keep > 0 && !noPeople && G.players[positions[keep].turn].cpu) keep -= 1;
+    G.moves = G.moves.slice(0, keep);
+    G.last = lastMoves(G, positions);
+    G.pos = positions[keep];
+    G.over = false;
   }
-  return positions;
-}
-
-export function ranking(pos) {
-  const standing = pos.alive.map((alive, player) => (alive ? player : -1)).filter(player => player >= 0);
-  return [...standing, ...pos.out.map(o => o.player).reverse()];
-}
+};

@@ -1,4 +1,3 @@
-import { cpuPace } from '../shared/pace.js';
 import { createDie } from '../shared/die.js';
 import { REDUCED, sleep } from '../shared/util.js';
 import { createMoments } from '../shared/moments.js';
@@ -8,39 +7,38 @@ import { createOverlays } from '../shared/overlays.js';
 import { showResults } from '../shared/results.js';
 import { bindSeats, colourRowsHtml, seatedPlayers } from '../shared/seats.js';
 import { COLORS, LADDERS, META, ROW_TINTS, SNAKES, SNAKE_COLORS, cellXY } from './board.js';
+import { CLIMB_MS, FRESH_RULES, HOP_MS, SLIDE_MS } from './engine.js';
 
 export function mount(root, ctx) {
-  const online = ctx.online || { active: false, changed() {}, event() {}, move() {} };
-  const STORE_KEY = 'snakes-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
+  const { table } = ctx;
+  const STORE_KEY = 'snakes-v1';
   const STACK = {
     2: [[-0.17, 0], [0.17, 0]],
     3: [[-0.17, -0.12], [0.17, -0.12], [0, 0.16]],
     4: [[-0.17, -0.17], [0.17, -0.17], [-0.17, 0.17], [0.17, 0.17]]
   };
-  const STEP_MS = REDUCED ? 60 : 140;
+  const STEP_MS = REDUCED ? 60 : HOP_MS;
+  const RUNGS = 3;
 
   const $ = id => root.getElementById(id);
 
   function defaultState() {
     return {
       setup: { count: 4, players: COLORS.map((color, i) => ({ name: '', color, cpu: i > 0 })) },
-      rules: { drama: false, sixToStart: false, bounce: false, threeSixes: true },
-      
-      lastRoll: 6,
+      rules: { ...FRESH_RULES },
       game: null
     };
   }
 
   let S = defaultState();
-  let busy = false;
   const shown = {};
   const tokenEls = {};
 
   /* ---------- sound and moments ---------- */
 
-  const sounds = createSounds(() => !online.table);
+  const sounds = createSounds();
   const moments = createMoments({ play: sounds.play, confettiBox: $('confetti') });
-  const die = createDie(() => roll(false));
+  const die = createDie(() => roll());
 
   /* ---------- board drawing ---------- */
 
@@ -145,211 +143,31 @@ export function mount(root, ctx) {
     $('boardSvg').innerHTML = parts.join('');
   }
 
-  /* ---------- rules ---------- */
+  /* ---------- play ---------- */
 
-  const game = () => S.game;
-  const current = () => S.game.players[S.game.turn];
-
-  function canAct() {
-    const player = current();
-    if (online.device) return player.id === online.me && !player.cpu;
-    return !player.cpu;
-  }
-
-  function askTable(action) {
-    const asked = S.game;
-    busy = true;
-    render();
-    online.send(action);
-    setTimeout(() => {
-      if (S.game !== asked) return;
-      busy = false;
-      render();
-    }, 2500);
-  }
-
-  function say(text) {
-    S.game.msg = text;
-  }
-
-  function pathFor(from, roll) {
-    const target = from + roll;
-    const path = [];
-    if (target <= 100) {
-      for (let p = from + 1; p <= target; p++) path.push(p);
-      return path;
-    }
-    if (!S.rules.bounce) return null;
-    for (let p = from + 1; p <= 100; p++) path.push(p);
-    for (let p = 99; p >= 100 - (target - 100); p--) path.push(p);
-    return path;
-  }
-
-  function randomUnit() {
-    try {
-      return crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
-    } catch (e) {
-      return Math.random();
-    }
-  }
-
-  function waitingToStart(color) {
-    return S.rules.sixToStart && S.game.pos[color] === 0;
-  }
-
-  function rollWeight(color, value) {
-    const G = game();
-    let weight = 1;
-    if (waitingToStart(color)) {
-      if (value === 6) weight += 0.5 * (G.dry[color] || 0);
-    } else {
-      const path = pathFor(G.pos[color], value);
-      if (!path) {
-        weight *= 0.6;
-      } else {
-        const end = path[path.length - 1];
-        if (LADDERS[end]) weight += 1.6 + (LADDERS[end] - end) / 40;
-        else if (SNAKES[end]) weight += 0.6;
-        if (end === 100) weight += 0.8;
-      }
-    }
-    if (value === 6 && S.rules.threeSixes && G.sixes === 2) weight *= 0.5;
-    if (value === S.lastRoll) weight *= 0.45;
-    return weight;
-  }
-
-  function chooseRoll(color) {
-    if (!S.rules.drama) return 1 + Math.floor(randomUnit() * 6);
-    const weights = [1, 2, 3, 4, 5, 6].map(value => rollWeight(color, value));
-    const total = weights.reduce((sum, w) => sum + w, 0);
-    let pick = randomUnit() * total;
-    for (let value = 1; value <= 6; value++) {
-      pick -= weights[value - 1];
-      if (pick < 0) return value;
-    }
-    return 6;
-  }
+  const game = () => table.game;
+  const current = () => game().players[game().turn];
+  const myTurn = () => !table.busy() && table.seat() === game().turn && !current().cpu;
 
   function startGame(players) {
-    const pos = {};
-    players.forEach(p => { pos[p.color] = 0; });
-    S.game = { players, pos, turn: 0, dice: null, sixes: 0, over: false, msg: '', dry: {} };
-    say(`${players[0].name} goes first. Roll the dice.`);
-    busy = false;
-    buildTokens();
     closeAll();
-    render();
-    save();
+    table.start({ players, rules: S.rules });
   }
 
-  function nextTurn() {
-    const G = game();
-    G.sixes = 0;
-    G.dice = null;
-    G.turn = (G.turn + 1) % G.players.length;
-    say(`${current().name}'s turn. Roll the dice.`);
-  }
-
-  async function roll(byCpu) {
-    const G = game();
-    if (busy || !G || G.over || G.dice !== null) return;
+  function roll() {
+    if (!game() || anyOpen()) return;
     sounds.wake();
-    if (byCpu !== true && !canAct()) return;
-    if (online.device) {
-      askTable({ a: 'roll' });
-      return;
-    }
-    busy = true;
-    const player = current();
-    const color = player.color;
-    const value = chooseRoll(color);
-    const stuck = waitingToStart(color) && value !== 6;
-    G.dry[color] = stuck ? (G.dry[color] || 0) + 1 : 0;
-    G.dice = value;
-    G.rolled = G.rolled || {};
-    G.rolled[color] = (G.rolled[color] || 0) + 1;
-    G.events = G.events || {};
-    G.events[color] = null;
-    S.lastRoll = value;
-    G.sixes = value === 6 ? G.sixes + 1 : 0;
-    render();
-    online.move({ t: 'roll', value });
-    await showRoll(value);
-
-    if (S.rules.threeSixes && value === 6 && G.sixes >= 3) {
-      say(`${player.name} rolled a third 6 in a row. It doesn't count, turn passes.`);
-      render();
-      await sleep(1400);
-      nextTurn();
-      finishStep();
-      return;
-    }
-
-    if (stuck) {
-      say(`${player.name} needs a 6 to start.`);
-      render();
-      await sleep(1100);
-      nextTurn();
-      finishStep();
-      return;
-    }
-
-    const again = value === 6;
-    const from = G.pos[color];
-    const path = pathFor(from, value);
-    if (!path) {
-      say(`${player.name} needs exactly ${100 - from} to finish.${again ? ' Roll again.' : ''}`);
-      render();
-      await sleep(1200);
-      if (again) G.dice = null; else nextTurn();
-      finishStep();
-      return;
-    }
-
-    say(`${player.name} rolled a ${value}.`);
-    render();
-    const landed = path[path.length - 1];
-    const end = LADDERS[landed] || SNAKES[landed] || landed;
-    const walk = { t: 'walk', color, path, end };
-    online.move(walk);
-    online.hold(true);
-    await showWalk(walk);
-    online.hold(false);
-    if (game() !== G) return;
-
-    let event = '';
-    if (LADDERS[landed]) {
-      event = `${player.name} climbed a ladder from ${landed} to ${end}!`;
-      G.events[color] = { n: G.rolled[color], kind: 'ladder', text: `Ladder! Up from ${landed} to ${end}` };
-      online.event({ big: 'LADDER!', mood: 'good', text: `${player.name} climbs from ${landed} to ${end}`, color: META[color].c, ids: [player.id] });
-    }
-    if (SNAKES[landed]) {
-      event = `${player.name} got bitten on ${landed} and slid down to ${end}.`;
-      G.events[color] = { n: G.rolled[color], kind: 'snake', text: `Snake! Down from ${landed} to ${end}` };
-      online.event({ big: 'SNAKE!', mood: 'bad', text: `${player.name} slides from ${landed} to ${end}`, color: '#2f9e44', ids: [player.id] });
-    }
-
-    G.dice = null;
-
-    if (end === 100) {
-      G.over = true;
-      say(`${player.name} wins!`);
-      online.event({ big: 'WINNER!', text: `${player.name} reached 100`, color: META[color].c, ids: [player.id], win: true });
-      finishStep();
-      showOver();
-      return;
-    }
-
-    if (again) {
-      say(`${event || `${player.name} moved to ${end}.`} Roll again.`);
-    } else {
-      nextTurn();
-    }
-    finishStep();
+    table.act({ a: 'roll' });
   }
 
-  async function showRoll(value) {
+  /* The tap is heard at once; the number comes from the table. */
+  function expect() {
     sounds.play('dice');
+    die.start();
+  }
+
+  async function showRoll({ value }) {
+    if (!die.rolling()) sounds.play('dice');
     await die.roll(value);
   }
 
@@ -362,9 +180,9 @@ export function mount(root, ctx) {
     el.classList.add('climb');
     shown[color] = top;
     renderTokens();
-    for (let rung = 0; rung < 3; rung++) {
+    for (let rung = 0; rung < RUNGS; rung++) {
       sounds.play('piece', 0.4);
-      await sleep(REDUCED ? 30 : 250);
+      await sleep(REDUCED ? 30 : CLIMB_MS / RUNGS);
     }
     el.classList.remove('climb');
   }
@@ -372,10 +190,11 @@ export function mount(root, ctx) {
   async function slide(color, el, head) {
     if (REDUCED) return;
     el.classList.add('slide');
-    for (const point of SNAKE_PATHS[head].filter((p, i) => i % 2 === 0)) {
+    const points = SNAKE_PATHS[head].filter((p, i) => i % 2 === 0);
+    for (const point of points) {
       shown[color] = point;
       renderTokens();
-      await sleep(26);
+      await sleep(SLIDE_MS / points.length);
     }
     el.classList.remove('slide');
   }
@@ -392,29 +211,28 @@ export function mount(root, ctx) {
     }
     if (LADDERS[landed]) await climb(color, el, end);
     if (SNAKES[landed]) await slide(color, el, landed);
-    delete shown[color];
-    S.game.pos[color] = end;
+    shown[color] = end;
     renderTokens();
   }
 
-  function finishStep() {
-    busy = false;
-    render();
-    save();
+  async function play(step) {
+    if (step.t === 'roll') await showRoll(step);
+    if (step.t === 'walk') await showWalk(step);
   }
 
-  /* ---------- computer players ---------- */
-
-  let cpuTimer = 0;
-
-  function scheduleCpu() {
-    clearTimeout(cpuTimer);
-    if (online.device || !ctx.active()) return;
-    const G = game();
-    if (!G || G.over || busy || anyOpen() || !current().cpu || G.dice !== null) return;
-    cpuTimer = setTimeout(() => {
-      if (!anyOpen() && game() && !game().over && current().cpu) roll(true);
-    }, 800 * cpuPace());
+  function show(G, before) {
+    const colours = state => state.players.map(p => p.color).join();
+    const samePeople = before && colours(before) === colours(G);
+    if (!samePeople) buildTokens();
+    if (!before) die.show(G.dice || G.lastRoll);
+    for (const key in shown) delete shown[key];
+    if (die.rolling() && !table.busy()) {
+      die.stop();
+      die.show(G.lastRoll);
+    }
+    if (!G.over && !$('over').hidden) overlays.hideAll();
+    render();
+    if (G.over && !(before && before.over && samePeople)) showOver();
   }
 
   /* ---------- rendering ---------- */
@@ -423,8 +241,7 @@ export function mount(root, ctx) {
     const box = $('tokens');
     for (const key in tokenEls) delete tokenEls[key];
     box.innerHTML = '';
-    if (!S.game) return;
-    for (const p of S.game.players) {
+    for (const p of game().players) {
       const m = META[p.color];
       const el = document.createElement('div');
       el.className = 'tok';
@@ -474,31 +291,31 @@ export function mount(root, ctx) {
     for (const color of COLORS) {
       const player = G && G.players.find(p => p.color === color);
       const square = player ? G.pos[color] : 0;
-      renderPlayerRow($('panel-' + color), player, { online, on: color === active, sub: square ? `Square ${square}` : 'Not started' });
+      renderPlayerRow($('panel-' + color), player, { online: table, on: color === active, sub: square ? `Square ${square}` : 'Not started' });
     }
-    die.setReady(!!active && !busy && G.dice === null && canAct());
+    die.setReady(!!active && G.dice === null && myTurn());
     if (G) $('stext').textContent = G.msg;
     renderTokens();
-    scheduleCpu();
-    online.changed();
   }
 
   /* ---------- overlays ---------- */
 
   const OVERLAYS = ['setup', 'rules', 'confirm', 'over'];
   const overlays = createOverlays($, OVERLAYS);
-  const openOverlay = overlays.open;
+  const openOverlay = id => {
+    table.pause();
+    overlays.open(id);
+  };
   const anyOpen = overlays.anyOpen;
 
   function closeAll() {
     overlays.hideAll();
-    scheduleCpu();
+    table.resume();
   }
-
 
   function openSetup() {
     renderSetup();
-    $('cancelSetup').hidden = !(S.game && !S.game.over);
+    $('cancelSetup').hidden = !(game() && !game().over);
     openOverlay('setup');
   }
 
@@ -530,7 +347,7 @@ export function mount(root, ctx) {
 
   function save() {
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify(S));
+      if (table.kind === 'here') localStorage.setItem(STORE_KEY, JSON.stringify({ ...S, game: table.whole }));
     } catch (e) {}
   }
 
@@ -549,16 +366,16 @@ export function mount(root, ctx) {
     root.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click', goHome));
     $('rulesBtn').addEventListener('click', () => openOverlay('rules'));
     $('closeRules').addEventListener('click', () => {
-      if (S.game) closeAll(); else openSetup();
+      if (game()) closeAll(); else openSetup();
     });
     $('newBtn').addEventListener('click', () => {
-      if (S.game && !S.game.over) openOverlay('confirm'); else openSetup();
+      if (game() && !game().over) openOverlay('confirm'); else openSetup();
     });
     $('keepPlaying').addEventListener('click', closeAll);
     $('confirmNew').addEventListener('click', openSetup);
     $('cancelSetup').addEventListener('click', closeAll);
     $('changePlayers').addEventListener('click', openSetup);
-    $('rematch').addEventListener('click', () => startGame(S.game.players.map(p => ({ ...p }))));
+    $('rematch').addEventListener('click', () => startGame(game().players.map(p => ({ ...p }))));
 
     $('countSeg').addEventListener('click', e => {
       const b = e.target.closest('button');
@@ -588,7 +405,7 @@ export function mount(root, ctx) {
         else if (!$('confirm').hidden) closeAll();
         return;
       }
-      if (anyOpen() || !S.game || S.game.over) return;
+      if (anyOpen() || !game() || game().over) return;
       const t = e.composedPath()[0];
       if (t.matches('input, textarea, select, button')) return;
       if (e.key === ' ' || e.key === 'Enter') {
@@ -597,80 +414,6 @@ export function mount(root, ctx) {
       }
     });
   }
-
-  /* ---------- online ---------- */
-
-  const ONLINE_COLORS = { 2: ['red', 'yellow'], 3: ['red', 'green', 'yellow'], 4: COLORS };
-
-  online.adapter = {
-    start(seats, options) {
-      const colors = ONLINE_COLORS[seats.length];
-      S.rules = { ...S.rules, ...(options.rules || {}) };
-      startGame(seats.map((seat, i) => ({ id: seat.id, name: seat.name, cpu: seat.cpu, color: colors[i] })));
-    },
-    setCpu(id, cpu) {
-      const player = S.game && S.game.players.find(p => p.id === id);
-      if (!player) return;
-      player.cpu = cpu;
-      render();
-      save();
-    },
-    view(id) {
-      const G = game();
-      if (!G) return null;
-      const view = { status: G.msg, buttons: [] };
-      const player = G.players.find(p => p.id === id);
-      if (!player) return view;
-      const color = player.color;
-      const pos = G.pos[color];
-      const waitingSix = !pos && S.rules.sixToStart;
-      view.me = { name: player.name, color: META[color].c, sub: pos ? `${100 - pos} squares to 100` : waitingSix ? 'Roll a 6 to start' : 'Ready to start' };
-      const mine = !G.over && current() === player;
-      const myTurn = mine && !busy && !player.cpu && G.dice === null;
-      view.turn = myTurn;
-      if (myTurn) view.prompt = 'Your turn!';
-      if (mine && G.dice !== null) view.prompt = `You rolled a ${G.dice}!`;
-      let note = '';
-      if (!mine && !G.over) note = `${current().name} is playing`;
-      const dice = { kind: 'dice', key: 'snakes-' + color, roll: (G.rolled || {})[color] || 0, values: [mine && G.dice !== null ? G.dice : S.lastRoll || 6], live: myTurn, act: { a: 'roll' }, note };
-      const journey = { kind: 'journey', key: 'snakes-' + color, color: META[color].c, title: 'Your square', square: pos, event: (G.events || {})[color] || null };
-      view.board = { kind: 'stack', parts: [dice, journey] };
-      return view;
-    },
-    act(id, action) {
-      const G = game();
-      if (!G || G.over || current().id !== id || current().cpu) return;
-      if (action.a === 'roll') roll(false);
-    }
-  };
-
-  online.adapter.options = [
-    { key: 'drama', label: 'Drama dice', sub: 'More ladders and snakes', value: defaultState().rules.drama },
-    { key: 'sixToStart', label: 'Roll a 6 to start', sub: '', value: defaultState().rules.sixToStart },
-    { key: 'bounce', label: 'Bounce back from 100', sub: '', value: defaultState().rules.bounce },
-    { key: 'threeSixes', label: 'Three 6s don\'t count', sub: '', value: defaultState().rules.threeSixes }
-  ];
-  online.adapter.snapshot = () => S;
-  online.adapter.tableOnly = true;
-
-  online.adapter.play = async move => {
-    if (!S.game) return;
-    if (move.t === 'roll') await showRoll(move.value);
-    if (move.t === 'walk') await showWalk(move);
-  };
-
-  online.adapter.apply = state => {
-    const before = S.game;
-    const same = before && state.game && JSON.stringify(before.players.map(p => p.color)) === JSON.stringify(state.game.players.map(p => p.color));
-    S = state;
-    busy = false;
-    if (!S.game) return;
-    if (!same) buildTokens();
-    if (!S.game.over && !$('over').hidden) overlays.hideAll();
-    if (!before) die.show(S.game.dice || S.lastRoll || 6);
-    render();
-    if (S.game.over && !(before && before.over)) showOver();
-  };
 
   /* ---------- boot ---------- */
 
@@ -688,28 +431,23 @@ export function mount(root, ctx) {
     $('dock').prepend(die.el);
     $('dock').insertAdjacentHTML('beforebegin', playerRowsHtml(COLORS, META));
     bindEvents();
-    die.show(S.lastRoll || 6);
-    if (online.device) {
-      S.game = null;
-      return;
-    }
+    table.attach({ play, show, expect, save });
+    die.show(6);
+    render();
+    if (table.kind !== 'here') return;
+    if (S.game) restore(S.game);
+    else openSetup();
+  }
 
-    if (S.game) {
-      try {
-        S.game.dice = null;
-        buildTokens();
-        render();
-        if (S.game.over) showOver();
-      } catch (e) {
-        S.game = null;
-      }
-    }
-    if (!S.game) {
-      render();
-      openSetup();
-    }
+  /* Games saved before the engine kept some of this beside the game. */
+  function restore(G) {
+    table.restore({ rolled: {}, events: {}, lastRoll: S.lastRoll || 6, rules: S.rules, ...G, dice: null });
+    if (!G.over) table.resume();
   }
 
   ctx.boot = () => start({});
-  ctx.resume = () => render();
+  ctx.resume = () => {
+    render();
+    if (game() && !anyOpen()) table.resume();
+  };
 }

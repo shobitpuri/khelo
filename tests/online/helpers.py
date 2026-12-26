@@ -1,11 +1,22 @@
 import os
 import atexit
 import re
+import socket
+import subprocess
+import sys
 import time
+import urllib.request
 from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get("KHELO_URL", "http://127.0.0.1:8080")
 errors = []
+REGISTRY = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../web/app/registry.js"), encoding="utf-8").read()
+ALL_GAMES = re.findall(r"title: '([^']+)'", REGISTRY)
+CPUS = """async () => {
+  const { phone } = await import('/online/phone.js');
+  phone.link.tell({ c: 'host', cmd: 'speed', speed: 'fast' });
+  for (const seat of phone.state.seats) phone.link.tell({ c: 'host', cmd: 'cpuFor', id: seat.id });
+}"""
 
 
 def report_page_errors():
@@ -20,6 +31,32 @@ atexit.register(report_page_errors)
 def watch(page, label):
     page.on("pageerror", lambda e: errors.append(f"{label}: {e} @ {(e.stack or '').splitlines()[1:3]}"))
     page.on("console", lambda m: errors.append(f"{label} console: {m.text}") if m.type == "error" else None)
+
+
+def wait_for_server(address):
+    for _ in range(100):
+        try:
+            urllib.request.urlopen(address + "/healthz")
+            return
+        except OSError:
+            time.sleep(0.1)
+    raise RuntimeError(f"{address} doesn't answer")
+
+
+def editable_server():
+    """A server of its own, where edit_game() can set up any position."""
+    with socket.socket() as free:
+        free.bind(("127.0.0.1", 0))
+        port = free.getsockname()[1]
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
+    server = subprocess.Popen(["node", "tests/server/editable.mjs", str(port)], cwd=root)
+    atexit.register(server.kill)
+    wait_for_server(f"http://127.0.0.1:{port}")
+    return f"http://127.0.0.1:{port}"
+
+
+def edit_game(code, script):
+    urllib.request.urlopen(f"{BASE}/edit/{code}", script.encode())
 
 
 def open_tv(browser):

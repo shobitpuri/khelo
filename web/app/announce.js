@@ -1,5 +1,6 @@
 import { labelArt } from './labels.js';
 import { createSounds } from '../games/shared/sounds.js';
+import { sayAloud } from '../games/shared/speech.js';
 import { createToast } from '../games/shared/toast.js';
 import { youGrammar } from '../games/shared/wording.js';
 
@@ -56,6 +57,7 @@ export function createAnnouncer(root, id, isShown) {
   return function announce(event) {
     if (event.sound) sounds.play(event.sound);
     if (event.toast) toast(event.toast);
+    if (event.speak && isShown()) sayAloud(event.speak);
     if (event.win || !event.big) return;
     if (showing) next = event;
     else show(event);

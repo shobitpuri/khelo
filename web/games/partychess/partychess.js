@@ -1,5 +1,4 @@
-import { cpuPace } from '../shared/pace.js';
-import { REDUCED, asCpu, esc, ordinal } from '../shared/util.js';
+import { REDUCED, esc, ordinal, sleep } from '../shared/util.js';
 import { createMoments } from '../shared/moments.js';
 import { badgeFor } from '../shared/players.js';
 import { createSounds } from '../shared/sounds.js';
@@ -7,33 +6,23 @@ import { createOverlays } from '../shared/overlays.js';
 import { turnBoard } from '../shared/turn.js';
 import { pieceArt } from '../shared/chesspieces.js';
 import { showResults } from '../shared/results.js';
-import { PALETTE, bindSeats, seatRowsHtml, seatedPlayers } from '../shared/seats.js';
-import { GRID, QUEEN, WALL, cellAt, colOf, inCheck, kindOf, kingCell, legalMoves, ownerOf, play, ranking, replay, resign, rowOf, startPosition } from './engine.js';
-import { chooseMove } from './ai.js';
-
-const ARRIVE_MS = 260;
+import { bindSeats, seatRowsHtml, seatedPlayers } from '../shared/seats.js';
+import { ARRIVE_MS, COLOURS, DRAW_REASONS, engine, resultTitle, statusOf, colorOf as colourIn, nameOf as nameIn } from './engine.js';
+import { GRID, WALL, cellAt, colOf, inCheck, kindOf, kingCell, legalMoves, ownerOf, ranking, rowOf } from './rules.js';
 
 export function mount(root, ctx) {
-  const online = ctx.online || { active: false, changed() {}, event() {} };
-  const STORE_KEY = 'partychess-v1' + (online.mirror ? '-mirror' : online.active ? '-online' : '');
+  const { table } = ctx;
+  const STORE_KEY = 'partychess-v1';
   const ART = ['', 'p', 'n', 'b', 'r', 'q', 'k'];
   const PIECE_NAMES = ['', 'pawn', 'knight', 'bishop', 'rook', 'queen', 'king'];
   const OUT_LABELS = { checkmate: 'Checkmated', captured: 'King captured', stuck: 'No legal move', resigned: 'Resigned' };
-  const DRAW_REASONS = {
-    stalemate: 'Stalemate: no legal move, but not in check.',
-    material: 'Nobody has enough pieces left to checkmate.',
-    repetition: 'The same position came up three times.',
-    fifty: '50 rounds without a capture or pawn move.'
-  };
   const $ = id => root.getElementById(id);
 
   /* ---------- state ---------- */
 
   function defaultState() {
-    const colors = [0, 3, 2, 1];
     return {
-      setup: { count: 4, level: 2, players: colors.map((color, i) => ({ name: '', color, cpu: i > 0 })) },
-      
+      setup: { count: 4, level: 2, players: COLOURS.map((color, i) => ({ name: '', color, cpu: i > 0 })) },
       game: null
     };
   }
@@ -42,159 +31,57 @@ export function mount(root, ctx) {
   let legal = [];
   let selected = -1;
   let arrived = null;
-  let thinking = false;
-  let cpuTimer = 0;
+  let turned = 0;
 
-  const game = () => S.game;
-  const current = () => S.game.players[S.game.pos.turn];
-  const colorOf = player => PALETTE[S.game.players[player].color];
-  const nameOf = player => S.game.players[player].name;
-  const seatOf = id => (S.game ? S.game.players.findIndex(p => p.id === id) : -1);
+  const game = () => table.game;
+  const current = () => game().players[game().pos.turn];
+  const colorOf = player => colourIn(game(), player);
+  const nameOf = player => nameIn(game(), player);
 
   /* ---------- sound ---------- */
 
-  const sounds = createSounds(() => !online.table);
+  const sounds = createSounds();
   const moments = createMoments({ play: sounds.play, confettiBox: $('confetti') });
 
   /* ---------- game flow ---------- */
 
-  function setPosition(pos) {
-    const G = game();
-    G.pos = pos;
-    G.over = !!pos.result;
-    legal = G.over ? [] : legalMoves(pos);
+  function follow(G) {
+    legal = G.over ? [] : legalMoves(G.pos);
     selected = -1;
-    arrived = null;
   }
 
   function startGame(players, level) {
-    clearTimeout(cpuTimer);
-    S.game = { players, level, moves: [], last: players.map(() => null), turned: 0, over: false, pos: null };
-    setPosition(startPosition(players.length));
+    turned = 0;
     closeAll();
-    render();
-    save();
+    table.start({ players, level });
   }
 
-  function commit(move) {
-    if (online.device) {
-      selected = -1;
-      online.send({ a: 'move', from: move.from, to: move.to });
-      renderBoard();
-      return;
-    }
-    const G = game();
-    const before = G.pos;
+  function commit({ from, to }) {
+    selected = -1;
     sounds.wake();
-    G.moves.push({ from: move.from, to: move.to });
-    G.last[before.turn] = { from: move.from, to: move.to };
-    setPosition(play(before, move));
-    arrived = REDUCED ? null : move;
-    announce(before, move);
-    finishTurn();
-    feel(before, move);
+    table.act({ a: 'move', from, to });
   }
 
-  function leaveGame(player) {
-    const G = game();
-    const before = G.pos;
-    G.moves.push({ resign: player });
-    setPosition(resign(before, player));
-    announce(before, null);
-    finishTurn();
-    feel(before, null);
-  }
-
-  function feel(before, move) {
-    sounds.play(move && before.board[move.to] ? 'capture' : 'piece');
-  }
-
-  function finishTurn() {
+  /* One move, the same on every screen. */
+  async function play(step, G) {
+    if (step.t !== 'move') return;
+    Object.assign(G, step.set);
+    follow(G);
+    arrived = REDUCED ? null : step.move;
     render();
-    save();
-    if (game().over) setTimeout(showOver, REDUCED ? 0 : 1500);
+    sounds.play(step.capture ? 'capture' : 'piece');
+    await sleep(REDUCED ? 0 : step.ms);
   }
 
-  function outText({ player, reason }) {
-    if (reason === 'checkmate') return `${nameOf(player)} is checkmated and out.`;
-    if (reason === 'captured') return `${nameOf(player)}'s king is captured. They are out.`;
-    if (reason === 'stuck') return `${nameOf(player)} has no legal move and is out.`;
-    return `${nameOf(player)} resigned.`;
-  }
-
-  function announce(before, move) {
-    const { pos, players } = game();
-    const fallen = pos.out.slice(before.out.length);
-    for (const loss of fallen) {
-      online.event({ big: loss.reason === 'checkmate' ? 'CHECKMATE!' : 'OUT!', text: outText(loss), color: colorOf(loss.player).c, ids: [players[loss.player].id] });
-    }
-    if (pos.result) {
-      announceResult(pos.result);
-      return;
-    }
-    if (fallen.length) return;
-    if (inCheck(pos, pos.turn)) {
-      online.event({ big: 'CHECK!', text: `${nameOf(pos.turn)} is in check`, color: colorOf(pos.turn).c, ids: [current().id] });
-      return;
-    }
-    if (move && kindOf(move.capture) === QUEEN && before.alive[ownerOf(move.capture)]) {
-      const victim = ownerOf(move.capture);
-      online.event({ big: 'QUEEN TAKEN!', mood: 'bad', text: `${nameOf(before.turn)} captures ${nameOf(victim)}'s queen`, color: colorOf(before.turn).c, ids: [players[victim].id] });
-    }
-  }
-
-  function announceResult(result) {
-    if (result.winner < 0) {
-      online.event({ big: 'DRAW!', text: DRAW_REASONS[result.reason], color: '#8b45c7', ids: [] });
-      return;
-    }
-    online.event({ big: 'WINNER!', text: resultTitle(result), color: colorOf(result.winner).c, ids: [game().players[result.winner].id], win: true });
-  }
-
-  function resultTitle(result) {
-    return result.winner < 0 ? 'Draw' : `${nameOf(result.winner)} wins!`;
-  }
-
-  function lastMoves(moves, positions) {
-    const last = game().players.map(() => null);
-    moves.forEach((move, i) => {
-      if (!('resign' in move)) last[positions[i].turn] = { from: move.from, to: move.to };
-    });
-    return last;
+  function show(G, before) {
+    if (!before || before.moves.length !== G.moves.length) follow(G);
+    if (!G.over && !$('over').hidden) overlays.hideAll();
+    render();
+    if (G.over && !(before && before.over)) setTimeout(showOver, REDUCED || !before ? 0 : 1200);
   }
 
   function takeBack() {
-    const G = game();
-    if (!G || !G.moves.length) return;
-    clearTimeout(cpuTimer);
-    const positions = replay(G.players.length, G.moves);
-    const noPeople = G.players.every(p => p.cpu);
-    let keep = G.moves.length - 1;
-    while (keep > 0 && !noPeople && G.players[positions[keep].turn].cpu) keep -= 1;
-    G.moves = G.moves.slice(0, keep);
-    G.last = lastMoves(G.moves, positions);
-    setPosition(positions[keep]);
-    render();
-    save();
-  }
-
-  /* ---------- computer turns ---------- */
-
-  const cpuToMove = () => !!game() && !game().over && current().cpu;
-
-  function scheduleCpu() {
-    clearTimeout(cpuTimer);
-    if (online.device || !ctx.active() || !cpuToMove() || anyOpen() || thinking) return;
-    cpuTimer = setTimeout(cpuMove, (REDUCED ? 100 : 450) * cpuPace());
-  }
-
-  function cpuMove() {
-    if (!ctx.active() || !cpuToMove() || anyOpen()) return;
-    const pos = game().pos;
-    thinking = true;
-    const move = chooseMove(pos, game().level);
-    thinking = false;
-    commit(move);
+    if (!table.busy()) table.edit(engine.undo);
   }
 
   /* ---------- rendering ---------- */
@@ -202,10 +89,10 @@ export function mount(root, ctx) {
   function viewSide() {
     const G = game();
     if (!G) return 0;
-    if (online.device) return G.pos.sides[Math.max(seatOf(online.me), 0)];
+    if (table.device) return G.pos.sides[Math.max(table.seat(), 0)];
     const people = G.players.map((p, i) => i).filter(i => !G.players[i].cpu);
     const home = people.length === 1 ? G.pos.sides[people[0]] : 0;
-    return (home + G.turned) % 4;
+    return (home + turned) % 4;
   }
 
   function pieceSvg(piece) {
@@ -295,18 +182,9 @@ export function mount(root, ctx) {
     $('players').innerHTML = G.players.map((p, i) => {
       const color = colorOf(i);
       const classes = ['player', !G.over && i === G.pos.turn ? 'on' : '', G.pos.alive[i] ? '' : 'gone'].join(' ');
-      const badge = badgeFor(p, online);
+      const badge = badgeFor(p, table);
       return `<section class="${classes}" style="grid-area:p${i};--c:${color.c}"><span class="chip"></span><b class="pname">${esc(p.name)}</b>${badge ? `<span class="badge">${badge}</span>` : ''}<span class="info"><span class="sub">${seatNote(i)}</span></span></section>`;
     }).join('');
-  }
-
-  function statusText() {
-    const { pos, over } = game();
-    if (over) return pos.result.winner < 0 ? `Draw. ${DRAW_REASONS[pos.result.reason]}` : resultTitle(pos.result);
-    const checked = inCheck(pos, pos.turn);
-    if (current().cpu) return `${asCpu(nameOf(pos.turn))} is thinking.`;
-    if (checked) return `Check! ${nameOf(pos.turn)} must save the king.`;
-    return `${nameOf(pos.turn)} to move.`;
   }
 
   function renderStatus() {
@@ -315,7 +193,7 @@ export function mount(root, ctx) {
       $('stext').textContent = 'Set up a game to begin.';
       return;
     }
-    $('stext').textContent = statusText();
+    $('stext').textContent = statusOf(G);
     $('status').classList.toggle('alert', !G.over && inCheck(G.pos, G.pos.turn));
   }
 
@@ -328,19 +206,12 @@ export function mount(root, ctx) {
     renderStatus();
     $('undoBtn').disabled = !G || !G.moves.length;
     $('flipBtn').disabled = !G;
-    $('resignBtn').disabled = !G || G.over || (online.device ? !stillIn(seatOf(online.me)) : cpuToMove());
-    scheduleCpu();
-    online.changed();
+    $('resignBtn').disabled = !G || G.over || (table.device ? !stillIn(table.seat()) : !!current().cpu);
   }
 
   /* ---------- board input ---------- */
 
-  function canPlay() {
-    const G = game();
-    if (!G || G.over || current().cpu) return false;
-    if (online.device) return current().id === online.me;
-    return !anyOpen();
-  }
+  const canPlay = () => !!game() && !game().over && !anyOpen() && table.seat() === game().pos.turn && !current().cpu;
 
   function tapCell(cell) {
     if (!canPlay()) return;
@@ -359,12 +230,15 @@ export function mount(root, ctx) {
   /* ---------- overlays ---------- */
 
   const overlays = createOverlays($, ['setup', 'rules', 'ask', 'over']);
-  const openOverlay = overlays.open;
+  const openOverlay = id => {
+    table.pause();
+    overlays.open(id);
+  };
   const anyOpen = overlays.anyOpen;
 
   function closeAll() {
     overlays.hideAll();
-    scheduleCpu();
+    table.resume();
   }
 
   function ask(title, text, label, run) {
@@ -389,7 +263,7 @@ export function mount(root, ctx) {
 
   function openSetup() {
     renderSetup();
-    $('cancelSetup').hidden = !(S.game && !S.game.over);
+    $('cancelSetup').hidden = !(game() && !game().over);
     openOverlay('setup');
   }
 
@@ -409,7 +283,7 @@ export function mount(root, ctx) {
       place: placeText(player, place)
     }));
     showResults(root, {
-      title: resultTitle(result),
+      title: resultTitle(G, result),
       text: result.winner < 0 ? DRAW_REASONS[result.reason] : 'The last king standing.',
       colour: result.winner < 0 ? '' : colorOf(result.winner).c,
       rows
@@ -422,7 +296,7 @@ export function mount(root, ctx) {
 
   function save() {
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify(S));
+      if (table.kind === 'here') localStorage.setItem(STORE_KEY, JSON.stringify({ ...S, game: table.whole }));
     } catch (e) {}
   }
 
@@ -467,7 +341,7 @@ export function mount(root, ctx) {
     });
     $('rulesBtn').addEventListener('click', () => openOverlay('rules'));
     $('closeRules').addEventListener('click', () => {
-      if (S.game) closeAll();
+      if (game()) closeAll();
       else openSetup();
     });
     $('newBtn').addEventListener('click', () => {
@@ -477,13 +351,11 @@ export function mount(root, ctx) {
     });
     $('undoBtn').addEventListener('click', takeBack);
     $('flipBtn').addEventListener('click', () => {
-      game().turned = (game().turned + 1) % 4;
+      turned = (turned + 1) % 4;
       render();
-      save();
     });
     $('resignBtn').addEventListener('click', () => {
-      const player = online.device ? seatOf(online.me) : game().pos.turn;
-      ask(`${nameOf(player)} resigns?`, 'Their pieces stay on the board as grey blockers. Everyone else plays on.', 'Resign', () => (online.device ? online.send({ a: 'resign' }) : leaveGame(player)));
+      ask(`${nameOf(table.seat())} resigns?`, 'Their pieces stay on the board as grey blockers. Everyone else plays on.', 'Resign', () => table.act({ a: 'resign' }));
     });
     $('askNo').addEventListener('click', closeAll);
     $('seeBoard').addEventListener('click', closeAll);
@@ -497,75 +369,27 @@ export function mount(root, ctx) {
     });
   }
 
-  /* ---------- online ---------- */
-
-  online.adapter = {
-    start(seats, options) {
-      const colors = defaultState().setup.players.map(p => p.color);
-      startGame(seats.map((seat, i) => ({ id: seat.id, name: seat.name, cpu: seat.cpu, color: colors[i] })), options.level);
-    },
-    setCpu(id, cpu) {
-      const player = seatOf(id);
-      if (player < 0) return;
-      game().players[player].cpu = cpu;
-      render();
-      save();
-    },
-    view(id) {
-      const G = game();
-      if (!G) return null;
-      const view = { status: $('stext').textContent, buttons: [] };
-      const player = seatOf(id);
-      if (player < 0) return view;
-      view.me = { name: nameOf(player), color: colorOf(player).c, sub: seatNote(player) };
-      const live = !G.over && G.pos.alive[player] && !G.players[player].cpu;
-      view.turn = live && G.pos.turn === player;
-      if (view.turn) view.prompt = inCheck(G.pos, player) ? 'Check! Get your king out of danger' : 'Your move';
-      if (live) view.buttons = [{ label: 'Resign', warn: true, confirm: 'Resign this game? Everyone else plays on.', act: { a: 'resign' } }];
-      return view;
-    },
-    act(id, action) {
-      const G = game();
-      const player = seatOf(id);
-      if (!G || G.over || player < 0 || !G.pos.alive[player] || G.players[player].cpu) return;
-      if (action.a === 'resign') leaveGame(player);
-      if (action.a !== 'move' || G.pos.turn !== player) return;
-      const move = legal.find(m => m.from === action.from && m.to === action.to);
-      if (move) commit(move);
-    },
-    snapshot: () => ({ game: S.game }),
-    play: () => Promise.resolve(),
-    apply(state) {
-      const before = S.game;
-      S.game = state.game;
-      if (!S.game) return;
-      const moved = !before || S.game.moves.length !== before.moves.length;
-      const last = S.game.moves[S.game.moves.length - 1];
-      const next = before && S.game.moves.length === before.moves.length + 1;
-      const step = next && !('resign' in last) ? last : null;
-      if (!S.game.over && !$('over').hidden) overlays.hideAll();
-      if (moved) setPosition(S.game.pos);
-      arrived = REDUCED ? null : step;
-      render();
-      if (next) feel(before.pos, step);
-      if (S.game.over && !(before && before.over)) setTimeout(showOver, REDUCED ? 0 : 1500);
-    }
-  };
-
   /* ---------- boot ---------- */
 
   ctx.boot = () => {
     load();
     bindSetup();
     bindEvents();
-    if (online.device) {
-      S.game = null;
-    }
-    if (online.device) return;
-    if (S.game) setPosition(S.game.pos);
+    table.attach({ play, show, save });
     render();
-    if (!S.game) openSetup();
-    else if (S.game.over) showOver();
+    if (table.kind !== 'here') return;
+    if (!goOn()) openSetup();
   };
-  ctx.resume = () => render();
+
+  function goOn() {
+    if (!S.game) return false;
+    table.restore(S.game);
+    if (!S.game.over) table.resume();
+    return true;
+  }
+
+  ctx.resume = () => {
+    render();
+    if (game() && !anyOpen()) table.resume();
+  };
 }

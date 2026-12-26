@@ -2,25 +2,24 @@ import { hideLoading, showLoading } from '../app/splash.js';
 import { countUp } from '../games/shared/remote.js';
 import { keepFocus, restoreFocus } from '../games/shared/widgets.js';
 import { keepInside } from '../games/shared/fit.js';
-import { sayAloud } from '../games/shared/speech.js';
 import { loadGame } from '../app/loader.js';
 import { GAMES } from '../app/registry.js';
-import { $o, LEVELS, PHONE_KEY, REACTIONS, RULES, app, createLink, esc, joinUrl, readJson, show, wearColour, writeJson } from './core.js';
+import { $o, LEVELS, PHONE_KEY, REACTIONS, RULES, app, esc, joinUrl, readJson, show, socketUrl, wearColour, writeJson } from './core.js';
 import { LABELS, labelArt } from '../app/labels.js';
 
-import { createTiming } from './playback.js';
+import { createLink } from './link.js';
 import { boardHtml } from './boards.js';
 import { listHtml, openList, tabsHtml } from './pick.js';
 import { deedHtml } from '../games/business/deed.js';
 import { confirmLeave, confirmSheet, openHostSheet, openTrade } from './sheets.js';
-import { deviceEvent, deviceMove, floatReaction, hideDevice, playsHere, showDevice } from './device.js';
+import { renewed } from './version.js';
+import { floatReaction } from './device.js';
+import { dressGame, followGame, isRemote, refused, remoteAct, remoteView, stopGame } from './play.js';
 import { leave } from './routing.js';
 
 /* ---------- phone ---------- */
 
 export const phone = {
-  timing: createTiming(),
-  stateAt: 0,
   link: null,
   id: '',
   name: '',
@@ -30,8 +29,8 @@ export const phone = {
   tab: 0,
   picked: '',
   error: '',
-  tvGone: false,
-  connected: false,
+  lost: false,
+  loud: false,
   lastTurn: false,
   lastNote: 0,
   cardKey: '',
@@ -48,15 +47,19 @@ export function randomId() {
 }
 
 export function savePhone() {
-  writeJson(PHONE_KEY, { id: phone.id, name: phone.name, code: phone.code, watch: phone.watch });
+  writeJson(PHONE_KEY, { id: phone.id, name: phone.name, code: phone.code, watch: phone.watch, loud: phone.loud });
 }
 
-export function up(data) {
-  if (phone.link) phone.link.send({ t: 'up', data });
+export const act = remoteAct;
+export const command = (cmd, extra) => phone.link && phone.link.tell({ c: 'host', cmd, ...extra });
+
+export function react(i) {
+  if (!phone.link) return;
+  phone.link.say({ t: 'react', i });
+  floatReaction({ i, name: phone.name });
 }
 
-export const act = action => up({ t: 'act', act: action });
-export const command = (cmd, extra) => up({ t: 'host', cmd, ...extra });
+const takeSeatBack = () => phone.link.tell({ c: 'reclaim' });
 
 export function handler(run) {
   phone.handlers.push(run);
@@ -91,98 +94,111 @@ function startWithWantedGame() {
   app.wanted = '';
 }
 
-export function phoneMessage(m) {
-  if (m.t === 'data' && m.data && m.data.now) phone.timing.arrived(m.data.now);
-  if (m.t === 'joined') {
-    phone.connected = true;
-    phone.tvGone = !m.screen;
-    phone.error = '';
-    up({ t: 'watch', on: phone.watch });
-    renderPhone();
-  }
-  if (m.t === 'data' && m.data && m.data.t === 'state') {
-    const view = m.data.s.view;
-    const turn = !!(view && (view.turn || (view.ask && !view.ask.quiet)));
-    if (turn && !phone.lastTurn && canVibrate()) navigator.vibrate([120, 60, 120]);
-    if (turn && !phone.lastTurn) phone.tab = 0;
-    phone.lastTurn = turn;
-    const note = view && view.note ? view.note.n : 0;
-    if (phone.state && note && note !== phone.lastNote) toast(view.note.text);
-    phone.lastNote = note || phone.lastNote;
-    const json = JSON.stringify(m.data.s);
-    const same = json === phone.stateJson && !phone.tvGone;
-    phone.stateJson = json;
-    phone.state = m.data.s;
-    phone.stateAt = m.data.now;
-    phone.tvGone = false;
-    if (!same) renderPhone();
-    startWithWantedGame();
-    if (phone.state.preload) loadGame(phone.state.preload).catch(() => {});
-    doneLoading();
-  }
-  if (m.t === 'data' && m.data && m.data.t === 'event') {
-    if (phone.state && (phone.state.table || playsHere(phone.state))) deviceEvent(m.data);
-    else if (m.data.big) flash(m.data);
-  }
-  if (m.t === 'data' && m.data && m.data.t === 'speak' && phone.table) sayAloud(m.data.text);
-  if (m.t === 'data' && m.data && m.data.t === 'move') deviceMove(m.data);
-  if (m.t === 'data' && m.data && m.data.t === 'react' && phone.state) floatReaction(m.data);
-  if (m.t === 'screen') {
-    phone.tvGone = !m.online;
-    renderPhone();
-  }
-  if (m.t === 'error') {
-    const reasons = {
-      'no-room': `There's no room with the code ${phone.code}. Check the code with the host.`,
-      'room-full': 'That room is full.',
-      removed: 'The host removed you from the room.',
-      closed: 'The room was closed. Thanks for playing!'
-    };
-    phone.error = reasons[m.reason] || 'Couldn\u2019t join that room.';
-    doneLoading();
-    stopPhoneLink();
-    phone.code = '';
+/* ---------- what the room says ---------- */
+
+function noticeTurn(view) {
+  const turn = !!(view && (view.turn || (view.ask && !view.ask.quiet)));
+  if (turn && !phone.lastTurn && canVibrate()) navigator.vibrate([120, 60, 120]);
+  if (turn && !phone.lastTurn) phone.tab = 0;
+  phone.lastTurn = turn;
+}
+
+function noticeNote(view) {
+  const note = view && view.note ? view.note.n : 0;
+  if (note && phone.lastNote && note !== phone.lastNote) toast(view.note.text);
+  phone.lastNote = note || phone.lastNote;
+}
+
+function onState(state, message) {
+  if (renewed(message, joinUrl(state.code))) return;
+  phone.state = state;
+  if (phone.code !== state.code) {
+    phone.code = state.code;
     savePhone();
-    renderJoin();
   }
-  if (m.t === 'closed') {
-    phone.connected = false;
-    if (m.code === 4001) {
-      phone.error = 'You opened this game in another tab, so this one stopped.';
-      stopPhoneLink();
-      renderJoin();
-      return;
-    }
-    renderPhone();
-  }
-}
-
-export function stopPhoneLink() {
+  if (state.phase === 'game') followGame(state, message, room);
+  else stopGame();
+  renderPhone();
+  startWithWantedGame();
+  if (state.settings.game) loadGame(state.settings.game).catch(() => {});
   doneLoading();
-  if (phone.link) phone.link.stop();
-  phone.link = null;
-  phone.state = null;
-  phone.stateJson = '';
-  phone.connected = false;
-  hideDevice();
+  holdAwake();
 }
 
-export function joinRoom(code, name) {
-  phone.code = code.toUpperCase();
-  phone.name = name;
-  phone.error = '';
-  phone.timing = createTiming();
-  savePhone();
+const REASONS = {
+  'room-full': 'That room is full.',
+  busy: 'Khelo is very busy. Try again in a minute.'
+};
+
+function backToJoin(error) {
+  phone.error = error;
   stopPhoneLink();
-  phone.link = createLink(() => ({ t: 'join', code: phone.code, id: phone.id, name: phone.name }), phoneMessage);
-  if (!phone.state) startLoading();
+  phone.code = '';
+  savePhone();
+  renderJoin();
+}
+
+function onEvent(event) {
+  if (event.t === 'react') floatReaction(event);
+  if (event.t === 'no') refused(event.n, phone.state);
+  if (event.t === 'elsewhere') backToJoin('You opened this game in another tab, so this one stopped.');
+  if (event.t === 'error') backToJoin(REASONS[event.reason] || `There's no room with the code ${phone.code}. Check the code with the host.`);
+}
+
+function onLost(lost) {
+  phone.lost = lost;
   renderPhone();
 }
 
-function startLoading() {
+/* What the game on this device needs from the room. */
+const room = {
+  get link() { return phone.link; },
+  get loud() { return phone.loud; },
+  announce: event => { if (event.big) flash(event); if (event.toast) toast(event.toast); },
+  show: () => renderPhone(),
+  again: () => onState(phone.state, { fresh: true }),
+  rematch: () => command('again'),
+  lobby: () => command('lobby'),
+  menu: openHostSheet,
+  leave: confirmLeave
+};
+
+export function stopPhoneLink() {
+  doneLoading();
+  if (phone.link) phone.link.bye();
+  phone.link = null;
+  phone.state = null;
+  phone.lost = false;
+  stopGame();
+}
+
+function openLink() {
+  phone.link = createLink({
+    url: socketUrl(),
+    hello: () => ({ role: 'player', open: !phone.code, code: phone.code, id: phone.id, name: phone.name, watch: phone.watch }),
+    onState,
+    onEvent,
+    onLost,
+    asleep: () => document.hidden
+  });
+}
+
+export function joinRoom(code, name, loud = false) {
+  stopPhoneLink();
+  phone.code = code.toUpperCase();
+  phone.name = name;
+  phone.error = '';
+  phone.loud = loud;
+  savePhone();
+  openLink();
+  startLoading(`Joining ${phone.code}`);
+  renderPhone();
+}
+
+function startLoading(text) {
   if (phone.loading) return;
   phone.loading = true;
-  showLoading(`Joining ${phone.code}`);
+  showLoading(text);
   setTimeout(doneLoading, 10000);
 }
 
@@ -200,7 +216,7 @@ export function startPhone(code) {
   phone.watch = !!saved.watch;
   const target = (code || saved.code || '').toUpperCase();
   savePhone();
-  if (target && phone.name) joinRoom(target, phone.name);
+  if (target && phone.name) joinRoom(target, phone.name, !!saved.loud && saved.code === target);
   else renderJoin(target);
 }
 
@@ -237,61 +253,21 @@ function renderTableStart() {
 }
 
 function hostTable() {
-  stopTable();
-  showLoading('Setting up');
-  const frame = document.createElement('iframe');
-  frame.className = 'tablehost';
-  frame.title = 'Game host';
-  frame.tabIndex = -1;
-  frame.setAttribute('aria-hidden', 'true');
-  frame.src = '/?table#big';
-  document.body.appendChild(frame);
-  phone.table = { frame, waiting: true, timer: setTimeout(tableFailed, 15000) };
-}
-
-function tableFailed() {
-  if (!phone.table || !phone.table.waiting) return;
-  stopTable();
-  hideLoading();
-  phone.error = 'Couldn\u2019t start the table. Check the connection and try again.';
-  renderTableStart();
-}
-
-function onTableMessage(e) {
-  const table = phone.table;
-  if (!table || e.origin !== location.origin || e.source !== table.frame.contentWindow) return;
-  if (!e.data || e.data.khelo !== 'room' || !/^[A-Z]{4}$/.test(e.data.code)) return;
-  if (phone.code === e.data.code && phone.link) return;
-  joinRoom(e.data.code, phone.name);
-  if (table.waiting) {
-    table.waiting = false;
-    clearTimeout(table.timer);
-    hideLoading();
-  }
-  holdAwake();
+  stopPhoneLink();
+  phone.code = '';
+  phone.loud = true;
+  openLink();
+  startLoading('Setting up');
 }
 
 export async function holdAwake() {
+  const wanted = phone.state && navigator.wakeLock && document.visibilityState === 'visible';
+  if (!wanted || (phone.lock && !phone.lock.released)) return;
   try {
-    if (phone.table && navigator.wakeLock && document.visibilityState === 'visible') phone.lock = await navigator.wakeLock.request('screen');
+    phone.lock = await navigator.wakeLock.request('screen');
   } catch (e) {
     return;
   }
-}
-
-export function stopTable() {
-  if (!phone.table) return;
-  const frame = phone.table.frame;
-  clearTimeout(phone.table.timer);
-  if (phone.table.waiting) hideLoading();
-  phone.table = null;
-  try {
-    frame.contentWindow.closeTable();
-  } catch (e) {
-    frame.remove();
-    return;
-  }
-  setTimeout(() => frame.remove(), 400);
 }
 
 function inviteHtml(s) {
@@ -344,29 +320,30 @@ export function renderJoin(code) {
 }
 
 export function renderPhone() {
-  if (app.mode !== 'phone' || !phone.code) return;
+  if (app.mode !== 'phone' || !phone.link) return;
   phone.handlers = [];
   const s = phone.state;
   wearColour(s ? s.playing || s.settings.game : '');
-  if (playsHere(s)) {
-    showDevice(s, deviceRoom(s));
-    return;
+  if (s) dressGame(s, phone.lost);
+  if (s && s.phase === 'game' && s.table) return;
+  if (s) {
+    s.view = isRemote() ? remoteView() : null;
+    noticeTurn(s.view);
+    noticeNote(s.view);
   }
-  hideDevice();
   const parts = [];
   parts.push(`<div class="phtop"><span class="phroom">${esc(phone.code)}</span><span class="grow"></span>
     ${s && s.host ? `<button class="phicon" type="button" ${handler(openHostSheet)}>👑 Host</button>` : ''}
     <button class="phicon" type="button" ${handler(confirmLeave)}>Leave</button></div>`);
   if (!s) {
-    parts.push(`<div class="phcard phwait"><h2>${phone.connected ? 'Joining…' : 'Connecting…'}</h2><p>Hold on a moment.</p></div>`);
+    parts.push(`<div class="phcard phwait"><h2>Joining…</h2><p>Hold on a moment.</p></div>`);
   } else {
-    const screen = s.table ? 'The host\u2019s device' : 'The big screen';
-    if (phone.tvGone || !phone.connected) parts.push(`<div class="phask"><h2>${phone.connected ? `${screen} disconnected` : 'Reconnecting…'}</h2><p>${phone.connected ? 'Waiting for it to come back. Your seat is saved.' : 'Your seat is saved.'}</p></div>`);
+    if (phone.lost) parts.push('<div class="phask"><h2>Reconnecting…</h2><p>Your seat is saved.</p></div>');
     if (s.phase === 'lobby') parts.push(inviteHtml(s) + lobbyHtml(s));
     else if (!s.seated) parts.push(watchHtml(s));
     else parts.push(controllerHtml(s));
   }
-  const reacts = s ? `<div class="phreacts"><div class="reactstrip">${REACTIONS.map((emoji, i) => `<button type="button" aria-label="React ${emoji}" ${handler(() => up({ t: 'react', i }))}>${emoji}</button>`).join('')}</div></div>` : '';
+  const reacts = s ? `<div class="phreacts"><div class="reactstrip">${REACTIONS.map((emoji, i) => `<button type="button" aria-label="React ${emoji}" ${handler(() => react(i))}>${emoji}</button>`).join('')}</div></div>` : '';
   if (!$o('phTop')) startRemote();
   $o('phoneMain').classList.toggle('tablemode', !!(s && s.table));
   $o('phoneMain').classList.toggle('inplay', !!(s && s.phase !== 'lobby'));
@@ -376,29 +353,6 @@ export function renderPhone() {
   restoreFocus($o('phTop'));
   $o('phReacts').innerHTML = reacts;
   phone.fit();
-}
-
-function lostText(s) {
-  if (!phone.connected) return 'Reconnecting\u2026 Your seat is saved.';
-  if (phone.tvGone) return `${s.hostName || 'The host'} lost the connection. Your seat is saved.`;
-  return '';
-}
-
-function deviceRoom(s) {
-  return {
-    me: phone.id,
-    loud: !!phone.table,
-    lost: lostText(s),
-    act,
-    again: () => command('again'),
-    lobby: () => command('lobby'),
-    menu: openHostSheet,
-    leave: confirmLeave,
-    clock: () => Date.now() - phone.timing.fastest(),
-    timing: phone.timing,
-    at: phone.stateAt,
-    refresh: renderPhone
-  };
 }
 
 function startRemote() {
@@ -422,7 +376,7 @@ export function watchToggle() {
   return `<div class="phopt"><span><b>Just watch</b><small>Follow along without a seat</small></span><button class="phswitch" type="button" aria-label="Just watch" aria-pressed="${phone.watch}" ${handler(() => {
     phone.watch = !phone.watch;
     savePhone();
-    up({ t: 'watch', on: phone.watch });
+    phone.link.tell({ c: 'watch', on: phone.watch });
     renderPhone();
   })}></button></div>`;
 }
@@ -467,7 +421,7 @@ export function lobbyHtml(s) {
     const picking = s.hostName ? `${esc(s.hostName)} is the host and picks the game.` : 'Waiting for a player to host.';
     return `<div class="phcard"><h1>You're in!</h1><p>${picking}</p>${title ? `<h2>${esc(title)}</h2>` : ''}${who}${watchToggle()}</div>`;
   }
-  const games = filterHtml() + `<div class="phgames">${Object.keys(RULES).filter(suitsCrowd).map(id => gameHtml(id, s)).join('')}</div>`;
+  const games = filterHtml() + `<div class="phgames">${Object.keys(RULES).filter(id => s.games.includes(id)).filter(suitsCrowd).map(id => gameHtml(id, s)).join('')}</div>`;
   if (!s.rule) {
     return `<div class="phcard"><h1>You're the host</h1><p>Pick a game.</p>${games}<h2>Players</h2>${who}${watchToggle()}</div>`;
   }
@@ -476,9 +430,9 @@ export function lobbyHtml(s) {
   return `<div class="phcard"><h1>You're the host</h1><p>Pick a game, add computer players if you need them, then start.</p>
     ${games}
     <div class="phrow"><b>CPU players</b><div class="phstep">
-      <button type="button" aria-label="One less CPU player" ${s.settings.cpus <= 0 ? 'disabled' : ''} ${handler(() => command('cpus', { n: s.settings.cpus - 1 }))}>−</button>
+      <button type="button" aria-label="One less CPU player" ${s.settings.cpus <= 0 ? 'disabled' : ''} ${handler(() => command('cpus', { count: s.settings.cpus - 1 }))}>−</button>
       <output>${s.settings.cpus}</output>
-      <button type="button" aria-label="One more CPU player" ${s.settings.cpus >= room ? 'disabled' : ''} ${handler(() => command('cpus', { n: s.settings.cpus + 1 }))}>+</button>
+      <button type="button" aria-label="One more CPU player" ${s.settings.cpus >= room ? 'disabled' : ''} ${handler(() => command('cpus', { count: s.settings.cpus + 1 }))}>+</button>
     </div></div>
     ${s.settings.cpus ? levels + speedHtml(s) : ''}
     ${optionsHtml(s)}
@@ -520,7 +474,7 @@ export function controllerHtml(s) {
   const parts = [];
   if (v.me) parts.push(`<div class="phme" style="--c:${v.me.color}"><i></i><span><b>${esc(v.me.name)}</b><small>${esc(v.me.sub || '')}</small></span></div>`);
   if (s.cpuPlaying) {
-    parts.push(`<div class="phask"><h2>The computer is playing for you</h2><p>The host handed your seat to the CPU while you were away.</p><div class="phbtns"><button class="phbtn" type="button" ${handler(() => up({ t: 'reclaim' }))}>Take my seat back</button></div></div>`);
+    parts.push(`<div class="phask"><h2>The computer is playing for you</h2><p>The host handed your seat to the CPU while you were away.</p><div class="phbtns"><button class="phbtn" type="button" ${handler(takeSeatBack)}>Take my seat back</button></div></div>`);
   }
   if (v.ask) {
     parts.push(`<div class="phask"><h2>${esc(v.ask.title)}</h2><p>${esc(v.ask.text)}</p><div class="phbtns">${v.ask.buttons.map(b => buttonHtml(b)).join('')}</div></div>`);
@@ -536,11 +490,10 @@ export function controllerHtml(s) {
   return parts.join('');
 }
 
-window.addEventListener('message', onTableMessage);
 $o('deviceReacts').addEventListener('click', e => {
   const button = e.target.closest('[data-react]');
-  if (button) up({ t: 'react', i: +button.dataset.react });
+  if (button) react(+button.dataset.react);
 });
 $o('deviceNote').addEventListener('click', e => {
-  if (e.target.id === 'deviceBack') up({ t: 'reclaim' });
+  if (e.target.id === 'deviceBack') takeSeatBack();
 });

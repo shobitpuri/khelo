@@ -10,10 +10,6 @@ AudioBufferSourceNode.prototype.start = function (...args) {
   return start.apply(this, args);
 };
 """
-CPU = """async () => {
-  const { tv, setCpuFor } = await import('/online/tv.js');
-  tv.seats.filter(s => !s.cpu).forEach(s => setCpuFor(s.id, true));
-}"""
 GAMES = ["Ludo", "Colour Clash", "Word Tiles", "Chinese Checkers", "Tic Tac Toe", "button"]
 problems = 0
 
@@ -59,7 +55,7 @@ def without_big_screen(browser, title):
     wait_text(host, "You're the host", timeout=20000)
     begin(host, title)
     host.wait_for_selector(".gamehost.device #newBtn", state="attached", timeout=20000)
-    next(f for f in host.frames if "table" in f.url and f != host.main_frame).evaluate(CPU)
+    host.evaluate(CPUS)
     heard(host, f"{title} on the host's device")
     host.context.close()
 
@@ -73,7 +69,7 @@ def on_big_screen(browser, title):
     wait_text(host, "You're the host")
     begin(host, title)
     tv.wait_for_selector("#tvHud:not([hidden])")
-    tv.evaluate(CPU)
+    host.evaluate(CPUS)
     heard(next(f for f in tv.frames if "frame" in f.url), f"{title} on the big screen")
     tv.context.close()
     host.context.close()

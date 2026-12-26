@@ -56,10 +56,11 @@ def result(frame):
     return {"heard": Counter(name for name, ok in heard if ok), "silent": Counter(name for name, ok in heard if not ok), "moved": Counter(moved), "spoken": spoken, "bands": bands, "toasts": toasts}
 
 
-def all_cpu(frame):
-    frame.evaluate("""async () => {
-      const { tv, setCpuFor } = await import('/online/tv.js');
-      tv.seats.filter(s => !s.cpu).forEach(s => setCpuFor(s.id, true));
+def all_cpu(host):
+    host.evaluate("""async () => {
+      const { phone } = await import('/online/phone.js');
+      phone.link.tell({ c: 'host', cmd: 'speed', speed: 'fast' });
+      phone.state.seats.forEach(seat => phone.link.tell({ c: 'host', cmd: 'cpuFor', id: seat.id }));
     }""")
 
 
@@ -73,17 +74,8 @@ def alone(browser, game):
     page.wait_for_timeout(600)
     page.evaluate("""id => {
       const root = document.getElementById('game-' + id).shadowRoot;
-      for (let i = 0; i < 12; i++) {
-        const row = [...root.querySelectorAll('.kind button')].filter(b => b.textContent.trim() === 'CPU' && b.getAttribute('aria-pressed') === 'false' && !b.disabled)[0];
-        if (!row) break;
-        row.click();
-      }
       root.querySelector('.primary').click();
-      const test = window.__khelo.ctx(id).inspect;
-      if (!test) return;
-      const { S, render } = test();
-      S.game.players.forEach(p => { p.cpu = true; });
-      render();
+      window.__khelo.ctx(id).table.edit(G => { G.players.forEach(p => { p.cpu = true; }); });
     }""", game)
     return page
 
@@ -117,8 +109,9 @@ def together(browser, game):
     start(host, TITLES[game])
     for page in (host, guest):
         page.wait_for_selector(".gamehost.device #newBtn", state="attached", timeout=20000)
-    all_cpu(next(f for f in host.frames if "table" in f.url and f != host.main_frame))
-    return host, guest, next(f for f in host.frames if f.url.endswith('?frame') or 'frame' in f.url)
+    guest.locator(".gamehost.device #soundBtn").click()
+    all_cpu(host)
+    return host, guest
 
 
 def big(browser, game):
@@ -135,7 +128,7 @@ def big(browser, game):
     guest.wait_for_selector("text=You're in")
     start(host, TITLES[game])
     tv.wait_for_selector("#tvHud:not([hidden])")
-    all_cpu(tv.main_frame)
+    all_cpu(host)
     frame = next(f for f in tv.frames if "frame" in f.url)
     return tv, frame
 
@@ -148,7 +141,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
     for game in sys.argv[1:]:
         pages = {"one screen": alone(browser, game)}
-        pages["host"], pages["guest"], pages["source"] = together(browser, game)
+        pages["host"], pages["guest"] = together(browser, game)
         tv, pages["big screen"] = big(browser, game)
         tv.wait_for_timeout(SECONDS * 1000)
         modes = {mode: result(page) for mode, page in pages.items()}

@@ -25,9 +25,12 @@ Single tests: `python3 tests/<area>/<file>.py`. They use Playwright (Python) aga
 
 ## How it is built
 
-Plain ES modules, served as files. `server/server.js` loads every file under `web/` into memory at start (gzipped where useful), serves them, answers `/healthz`, and runs the WebSocket relay at `/ws`. There is no bundler and no transpiler: edit a file, send SIGHUP, reload the page.
+Plain ES modules, served as files. `server/server.js` loads every file under `web/` into memory at start (gzipped where useful), serves them, answers `/healthz`, and runs the rooms at `/ws`: the server plays the games, every device is a window (see **The online engine**). There is no bundler and no transpiler: edit a file, send SIGHUP, reload the page.
 
 ```
+server/                 server.js (start), site.js (files), gateway.js (connections), rooms.js (every room here),
+                        room.js, lobby.js, engines.js, thinkers.js (CPU players think in worker threads),
+                        store.js (keeps rooms outside the server), pipe.js (a line to a room on another server)
 web/
   index.html            menu markup, one card per game, big picture screens
   favicon.svg
@@ -43,24 +46,34 @@ web/
     base.css, fonts.css
     splash.css          splash screen: the page stays hidden (html.booting) until the server check and fonts are ready
     splash.js           showLoading(label) / hideLoading(): the same splash as a loading screen, counted, shown at least 0.7 s
-  online/               big picture mode (runs on the TV page and on phones)
-    core.js             RULES (player counts per game), storage, WebSocket link, QR helper
-    tv.js               TV: room, lobby, seats, house rules, running the game, syncing phones, banners
-    phone.js            phone: join, lobby, host controls, remote
-    device.js           phone: the real game on every device; playback.js plays moves in order
+  engine/               no screen here: the server uses it too
+    table.js            runs one game: checks actions, plans CPU players and timers
+    screen.js           shows one game: plays steps in order, shows my own certain moves at once
+    tools.js, patch.js  chance and steps for an engine; the difference between two states
+    here.js             a table in this browser, for one screen
+  online/               rooms, on every device
+    link.js             the line to the server: numbered messages, silence, a second line, resuming
+    table-there.js      a table on the server, with the same shape as one here
+    phone.js            a player's device: join, lobby, host controls, remote; play.js picks remote or full game
+    device.js           the real game on a player's device
+    tv.js               the big screen
+    rules.js            RULES (player counts per game), emojis
+    core.js             storage, addresses, QR helper
     boards.js           remote parts: card hands, ticket, shared widgets
     pick.js             remote: tabs and small squares for long lists (cities, prizes, answers)
-    sheets.js           phone pop-up sheets: confirm, host menu, Business trade builder
+    sheets.js           pop-up sheets: confirm, host menu, Business trade builder
     routing.js          #big, #join, #table, ?room=CODE and ?frame routes
     vendor/qrcode.js    qrcode-generator (MIT)
     online.css
   games/
     <id>/<id>.js        export function mount(root, ctx): the game's UI and flow
+    <id>/engine.js      export const engine: the whole game without a screen
     <id>/<id>.html      markup (classic games); kit games share kit/kit.html
     <id>/<id>.css       styles, scoped by the game's shadow root
-    <id>/*.js           pure logic split out: rules, engine, ai, board data, word lists
+    <id>/*.js           pure logic split out: rules, ai, board data, word lists
     shared/pace.js      CPU speed: cpuPace() multiplies every CPU delay; addPaceField(root) adds the setup choice
     shared/fit.js       remote: scale it to fit (keepInside)
+    shared/{deck,people,ending,stakes}.js   what engines share: cards, colours, results, betting
     kit/                card-table kit for turn-based party and card games
     shared/             util, die, sounds, moments, match timers, players, results, seats, widgets, remote (phone remotes),
                         and the shared stylesheets: label.css (colours and parts), play.css, board.css, sheets.css, cards.css, widgets.css, remote.css
@@ -75,46 +88,57 @@ Games by kind:
 
 ### Mounting
 
-`mount(root, ctx)` receives a shadow root that already holds the game's markup and styles. It must set `ctx.boot()` (start or restore) and `ctx.resume()` (re-render when shown again). `ctx` carries:
+`mount(root, ctx)` receives a shadow root that already holds the game's markup and styles. It must set `ctx.boot()` (start or restore) and `ctx.resume()` (re-render when shown again, and `table.resume()`). `ctx` carries:
 
 - `active()`: whether this instance is the one on screen. Timers and keyboard handlers must check it.
 - `home()`: go back to the menu.
-- `online` (rooms only). On the host: `{ active, table, changed, event, speak, move, hold, adapter }`. On a device showing the real game: `{ active: false, mirror: true, device: true, me, send, clock }`. `table` is true without a big screen.
+- `table`: the game, wherever it runs. See below.
 
-Every game starts with `const online = ctx.online || { active: false, changed() {}, event() {} };` and stores under `STORE_KEY = '<key>' + (online.mirror ? '-mirror' : online.active ? '-online' : '')`.
+Every game saves under its own key, only when `table.kind` is `'here'`.
 
-### Online adapter
+### The engine
 
-The TV runs the real game ("online" instance, input switched off) and is the authority. Phones send intents. Each game sets `online.adapter`:
+The same engine runs a game on one screen (in the browser) and in a room (on the server). A game is an `engine` with no DOM, timer or clock. Chance comes only from `tools`.
 
 ```js
-online.adapter = {
-  options: [],                 // house rules shown in the lobby: { key, label, sub, value } or with choices: [[label, value]]
-  start(seats, { level, rules }) {},
-  setCpu(id, cpu) {},
-  view(id) {},                 // JSON for that phone: me, turn, prompt, status, buttons, board, ask, list, note
-  act(id, action) {},          // validate and apply an intent; ignore anything invalid
-  snapshot(id) {},             // the state as that player may see it: never send another player's cards
-  apply(state, view) {},       // on a device: show that state
-  play(move) {},               // on a device: play one move, with the same function the host used
-  tableOnly                    // devices get a remote when there is a big screen (Ludo, Snakes, Business, Connect 4)
+export const engine = {
+  options,                         // house rules shown in the lobby
+  passAround,                      // several people share one screen
+  wholeBoard,                      // players need the real board even when there is a big screen (chess, Word Tiles)
+  load,                            // optional: fetch data first (the word list)
+  version,                         // raise it when saved states no longer fit: running rooms go back to the lobby
+  turnOf(G),                       // seat to move, -1 when over
+  setup({ players, level, rules, last }, tools),
+  act(G, seat, action, tools),     // true when it counted, false when not allowed, or a sentence that tells the player why
+  next(G),                         // what happens by itself: { kind, seat, wait, vary, least } or { kind, at }, or null; kind 'cpu' asks think()
+  advance(G, due, tools),          // the other kinds
+  think(G, seat),                  // a CPU player's action
+  view(G, seat),                   // only what that seat may see; seat -1 is a big screen
+  remote(G, seat, busy),           // the remote for that seat, made on the device from its view
+  anytime(action)                  // may be tapped out of turn, like Catch
 };
 ```
 
-Call `online.move(move)` before showing a move, so every device plays it. `online.hold(true)` keeps new states waiting while a move plays: hold it for every move that changes positions, or an older state arrives late and the pieces jump back. Every message carries the host's time, and `online/playback.js` shows them at that pace, faster after a freeze, never skipping a move. Use `sleep()` from `shared/util.js` in moves, so they can speed up. Call `online.changed()` at the end of every render and `online.event({ big, text, color, ids, win })` for big moments. The same banner (`app/announce.js`) shows on one screen, on every device and on the big screen. `online.event({ sound })` and `{ toast }` reach every device too: use them in code that only the host runs. `ctx.online` always exists. Check with `python3 tools/same_feel.py <game>`.
+- `tools.step({ t, ms, ... })` is one thing to show, for `ms`. `set` holds the parts of G to show after it. Steps with `big`, `sound` or `toast` are banners, sounds and notes. `soft` steps may be cut short by the next tap. `only: seat` hides a step from the others.
+- Time comes from `tools` too: `tools.timer(seconds)` gives `{ until, total }`. Keep it in `G.timer`, return `{ kind, at: G.timer.until }` from `next`, and draw it with `matchHtml(G.timer)`. It waits while a one-screen game is paused.
+- `tools.race()` says that somebody else may be faster (Stop!, a claim): the server decides, nothing is shown early.
+- Use `tools.known(card)` before deciding on a card the player can't see yet: on their device it means "wait for the server".
+- The UI calls `ctx.table.attach({ play(step, G), show(G, before), expect(action), save })`. `ctx.table` has the same shape on one screen (`kind: 'here'`), on a device in a room (`'device'`) and on the big screen (`'big'`). Never write a branch for one mode when the table can do it.
+- `table.act(action)` is enough: a tap during a step is kept, a double tap counts once, a certain move shows at once.
+- A new engine needs a line in `tests/engine/games.mjs` (random games: they end, keep every secret, and a move shown early is the move the server makes) and its rules in `tests/rules/`. `same_as_before.mjs` and `classics_as_before.mjs` play 3.3.1 next to the engines, step by step: when you change a rule on purpose, take that game out.
+- `tests/online/real_net.py` plays through a bad network and measures. `tests/online/parity.py` compares the modes.
 
 ### Kit games
 
 ```js
-const kit = createKit(root, ctx, { GAME, STORE_KEY, online, setupGame, renderCenter, seatInfo, cpuTurn, cpuPlay, phoneView, phoneAct, restoreGame, cpuDelay });
+const kit = createKit(root, ctx, { GAME, STORE_KEY, engine, renderCenter, seatInfo });   // returns { canTap, matchHtml, start, viewer, wake }
 ```
 
-- `GAME`: title, rules, min, max, defaultCpus, levels, options, plus optional startLabel, cpuLabel, counts, panelFirst, and `hotseat` (several people share one screen; the panel follows whoever's turn it is).
-- `cpuTurn(G)` returns the seat that should act now or -1. The kit calls `cpuPlay(G, pi)` after `cpuDelay(G)`. Every CPU delay, kit or classic, is multiplied by `cpuPace()` from `shared/pace.js` (Relaxed 2.2×, the default; Quick 1×). The loader adds the setup choice to every game; on the TV the host picks it in the lobby. Games also use this for their own clock: return any seat and handle round breaks or timeouts in `cpuPlay`.
-- `phoneView(pi)` drives both the phone controller and the panel on one screen, so each decision is written once.
-- `hideSecrets(G, seat)` blanks everyone else's cards in what a device receives. `moment(seat, text)` stamps the best moments.
-- `finish(order, title, note)`, `say(text)`, `winsText(name)`; the kit fixes "You starts" into "You start".
-- `renderCenter` may include `data-act='{"a":…}'` elements: on one screen, tapping them sends that action for the current player.
+- `GAME`: title, rules, min, max, defaultCpus, levels, options, plus optional sides and counts.
+- `renderCenter(G)` draws the table, `seatInfo(G, pi)` the line under a name. Everything a player can do comes from `engine.remote(G, seat, busy)`: it drives the panel on one screen and the phone, so each decision is written once.
+- `renderCenter` may include `data-act='{"a":…}'` elements: tapping them sends that action. The kit fixes "You starts" into "You start".
+- CPU waits are multiplied by the CPU speed (Relaxed 2.2×, the default; Quick 1×). The loader adds the setup choice to every game; in a room the host picks it in the lobby.
+- `finish`, `moment` and `winsText` live in `shared/ending.js`. `moment(G, seat, text)` stamps the best moments.
 
 ### Shared UI
 
@@ -141,15 +165,20 @@ The look is Indian matchbox labels; the design is `docs/superpowers/specs/2026-1
 
 **Phones are remotes.** The board lives on the TV. A phone shows only what its player needs, fits 390 × 844 without scrolling, and stays fun (things move on the phone too). Don't put a copy of the board on a phone unless the player must pick squares on it, or there is no TV (phone-only play). Phones make no sound: only the TV plays sound (phones may vibrate).
 
-**Phone-only play** (`#table`). One phone opens `/?table#big` in a hidden iframe (`iframe.tablehost`), so the normal TV code runs there unchanged and that phone joins its own room as a player. Its wake lock keeps the screen on; if it sleeps, the game pauses for everyone. With `tv.table` set, the TV page saves under its own key, makes no sound and posts the room code to the parent. Every device then shows the real game (`online/device.js`), at any size (`tests/online/devices.py`). It goes through the same relay as big picture, so it works on Wi-Fi and mobile data alike.
+**Hosting without a big screen** (`#table`). The device opens a room on the server and joins it as its first player. Everyone sees the real game (`online/device.js`). The host is a role: if they leave, the next player leads. When a big screen goes away mid-game, devices switch from the remote to the full game.
 
 **Cards are drawn in one place.** `games/shared/cards.js` (`cardHtml(desc, extra)`) and `cards.css` draw every playing card, on the TV table, in one-screen play and on phones: corner indices, a big centre symbol, court cards, Colour Clash cards (`colr`, `wild` for the four-colour centre) and the patterned back (`desc` null). Size a card with `--cw`, never by restyling its insides. On remotes a hand is rows of overlapping cards (`handHtml` in online/boards.js) and the table group is big and centred (`glow` colours its caption).
 
 `games/shared/widgets.js` renders boards that work both in the kit panel and on phones: `grid`, `dots`, `keys`, `form`, `text`, `role`. `games/shared/remote.js` adds the phone remotes: `dice` (3D, spins on tap, tumbles when the view's `roll` counter changes), `tokens`, `journey`, `wallet` (counts up or down), `columns`, and `stack` to show several. A view's `board.kind` picks one. A long list never goes under the controls, because the remote shrinks to fit: give the view `lists` (tabs) or, with no board, `list`. A square with a `deed` opens its Business card (`business/deed.js`), the same card as on the board. Text inputs keep their drafts and focus across re-renders. `board.onTable` means the table itself is the controller on one screen, so the panel hides; `board.public` lets spectators see it.
 
-## Scaling
+## Rooms and servers
 
-The server keeps rooms in memory, so it is not stateless: a TV and its phones must reach the same process. Keep `replicas: 1` (and the `Recreate` strategy). A deploy or restart ends every open room. Measured on one core: 600 busy rooms (4,200 connections, 5,100 messages a second) used 22% CPU and 113 MB. Real games send about 3.5 KB/s per room. To run several pods you would need either routing by room code or a shared message bus such as Redis.
+Without `STORE_URL`, rooms live in one server's memory: keep one replica, and a restart ends running games. With it (Valkey), every room is saved after each change:
+
+- One server owns a room, on a 4 second lease it renews every second (`store.js`). Without the lease it can't write, so two servers never both run a room.
+- A device may reach any server. `gateway.js` finds the room, and `pipe.js` passes the messages on when it lives elsewhere (`ADDRESS` is where other servers reach this one).
+- On SIGTERM a server saves and frees its rooms, and devices find them on the next server. After a crash another server takes over when the lease ends.
+- `tests/server/many_servers.mjs` updates and kills servers in the middle of a game.
 
 ## Conventions
 
@@ -158,7 +187,7 @@ The server keeps rooms in memory, so it is not stateless: a TV and its phones mu
 - Shared helpers live in `games/shared/`. Don't copy them into games.
 - Never use `document.*` inside a game except `createElement` and the keydown listener; use `root`.
 - Wording is plain and friendly, sentence case. "Colour" in UI text. Avoid trademarks: Word Tiles, Business, Colour Clash.
-- Adding a game: folder under `web/games/<id>/`, entry in `app/registry.js`, card in `index.html`, player counts in `RULES` in `online/core.js`, tests.
+- Adding a game: folder under `web/games/<id>/` with an engine, entry in `app/registry.js`, card in `index.html`, player counts in `RULES` in `online/rules.js`, tests.
 
 ## Quality bar
 

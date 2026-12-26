@@ -42,16 +42,16 @@ with sync_playwright() as p:
     others = [open_phone(browser, code, name) for name in ("Ravi", "Meenakshi", "Bittu", "Chachu", "Pinky")]
     check_lobby(tv, "no game")
 
-    check(len(games_offered(host)) == 22, "the host sees every game")
+    check(sorted(games_offered(host)) == sorted(ALL_GAMES), f"the host sees every game that runs on the server {games_offered(host)}")
     host.locator(".phfilter button", has_text="5+").click()
     shown = games_offered(host)
-    check("Colour Clash" in shown and "Chess" not in shown, f"5+ leaves out two-player games {shown}")
+    check("Colour Clash" in shown and "Connect 4" not in shown, f"5+ leaves out two-player games {shown}")
     host.locator(".phfilter button", has_text="3").click()
     shown = games_offered(host)
-    check("Party Chess" in shown and "Seep" not in shown, "3 leaves out games for 2 or 4")
+    check("Ludo" in shown and "Connect 4" not in shown, "3 leaves out two-player games")
     host.locator(".phfilter button", has_text="All").click()
 
-    tap(host, "Name Place Animal Thing")
+    tap(host, "Colour Clash")
     tv.wait_for_selector(".tvgamecard .m-label")
     check_lobby(tv, "longest name")
     look = "document.getElementById('online').className"

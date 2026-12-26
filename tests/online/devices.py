@@ -4,10 +4,6 @@ import sys
 from helpers import *
 
 SIZES = [(360, 640), (390, 844), (844, 390), (768, 1024), (1024, 768), (1440, 900), (2000, 1020), (2560, 1440)]
-SIXES = """
-const real = crypto.getRandomValues.bind(crypto);
-crypto.getRandomValues = list => (list instanceof Uint32Array && list.length === 1 && window.rollSix !== false ? list.fill(4294967295) : real(list));
-"""
 LOG = """
 window.steps = [];
 window.follow = (attribute = 'aria-label') => {
@@ -105,23 +101,21 @@ def together(host, guest):
 
 
 def ludo(browser):
-    host, guest = open_room(browser, SIXES)
+    host, guest = open_room(browser)
     start(host, guest, "Ludo")
     for page, who in ((host, "host"), (guest, "guest")):
         check(f"Ludo: the {who} plays on the real board, with no second die", page.locator(".gamehost.device #die").count() == 1 and page.locator(".wdice, .wtoken").count() == 0)
         page.evaluate("follow()")
     check("Ludo: only the player whose turn it is can roll", in_game(host, "return !root.getElementById('die').disabled;") and in_game(guest, "return root.getElementById('die').disabled;"))
     host.locator("#die").click(force=True)
-    host.wait_for_function("steps.length >= 1")
-    host.wait_for_function("!document.querySelector('.gamehost.device').shadowRoot.getElementById('die').disabled", timeout=8000)
-    host.locator("#die").click(force=True)
-    host.locator(".tok.can").nth(0).click(force=True)
-    host.wait_for_function("steps.length >= 7", timeout=8000)
-    guest.wait_for_function("steps.length >= 7", timeout=8000)
-    seen = [[step[0] for step in page.evaluate("steps")] for page in (host, guest)]
-    gaps = [round((lambda s: s[-1][1] - s[1][1])(page.evaluate("steps"))) for page in (host, guest)]
-    check("Ludo: every device shows the token walk square by square", seen[0] == seen[1] and len(seen[0]) == 7, seen)
-    check("Ludo: and takes the same time over it", abs(gaps[0] - gaps[1]) < 250, gaps)
+    host.evaluate(CPUS)
+    guest.wait_for_function("steps.length > 12", timeout=100000)
+    guest.wait_for_timeout(1200)
+    seen = [page.evaluate("steps") for page in (host, guest)]
+    walked = min(len(steps) for steps in seen) - 2
+    check(f"Ludo: every device shows every square of every walk ({walked} steps)", [s[0] for s in seen[0][:walked]] == [s[0] for s in seen[1][:walked]], [seen[0][:6], seen[1][:6]])
+    spent = [steps[walked - 1][1] - steps[0][1] for steps in seen]
+    check("Ludo: and takes the same time over it", abs(spent[0] - spent[1]) < 300, spent)
     together(host, guest)
     fits(guest, "Ludo", ".board")
     guest.set_viewport_size({"width": 1440, "height": 900})
@@ -135,16 +129,16 @@ def ludo(browser):
 
 
 def snakes(browser):
-    host, guest = open_room(browser, SIXES)
+    host, guest = open_room(browser)
     start(host, guest, "Snakes & Ladders")
     for page in (host, guest):
         page.evaluate("follow('style')")
     host.locator("#die").click(force=True)
+    host.evaluate(CPUS)
     for page in (host, guest):
-        page.wait_for_function("steps.length >= 6", timeout=8000)
-        page.wait_for_timeout(300)
-    seen = [[step[0] for step in page.evaluate("steps")] for page in (host, guest)]
-    check("Snakes & Ladders: every device shows the same walk", seen[0] == seen[1] and len(seen[0]) >= 6, seen)
+        page.wait_for_function("steps.length >= 12", timeout=30000)
+    seen = [[step[0] for step in page.evaluate("steps")][:12] for page in (host, guest)]
+    check("Snakes & Ladders: every device shows the same walks", seen[0] == seen[1], seen)
     fits(guest, "Snakes & Ladders", ".board")
 
 
@@ -226,10 +220,10 @@ def wordtiles(browser):
     start(host, guest, "Word Tiles")
     rack = "return [...root.querySelectorAll('.rtile')].map(t => t.textContent);"
     check("Word Tiles: everyone sees their own seven tiles, on any turn", len(in_game(host, rack)) == 7 and len(in_game(guest, rack)) == 7)
-    saved = json.loads(host.evaluate("localStorage.getItem('words-v1-online')"))["game"]
-    sent = "".join(guest.frames_in).replace(" ", "")
-    letters = json.dumps(saved["players"][0]["rack"], separators=(",", ":"))
-    check("Word Tiles: nobody is sent another rack or the bag", letters not in sent and json.dumps(saved["bag"][:8], separators=(",", ":"))[1:-1] not in sent)
+    theirs = guest.evaluate(SEEN)
+    letters = json.dumps(host.evaluate(SEEN)["players"][0]["rack"], separators=(",", ":"))
+    hidden = [*theirs["players"][0]["rack"], *theirs["bag"]]
+    check("Word Tiles: nobody is sent another rack or the bag", not any(hidden) and letters not in "".join(guest.frames_in), hidden)
     host.locator("#shuffleBtn").click()
     host.locator("#passBtn").click()
     guest.wait_for_function("document.querySelector('.gamehost.device').shadowRoot.querySelectorAll('.player.on')[0].textContent.includes('Ravi')", timeout=4000)
@@ -275,38 +269,38 @@ def clash(browser):
     check("Colour Clash: a move shows on every device", in_game(host, top) == in_game(guest, top) and in_game(host, "return root.getElementById('stext').textContent;") == in_game(guest, "return root.getElementById('stext').textContent;"))
     fits(guest, "Colour Clash", ".center", tall=0.35)
     host.close()
-    guest.wait_for_selector("#deviceNote:not([hidden])", timeout=9000)
-    check("Colour Clash: losing the host is explained", "lost the connection" in guest.inner_text("#deviceNote"), guest.inner_text("#deviceNote"))
+    guest.wait_for_function("() => !document.querySelector('.gamehost.device').classList.contains('guest')", timeout=9000)
+    check("Colour Clash: losing the host doesn't stop the game, the next player leads", in_game(guest, hand) != [])
 
 
 TITLES = {"bluff": "Bluff", "donkey": "Donkey", "seep": "Seep", "teendopaanch": "Teen Do Paanch", "teenpatti": "Teen Patti", "poker": "Poker", "tambola": "Tambola", "rmcs": "Raja Mantri Chor Sipahi", "npat": "Name Place Animal Thing", "tictactoe": "Tic Tac Toe", "dots": "Dots and Boxes", "hangman": "Hangman", "atlas": "Atlas"}
 WHOLE = {"tictactoe", "dots"}
 
 
-def secrets_of(game, saved):
-    """What the host's own player knows, or nobody does yet."""
-    if game in ("bluff", "donkey", "seep", "teendopaanch", "teenpatti", "poker"):
-        return [f'"{card}"' for card in saved["hands"][0]]
+SEEN = "async () => (await import('/online/phone.js')).phone.state.game.view"
+
+
+def told_too_much(game, host, guest):
+    """What the guest was sent, but only the host's player knows, or nobody does yet."""
+    mine, theirs = host.evaluate(SEEN), guest.evaluate(SEEN)
+    sent = "".join(guest.frames_in)
     if game == "tambola":
-        return [json.dumps(saved["bag"][-6:], separators=(",", ":"))[1:-1]]
+        return [n for n in theirs["bag"] if n]
     if game == "hangman":
-        return [saved["word"]]
-    return []
+        return [letter for letter in theirs["word"] if letter.isalpha()]
+    if game == "rmcs":
+        return [role for role in theirs["roles"] if role >= 0][1:]
+    return [card for card in mine["hands"][0] if card and f'"{card}"' in sent] if "hands" in mine else []
 
 
 def kit_game(browser, game):
     title = TITLES[game]
     host, guest = open_room(browser, clock_off=game in ("atlas", "bluff", "npat"))
     start(host, guest, title)
-    saved = json.loads(host.evaluate(f"localStorage.getItem('{game}-v1-online')"))["game"]
-    sent = "".join(guest.frames_in)
-    leaked = [secret for secret in secrets_of(game, saved) if secret in sent]
+    leaked = told_too_much(game, host, guest)
     check(f"{title}: secrets stay with their owner", not leaked, leaked)
-    if game == "rmcs":
-        roles = [json.loads(f)["data"]["s"]["mirror"]["S"]["game"]["roles"] for f in guest.frames_in if '"roles"' in f][0]
-        check(f"{title}: only your own chit is sent", sum(role >= 0 for role in roles) == 1, roles)
     if game == "npat":
-        host.locator(".winput").first.fill(saved["letter"] + "wertyname")
+        host.locator(".winput").first.fill(host.evaluate(SEEN)["letter"] + "wertyname")
         host.wait_for_timeout(800)
         check(f"{title}: answers stay hidden while everyone writes", "wertyname" not in "".join(guest.frames_in) and "1 of" in in_game(guest, "return root.querySelector('.seat small').textContent;"))
     if game in ("atlas", "npat"):

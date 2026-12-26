@@ -1,4 +1,4 @@
-import { EMPTY, GRID, KING, KNIGHT, BISHOP, PAWN, QUEEN, aliveCount, colOf, hasLegalMove, inCheck, kindOf, legalMoves, ownerOf, pieceOf, play, pseudoMoves, rankOf, rowOf } from './engine.js';
+import { EMPTY, GRID, KING, KNIGHT, BISHOP, PAWN, QUEEN, aliveCount, colOf, hasLegalMove, inCheck, kindOf, legalMoves, ownerOf, pieceOf, play, pseudoMoves, rankOf, rowOf } from './rules.js';
 
 const VALUE = [0, 100, 300, 330, 500, 900, 0];
 const PAWN_ADVANCE = [0, 0, 5, 15, 35, 80, 180, 0];
