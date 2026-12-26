@@ -19,7 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-4.0.0 is on `main` (26 December): all 22 games on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: ask before every push.
+4.0.0 is on `main` (26 December): all 22 games on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first, and bundle changes.
 
 The live site runs it without a store for now, so an update still ends running games. The homelab session has Valkey and rolling updates prepared and applies them with the owner's yes. The scripts in `server/store.js` have only run against `tools/pretend_store.mjs`: check them against a real Valkey first. The owner doesn't want a second (test) site.
 
@@ -66,7 +66,7 @@ The live site runs it without a store for now, so an update still ends running g
 | New games: only build when the rules are certain | Ask instead of guessing |
 | Teen Do Paanch built (Pagat's rules, 3, 6 or 9 deals) | One of seven games they asked for |
 | This file is how sessions stay in step | Nothing may get lost between sessions |
-| Push to `main` only when asked. A push deploys by itself | Their call every time |
+| Work in this repo goes ahead without asking, pushes included. Hosting belongs to the homelab session and lands in its repo | They said so on 26 December |
 | One site only, no test copy | Their call (26 December). They test on the live site and report glitches |
 | Claude runs this project | Handed over on 24 December |
 
