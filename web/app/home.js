@@ -13,6 +13,10 @@ const SWIPE = 40;
 const OPENING = 420;
 const SLIDE = { duration: 220, easing: 'cubic-bezier(.23,1,.32,1)' };
 
+const LAYOUT = 'khelo-home';
+const LIST_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h.1M4 12h.1M4 18h.1M9 6h11M9 12h11M9 18h11"/></svg>';
+const BOX_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="6" y="3" width="12" height="13" rx="1.5"/><path d="M3 20h4M10 20h4M17 20h4" stroke-linecap="round"/></svg>';
+
 const $ = id => document.getElementById(id);
 const menu = $('menu');
 const box = $('box');
@@ -25,22 +29,41 @@ let order = [];
 let opening = false;
 let fingerScroll = false;
 let openGame = () => {};
+let listed = false;
+
+function seatCount(id) {
+  const { min, max } = RULES[id];
+  return min === max ? `${min} players` : `${min}\u2013${max} players`;
+}
 
 function seatsText(id) {
-  const { min, max } = RULES[id];
-  const count = min === max ? `${min}` : `${min}\u2013${max}`;
-  return `${count} players, ${GAMES[id].own ? 'own devices' : 'one screen'}`;
+  return `${seatCount(id)}, ${GAMES[id].own ? 'own devices' : 'one screen'}`;
+}
+
+function showLayout() {
+  menu.classList.toggle('listed', listed);
+  $('layout').innerHTML = `${listed ? BOX_ICON : LIST_ICON}<span>${listed ? 'Box' : 'List'}</span>`;
+}
+
+function changeLayout() {
+  listed = !listed;
+  try {
+    localStorage.setItem(LAYOUT, listed ? 'list' : 'box');
+  } catch (e) {}
+  closeBox();
+  showLayout();
+  bringIntoView();
 }
 
 function drawStrip() {
-  strip.innerHTML = order.map(id => `<li><button type="button" id="card-${id}" class="on-${LABELS[id].colour}" data-game="${id}" aria-label="${GAMES[id].title}">${labelArt(id)}<span>${GAMES[id].title}</span></button></li>`).join('');
+  strip.innerHTML = order.map(id => `<li><button type="button" id="card-${id}" class="on-${LABELS[id].colour}" data-game="${id}" aria-label="${GAMES[id].title}">${labelArt(id)}<span>${GAMES[id].title}</span><small>${inProgress(id) ? 'In progress' : seatCount(id)}</small></button></li>`).join('');
 }
 
 function showChosen() {
   const { title } = GAMES[chosen];
   const saved = inProgress(chosen);
   const name = box.querySelector('.m-name');
-  menu.className = `home on-${LABELS[chosen].colour}`;
+  menu.className = `home on-${LABELS[chosen].colour}${listed ? ' listed' : ''}`;
   matchBars();
   box.querySelector('.m-pic').innerHTML = labelArt(chosen);
   name.textContent = title;
@@ -62,7 +85,8 @@ function bringIntoView() {
   const button = $(`card-${chosen}`);
   const left = button.offsetLeft - (strip.clientWidth - button.offsetWidth) / 2;
   fingerScroll = false;
-  strip.scrollTo({ left, behavior: REDUCED ? 'auto' : 'smooth' });
+  if (listed) button.scrollIntoView({ block: 'nearest' });
+  else strip.scrollTo({ left, behavior: REDUCED ? 'auto' : 'smooth' });
 }
 
 function choose(id) {
@@ -168,6 +192,8 @@ export function refreshHome() {
 
 export function startHome(open) {
   openGame = open;
+  listed = localStorage.getItem(LAYOUT) === 'list';
+  showLayout();
   strip.addEventListener('click', event => {
     const button = event.target.closest('[data-game]');
     if (button) choose(button.dataset.game);
@@ -179,6 +205,7 @@ export function startHome(open) {
   $('play').addEventListener('click', () => play(!inProgress(chosen)));
   $('fresh').addEventListener('click', () => play(true));
   $('together').addEventListener('click', toggleTogether);
+  $('layout').addEventListener('click', changeLayout);
   box.querySelector('a[href="#table"]').addEventListener('click', () => { app.wanted = chosen; });
   document.addEventListener('keydown', onKey);
   bindSoundButton($('homeSound'));
