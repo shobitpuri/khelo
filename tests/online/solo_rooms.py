@@ -44,8 +44,7 @@ with sync_playwright() as p:
     before = inside(ravi, SEEN)
     asha.locator(".gamehost.device .mb.can").first.click()
     asha.wait_for_timeout(200)
-    if inside(asha, "return r.querySelectorAll('i.to').length;"):
-        asha.locator(".gamehost.device i.to").first.click(force=True)
+    asha.locator(".gamehost.device i.to").first.click()
     asha.wait_for_timeout(700)
     check("a move only changes your own board", inside(asha, SEEN).count("Marble") == 5 and inside(ravi, SEEN) == before)
     check("but everyone sees the points", "Asha" in inside(ravi, POINTS) and "10 points" in inside(ravi, POINTS), inside(ravi, POINTS))

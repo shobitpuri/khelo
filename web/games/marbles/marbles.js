@@ -4,6 +4,7 @@ import { contestRules, contestSeat, createSolo } from '../shared/solo.js';
 import { engine, jumpsFrom } from './engine.js';
 
 const SIDE = 7;
+const DRAG_FROM = 7;
 const COLOURS = ['var(--p-red)', 'var(--p-blue)', 'var(--p-green)', 'var(--p-yellow)', 'var(--p-purple)', 'var(--p-orange)'];
 const spot = i => ({ x: `${((i % SIDE + 0.5) / SIDE) * 100}%`, y: `${((Math.floor(i / SIDE) + 0.5) / SIDE) * 100}%` });
 
@@ -36,6 +37,7 @@ export function mount(root, ctx) {
     rules: `<ul>
       <li>Jump one marble over its neighbour into the empty hole behind it. The marble you jumped comes off.</li>
       <li>Jump sideways, up or down, never slanting.</li>
+      <li>Tap a marble and the holes it can reach light up. Tap a hole, or drag the marble there.</li>
       <li>Try to end with a single marble. The very best end is in the centre.</li>
       <li>Undo as often as you like.</li>
     </ul>${contestRules(['10 for each marble you take off, 100 for ending with one, 50 more if it is in the centre, and more the faster you are.'])}`
@@ -45,6 +47,7 @@ export function mount(root, ctx) {
   let box = null;
   let memory = null;
   let picked = -1;
+  let drag = null;
   let redraw = () => {};
 
   const myBoard = () => ctx.table.game.boards[kit.viewer()];
@@ -54,29 +57,64 @@ export function mount(root, ctx) {
     ctx.table.act({ a: 'jump', from, to });
   }
 
-  function tap(event) {
-    if (kit.viewer() < 0) return;
-    const hole = event.target.closest('[data-hole]');
-    const marble = event.target.closest('[data-key]');
-    const board = myBoard();
-    const i = hole ? Number(hole.dataset.hole) : marble ? memory.ids.indexOf(Number(marble.dataset.key)) : -1;
-    if (i < 0) return;
-    if (picked >= 0 && jumpsFrom(board, picked).includes(i)) {
-      jump(picked, i);
+  const reach = i => jumpsFrom(myBoard(), i);
+  const holeOf = event => {
+    const el = event.target.closest('[data-hole]');
+    return el ? Number(el.dataset.hole) : -1;
+  };
+
+  function grab(event) {
+    if (kit.viewer() < 0 || ctx.table.game.over || drag) return;
+    const hole = holeOf(event);
+    if (picked >= 0 && reach(picked).includes(hole)) {
+      jump(picked, hole);
       return;
     }
-    if (!marble) return;
-    const jumps = jumpsFrom(board, i);
-    if (!jumps.length) {
+    const el = event.target.closest('[data-key]');
+    if (!el) return;
+    const i = memory.ids.indexOf(Number(el.dataset.key));
+    if (!reach(i).length) {
       picked = -1;
-      shake(marble);
-    } else if (jumps.length === 1 && picked !== i) {
-      jump(i, jumps[0]);
+      shake(el);
+      redraw();
       return;
-    } else {
-      picked = picked === i ? -1 : i;
-      kit.sounds.play('piece', 0.4);
     }
+    drag = { el, i, x: event.clientX, y: event.clientY, again: picked === i, moved: false, id: event.pointerId };
+    picked = i;
+    kit.sounds.play('piece', 0.4);
+    redraw();
+    box.setPointerCapture(event.pointerId);
+  }
+
+  function pull(event) {
+    if (!drag || event.pointerId !== drag.id) return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < DRAG_FROM) return;
+    drag.moved = true;
+    drag.el.classList.add('held');
+    drag.el.style.left = `calc(${spot(drag.i).x} + ${dx}px)`;
+    drag.el.style.top = `calc(${spot(drag.i).y} + ${dy}px)`;
+  }
+
+  /* The hole a dragged marble is over. */
+  function under(event) {
+    const board = box.getBoundingClientRect();
+    const column = Math.floor(((event.clientX - board.left) / board.width) * SIDE);
+    const row = Math.floor(((event.clientY - board.top) / board.height) * SIDE);
+    return row * SIDE + column;
+  }
+
+  function drop(event) {
+    if (!drag || event.pointerId !== drag.id) return;
+    const { el, i, again, moved } = drag;
+    drag = null;
+    el.classList.remove('held');
+    if (moved && event.type === 'pointerup' && reach(i).includes(under(event))) {
+      jump(i, under(event));
+      return;
+    }
+    if (!moved && again) picked = -1;
     redraw();
   }
 
@@ -88,7 +126,11 @@ export function mount(root, ctx) {
       pieces = createPieces(box);
       memory = null;
       picked = -1;
-      box.addEventListener('click', tap);
+      drag = null;
+      box.addEventListener('pointerdown', grab);
+      box.addEventListener('pointermove', pull);
+      box.addEventListener('pointerup', drop);
+      box.addEventListener('pointercancel', drop);
     }
     redraw = () => drawBoard(stage, board);
     if (!memory || memory.past !== board.past) memory = { ids: follow(memory, board), past: board.past, taken: memory ? memory.taken : [] };

@@ -39,6 +39,21 @@ def edit(page, game, script):
     page.wait_for_timeout(350)
 
 
+STILL = """async label => {
+  const el = document.getElementById('game-marbles').shadowRoot.querySelector(`.mb[aria-label="${label}"] span`);
+  const at = el.getBoundingClientRect();
+  const { x, y } = { x: at.left + at.width / 2, y: at.top + at.height / 2 };
+  for (const type of ['pointerdown', 'pointerup']) el.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, clientX: x, clientY: y, pointerId: 1 }));
+  let most = 0;
+  for (const start = performance.now(); performance.now() - start < 500;) {
+    await new Promise(requestAnimationFrame);
+    const now = el.getBoundingClientRect();
+    most = Math.max(most, Math.hypot(now.left - at.left, now.top - at.top) / at.width);
+  }
+  return { moved: most };
+}"""
+
+
 def mahjong(browser):
     page = open_game(browser, "mahjong")
     pair = "import('/games/mahjong/rules.js').then(({ pairsIn }) => pairsIn(__khelo.ctx('mahjong').table.game.boards[0].tiles)[0])"
@@ -74,9 +89,14 @@ def marbles(browser):
     page = open_game(browser, "marbles")
     hole = lambda i: page.locator(f"#game-marbles [data-hole='{i}']")
     marble = lambda i: page.locator(f"#game-marbles .mb[aria-label='Marble {i + 1}']:not(.gone)")
+    still = page.evaluate(STILL, "Marble 3")
+    check("marbles: one that can't jump only trembles", still["moved"] < 0.12 and page.locator("#game-marbles .mb.sel").count() == 0, still)
     marble(10).click()
+    page.wait_for_timeout(300)
+    check("marbles: a tap only shows where it can go", state(page, "marbles", "G.boards[0].past.length") == 0 and page.locator("#game-marbles i.to").count() == 1)
+    hole(24).click()
     page.wait_for_timeout(450)
-    check("marbles: a marble with one way to go jumps at once", state(page, "marbles", "G.boards[0].holes[24]") == 1 and "31 marbles" in page.inner_text("#game-marbles .sotext"))
+    check("marbles: a tap on the lit hole jumps", state(page, "marbles", "G.boards[0].holes[24]") == 1 and "31 marbles" in page.inner_text("#game-marbles .sotext"))
     where = page.evaluate("(() => { const el = document.getElementById('game-marbles').shadowRoot.querySelector(\"[aria-label='Marble 25']\"); return el.dataset.key; })()")
     check("marbles: the same marble moved, no new one appeared", where == "10", where)
     page.locator("#game-marbles .act", has_text="Undo").click()
@@ -87,9 +107,14 @@ def marbles(browser):
     page.wait_for_timeout(150)
     choices = page.locator("#game-marbles i.to").count()
     check("marbles: with more ways to go, the holes light up", choices == 2, choices)
-    page.locator("#game-marbles i.to").first.click(force=True)
+    start, end = marble(24).bounding_box(), hole(22).bounding_box()
+    page.mouse.move(start["x"] + 20, start["y"] + 20)
+    page.mouse.down()
+    page.mouse.move(end["x"] + 60, end["y"] + 60, steps=4)
+    page.mouse.move(end["x"] + 12, end["y"] + 12, steps=4)
+    page.mouse.up()
     page.wait_for_timeout(400)
-    check("marbles: tapping a lit hole jumps there", state(page, "marbles", "G.boards[0].past.length") == 1)
+    check("marbles: dragging it to a hole jumps too", state(page, "marbles", "G.boards[0].past.map(String).join()") == "24,22", state(page, "marbles", "G.boards[0].past"))
     page.close()
 
 
@@ -247,6 +272,7 @@ def in_turns(browser):
     page.wait_for_timeout(300)
     check("together: a match burns while you play", page.locator("#game-marbles .sotime khelo-match").count() == 1)
     page.locator("#game-marbles .mb[aria-label='Marble 11']").click()
+    page.locator("#game-marbles i.to").click()
     page.wait_for_timeout(400)
     page.locator("#game-marbles .act", has_text="Stop").click()
     page.locator("#game-marbles #askBtns button").first.click()

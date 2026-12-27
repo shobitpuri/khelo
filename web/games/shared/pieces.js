@@ -51,7 +51,7 @@ export function createPieces(box) {
   };
 }
 
-/* No, that one can't. */
+/* No, that one can't. Moves what is inside the piece: the piece itself may be placed with translate. */
 export function shake(el) {
-  if (el) el.animate({ translate: ['0', '-4px', '4px', '-3px', '0'] }, { duration: 220 });
+  if (el) el.firstElementChild.animate({ translate: ['0', '-3px', '3px', '-2px', '0'] }, { duration: 220 });
 }
