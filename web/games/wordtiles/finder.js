@@ -1,4 +1,5 @@
 import { WORDS, isPrefix } from './words.js';
+import { everydayWords } from './common.js';
 import { ALPHABET, CENTER, SIZE, analyse } from './board.js';
 /* ---------- computer word finder ---------- */
 
@@ -125,12 +126,36 @@ export function findMoves(board, rack, firstMove) {
   return moves;
 }
 
+/*
+ * A CPU player plays like a person: with the words people know, and never the best move there is.
+ * least and most are the points it is after. Hard plays the best everyday word it can find.
+ */
+const LEVELS = {
+  1: { knows: 'simple', most: 10, tiles: 3 },
+  2: { knows: 'all', least: 8, most: 17, tiles: 5 },
+  3: { knows: 'all', most: Infinity, tiles: 7 }
+};
+
+/* Without an everyday word it plays a small odd one, or swaps tiles. */
+const ODD_WORD = 6;
+const TOO_MUCH = 18;
+
+const pick = list => list[Math.floor(Math.random() * list.length)];
+
+function wanted(moves, { least = 0, most, tiles }) {
+  const fitting = moves.filter(({ score, placed }) => score <= most && placed.length <= tiles);
+  const good = fitting.filter(({ score }) => score >= least);
+  if (good.length) return good;
+  return fitting.length ? fitting.slice(0, 5) : moves.filter(({ score }) => score <= TOO_MUCH).slice(-3);
+}
+
 export function chooseCpuMove(moves, level) {
   if (!moves.length) return null;
-  moves.sort((a, b) => b.score - a.score || b.placed.length - a.placed.length);
-  if (level === 3) return moves[0];
-  if (level === 2) return moves[Math.floor(Math.random() * Math.min(5, moves.length))];
-  const modest = moves.filter(m => m.score <= moves[0].score * 0.55 && m.placed.length <= 4);
-  const pool = modest.length ? modest : moves.slice(Math.floor(moves.length / 2));
-  return pool[Math.floor(Math.random() * Math.min(pool.length, 12))];
+  const plan = LEVELS[level] || LEVELS[2];
+  const known = everydayWords(WORDS)[plan.knows];
+  const sorted = [...moves].sort((a, b) => b.score - a.score || b.placed.length - a.placed.length);
+  const everyday = sorted.filter(({ words }) => words.every(({ word }) => known.has(word)));
+  if (level === 3 && everyday.length) return everyday[0];
+  if (everyday.length) return pick(wanted(everyday, plan)) || null;
+  return pick(sorted.filter(({ score, placed }) => placed.length <= 2 && score <= ODD_WORD).slice(-3)) || null;
 }

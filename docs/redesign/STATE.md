@@ -19,7 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-4.6.2 is on `main` (27 December), with 29 games, themes, fonts and Settings. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
+4.6.3 is on `main` (27 December), with 29 games, themes, fonts and Settings. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
 
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
@@ -73,6 +73,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Home's tabs are kinds of games: All, Board, Cards, Paper (pen and paper), Puzzles. Solitaire is under two | They said the old ones, by number of players, didn't make sense (27 December). Each game says how many can play |
 | Mahjong: pairs always look exactly the same (one flower and one season picture per game). Time limit none, 10 or 15 minutes. 15 layouts of our own (`layouts.js`; after a change run `node tools/mahjong_pictures.mjs`). Themes Classic, Jungle, Pirates, Stone Age (`themes.js`): Microsoft's Fluent Emoji (MIT, notice in `themes/LICENSE.txt`) on Cangjie6's blank tiles, no lookalikes | Each asked for on 27 December. In the real rules any flower matches any flower: they saw that as a bug. Real artwork only |
 | Clean: Josefin Sans titles with Poppins text. Easy to read: Literata, a book font. They replace Poppins and Lexend | Those two looked the same, and like Arial (27 December). `looks.py fonts_differ` measures it |
+| Word Tiles: CPU players know about 7,600 everyday words (`wordtiles/common.js`) and aim for a person's score: about 6, 9 and 16 points a turn. People may still play any word | A friend found it far too hard: Medium made 29 a turn with tournament words (27 December) |
 | Little details matter: cards pile up, pencil lines are drawn, boards turn, the table never changes size | These make the experience |
 | Poker (Texas Hold'em) and Teen Patti use play chips, never money. Pagat's rules | They asked for both on 25 December |
 | One sound switch per device, shared by Home, every game and the big screen (`shared/mute.js`). M toggles it. Guests start quiet until they choose. The host can mute the big screen | So people can mute as they please |
