@@ -12,15 +12,23 @@ const SUITS = ['character', 'bamboo', 'circle'];
 const HONOURS = ['East wind', 'South wind', 'West wind', 'North wind', 'Red dragon', 'Green dragon', 'White dragon'];
 const BLOOMS = ['Plum blossom', 'Orchid', 'Chrysanthemum', 'Bamboo flower', 'Spring', 'Summer', 'Autumn', 'Winter'];
 
-/* Any flower matches any flower, and any season any season. */
+/* A game has one picture for its flowers and one for its seasons, so a pair always looks the same. */
 export const kindOf = tile => (tile < FLOWERS ? tile : tile < SEASONS ? FLOWERS : FLOWERS + 1);
 export const KINDS = FLOWERS + 2;
 
 /* The four tiles of a kind, as two pairs. */
-export function pairsOf(kind) {
-  if (kind < FLOWERS) return [[kind, kind], [kind, kind]];
-  const first = kind === FLOWERS ? FLOWERS : SEASONS;
-  return [[first, first + 1], [first + 2, first + 3]];
+export function pairsOf(kind, tools) {
+  const bloom = kind === FLOWERS ? FLOWERS : SEASONS;
+  const tile = kind < FLOWERS ? kind : bloom + tools.below(4);
+  return [[tile, tile], [tile, tile]];
+}
+
+/* Games started before 4.4.0 have different flowers and seasons: shows them as one picture. */
+export function alike(tiles) {
+  const kinds = [FLOWERS, FLOWERS + 1];
+  const mixed = kinds.filter(kind => new Set(tiles.filter(tile => tile && kindOf(tile.f) === kind).map(tile => tile.f)).size > 1);
+  if (!mixed.length) return tiles;
+  return tiles.map(tile => (tile && mixed.includes(kindOf(tile.f)) ? { ...tile, f: kindOf(tile.f) === FLOWERS ? FLOWERS : SEASONS } : tile));
 }
 
 export function tileName(tile) {

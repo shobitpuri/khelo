@@ -31,7 +31,6 @@ export function mount(root, ctx) {
     options: engine.options,
     rules: `<ul>
       <li>Tap two tiles that are the same to take them away. Clear the whole table.</li>
-      <li>The four flowers match each other, and so do the four seasons.</li>
       <li>A tile is free when nothing lies on it, and its left or right side is open.</li>
       <li>Every deal can be cleared, but not every way of playing it. No pairs left? Mix the tiles.</li>
     </ul>${contestRules(['10 for each pair, 100 for clearing the table, and more the faster you are.', 'A hint costs 5, mixing costs 20.'])}

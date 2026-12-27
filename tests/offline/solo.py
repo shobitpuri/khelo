@@ -70,6 +70,13 @@ def mahjong(browser):
     page.locator("#game-mahjong .act", has_text="Hint").click()
     page.wait_for_timeout(200)
     check("mahjong: a hint marks two tiles", page.locator("#game-mahjong .mj.hint").count() == 2)
+    edit(page, "mahjong", "G.boards[0].hint = []; G.boards[0].tiles = G.boards[0].tiles.map((_, k) => (k < 8 ? { x: 1 + k % 4 * 1.5, y: 2 + Math.floor(k / 4) * 2, z: 0, f: 34 + k } : null));")
+    page.locator("#game-mahjong .act", has_text="Hint").click()
+    page.wait_for_timeout(250)
+    pictures = page.evaluate("[...document.getElementById('game-mahjong').shadowRoot.querySelectorAll('.mj.hint')].map(el => { const s = getComputedStyle(el.querySelector('span')); return [s.backgroundPosition, el.getAttribute('aria-label')].join(); })")
+    inside = page.evaluate("(() => { const r = document.getElementById('game-mahjong').shadowRoot, b = r.querySelector('.mjboard').getBoundingClientRect(); return [...r.querySelectorAll('.mj.hint')].every(el => { const t = el.getBoundingClientRect(); return t.width > 20 && t.left >= b.left - 9 && t.right <= b.right + 9; }); })()")
+    check("mahjong: an older game's flowers look alike, so a hint shows two of the same", inside and len(pictures) == 2 and len(set(pictures)) == 1, [inside, pictures])
+    page.screenshot(path="/tmp/khelo-mahjong-old.png")
     for _ in range(80):
         found = page.evaluate(pair)
         if not found:

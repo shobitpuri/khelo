@@ -1,6 +1,6 @@
 import { createContest } from '../shared/contest.js';
 import { deal, isFree, mix, pairsIn } from './rules.js';
-import { kindOf } from './tiles.js';
+import { alike, kindOf } from './tiles.js';
 
 /* Mahjong Tiles without a screen: match free tiles in pairs until none are left. */
 
@@ -57,7 +57,7 @@ export const engine = createContest({
   done: board => leftIn(board) === 0,
   points: board => matched(board) * PAIR - board.hints * HINT - board.mixes * MIX,
   progress: board => ({ text: `${leftIn(board)} tiles left`, part: matched(board) * 2 / board.tiles.length }),
-  hide: board => board,
+  hide: board => ({ ...board, tiles: alike(board.tiles) }),
   prompt: board => (pairsIn(board.tiles).length ? 'Find two free tiles that match' : 'No pairs left. Mix the tiles'),
   buttons(board) {
     const stuck = !pairsIn(board.tiles).length;

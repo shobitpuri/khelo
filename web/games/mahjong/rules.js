@@ -58,7 +58,7 @@ function layPairs(spots, pairs, tools) {
 export function deal(count, tools) {
   const spots = spotsOf(LAYOUTS[count][tools.below(LAYOUTS[count].length)]);
   const kinds = tools.shuffle(Array.from({ length: KINDS }, (_, k) => k)).slice(0, count / 4);
-  const pairs = kinds.flatMap(pairsOf);
+  const pairs = kinds.flatMap(kind => pairsOf(kind, tools));
   for (;;) {
     const laid = layPairs(spots, tools.shuffle([...pairs]), tools);
     if (laid) return laid;

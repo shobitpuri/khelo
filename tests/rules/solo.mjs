@@ -53,10 +53,14 @@ function canClear(tiles, depth = 0) {
   const before = G.boards[0].tiles.filter(Boolean).map(tile => tile.f).sort().join();
   act(mahjong, G, 0, { a: 'mix' });
   check('mahjong: mixing keeps the same tiles and leaves pairs', G.boards[0].tiles.filter(Boolean).map(tile => tile.f).sort().join() === before && pairsIn(G.boards[0].tiles).length > 0);
-  const bloom = [{ x: 0, y: 0, z: 0, f: 34 }, { x: 3, y: 0, z: 0, f: 37 }, { x: 6, y: 0, z: 0, f: 38 }, { x: 0, y: 2, z: 0, f: 27 }];
-  check('mahjong: any flower matches any flower, but not a season', JSON.stringify(pairsIn(bloom)) === '[[0,1]]', pairsIn(bloom));
-  const full = deal(144, at(T0)).map(({ f }) => f);
-  check('mahjong: 144 tiles are a whole set, with every flower and season once', new Set(full).size === 42 && [34, 35, 36, 37, 38, 39, 40, 41].every(f => full.filter(other => other === f).length === 1));
+  const odd = [72, 108, 144].flatMap(count => Array.from({ length: 40 }, () => deal(count, at(T0)))).filter(dealt => Object.values(Object.groupBy(dealt, ({ f }) => f)).some(same => same.length !== 4));
+  check('mahjong: every picture is there four times, so a pair looks the same', !odd.length, odd[0]);
+  const blooms = new Set(Array.from({ length: 200 }, () => deal(144, at(T0)).find(({ f }) => f >= 34 && f < 38).f));
+  check('mahjong: another game, another flower', blooms.size === 4, [...blooms]);
+  const old = start(mahjong, 1);
+  old.boards[0].tiles = [34, 37, 38, 41, 27, null, 35, 36].map((f, k) => (f === null ? null : { x: k * 3, y: 0, z: 0, f }));
+  const shown = mahjong.view(old, 0).boards[0].tiles;
+  check('mahjong: an older game shows its pairs alike too, and can be finished', pairsIn(old.boards[0].tiles).every(([a, b]) => shown[a].f === shown[b].f) && pairsIn(old.boards[0].tiles).length === 7 && act(mahjong, old, 0, { a: 'pair', i: 0, j: 1 }) === true, shown);
   check('mahjong: every tile has its own name', new Set(Array.from({ length: 42 }, (_, f) => tileName(f))).size === 42);
   const stacked = [{ x: 1, y: 1, z: 0, f: 3 }, { x: 1, y: 1, z: 1, f: 3 }];
   check('mahjong: two tiles on top of each other can still be cleared after mixing', !pairsIn(stacked).length && pairsIn(mix(stacked, at(T0))).length === 1);
