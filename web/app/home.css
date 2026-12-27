@@ -59,7 +59,7 @@
   .listed .m-sleeve{display:none}
   .listed .m-tray{margin:0}
   .listed .home-strip{grid-area:3/1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(52px,64px);align-content:start;gap:6px;margin:0 -4px;padding:4px;overflow:hidden auto;scroll-snap-type:none}
-  .listed .home-strip button{grid-template:"art name" auto "art seats" auto/40px minmax(0,1fr);place-items:center start;align-content:center;gap:1px 8px;font-size:15px;width:100%;height:100%;padding:3px 6px;border-width:2px;text-align:left;line-height:1}
+  .listed .home-strip button{grid-template:"art name" auto "art seats" auto/40px minmax(0,1fr);place-items:center start;align-content:center;gap:1px 8px;font-size:calc(15px*var(--small-label,1));width:100%;height:100%;padding:3px 6px;border-width:2px;text-align:left;line-height:1}
   .listed .home-strip li{position:relative}
   .listed .home-strip button[aria-pressed=true]{border-color:var(--paper);outline:0}
   .listed :is(#play,#fresh){display:none}

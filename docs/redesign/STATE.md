@@ -71,10 +71,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Queens and Crossword, with our own clues (`crossword/clues.js`) | A friend's ideas, which they then asked for |
 | Tippy Tippy Top: the folded paper from school, in real geometry (`tippy/paper.js`: nothing stretches, a test checks). Fortunes, answers or dares, with stars. The texts are ours (`tippy/texts.js`) | They asked for it, animated beautifully (27 December). The daily puzzle and Cows and Bulls were only ideas: not asked for |
 | Home's tabs are kinds of games: All, Board, Cards, Paper (pen and paper), Puzzles. Solitaire is under two | They said the old ones, by number of players, didn't make sense (27 December). Each game says how many can play |
-| Mahjong: a pair always looks exactly the same. A game uses one flower and one season picture, four times each | In the real rules any flower matches any flower. They saw that as a bug (27 December) |
-| Mahjong has a time limit option: none (the default), 10 or 15 minutes, alone and together | They asked (27 December). `limit` in a challenge gives any other puzzle the same |
-| Mahjong layouts: 15 shapes of our own (`mahjong/layouts.js`), chosen from pictures. After changing one, run `node tools/mahjong_pictures.mjs` | They asked, showing another site's list (27 December). |
-| Mahjong themes: Classic, Jungle, Pirates, Stone Age, 36 pictures each (`mahjong/themes.js`), from Microsoft's Fluent Emoji (MIT, notice in `mahjong/themes/LICENSE.txt`) on Cangjie6's blank tiles. Lookalikes left out | They asked, and agreed to that source (27 December) |
+| Mahjong: pairs always look exactly the same (one flower and one season picture per game). Time limit none, 10 or 15 minutes. 15 layouts of our own (`layouts.js`; after a change run `node tools/mahjong_pictures.mjs`). Themes Classic, Jungle, Pirates, Stone Age (`themes.js`): Microsoft's Fluent Emoji (MIT, notice in `themes/LICENSE.txt`) on Cangjie6's blank tiles, no lookalikes | Each asked for on 27 December. In the real rules any flower matches any flower: they saw that as a bug. Real artwork only |
 | Clean: Josefin Sans titles with Poppins text. Easy to read: Literata, a book font. They replace Poppins and Lexend | Those two looked the same, and like Arial (27 December). `looks.py fonts_differ` measures it |
 | Little details matter: cards pile up, pencil lines are drawn, boards turn, the table never changes size | These make the experience |
 | Poker (Texas Hold'em) and Teen Patti use play chips, never money. Pagat's rules | They asked for both on 25 December |
@@ -131,7 +128,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - Set up a Git Bash shell: `. tools/env.sh`. Start or restart the server on 8080: `sh tools/serve.sh`. Windows has no SIGHUP, so restart after changing `web/`.
 - Full suite, side by side, about 8 minutes: `python3 tools/run_parallel.py`. Part of it: `python3 tools/run_parallel.py parts labels`. Run the full one before handing over a step.
 - Phone on the same Wi-Fi: this PC's address, port 8080 (`ipconfig` shows it).
-- Last full run: all passed on 27 December, for 4.5.0. A game running on this PC takes 8 cores and makes timing tests slip: check that before blaming the code.
+- Last full run: 185 of 186 on 27 December, for 4.6.0; the last one was fixed and passed. A game running on this PC takes 8 cores and makes timing tests slip: check that before blaming the code.
 
 ## Traps
 
@@ -144,28 +141,22 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - A touch only counts as a tap for sound when the finger lifts. Wake sound on `pointerup`, `touchend` and `click`, not only `pointerdown`.
 - What the owner notices goes into `tests/offline/nitpicks.py`, so it stays fixed.
 - The phone's own bars take the colour at the top of the page (`shared/bars.js`). Call `matchBars()` after changing it.
-- A test that "crashes" the page after exactly your time limit was killed by it: look at the clock first.
 - A phone's own taps must never be lost: `screen.js` keeps a tap made during a step. Check new games by tapping fast.
 - Buttons borrowed from one-screen play mean something else in a room. `nameButtons()` in `online/device.js` names them.
 - What someone types is remembered by its field's key. The key needs `G.started`, or a new game shows the last game's words.
-- `:has(:nth-child(5))` looks inside children too. Use `:has(> :nth-child(5))`.
-- Don't run other browser tests beside the full suite: this PC runs out of memory and tests crash.
+- `:has(:nth-child(5))` looks inside children too. Use `:has(> :nth-child(5))`. `.label` and `.go` are already used by old games and phone screens.
+- Don't run other browser tests beside the full suite: this PC runs out of memory and tests crash. Several offline tests only use port 8080. To work while the suite runs, use a `git worktree` and a second server (`PORT`, `PUBLIC_DIR`).
 - Passing tests hid silent card games on the big screen and silent rooms. After changing a game, run `python3 tools/same_feel.py <game>`: it plays every mode and lists the sounds, banners and animations one of them lacks.
-- Sounds and big moments are steps (`tools.step({ big, text })`, `{ sound }`, `{ toast }`), so every screen gets them.
-- In a step, `set` goes to every device: never put cards or racks in it.
+- Sounds and big moments are steps (`tools.step({ big, text })`, `{ sound }`, `{ toast }`), so every screen gets them. In a step, `set` goes to every device: never put cards or racks in it.
 - A tap right after the other side's move must count: don't ask `table.busy()` before letting someone pick a piece.
 - Dice are rolled on the server, so a test can't fix them. For a certain position use `editable_server()` and `edit_game()` in `tests/online/helpers.py`.
-- Look at the pictures. The first devices test passed while the phone board was broken, because it only looked for things cut off.
+- Look at the pictures. The first devices test passed while the phone board was broken, because it only looked for things cut off. A new test proves nothing until you have seen it fail with the fix removed.
 - Phone browsers' bars come and go. On the owner's phone Brave has 730 px with its bars and 858 without, and once told us about 802 with both showing. Use `--screen` for full height and `--below` for things fixed to the bottom, never `100vh`, `100dvh` or `bottom:0`. Home must not scroll as a page: that moves the bars. Never guess a bar's size (4.3.1 did, and left a gap): `/screen.html` shows what a browser reports.
-- `minmax(0,100cqw - 1.5em)` is invalid without `calc()`, and the whole grid is dropped silently.
-- A container no longer traps `position: fixed` children by itself. `.gamebody` needs `contain: layout`.
+- A container no longer traps `position: fixed` children by itself. `.gamebody` needs `contain: layout`. `minmax(0,100cqw - 1.5em)` is invalid without `calc()`, and the whole grid is dropped silently.
 - `.gamehost[hidden]` must stay `display:none` (`base.css`). Without it, a game left from its setup screen covers Home and blocks every tap.
 - `--ink` and `--paper` mean something else in the old online screens. The new ones live on the `on-*` classes.
-- A new test proves nothing until you have seen it fail with the fix removed.
-- Several offline tests only use port 8080. To work while the suite runs, use a `git worktree` and a second server (`PORT`, `PUBLIC_DIR`).
-- Timing tests lie when many browsers start together. Test an animation's own duration, not the clock.
+- Timing tests lie when many browsers start together. Test an animation's own duration, not the clock. A test that "crashes" the page after exactly your time limit was killed by it: look at the clock first.
 - Chrome changes how it draws a canvas after the first few pixel reads. `pixels()` in `tests/ui/parts.py` handles it.
-- `.label` and `.go` are already used by old games and phone screens.
 - The first line-up is one person against CPUs. A test that needs two people calls `everyone_plays` from `tests/setup_help.py`.
 - A `MutationObserver` that sets the attribute it watches runs forever, even when the value is the same.
 - Browser tests can fake a notch: `Emulation.setSafeAreaInsetsOverride` (`tests/offline/notch.py`).
