@@ -19,7 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-4.3.2 is on `main` (27 December), with 28 games, themes, fonts and Settings. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
+4.4.0 is on `main` (27 December), with 29 games, themes, fonts and Settings. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
 
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
@@ -27,6 +27,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 
 - **Play everything** (and say if poker needs a chip sound of its own), on a phone, a laptop and the TV, and with friends far away. The TV question (3.3.0) has not been tried on a real TV yet: ask for the make and year.
 - **Five games they asked for on 24 December.** Rules not found, or sources disagree, so not built: Patte pe Patta, Open Seep and Bichaan (no written rules), American Speed (no game by that name; is it plain Speed?), Rummy 21 (sources disagree on scoring). Bhabhi is the same game as our Donkey, almost rule for rule: ask if they want anything different.
+- **Tippy Tippy Top** (4.4.0): is it the one they remember, and are the fortunes and dares funny? Easy to change.
 - **Try the themes and fonts** (4.1.0) on a phone, a laptop and the TV, and say what looks off.
 - **Ideas from friends, not decided, don't build yet:** Pinball; and whether the default names (Chachu and the others) should stay.
 - **Try the games for one:** Mahjong Tiles with its real tiles, Queens, Crossword, Solitaire, Marble Solitaire, Sudoku, and Hangman alone. Also together.
@@ -68,6 +69,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Home on a phone is a box or a list, and the button for it stays on Home, not in Settings | Nobody would look for it in Settings (27 December) |
 | Real assets, never stand-ins: Mahjong uses the full 42 tiles drawn by Cangjie6 (CC BY-SA 4.0, credited in the rules) | They saw made-up tiles and borrowed pictures and called it a shortcut (27 December) |
 | Queens and Crossword, with our own clues (`crossword/clues.js`) | A friend's ideas, which they then asked for |
+| Tippy Tippy Top: the folded paper from school, in real geometry (`tippy/paper.js`: nothing stretches, a test checks). Fortunes, answers or dares, with stars. The texts are ours (`tippy/texts.js`) | They asked for it, animated beautifully (27 December). The daily puzzle and Cows and Bulls were only ideas: not asked for |
 | Little details matter: cards pile up, pencil lines are drawn, boards turn, the table never changes size | These make the experience |
 | Poker (Texas Hold'em) and Teen Patti use play chips, never money. Pagat's rules | They asked for both on 25 December |
 | One sound switch per device, shared by Home, every game and the big screen (`shared/mute.js`). M toggles it. Guests start quiet until they choose. The host can mute the big screen | So people can mute as they please |
@@ -161,5 +163,6 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - The first line-up is one person against CPUs. A test that needs two people calls `everyone_plays` from `tests/setup_help.py`.
 - A `MutationObserver` that sets the attribute it watches runs forever, even when the value is the same.
 - Browser tests can fake a notch: `Emulation.setSafeAreaInsetsOverride` (`tests/offline/notch.py`).
+- SVG with moving text is slow on TVs (8 frames a second). Paint moving things on a canvas, with letters drawn once (`tippy/model.js`: 87).
 - Restarting a test server ends the rooms of any test still using it. Room codes have no vowels, so they can't spell words.
 - Player colours are hard to see on label colours. Pieces always sit on paper, with an ink outline.

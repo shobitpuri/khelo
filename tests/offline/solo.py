@@ -344,7 +344,86 @@ def in_turns(browser):
     page.close()
 
 
-SECTIONS = {"mahjong": mahjong, "marbles": marbles, "sudoku": sudoku, "solitaire": solitaire, "queens": queens, "crossword": crossword, "hangman": hangman, "best": best, "goes_on": goes_on, "in_turns": in_turns}
+FACE = """([kind, k]) => {
+  const root = document.getElementById('game-tippy').shadowRoot;
+  const spot = (x, y) => root.elementFromPoint(x, y)?.closest('.tpface');
+  const want = [...root.querySelectorAll(`.tpface.${kind}.can`)].filter(el => el.dataset.name === k);
+  for (const el of want) {
+    const r = el.getBoundingClientRect();
+    for (let i = 1; i < 10; i++) for (let j = 1; j < 10; j++) {
+      const [x, y] = [r.left + r.width * i / 10, r.top + r.height * j / 10];
+      if (want.includes(spot(x, y))) return [x, y];
+    }
+  }
+  return null;
+}"""
+SMOOTH = """async () => {
+  const canvas = document.getElementById('game-tippy').shadowRoot.querySelector('.tptoy canvas');
+  const seen = new Set();
+  for (const start = performance.now(); performance.now() - start < 700;) {
+    await new Promise(requestAnimationFrame);
+    seen.add(canvas.toDataURL());
+  }
+  return seen.size;
+}"""
+INKED = """() => {
+  const canvas = document.getElementById('game-tippy').shadowRoot.querySelector('.tptoy canvas');
+  return canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.filter((value, i) => i % 4 === 3 && value).length;
+}"""
+
+
+def tippy(browser):
+    page = open_game(browser, "tippy", script="window.leans = 0;")
+    ready = lambda kind: page.wait_for_function("kind => document.getElementById('game-tippy').shadowRoot.querySelector(`.tpface.${kind}.can`)", arg=kind)
+
+    def touch(kind, k):
+        ready(kind)
+        page.wait_for_timeout(650)
+        spot = page.evaluate(FACE, [kind, k])
+        check(f"tippy: {k} can be touched on the paper", bool(spot))
+        page.touchscreen.tap(*spot)
+
+    check("tippy: a page folds itself up at the start", page.evaluate(INKED) > 1000)
+    page.wait_for_timeout(2600)
+    first = state(page, "tippy", "G.colours[0]")
+    name = page.evaluate("k => import('/games/tippy/engine.js').then(({ COLOURS }) => COLOURS[k].name)", first)
+    touch("colour", name)
+    drawn = page.evaluate(SMOOTH)
+    check("tippy: the paper moves, frame by frame", drawn > 3, drawn)
+    ready("number")
+    said = page.locator("#game-tippy .tpsay").inner_text().replace("\n", "").replace(" ", "")
+    check("tippy: the colour is spelled above it", said == name.upper() and page.locator("#game-tippy .tpsay .lit").count() == len(name), said)
+    seen = page.evaluate("[...document.getElementById('game-tippy').shadowRoot.querySelectorAll('.tpface.number.can')].map(el => el.dataset.name).sort().join('')")
+    check("tippy: four numbers to pick from, by the letters of the colour", seen == ("2367" if len(name) % 2 else "1458"), [name, seen])
+    touch("number", seen[0])
+    page.wait_for_function("n => document.getElementById('game-tippy').shadowRoot.querySelectorAll('.tpsay b.lit').length === n", arg=int(seen[0]))
+    ready("number")
+    secret = page.evaluate("JSON.stringify(__khelo.ctx('tippy').table.game.inside)")
+    check("tippy: what is under the flaps isn't on the page", secret == "[" + ",".join(["null"] * 8) + "]", secret)
+    last = page.evaluate("[...document.getElementById('game-tippy').shadowRoot.querySelectorAll('.tpface.number.can')].map(el => el.dataset.name)")[0]
+    page.wait_for_timeout(650)
+    page.locator(f"#game-tippy .tpface.number[data-name='{last}']").focus()
+    page.keyboard.press("Enter")
+    page.wait_for_selector("#game-tippy .tpchit:not([hidden])")
+    page.wait_for_timeout(900)
+    told = state(page, "tippy", "G.told")
+    check("tippy: keys work too, and the message comes out", told["text"] in page.inner_text("#game-tippy .tpchit") and str(told["n"]) == last and page.locator("#game-tippy .tpchit .won").count() == told["stars"], told)
+    page.wait_for_timeout(700)
+    still = page.evaluate(SMOOTH)
+    check("tippy: then the paper lies still", still == 1, still)
+    before = page.locator("#game-tippy .center").bounding_box()
+    page.locator("#game-tippy .act", has_text="Again").click()
+    ready("colour")
+    after = page.locator("#game-tippy .center").bounding_box()
+    check("tippy: the table keeps its size", before == after, [before, after])
+    check("tippy: the message goes back under its flap", not page.locator("#game-tippy .tpchit").is_visible() and state(page, "tippy", "G.stars[0]") == told["stars"])
+    page.reload()
+    page.wait_for_function("window.__khelo && document.getElementById('splash').hidden && document.getElementById('game-tippy')?.shadowRoot?.querySelector('.tpface.colour.can')")
+    check("tippy: it goes on after closing", state(page, "tippy", "G.turns[0]") == 1)
+    page.close()
+
+
+SECTIONS = {"mahjong": mahjong, "marbles": marbles, "sudoku": sudoku, "solitaire": solitaire, "queens": queens, "crossword": crossword, "tippy": tippy, "hangman": hangman, "best": best, "goes_on": goes_on, "in_turns": in_turns}
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))

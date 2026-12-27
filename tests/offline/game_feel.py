@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get("KHELO_URL", "http://127.0.0.1:8080")
 GAMES = ["ludo", "snakes", "business", "chess", "partychess", "wordtiles", "checkers", "connect4", "clash", "bluff",
-         "donkey", "tambola", "seep", "teendopaanch", "teenpatti", "poker", "tictactoe", "dots", "hangman", "atlas", "rmcs", "npat", "mahjong", "solitaire", "marbles", "sudoku", "queens", "crossword"]
+         "donkey", "tambola", "seep", "teendopaanch", "teenpatti", "poker", "tictactoe", "dots", "hangman", "atlas", "rmcs", "npat", "mahjong", "solitaire", "marbles", "sudoku", "queens", "crossword", "tippy"]
 PHONES = [(411, 760), (390, 664), (360, 640)]
 SMALLEST = 0.78
 

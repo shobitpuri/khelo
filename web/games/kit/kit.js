@@ -15,7 +15,7 @@ const CARDS_IN_A_ROW = 9;
 
 /* The card table: everything a kit game shares. The rules are in the game's engine. */
 
-export function createKit(root, ctx, { engine, GAME, STORE_KEY, renderCenter, drawCenter, seatInfo }) {
+export function createKit(root, ctx, { engine, GAME, STORE_KEY, renderCenter, drawCenter, play = () => Promise.resolve(), seatInfo }) {
   const { table } = ctx;
   const $ = id => root.getElementById(id);
 
@@ -380,7 +380,7 @@ export function createKit(root, ctx, { engine, GAME, STORE_KEY, renderCenter, dr
     const view = viewOf(me);
     if (!view) return;
     const onlyTable = view.board && view.board.onTable && !view.ask && !(view.buttons || []).length;
-    if (onlyTable) {
+    if (onlyTable && !GAME.steady) {
       panel.hidden = true;
       return;
     }
@@ -526,7 +526,7 @@ export function createKit(root, ctx, { engine, GAME, STORE_KEY, renderCenter, dr
   }
 
   function openTable() {
-    table.attach({ show, play: () => Promise.resolve(), save });
+    table.attach({ show, play, save });
     render();
     if (table.kind !== 'here') return;
     if (!goOn()) openSetup();

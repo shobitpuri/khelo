@@ -1,6 +1,6 @@
 # Khelo
 
-Family games web app: 28 games, played on one screen, in **big picture mode** (a TV or laptop shows the live board and phones are the controllers), or **on our phones** (no TV: one phone hosts, everyone plays on their own phone). No accounts, no ads, no build step. Live at https://khelo.shobitpuri.com on the owner's Kubernetes homelab behind Cloudflare.
+Family games web app: 29 games, played on one screen, in **big picture mode** (a TV or laptop shows the live board and phones are the controllers), or **on our phones** (no TV: one phone hosts, everyone plays on their own phone). No accounts, no ads, no build step. Live at https://khelo.shobitpuri.com on the owner's Kubernetes homelab behind Cloudflare.
 
 Read `HANDOVER.md` for product decisions and history, `DEPLOY.md` for shipping.
 
@@ -84,7 +84,7 @@ web/
 Games by kind:
 
 - **Classic** (own markup and flow): ludo, snakes, business, chess, partychess, wordtiles, checkers, connect4.
-- **Alone or together** (kit, with a board of your own): mahjong, solitaire, marbles, sudoku, queens, crossword. Hangman can be played alone too.
+- **Alone or together** (kit, with a board of your own): mahjong, solitaire, marbles, sudoku, queens, crossword, tippy (folded paper). Hangman can be played alone too.
 - **Kit** (`createKit`): clash, bluff, donkey, tambola, seep, teendopaanch, teenpatti, poker, npat, tictactoe, rmcs, dots, hangman, atlas.
 
 ## Contracts
@@ -137,7 +137,7 @@ export const engine = {
 const kit = createKit(root, ctx, { GAME, STORE_KEY, engine, renderCenter, seatInfo });   // returns { canTap, matchHtml, start, viewer, wake }
 ```
 
-- `GAME`: title, rules, min, max, defaultCpus, levels, options, plus optional sides and counts.
+- `GAME`: title, rules, min, max, defaultCpus, levels, options, plus optional sides, counts and steady (the panel always stays). `play(step)` shows a game's own steps.
 - `renderCenter(G)` draws the table, `seatInfo(G, pi)` the line under a name. Everything a player can do comes from `engine.remote(G, seat, busy)`: it drives the panel on one screen and the phone, so each decision is written once.
 - `renderCenter` may include `data-act='{"a":…}'` elements: tapping them sends that action. The kit fixes "You starts" into "You start".
 - CPU waits are multiplied by the CPU speed (Relaxed 2.2×, the default; Quick 1×). The loader adds the setup choice to every game; in a room the host picks it in the lobby.

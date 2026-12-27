@@ -238,6 +238,19 @@ export const LABELS = {
     colour: 'leaf',
     art: `${[['K', 8, 34], ['H', 34, 34, ACCENT], ['E', 60, 34], ['L', 86, 34]].map(([letter, x, y, fill = PAPER]) => `<rect x="${x}" y="${y}" width="26" height="26" fill="${fill}" ${LINE}/>${text(x + 13, y + 21, 21, letter)}`).join('')}
       ${[['A', 8], ['T', 60], ['H', 86]].map(([letter, y]) => `<rect x="34" y="${y}" width="26" height="26" fill="${PAPER}" ${LINE}/>${text(47, y + 21, 21, letter)}`).join('')}`
+  },
+  tippy: {
+    colour: 'navy',
+    art: `<g ${LINE}>
+        <path d="M60.0 46.7L55.8 28.6L94.5 10.2Z" fill="${PAPER}"/>
+        <path d="M60.0 46.7L55.8 28.6L13.7 20.6Z" fill="${TEAL}"/>
+        <path d="M60.0 46.7L90.3 52.8L94.5 10.2Z" fill="${PAPER}"/>
+        <path d="M60.0 46.7L29.4 61.0L13.7 20.6Z" fill="${TEAL}"/>
+        <path d="M60.0 46.7L90.3 52.8L109.7 89.3Z" fill="${RED}"/>
+        <path d="M60.0 46.7L29.4 61.0L22.1 101.5Z" fill="${ACCENT}"/>
+        <path d="M60.0 46.7L64.4 86.9L109.7 89.3Z" fill="${RED}"/>
+        <path d="M60.0 46.7L64.4 86.9L22.1 101.5Z" fill="${ACCENT}"/>
+      </g>`
   }
 };
 

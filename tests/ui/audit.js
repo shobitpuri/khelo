@@ -124,7 +124,7 @@
   }
 
   const controls = shown.filter(el => el.matches('button, a[href], input, select, textarea, [role=button]'));
-  const PILES = '.hand, .phhand, .mjboard, .sotable';
+  const PILES = '.hand, .phhand, .mjboard, .sotable, .tptoy';
   const sameHand = (a, b) => !!a.closest(PILES) && a.closest(PILES) === b.closest(PILES);
   for (let i = 0; i < controls.length; i++) {
     const a = controls[i];

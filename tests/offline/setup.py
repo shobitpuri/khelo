@@ -8,11 +8,11 @@ TITLES = {
     "ludo": "Ludo", "snakes": "Snakes & Ladders", "business": "Business", "chess": "Chess", "partychess": "Party Chess", "wordtiles": "Word Tiles",
     "checkers": "Chinese Checkers", "connect4": "Connect 4", "clash": "Colour Clash", "bluff": "Bluff", "donkey": "Donkey", "teendopaanch": "Teen Do Paanch", "teenpatti": "Teen Patti", "poker": "Poker", "tambola": "Tambola",
     "seep": "Seep", "npat": "Name Place Animal Thing", "tictactoe": "Tic Tac Toe", "rmcs": "Raja Mantri Chor Sipahi", "dots": "Dots and Boxes",
-    "hangman": "Hangman", "atlas": "Atlas", "mahjong": "Mahjong Tiles", "solitaire": "Solitaire", "marbles": "Marble Solitaire", "sudoku": "Sudoku", "queens": "Queens", "crossword": "Crossword"}
+    "hangman": "Hangman", "atlas": "Atlas", "mahjong": "Mahjong Tiles", "solitaire": "Solitaire", "marbles": "Marble Solitaire", "sudoku": "Sudoku", "queens": "Queens", "crossword": "Crossword", "tippy": "Tippy Tippy Top"}
 SIZES = [(360, 640), (390, 844), (844, 390), (768, 1024), (1440, 900), (2560, 1440)]
 PLAIN_COLOURS = {"chess", "connect4"}
 SECRET = {"clash", "bluff", "donkey", "tambola", "seep", "teendopaanch", "teenpatti", "poker", "npat", "rmcs"}
-ALONE = ("mahjong", "solitaire", "marbles", "sudoku", "queens", "crossword")
+ALONE = ("mahjong", "solitaire", "marbles", "sudoku", "queens", "crossword", "tippy")
 COLOURS = ["#e03a3e", "#1e9e57", "#f5b800", "#2563e0", "#8b45c7", "#f0781e", "#0b7285", "#d6467f", "#5c940d", "#8d5a3b", "#3fa7dd", "#495057"]
 failures = []
 
