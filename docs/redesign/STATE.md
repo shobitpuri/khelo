@@ -19,7 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-4.6.0 is on `main` (27 December), with 29 games, themes, fonts and Settings. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
+4.6.1 is on `main` (27 December), with 29 games, themes, fonts and Settings. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
 
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
@@ -140,7 +140,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - A layout test that sees one random moment can pass by luck. Business's middle is measured for all 36 squares and every card (`remote_tabs.py middle`).
 - A touch only counts as a tap for sound when the finger lifts. Wake sound on `pointerup`, `touchend` and `click`, not only `pointerdown`.
 - What the owner notices goes into `tests/offline/nitpicks.py`, so it stays fixed.
-- The phone's own bars take the colour at the top of the page (`shared/bars.js`). Call `matchBars()` after changing it.
+- The phone's own bars take the colour at the top of the page (`shared/bars.js`). Except the strip at the very bottom of the installed app: Android paints it from `theme_color` in the manifest, so that is the dark ink colour. Call `matchBars()` after changing it.
 - A phone's own taps must never be lost: `screen.js` keeps a tap made during a step. Check new games by tapping fast.
 - Buttons borrowed from one-screen play mean something else in a room. `nameButtons()` in `online/device.js` names them.
 - What someone types is remembered by its field's key. The key needs `G.started`, or a new game shows the last game's words.

@@ -82,13 +82,13 @@ def fits(browser):
 
 
 def tabs_fit(browser):
-    for width, height in ((360, 640), (375, 667), (412, 915), (599, 900), (1024, 768)):
+    for width, height in ((360, 640), (375, 667), (400, 850), (412, 915), (430, 932), (599, 900), (1024, 768)):
         page = open_home(browser, width, height)
         for font in ("painted", "round", "clean", "arial", "segoe", "easy"):
             page.evaluate("font => { document.documentElement.dataset.font = font; return document.fonts.ready; }", font)
             page.wait_for_timeout(120)
-            seen = page.evaluate("(() => { const all = [...document.querySelectorAll('#kinds button')].filter(b => b.checkVisibility()).map(b => { const r = b.getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(b); const w = t.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, wide: r.width, cut: w.left < r.left - 1 || w.right > r.right + 1 }; }); return { over: all.some((b, k) => k && b.left < all[k - 1].right - 1), out: all.at(-1).right > innerWidth, cut: all.some(b => b.cut), rows: new Set(all.map(b => Math.round(b.top))).size, thin: Math.min(...all.map(b => b.wide)) }; })()")
-            check(f"the tabs fit at {width}, {font}", not seen["over"] and not seen["out"] and not seen["cut"] and seen["rows"] == 1 and seen["thin"] >= 40, seen)
+            seen = page.evaluate("(() => { const all = [...document.querySelectorAll('#kinds button')].filter(b => b.checkVisibility()).map(b => { const r = b.getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(b); const w = t.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, wide: r.width, cut: w.left < r.left - 1 || w.right > r.right + 1 }; }); const list = document.getElementById('layout'); const gap = list.checkVisibility() ? all[1].left - all[0].right : 99; return { gap, over: all.some((b, k) => k && b.left < all[k - 1].right - 1), out: all.at(-1).right > innerWidth, cut: all.some(b => b.cut), rows: new Set(all.map(b => Math.round(b.top))).size, thin: Math.min(...all.map(b => b.wide)) }; })()")
+            check(f"the tabs fit at {width}, {font}", seen["gap"] >= 9 and not seen["over"] and not seen["out"] and not seen["cut"] and seen["rows"] == 1 and seen["thin"] >= 40, seen)
         page.close()
 
 

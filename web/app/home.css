@@ -50,7 +50,8 @@
 @media (max-width:599px) and (max-aspect-ratio:1/1){
   .home-kinds h2{display:none}
   .home-kinds{gap:0}
-  .home-kinds [data-kind]{padding:0 clamp(4px,2.1vw,12px);font-size:clamp(15px,3.9vw,17px)}
+  .home-kinds [data-kind]{padding:0 clamp(4px,1.8vw,12px);font-size:calc(clamp(15px,3.9vw,17px)*var(--small-label,1))}
+  .home-kinds h2 + button{margin-left:10px}
   .home-kinds .home-layout{display:flex;align-items:center;gap:6px;margin-right:auto;padding:0 12px 0 10px;border:2px solid;border-radius:6px}
   .home-layout svg{width:20px;height:20px}
   .home.listed{grid-template-rows:auto auto minmax(0,1fr) auto}
