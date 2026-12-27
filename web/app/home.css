@@ -1,4 +1,4 @@
-.home{position:relative;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:12px;height:100vh;height:100dvh;padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));overflow:hidden;background:var(--field);color:var(--on-field);font:500 16px/1.35 var(--text);-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:background-color 200ms ease}
+.home{position:relative;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:12px;height:var(--screen);padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));overflow:hidden;background:var(--field);color:var(--on-field);font:500 16px/1.35 var(--text);-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:background-color 200ms ease}
 .home[hidden],.home [hidden]{display:none}
 .home button,.home a{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .home :focus-visible{outline:3px solid var(--on-field);outline-offset:3px}
@@ -13,7 +13,7 @@
 .home-players button[aria-pressed=true]{border-color:var(--pick)}
 
 .home .m-box{filter:var(--lift);min-height:0;overflow:clip;border-radius:6px;touch-action:pan-y}
-.home .m-sleeve{cursor:grab}
+.home .m-sleeve{cursor:pointer}
 .home .m-box[data-tray=together]{--open:216px}
 .home-pieces{display:none;justify-content:center;gap:14px;padding:4px}
 .home-pieces .m-piece{width:36px;height:36px}
@@ -29,7 +29,7 @@
 .home-strip button{display:grid;place-items:center;width:64px;height:72px;padding:0;border:3px solid var(--paper);border-radius:5px;background:var(--label);color:var(--on-label);font:700 16px/1.05 var(--text);cursor:pointer;transition:transform 160ms var(--arrive)}
 .home-strip svg{display:block;width:48px;height:48px}
 .home-strip :is(span,small){display:none}
-.home-layout{display:none}
+.home-layout,.home-ask{display:none}
 .home-strip button[aria-pressed=true]{border-color:var(--pick);outline:3px solid var(--pick);outline-offset:0}
 .home-strip .on-gold[aria-pressed=true]{border-color:var(--pick-gold);outline-color:var(--pick-gold-edge)}
 .home-strip button:focus-visible{outline:3px solid var(--paper);outline-offset:3px}
@@ -57,6 +57,12 @@
   .listed .m-tray{margin:0}
   .listed .home-strip{grid-area:3/1;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(52px,64px);align-content:start;gap:6px;margin:0 -4px;padding:4px;overflow:hidden auto;scroll-snap-type:none}
   .listed .home-strip button{grid-template:"art name" auto "art seats" auto/40px minmax(0,1fr);place-items:center start;align-content:center;gap:1px 8px;font-size:15px;width:100%;height:100%;padding:3px 6px;border-width:2px;text-align:left;line-height:1}
+  .listed .home-strip li{position:relative}
+  .listed .home-strip button[aria-pressed=true]{border-color:var(--paper);outline:0}
+  .listed :is(#play,#fresh){display:none}
+  .listed .home-ask:not([hidden]){position:absolute;inset:0;z-index:1;display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--paper);border-radius:6px;background:var(--paper);overflow:hidden}
+  .listed .home-ask button{display:grid;grid-template:none;place-items:center;padding:0 2px;border:0;border-radius:0;background:var(--main);color:var(--on-main);font-size:14.5px;text-align:center;white-space:nowrap;transform:none}
+  .listed .home-ask button + button{background:var(--paper);color:var(--ink)}
   .listed .home-strip svg{grid-area:art;width:40px;height:40px}
   .listed .home-strip span{display:block;grid-area:name;align-self:end}
   .listed .home-strip small{display:block;grid-area:seats;align-self:start;font-size:12.5px;font-weight:600}

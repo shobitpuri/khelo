@@ -1,4 +1,4 @@
-:host{display:block;height:100vh;height:100dvh;color-scheme:light}
+:host{display:block;height:var(--screen,100vh);color-scheme:light}
 :host(.device){height:100%}
 :host(.typing){height:var(--full);transform:translateY(var(--shift))}
 *{box-sizing:border-box;min-width:0}

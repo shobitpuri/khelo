@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="robots" content="noindex">
+<title>Khelo: screen check</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:white;color:black;font:600 15px/1.35 sans-serif}
+#lines{position:fixed;inset:0}
+#lines i{position:absolute;left:0;right:0;border-bottom:2px solid;font-style:normal;padding-left:8px;color:crimson}
+pre{position:fixed;top:8px;left:35%;right:8px;margin:0;font:600 14px/1.5 monospace;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div id="lines"></div>
+<pre id="numbers"></pre>
+<script>
+function height(value) {
+  const el = document.createElement('div');
+  el.style.cssText = `position:absolute;visibility:hidden;height:${value}`;
+  document.body.appendChild(el);
+  const px = el.offsetHeight;
+  el.remove();
+  return px;
+}
+function show() {
+  const view = window.visualViewport || {};
+  const rows = { inner: innerHeight, visual: Math.round(view.height), page: document.documentElement.clientHeight, svh: height('100svh'), dvh: height('100dvh'), lvh: height('100lvh'), 'safe bottom': height('env(safe-area-inset-bottom)'), screen: screen.height, outer: outerHeight, brave: 'brave' in navigator };
+  document.getElementById('numbers').textContent = Object.entries(rows).map(([name, value]) => `${name}: ${value}`).join('\n');
+  document.getElementById('lines').innerHTML = Array.from({ length: 13 }, (_, k) => `<i style="bottom:${k * 10}px">${k * 10}</i>`).join('');
+}
+show();
+addEventListener('resize', show);
+</script>
+</body>
+</html>

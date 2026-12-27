@@ -19,7 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-4.3.0 is on `main` (27 December), with 28 games, themes, fonts and Settings. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
+4.3.1 is on `main` (27 December), with 28 games, themes, fonts and Settings. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
 
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
@@ -62,6 +62,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Tokens in Ludo, Snakes & Ladders and Business walk by themselves, but slowly: about 0.28 s a square, landing with a tap (`shared/hop.js`) | They said the old speed was way too fast (26 December) |
 | The matchbox on Home is flat: only the label, with an even paper edge and no striking strip. The tray shows when it opens | They looked at both and prefer flat (26 December) |
 | With a game in progress, Home shows Continue, New game and Play together. The old game is only lost when the new one starts | Nobody should have to continue first (26 December) |
+| In the list, a tap on a game opens it. A game in progress asks on the spot: Continue or New game. A tap on the big label opens it too | A tap that only marks a game looks broken (27 December) |
 | Three themes: Matchbox (today's), Kulfi (soft and light), Slate (dark). Each has its own font: Painted, Round, Clean. Players can also pick Arial, Segoe or Easy to read | Some players find the colours too bold and the lettering hard to like; the owner likes them (27 December) |
 | Games to play alone have no CPU players. Together: the same challenge at once on own devices, in turns with a fresh one on one screen, most points win | Their idea was turns and points; the rest was left to us (27 December) |
 | Home on a phone is a box or a list, and the button for it stays on Home, not in Settings | Nobody would look for it in Settings (27 December) |
@@ -147,6 +148,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - A tap right after the other side's move must count: don't ask `table.busy()` before letting someone pick a piece.
 - Dice are rolled on the server, so a test can't fix them. For a certain position use `editable_server()` and `edit_game()` in `tests/online/helpers.py`.
 - Look at the pictures. The first devices test passed while the phone board was broken, because it only looked for things cut off.
+- Brave on Android draws its bottom bar over the page (72 px on the owner's phone) and seems to report nothing. Use `--screen` for full height and `--below` for things fixed to the bottom, never `100dvh` or `bottom:0`. `app/keyboard.js` measures; `nitpicks.py above_the_browser_bar` checks; `/screen.html` shows what a browser reports.
 - `minmax(0,100cqw - 1.5em)` is invalid without `calc()`, and the whole grid is dropped silently.
 - A container no longer traps `position: fixed` children by itself. `.gamebody` needs `contain: layout`.
 - `.gamehost[hidden]` must stay `display:none` (`base.css`). Without it, a game left from its setup screen covers Home and blocks every tap.

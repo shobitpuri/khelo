@@ -174,10 +174,51 @@ def bars_match_home(browser):
     page.close()
 
 
+
+LOWEST = '''() => {
+  const all = root => [...root.querySelectorAll('*')].flatMap(el => [el, ...(el.shadowRoot ? all(el.shadowRoot) : [])]);
+  const buttons = all(document).filter(el => el.matches('button, a[href]') && el.checkVisibility({ visibilityProperty: true }) && !el.closest('.home-strip, .s-tray'));
+  return Math.round(Math.max(...buttons.map(el => el.getBoundingClientRect().bottom)));
+}'''
+
+
+def above_the_browser_bar(browser):
+    """Brave covers the bottom of the page with its own bar and reports nothing."""
+    height, bar = 803, 72
+    page = browser.new_context(viewport={"width": 412, "height": height}, has_touch=True, is_mobile=True).new_page()
+    page.add_init_script("Object.defineProperty(navigator, 'brave', { value: {} })")
+
+    def clear(name):
+        page.wait_for_timeout(700)
+        lowest = page.evaluate(LOWEST)
+        check(f"{name}: every button is above the browser's bar", 0 < lowest <= height - bar, lowest)
+
+    def show(path):
+        page.goto("about:blank")
+        page.goto(BASE + path)
+        page.wait_for_function("document.getElementById('splash').hidden")
+
+    show("/")
+    clear("Home")
+    page.tap("#layout")
+    clear("Home as a list")
+    page.tap("#together")
+    clear("Play together")
+    show("/#join")
+    clear("Join")
+    for game in ("ludo", "poker", "mahjong"):
+        show(f"/#{game}")
+        page.wait_for_selector(f"#game-{game} #setup .primary")
+        clear(f"{game}, setup")
+        start(page, game)
+        clear(f"{game}, in play")
+    page.close()
+
+
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
     only = sys.argv[1:]
-    for job in (snake_is_heard_once, six_to_start, timers_tick, boards_turn, pencil_lines, cards_keep_clear, cards_pile_up, boxes_start_empty, bars_match_home):
+    for job in (snake_is_heard_once, six_to_start, timers_tick, boards_turn, pencil_lines, cards_keep_clear, cards_pile_up, boxes_start_empty, bars_match_home, above_the_browser_bar):
         if not only or job.__name__ in only:
             job(browser)
 

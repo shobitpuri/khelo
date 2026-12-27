@@ -10,6 +10,7 @@ import { GAMES } from './registry.js';
 
 const LONG_NAME = 16;
 const SWIPE = 40;
+const TAP = 10;
 const OPENING = 420;
 const SLIDE = { duration: 220, easing: 'cubic-bezier(.23,1,.32,1)' };
 
@@ -55,8 +56,14 @@ function changeLayout() {
   bringIntoView();
 }
 
+/* On wide screens every game shows at once, and the choice of layout is hidden. */
+const isList = () => listed && $('layout').offsetParent !== null;
+
+/* In the list: go on, or start again? */
+const askHtml = id => `<div class="home-ask" hidden><button type="button" data-go="on" data-of="${id}">Continue</button><button type="button" data-go="new" data-of="${id}">New game</button></div>`;
+
 function drawStrip() {
-  strip.innerHTML = order.map(id => `<li><button type="button" id="card-${id}" class="on-${LABELS[id].colour}" data-game="${id}" aria-label="${GAMES[id].title}">${labelArt(id)}<span>${GAMES[id].title}</span><small>${inProgress(id) ? 'In progress' : seatCount(id)}</small></button></li>`).join('');
+  strip.innerHTML = order.map(id => `<li><button type="button" id="card-${id}" class="on-${LABELS[id].colour}" data-game="${id}" aria-label="${GAMES[id].title}">${labelArt(id)}<span>${GAMES[id].title}</span><small>${inProgress(id) ? 'In progress' : seatCount(id)}</small></button>${inProgress(id) ? askHtml(id) : ''}</li>`).join('');
 }
 
 function showChosen() {
@@ -151,9 +158,39 @@ function toggleTogether() {
 
 function onKey(event) {
   if (menu.hidden || opening) return;
-  if (event.key === 'Escape') closeBox();
+  if (event.key === 'Escape') {
+    closeBox();
+    stopAsking();
+  }
   if (event.key === 'ArrowRight') step(1);
   if (event.key === 'ArrowLeft') step(-1);
+}
+
+function stopAsking() {
+  strip.querySelectorAll('.home-ask').forEach(ask => { ask.hidden = true; });
+}
+
+/* A tap in the list opens the game. */
+function tapGame(id) {
+  stopAsking();
+  if (!isList()) {
+    choose(id);
+    return;
+  }
+  closeBox();
+  if (inProgress(id)) {
+    $(`card-${id}`).nextElementSibling.hidden = false;
+    $(`card-${id}`).nextElementSibling.firstElementChild.focus();
+    sounds.play('card', 0.6);
+  } else {
+    openFromList(id, true);
+  }
+}
+
+function openFromList(id, fresh) {
+  sounds.wake();
+  sounds.play('open');
+  openGame(id, fresh);
 }
 
 function followSwipes() {
@@ -161,7 +198,9 @@ function followSwipes() {
   box.addEventListener('pointerdown', event => { startX = event.clientX; });
   box.addEventListener('pointerup', event => {
     const moved = event.clientX - startX;
-    if (Math.abs(moved) > SWIPE && !box.classList.contains('open')) step(moved < 0 ? 1 : -1);
+    if (box.classList.contains('open')) return;
+    if (Math.abs(moved) > SWIPE) step(moved < 0 ? 1 : -1);
+    else if (Math.abs(moved) < TAP) play(!inProgress(chosen));
   });
 }
 
@@ -197,8 +236,11 @@ export function startHome(open) {
   listed = localStorage.getItem(LAYOUT) === 'list';
   showLayout();
   strip.addEventListener('click', event => {
-    const button = event.target.closest('[data-game]');
-    if (button) choose(button.dataset.game);
+    const button = event.target.closest('button');
+    if (!button) return;
+    const { game, go, of } = button.dataset;
+    if (game) tapGame(game);
+    else openFromList(of, go === 'new');
   });
   $('players').addEventListener('click', event => {
     const button = event.target.closest('[data-seats]');
@@ -208,7 +250,7 @@ export function startHome(open) {
   $('fresh').addEventListener('click', () => play(true));
   $('together').addEventListener('click', toggleTogether);
   $('layout').addEventListener('click', changeLayout);
-  box.querySelector('a[href="#table"]').addEventListener('click', () => { app.wanted = chosen; });
+  box.querySelector('a[href="#table"]').addEventListener('click', () => { app.wanted = isList() ? '' : chosen; });
   document.addEventListener('keydown', onKey);
   bindSoundButton($('homeSound'));
   followSwipes();
