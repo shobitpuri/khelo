@@ -95,7 +95,7 @@ def all_jobs():
     jobs["bigscreen"] = ["node", "tests/engine/bigscreen.mjs"]
     for name in ("table", "clash", "ludo-same"):
         jobs[f"engine-{name}"] = ["node", f"tests/engine/{name}.mjs"]
-    for name in ("card_rules", "new_rules", "betting_games", "snakes", "solo"):
+    for name in sorted(file[:-4] for file in os.listdir(f"{ROOT}/tests/rules") if file != "bench.mjs"):
         jobs[f"rules-{name}"] = ["node", f"tests/rules/{name}.mjs"]
     for n in range(4):
         jobs[f"engine-games-{n}"] = ["node", "tests/engine/games.mjs", *GAMES[n::4]]
