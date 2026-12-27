@@ -385,7 +385,7 @@ export function optionsHtml(s) {
   if (!s.options || !s.options.length) return '';
   const rows = s.options.map(o => {
     if (o.choices && o.choices[0][2]) {
-      return `<div class="phrow"><b>${esc(o.label)}</b></div><div class="pictures">${o.choices.map(([label, value, { picture, note }]) => `<button type="button" aria-pressed="${o.value === value}" ${handler(() => command('rule', { key: o.key, value }))}><img src="${picture}" alt="" loading="lazy"><b>${esc(label)}</b><small>${esc(note)}</small></button>`).join('')}</div>`;
+      return `<div class="phrow"><b>${esc(o.label)}</b></div><div class="pictures">${o.choices.map(([label, value, { picture, note }]) => `<button type="button" aria-pressed="${o.value === value}" ${handler(() => command('rule', { key: o.key, value }))}><img src="${picture}" alt="" loading="lazy"><b>${esc(label)}</b>${note ? `<small>${esc(note)}</small>` : ''}</button>`).join('')}</div>`;
     }
     if (o.choices) {
       return `<div class="phrow"><b>${esc(o.label)}</b></div><div class="phseg">${o.choices.map(([label, value]) => `<button type="button" aria-pressed="${o.value === value}" ${handler(() => command('rule', { key: o.key, value }))}>${esc(label)}</button>`).join('')}</div>`;

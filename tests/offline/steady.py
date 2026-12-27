@@ -31,7 +31,38 @@ PLAY = """async game => {
   }
   return [...seen];
 }"""
+HOLD = """async count => {
+  const { table } = window.__khelo.ctx('bluff');
+  const root = document.getElementById('game-bluff').shadowRoot;
+  table.pause();
+  table.edit(G => {
+    const all = [...G.hands.flat(), ...G.pile];
+    const me = G.players.findIndex(p => !p.cpu);
+    Object.assign(G, { turn: me, timer: null, claim: 7, last: null, reveal: null });
+    G.hands = G.hands.map((_, i) => (i === me ? all.slice(0, count) : all.slice(count + 2 * i, count + 2 * i + 2)));
+    G.pile = all.slice(count + 2 * G.hands.length);
+  });
+  table.pause();
+  await new Promise(done => setTimeout(done, 150));
+  return Math.round(root.getElementById('center').getBoundingClientRect().height);
+}"""
 problems = 0
+
+
+def many_cards():
+    global problems
+    with sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
+        page = browser.new_page(viewport={"width": 360, "height": 640})
+        page.goto(f"{BASE}/?test#bluff")
+        page.wait_for_function("window.__khelo && document.getElementById('splash').hidden && document.getElementById('game-bluff')?.shadowRoot?.querySelector('#setup .primary')")
+        page.locator("#game-bluff #setup .primary").click()
+        page.wait_for_timeout(400)
+        few, most = page.evaluate(HOLD, 9), page.evaluate(HOLD, 40)
+        browser.close()
+    problems += few != most
+    return "" if few == most else f"{few} {most}"
+
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
@@ -48,4 +79,6 @@ with sync_playwright() as p:
             print("FAIL" if len(sizes) > 1 else "PASS", f"{game} on a {name}: the table stays put", sizes if len(sizes) > 1 else "")
             page.close()
 
+if "bluff" in GAMES:
+    print("PASS" if not many_cards() else "FAIL", "bluff: holding 40 cards doesn't squeeze the table")
 sys.exit(1 if problems else 0)

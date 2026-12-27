@@ -5,10 +5,10 @@ import { kindOf, tileName } from './tiles.js';
 const inOrder = names => names.split(', ');
 
 export const THEMES = [
-  { id: 1, file: 'classic', title: 'Classic', note: 'Chinese set' },
-  { id: 2, file: 'jungle', title: 'Jungle', note: '36 pictures', names: inOrder('Parrot, Tiger, Elephant, Gorilla, Monkey, Orangutan, Snake, Crocodile, Butterfly, Frog, Sloth, Peacock, Flamingo, Hippopotamus, Giraffe, Zebra, Lion, Palm tree, Hibiscus, Banana, Coconut, Pineapple, Mango, Ladybird, Spider, Bat, Honeybee, Leaves, Mushroom, Otter, Turtle, Snail, Beetle, Lotus, Kiwi, Owl') },
-  { id: 3, file: 'pirates', title: 'Pirates', note: '36 pictures', names: inOrder('Pirate flag, Skull and bones, Anchor, Coin, Crossed swords, Bomb, Desert island, Compass, World map, Gem, Crown, Key, Scroll, Octopus, Shark, Whale, Crab, Tropical fish, Shell, Dagger, Sailboat, Wave, Ring, Blowfish, Lifebuoy, Hourglass, Telescope, Crescent moon, Candle, Knot, Hook, Money bag, Coral, Dolphin, Wheel, Parrot') },
-  { id: 4, file: 'stoneage', title: 'Stone Age', note: '36 pictures', names: inOrder('Mammoth, T. rex, Sauropod, Bone, Meat on bone, Fire, Hut, Axe, Bow and arrow, Rock, Log, Volcano, Mountain, Footprints, Paw prints, Feather, Bison, Boar, Deer, Wolf, Bear, Ram, Dodo, Egg, Chestnut, Grapes, Corn, Sun, Full moon, Storm, Snowflake, Fir tree, Fallen leaf, Stone head, Skull, Eagle') }
+  { id: 1, file: 'classic', title: 'Classic' },
+  { id: 2, file: 'jungle', title: 'Jungle', names: inOrder('Parrot, Tiger, Elephant, Gorilla, Monkey, Orangutan, Snake, Crocodile, Butterfly, Frog, Sloth, Peacock, Flamingo, Hippopotamus, Giraffe, Zebra, Lion, Palm tree, Hibiscus, Banana, Coconut, Pineapple, Mango, Ladybird, Spider, Bat, Honeybee, Leaves, Mushroom, Otter, Turtle, Snail, Beetle, Lotus, Kiwi, Owl') },
+  { id: 3, file: 'pirates', title: 'Pirates', names: inOrder('Pirate flag, Skull and bones, Anchor, Coin, Crossed swords, Bomb, Desert island, Compass, World map, Gem, Crown, Key, Scroll, Octopus, Shark, Whale, Crab, Tropical fish, Shell, Dagger, Sailboat, Wave, Ring, Blowfish, Lifebuoy, Hourglass, Telescope, Crescent moon, Candle, Knot, Hook, Money bag, Coral, Dolphin, Wheel, Parrot') },
+  { id: 4, file: 'stoneage', title: 'Stone Age', names: inOrder('Mammoth, T. rex, Sauropod, Bone, Meat on bone, Fire, Hut, Axe, Bow and arrow, Rock, Log, Volcano, Mountain, Footprints, Paw prints, Feather, Bison, Boar, Deer, Wolf, Bear, Ram, Dodo, Egg, Chestnut, Grapes, Corn, Sun, Full moon, Storm, Snowflake, Fir tree, Fallen leaf, Stone head, Skull, Eagle') }
 ];
 
 export const themeOf = id => THEMES.find(theme => theme.id === id) || THEMES[0];

@@ -26,6 +26,7 @@
 .hand{--cw:clamp(54px,min(17cqw,10cqh),150px);display:grid;gap:.35em}
 .handrow{display:flex;justify-content:center;padding-top:.5em}
 .handrow + .handrow{margin-top:calc(var(--cw)*-.75)}
+.hand:has(> .handrow:nth-child(5)) .handrow + .handrow{margin-top:calc(var(--cw)*-1.08)}
 .handrow > button + button{margin-left:min(.35em,(100% - var(--each)*var(--cw))/(var(--each) - 1))}
 .hand button{flex:none;padding:0;border:0;border-radius:calc(var(--cw)*.1);background:none;line-height:0;cursor:pointer;transition:transform 160ms var(--arrive)}
 .hand button.fresh{animation:dealt 320ms var(--arrive) backwards}

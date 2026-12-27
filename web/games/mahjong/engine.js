@@ -54,7 +54,7 @@ function shuffle(board, tools) {
 export const engine = createContest({
   start: 'Tap two tiles that match.',
   options: [
-    { key: 'theme', label: 'Tiles', choices: THEMES.map(({ id, title, file, note }) => [title, id, { picture: `games/mahjong/themes/${file}-label.webp`, note }]), value: 1 },
+    { key: 'theme', label: 'Tiles', choices: THEMES.map(({ id, title, file }) => [title, id, { picture: `games/mahjong/themes/${file}-label.webp` }]), value: 1 },
     { key: 'layout', label: 'Layout', choices: [...LAYOUTS.map(layout => [layout.name, layout.id, { picture: picture(layout.id), note: `${countOf(layout)} tiles` }]), ['Surprise', SURPRISE, { picture: picture('surprise'), note: 'Any of them' }]], value: 1 },
     { key: 'minutes', label: 'Time limit', sub: 'For each table', choices: [['No limit', 0], ['10 min', 10], ['15 min', 15]], value: 0 }
   ],
