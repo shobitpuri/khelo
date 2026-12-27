@@ -38,7 +38,7 @@ CONTRAST = """() => {
   const ratio = (a, b) => { const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x); return +((hi + .05) / (lo + .05)).toFixed(2); };
   const page = getComputedStyle(document.getElementById('menu')).backgroundColor;
   const play = getComputedStyle(document.getElementById('play'));
-  return { text: ratio(getComputedStyle(document.getElementById('playersTitle')).color, page), button: ratio(play.backgroundColor, page), label: ratio(play.color, play.backgroundColor) };
+  return { text: ratio(getComputedStyle(document.getElementById('kindsTitle')).color, page), button: ratio(play.backgroundColor, page), label: ratio(play.color, play.backgroundColor) };
 }"""
 
 
@@ -81,6 +81,26 @@ def fits(browser):
         page.close()
 
 
+def tabs_fit(browser):
+    for width, height in ((360, 640), (375, 667), (412, 915), (599, 900), (1024, 768)):
+        page = open_home(browser, width, height)
+        for font in ("painted", "round", "clean", "arial", "segoe", "easy"):
+            page.evaluate("font => { document.documentElement.dataset.font = font; return document.fonts.ready; }", font)
+            page.wait_for_timeout(120)
+            seen = page.evaluate("(() => { const all = [...document.querySelectorAll('#kinds button')].filter(b => b.checkVisibility()).map(b => { const r = b.getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(b); const w = t.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, wide: r.width, cut: w.left < r.left - 1 || w.right > r.right + 1 }; }); return { over: all.some((b, k) => k && b.left < all[k - 1].right - 1), out: all.at(-1).right > innerWidth, cut: all.some(b => b.cut), rows: new Set(all.map(b => Math.round(b.top))).size, thin: Math.min(...all.map(b => b.wide)) }; })()")
+            check(f"the tabs fit at {width}, {font}", not seen["over"] and not seen["out"] and not seen["cut"] and seen["rows"] == 1 and seen["thin"] >= 40, seen)
+        page.close()
+
+
+def top_buttons_match(browser):
+    for width, height in ((360, 640), (390, 844), (844, 390), (768, 1024), (1024, 768), (1366, 768), (1920, 1080), (2560, 1440)):
+        page = open_home(browser, width, height)
+        page.wait_for_selector(".home-join")
+        boxes = page.evaluate("[...document.querySelectorAll('.home-top :is(.soundbtn, .home-join)')].map(el => { const r = el.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height), getComputedStyle(el).borderTopWidth, getComputedStyle(el).borderRadius].join(); })")
+        check(f"the buttons at the top are equally tall at {width}x{height}", len(boxes) == 3 and len(set(boxes)) == 1, boxes)
+        page.close()
+
+
 def three_buttons_fit(browser):
     cut = "[...document.querySelectorAll('.home-go button')].filter(b => b.scrollWidth > b.clientWidth || b.scrollHeight > b.clientHeight).map(b => b.textContent)"
     for width, height in SIZES:
@@ -105,15 +125,13 @@ def choosing(browser):
     page.mouse.move(box["x"] + 260, middle, steps=5)
     page.mouse.up()
     check("swiping right goes back one", chosen(page)[1] == "chess", chosen(page))
-    counts = {}
-    for seats in ("5", "3", "1", "0"):
-        page.click(f"[data-seats='{seats}']")
-        counts[seats] = len(shown(page))
-        if seats == "5":
-            check("a game that can't seat everyone gives way to one that can", chosen(page)[1] in shown(page), chosen(page))
-    rules = page.evaluate("import('/online/rules.js').then(({ RULES }) => Object.values(RULES))")
-    wanted = {"0": TOTAL, "1": sum(r["min"] == 1 for r in rules), "3": sum(r["max"] >= 3 for r in rules), "5": sum(r["max"] >= 5 for r in rules)}
-    check("the filter shows the games that suit the players", counts == wanted and wanted["1"] >= 5, [counts, wanted])
+    groups = page.evaluate("import('/app/registry.js').then(({ GAMES }) => Object.entries(GAMES).map(([id, { kinds }]) => [id, kinds]))")
+    for kind in ("cards", "board", "paper", "puzzles"):
+        page.click(f"[data-kind={kind}]")
+        wanted = {id for id, kinds in groups if kind in kinds}
+        check(f"{kind}: shows its games, and one of them is on the box", set(shown(page)) == wanted and len(wanted) >= 6 and chosen(page)[1] in wanted, [shown(page), chosen(page)])
+    page.click("[data-kind='']")
+    check("every game has a kind, and All shows them all", all(kinds for _, kinds in groups) and len(shown(page)) == TOTAL)
     page.close()
 
 
@@ -266,7 +284,7 @@ def together(browser):
     alone.close()
 
 
-SECTIONS = {"fits": fits, "three_buttons_fit": three_buttons_fit, "choosing": choosing, "colours": colours, "playing": playing, "starting_over": starting_over, "together": together}
+SECTIONS = {"fits": fits, "three_buttons_fit": three_buttons_fit, "top_buttons_match": top_buttons_match, "tabs_fit": tabs_fit, "choosing": choosing, "colours": colours, "playing": playing, "starting_over": starting_over, "together": together}
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))

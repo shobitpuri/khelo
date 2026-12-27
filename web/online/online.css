@@ -21,7 +21,7 @@
 .tvgamecard .m-name{font-size:18cqw}
 .tvgamecard .m-name.long{font-size:11.5cqw}
 .tvgamecard .m-meta{font-size:6.4cqw}
-.tvall{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.5em;margin:0;padding:0;list-style:none}
+.tvall{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.5em;margin:0;padding:0;list-style:none}
 .tvall li{display:grid;grid-template-rows:auto minmax(2.3em,auto);place-items:center;gap:.2em;padding:.45em .3em .25em;border:.2em solid var(--paper);border-radius:.35em;background:var(--label);color:var(--on-label);font-size:.9em;font-weight:700;line-height:1.05;text-align:center;text-wrap:balance}
 .tvall svg{display:block;width:4.6vh;height:4.6vh}
 .tvstatus{margin:0;font-size:1.65em;font-weight:700;line-height:1.2;text-wrap:balance}

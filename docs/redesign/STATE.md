@@ -70,6 +70,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Real assets, never stand-ins: Mahjong uses the full 42 tiles drawn by Cangjie6 (CC BY-SA 4.0, credited in the rules) | They saw made-up tiles and borrowed pictures and called it a shortcut (27 December) |
 | Queens and Crossword, with our own clues (`crossword/clues.js`) | A friend's ideas, which they then asked for |
 | Tippy Tippy Top: the folded paper from school, in real geometry (`tippy/paper.js`: nothing stretches, a test checks). Fortunes, answers or dares, with stars. The texts are ours (`tippy/texts.js`) | They asked for it, animated beautifully (27 December). The daily puzzle and Cows and Bulls were only ideas: not asked for |
+| Home's tabs are kinds of games: All, Board, Cards, Paper (pen and paper), Puzzles. Solitaire is under two | They said the old ones, by number of players, didn't make sense (27 December). Each game says how many can play |
 | Little details matter: cards pile up, pencil lines are drawn, boards turn, the table never changes size | These make the experience |
 | Poker (Texas Hold'em) and Teen Patti use play chips, never money. Pagat's rules | They asked for both on 25 December |
 | One sound switch per device, shared by Home, every game and the big screen (`shared/mute.js`). M toggles it. Guests start quiet until they choose. The host can mute the big screen | So people can mute as they please |
@@ -164,5 +165,6 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - A `MutationObserver` that sets the attribute it watches runs forever, even when the value is the same.
 - Browser tests can fake a notch: `Emulation.setSafeAreaInsetsOverride` (`tests/offline/notch.py`).
 - SVG with moving text is slow on TVs (8 frames a second). Paint moving things on a canvas, with letters drawn once (`tippy/model.js`: 87).
+- A new game changes every grid that shows all games: Home at each size and the big screen's lobby. Run `home-`, `room_look` and `big_on_phone`.
 - Restarting a test server ends the rooms of any test still using it. Room codes have no vowels, so they can't spell words.
 - Player colours are hard to see on label colours. Pieces always sit on paper, with an ink outline.

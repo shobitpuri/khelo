@@ -148,7 +148,7 @@ const kit = createKit(root, ctx, { GAME, STORE_KEY, engine, renderCenter, seatIn
 The design is `docs/superpowers/specs/2026-12-27-solo-games-design.md`. `shared/contest.js` turns a challenge into an engine: rounds, turns on one screen, everyone at once on own devices, time and points. A challenge gives `deal`, `act`, `done`, `points`, `progress`, `hide`, `prompt`, `buttons`, `ending` and `best`.
 
 - The kit takes `drawCenter(box, G)` instead of `renderCenter` when pieces must glide. `shared/solo.js` makes one for contests; `shared/pieces.js` keeps one element per piece; `shared/solo.css` is the layout (add it to the game's `styles`).
-- `people: true` in `RULES` and `GAME`: no CPU players. `min: 1` puts the game under Alone on Home.
+- `people: true` in `RULES` and `GAME`: no CPU players. `kinds` in `registry.js` says under which tabs of Home a game goes: board, cards, paper, puzzles.
 - `hide(board)` takes out what a player can't know. A device never gets another player's board, except the big screen when one person plays.
 - `engine.best(G)` is what one screen remembers for you. `engine.keepsTime`: a saved game keeps its clock. `engine.waitingFor(G)`: a room gives someone who is gone 20 seconds, then stops waiting.
 - Pieces with a `z-index` live inside `isolation: isolate`, or they cover the windows.

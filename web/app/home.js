@@ -25,7 +25,7 @@ const strip = $('strip');
 const sounds = createSounds();
 
 let chosen = '';
-let seats = 0;
+let kind = '';
 let order = [];
 let opening = false;
 let fingerScroll = false;
@@ -108,21 +108,20 @@ function choose(id) {
   loadGame(id).catch(() => {});
 }
 
-/* Alone means made for one, without CPU players. */
-const suits = ({ min, max }) => (seats === 1 ? min === 1 : max >= seats);
-const seating = () => order.filter(id => suits(RULES[id]));
+const ofKind = () => order.filter(id => !kind || GAMES[id].kinds.includes(kind));
 
 function step(direction) {
-  const list = seating();
+  const list = ofKind();
   const next = list[list.indexOf(chosen) + direction];
   if (next) choose(next);
 }
 
-function filterSeats(count) {
-  seats = count;
-  const list = seating();
+function showKind(wanted) {
+  kind = wanted;
+  const list = ofKind();
   for (const id of order) $(`card-${id}`).parentElement.hidden = !list.includes(id);
-  document.querySelectorAll('[data-seats]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.seats) === seats)));
+  document.querySelectorAll('[data-kind]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.kind === kind)));
+  strip.scrollTop = 0;
   if (!list.includes(chosen)) choose(list[0]);
 }
 
@@ -225,7 +224,7 @@ export function refreshHome() {
   order = homeOrder();
   chosen = order[0];
   drawStrip();
-  filterSeats(seats);
+  showKind(kind);
   closeBox();
   showChosen();
   strip.scrollLeft = 0;
@@ -242,9 +241,9 @@ export function startHome(open) {
     if (game) tapGame(game);
     else openFromList(of, go === 'new');
   });
-  $('players').addEventListener('click', event => {
-    const button = event.target.closest('[data-seats]');
-    if (button) filterSeats(Number(button.dataset.seats));
+  $('kinds').addEventListener('click', event => {
+    const button = event.target.closest('[data-kind]');
+    if (button) showKind(button.dataset.kind);
   });
   $('play').addEventListener('click', () => play(!inProgress(chosen)));
   $('fresh').addEventListener('click', () => play(true));

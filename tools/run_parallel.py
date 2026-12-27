@@ -51,7 +51,7 @@ def all_jobs():
         jobs["cards-" + spec.replace(" ", "-")] = python("offline/cards", *spec.split())
     for section in ("looks", "sounds", "match", "box", "moments", "unseen"):
         jobs[f"parts-{section}"] = python("ui/parts", section)
-    for section in ("fits", "three_buttons_fit", "choosing", "colours", "playing", "starting_over", "together"):
+    for section in ("fits", "three_buttons_fit", "top_buttons_match", "tabs_fit", "choosing", "colours", "playing", "starting_over", "together"):
         jobs[f"home-{section}"] = python("offline/home", section)
     for section in ("mahjong", "marbles", "sudoku", "solitaire", "queens", "crossword", "tippy", "hangman", "best", "goes_on", "in_turns"):
         jobs[f"solo-{section}"] = python("offline/solo", section)
