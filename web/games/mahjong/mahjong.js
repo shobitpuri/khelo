@@ -3,7 +3,8 @@ import { createPieces, shake } from '../shared/pieces.js';
 import { contestRules, contestSeat, createSolo } from '../shared/solo.js';
 import { engine, tableOf } from './engine.js';
 import { isFree } from './rules.js';
-import { kindOf, tileName } from './tiles.js';
+import { faceOf, themeOf } from './themes.js';
+import { kindOf } from './tiles.js';
 
 /* A tile is drawn seen from its lower left. All in widths or heights of its picture. */
 const ACROSS = 0.83;
@@ -11,12 +12,19 @@ const DOWN = 0.885;
 const LIFT_X = 0.11;
 const LIFT_Y = 0.085;
 
+const ready = {};
+
 /* The tiles are there before the table is. */
-export async function preload() {
-  const picture = new Image();
-  picture.src = new URL('./tiles.webp', import.meta.url).href;
-  await picture.decode().catch(() => {});
+function loadPicture(file) {
+  if (!ready[file]) {
+    const picture = new Image();
+    picture.src = new URL(file === 'classic' ? './tiles.webp' : `./themes/${file}.webp`, import.meta.url).href;
+    ready[file] = picture.decode().catch(() => { delete ready[file]; });
+  }
+  return ready[file];
 }
+
+export const preload = () => loadPicture('classic');
 
 export function mount(root, ctx) {
   const GAME = {
@@ -29,11 +37,12 @@ export function mount(root, ctx) {
     options: engine.options,
     rules: `<ul>
       <li>Tap two tiles that are the same to take them away. Clear the whole table.</li>
-      <li>Choose the shape of the table under Game options.</li>
+      <li>Choose the pictures and the shape of the table under Game options.</li>
       <li>A tile is free when nothing lies on it, and its left or right side is open.</li>
       <li>Every deal can be cleared, but not every way of playing it. No pairs left? Mix the tiles.</li>
     </ul>${contestRules(['10 for each pair, 100 for clearing the table, and more the faster you are.', 'A hint costs 5, mixing costs 20.'], 'Play without a time limit, or choose 10 or 15 minutes under Game options.', 'with the time limit you chose')}
-    <h3>The tiles</h3><ul><li>A full set, drawn by <a href="https://commons.wikimedia.org/wiki/User:Cangjie6" target="_blank" rel="noopener">Cangjie6</a>. The circles are remade from drawings by Jerry Crimson Mann, vectorised by Dewclouds. Made smaller and laid on one picture for Khelo. <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</li></ul>`
+    <h3>The tiles</h3><ul><li>A full set, drawn by <a href="https://commons.wikimedia.org/wiki/User:Cangjie6" target="_blank" rel="noopener">Cangjie6</a>. The circles are remade from drawings by Jerry Crimson Mann, vectorised by Dewclouds. Made smaller and laid on one picture for Khelo. <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</li>
+      <li>Jungle, Pirates and Stone Age: the same tiles with pictures from <a href="https://github.com/microsoft/fluentui-emoji" target="_blank" rel="noopener">Fluent Emoji</a>, copyright Microsoft Corporation, <a href="games/mahjong/themes/LICENSE.txt" target="_blank" rel="noopener">MIT licence</a>.</li></ul>`
   };
   let kit = null;
   let pieces = null;
@@ -62,6 +71,17 @@ export function mount(root, ctx) {
 
   let redraw = () => {};
 
+  const faceHtml = ({ column, row }) => `<span style="--x:${column};--y:${row}"></span>`;
+
+  /* A theme's pictures may still be on their way: the table waits for them. */
+  function dress(file) {
+    if (box.dataset.theme === file) return;
+    const mine = box;
+    box.dataset.theme = file;
+    box.classList.add('waiting');
+    loadPicture(file).then(() => mine.classList.remove('waiting'));
+  }
+
   function drawBoard(stage, board) {
     if (stage.firstElementChild !== box || !box) {
       stage.innerHTML = '<div class="mjboard"></div>';
@@ -72,6 +92,8 @@ export function mount(root, ctx) {
     }
     redraw = () => drawBoard(stage, board);
     const { tiles } = board;
+    const theme = themeOf(board.theme);
+    dress(theme.file);
     const lying = tiles.map((tile, i) => ({ tile, i })).filter(({ tile }) => tile);
     if (picked !== null && !tiles[picked]) picked = null;
     const table = tableOf(board);
@@ -85,8 +107,8 @@ export function mount(root, ctx) {
       x: `${((tile.x * ACROSS + (layers - tile.z) * LIFT_X) / wide) * 100}%`,
       y: `${((tile.y * DOWN + tile.z * LIFT_Y) / tall) * 100}%`,
       z: tile.z * 200 - Math.round(tile.y * 10) + Math.round(tile.x) + 100,
-      html: `<span style="--x:${tile.f % 7};--y:${Math.floor(tile.f / 7)}"></span>`,
-      name: tileName(tile.f),
+      html: faceHtml(faceOf(theme, tile.f)),
+      name: faceOf(theme, tile.f).name,
       kind: ['mj', isFree(tiles, i) ? 'free' : '', picked === i ? 'sel' : '', board.hint.includes(i) ? 'hint' : ''].join(' ')
     })));
   }

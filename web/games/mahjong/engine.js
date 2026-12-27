@@ -1,6 +1,7 @@
 import { createContest } from '../shared/contest.js';
 import { LAYOUTS, layoutOf, sizeOf, spotsOf } from './layouts.js';
 import { deal, isFree, mix, pairsIn } from './rules.js';
+import { THEMES } from './themes.js';
 import { alike, kindOf } from './tiles.js';
 
 /* Mahjong Tiles without a screen: match free tiles in pairs until none are left. */
@@ -53,6 +54,7 @@ function shuffle(board, tools) {
 export const engine = createContest({
   start: 'Tap two tiles that match.',
   options: [
+    { key: 'theme', label: 'Tiles', choices: THEMES.map(({ id, title, file, note }) => [title, id, { picture: `games/mahjong/themes/${file}-label.webp`, note }]), value: 1 },
     { key: 'layout', label: 'Layout', choices: [...LAYOUTS.map(layout => [layout.name, layout.id, { picture: picture(layout.id), note: `${countOf(layout)} tiles` }]), ['Surprise', SURPRISE, { picture: picture('surprise'), note: 'Any of them' }]], value: 1 },
     { key: 'minutes', label: 'Time limit', sub: 'For each table', choices: [['No limit', 0], ['10 min', 10], ['15 min', 15]], value: 0 }
   ],
@@ -61,7 +63,7 @@ export const engine = createContest({
   deal(rules, tools) {
     const layout = rules.layout === SURPRISE ? LAYOUTS[tools.below(LAYOUTS.length)] : layoutOf(rules.layout);
     const tiles = deal(layout.id, tools);
-    return { tiles, table: sizeOf(tiles), hint: [], hints: 0, mixes: 0 };
+    return { tiles, theme: rules.theme, table: sizeOf(tiles), hint: [], hints: 0, mixes: 0 };
   },
 
   act(board, { a, i, j }, tools) {

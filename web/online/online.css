@@ -145,6 +145,7 @@
 .phstep button:disabled{border-color:var(--faint);color:var(--faint-3)}
 .phstep output{min-width:36px;font-size:24px;font-weight:800;text-align:center}
 .pictures{margin-bottom:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(5.6em,1fr));gap:.45em}
+.pictures:not(:has(> :nth-child(5))){grid-template-columns:repeat(4,minmax(0,1fr))}
 .pictures button{display:grid;justify-items:center;gap:.1em;min-width:0;padding:.3em .2em .4em;border:3px solid var(--line);border-radius:6px;background:var(--paper-2);color:var(--ink);font:inherit;line-height:1.15;cursor:pointer}
 .pictures img{display:block;width:100%;height:auto;aspect-ratio:1}
 .pictures b{font-size:max(14px,.92em);font-weight:700}
