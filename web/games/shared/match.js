@@ -3,6 +3,8 @@ import { drawBurntHead, drawHead, drawWood } from './matchstick.js';
 import { REDUCED } from './util.js';
 
 const FLAME = 56;
+const SMALLEST_FLAME = 18;
+const FLAME_REACH = 1.14;
 const ABOVE = 86;
 const BELOW = 36;
 const SIDE = 56;
@@ -35,6 +37,7 @@ class KheloMatch extends HTMLElement {
     this.append(this.canvas);
     this.watcher = new ResizeObserver(() => {
       if (this.hasAttribute('share')) this.drawUnlit();
+      else this.measureFrame();
     });
   }
 
@@ -55,6 +58,7 @@ class KheloMatch extends HTMLElement {
   light() {
     this.total = Number(this.getAttribute('total')) || 1;
     this.endsAt = performance.now() / 1000 + Number(this.getAttribute('left') || 0);
+    this.measureFrame();
     this.draw(performance.now());
     this.waitForTick();
   }
@@ -64,9 +68,34 @@ class KheloMatch extends HTMLElement {
     if (left <= 0) return;
     this.ticker = setTimeout(() => {
       const seconds = Math.round(this.endsAt - performance.now() / 1000);
+      this.measureFrame();
       if (seconds > 0) this.dispatchEvent(new CustomEvent('tick', { detail: seconds, bubbles: true, composed: true }));
       this.waitForTick();
     }, (left % 1 || 1) * 1000 + 5);
+  }
+
+  /* The box this match lies in, seen from the match. Its flame and glow stay inside. */
+  measureFrame() {
+    let frame = this.parentElement;
+    while (frame && !parseFloat(getComputedStyle(frame).borderTopWidth)) frame = frame.parentElement;
+    this.frameBox = null;
+    this.flame = FLAME;
+    if (!frame) return;
+    const own = this.getBoundingClientRect();
+    const box = frame.getBoundingClientRect();
+    const scale = own.width / this.clientWidth || 1;
+    const edge = parseFloat(getComputedStyle(frame).borderTopWidth);
+    this.frameBox = { left: (box.left - own.left) / scale + edge, top: (box.top - own.top) / scale + edge, width: box.width / scale - 2 * edge, height: box.height / scale - 2 * edge };
+    const room = this.clientHeight * 0.25 - this.frameBox.top;
+    this.flame = Math.max(SMALLEST_FLAME, Math.min(FLAME, room / FLAME_REACH));
+  }
+
+  keepInside() {
+    if (!this.frameBox) return;
+    const { left, top, width, height } = this.frameBox;
+    this.context.beginPath();
+    this.context.rect(left, top, width, height);
+    this.context.clip();
   }
 
   fitCanvas() {
@@ -89,10 +118,13 @@ class KheloMatch extends HTMLElement {
     const left = this.endsAt - seconds;
     const share = Math.max(0, Math.min(1, left / this.total));
     this.fitCanvas();
+    this.context.save();
+    this.keepInside();
     this.drawStick(share, left > 0 ? 1 : Math.max(0, 1 + left / SMOKE_TIME), REDUCED ? STILL_TIME : seconds);
     this.context.translate(share * this.clientWidth, this.clientHeight * 0.25);
-    if (left > 0) drawFlame(this.context, REDUCED ? STILL_TIME : seconds, FLAME);
-    else if (!REDUCED) drawSmoke(this.context, Math.min(1, -left / SMOKE_TIME), FLAME);
+    if (left > 0) drawFlame(this.context, REDUCED ? STILL_TIME : seconds, this.flame);
+    else if (!REDUCED) drawSmoke(this.context, Math.min(1, -left / SMOKE_TIME), this.flame);
+    this.context.restore();
     if (left > -SMOKE_TIME) this.frame = requestAnimationFrame(next => this.draw(next));
   }
 

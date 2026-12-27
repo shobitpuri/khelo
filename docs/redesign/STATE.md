@@ -129,7 +129,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - Set up a Git Bash shell: `. tools/env.sh`. Start or restart the server on 8080: `sh tools/serve.sh`. Windows has no SIGHUP, so restart after changing `web/`.
 - Full suite, side by side, about 8 minutes: `python3 tools/run_parallel.py`. Part of it: `python3 tools/run_parallel.py parts labels`. Run the full one before handing over a step.
 - Phone on the same Wi-Fi: this PC's address, port 8080 (`ipconfig` shows it).
-- Last full run: 184 of 184 on 27 December, for 4.4.0. A game running on this PC takes 8 cores and makes timing tests slip: check that before blaming the code.
+- Last full run: all passed on 27 December, for 4.5.0. A game running on this PC takes 8 cores and makes timing tests slip: check that before blaming the code.
 
 ## Traps
 
@@ -170,5 +170,6 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - SVG with moving text is slow on TVs (8 frames a second). Paint moving things on a canvas, with letters drawn once (`tippy/model.js`: 87).
 - A new game changes every grid that shows all games: Home at each size and the big screen's lobby. Run `home-`, `room_look` and `big_on_phone`.
 - Tests once read Tambola's numbers out loud on the owner's PC: the system voice ignores the browser's mute. `speech.js` keeps quiet in a test browser (`tests/offline/quiet.py`). Never make a test that can be heard.
+- A burning match measures the box it lies in (the nearest ancestor with a border): the flame shrinks to fit and nothing is drawn outside. `nitpicks.py flames_stay_inside` counts pixels.
 - Restarting a test server ends the rooms of any test still using it. Room codes have no vowels, so they can't spell words.
 - Player colours are hard to see on label colours. Pieces always sit on paper, with an ink outline.

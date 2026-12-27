@@ -241,10 +241,49 @@ def above_the_browser_bar(browser):
     whole.close()
 
 
+
+SPILLED = """id => {
+  const match = document.getElementById('game-' + id).shadowRoot.querySelector('khelo-match');
+  const canvas = match.querySelector('canvas');
+  let frame = match.parentElement;
+  while (!parseFloat(getComputedStyle(frame).borderTopWidth)) frame = frame.parentElement;
+  const [box, drawn] = [frame.getBoundingClientRect(), canvas.getBoundingClientRect()];
+  const ratio = canvas.width / drawn.width;
+  const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+  let outside = 0, burning = 0;
+  for (let y = 0; y < canvas.height; y += 2) for (let x = 0; x < canvas.width; x += 2) {
+    if (data[(y * canvas.width + x) * 4 + 3] < 8) continue;
+    burning++;
+    const [px, py] = [drawn.left + x / ratio, drawn.top + y / ratio];
+    if (py < box.top + 1 || px < box.left + 1 || px > box.right - 1 || py > box.bottom - 1) outside++;
+  }
+  return { outside, burning, flame: Math.round(match.flame) };
+}"""
+
+
+def flames_stay_inside(browser):
+    for game, width, height in (("mahjong", 390, 844), ("mahjong", 1366, 768), ("sudoku", 390, 844), ("sudoku", 844, 390), ("marbles", 360, 640), ("atlas", 390, 844), ("npat", 844, 390)):
+        page = browser.new_context(viewport={"width": width, "height": height}).new_page()
+        page.goto(f"{BASE}/?test#{game}")
+        page.wait_for_function("id => window.__khelo && document.getElementById('splash').hidden && document.getElementById('game-' + id)?.shadowRoot?.querySelector('#setup .primary')", arg=game)
+        if game == "mahjong":
+            page.locator("#game-mahjong #options summary").click()
+            page.locator("#game-mahjong [data-rule='minutes'][data-value='10']").click()
+        elif game in ("sudoku", "marbles"):
+            page.locator(f"#game-{game} #countBox [data-n='2']").click()
+        start(page, game)
+        if game in ("sudoku", "marbles"):
+            page.locator(f"#game-{game} .act", has_text="Start").click()
+        page.wait_for_timeout(500)
+        most = [page.evaluate(SPILLED, game) for _ in range(6)]
+        check(f"{game} at {width}x{height}: the match burns inside its frame", all(not now["outside"] and now["burning"] > 200 and now["flame"] >= 22 for now in most), most[:2])
+        page.close()
+
+
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
     only = sys.argv[1:]
-    for job in (snake_is_heard_once, six_to_start, timers_tick, boards_turn, pencil_lines, cards_keep_clear, cards_pile_up, boxes_start_empty, bars_match_home, above_the_browser_bar):
+    for job in (snake_is_heard_once, six_to_start, timers_tick, boards_turn, pencil_lines, cards_keep_clear, cards_pile_up, boxes_start_empty, bars_match_home, above_the_browser_bar, flames_stay_inside):
         if not only or job.__name__ in only:
             job(browser)
 
