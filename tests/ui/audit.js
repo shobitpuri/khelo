@@ -27,6 +27,7 @@
   }
 
   function inGrid(el) {
+    if (el.closest('.cwkeys')) return true;
     const parent = el.parentNode;
     if (!parent || !parent.children) return false;
     const kids = [...parent.children];

@@ -1,6 +1,6 @@
 # Games to play alone, and together
 
-**Agreed with the owner on 26 and 27 December 2026.** Indoor games only: no Snake, falling blocks or brick breaker. No Carrom.
+**Agreed with the owner on 26 and 27 December 2026.** Indoor games only: no Snake, falling blocks or brick breaker. No Carrom, and no Memory: it was built and taken out.
 
 Why: Khelo had no game for one person without CPU players. Each new game is good alone and turns into a family contest.
 
@@ -12,7 +12,8 @@ Why: Khelo had no game for one person without CPU players. Each new game is good
 | Solitaire | Klondike, draw 1 or 3 | 10 a card home, 5 a card turned over, 100 for finishing, a bonus for time |
 | Marble Solitaire | Jump marbles until one is left | 10 a marble, 100 for one left, 50 more in the centre, a bonus for time |
 | Sudoku | Easy, medium, hard | 10 a right number, 5 off for a wrong one, 100 for finishing, a bonus for time |
-| Memory | Fewest tries | 1 a pair, most pairs win. Everyone shares one table and takes turns |
+| Queens | One queen in every row, column and colour, 6 to 9 squares each way, always one answer | 10 a queen in nobody's way, 100 for finishing, a bonus for time. Help costs 10 |
+| Crossword | 8, 12 or 16 crossing words, new every time | 10 a right word, 100 for finishing, a bonus for time. A check or a letter costs 5 |
 | Hangman | Words until you miss one | As before |
 
 ## Alone
@@ -24,7 +25,7 @@ No opponents and no time limit. A clock counts up. The device remembers the best
 - **Own devices:** the same challenge for everyone, at the same time, against a burning match. You see everyone's points, never their board. The big screen shows how far everybody is.
 - **One screen:** in turns, each with a fresh challenge of the same kind, because the others watched yours. Between turns: "Bittu, beat 420".
 - 1, 3 or 5 rounds. The most points win.
-- No CPU players, except in Memory and Hangman. Someone who leaves the room stops playing.
+- No CPU players, except in Hangman. Someone who leaves the room stops playing.
 
 ## How it is built
 

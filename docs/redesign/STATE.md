@@ -19,7 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-4.2.0 is on `main` (27 December), with 27 games, themes, fonts and Settings. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
+4.3.0 is on `main` (27 December), with 28 games, themes, fonts and Settings. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
 
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
@@ -28,8 +28,8 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - **Play everything** (and say if poker needs a chip sound of its own), on a phone, a laptop and the TV, and with friends far away. The TV question (3.3.0) has not been tried on a real TV yet: ask for the make and year.
 - **Five games they asked for on 24 December.** Rules not found, or sources disagree, so not built: Patte pe Patta, Open Seep and Bichaan (no written rules), American Speed (no game by that name; is it plain Speed?), Rummy 21 (sources disagree on scoring). Bhabhi is the same game as our Donkey, almost rule for rule: ask if they want anything different.
 - **Try the themes and fonts** (4.1.0) on a phone, a laptop and the TV, and say what looks off.
-- **Ideas from friends, not decided, don't build yet:** Pinball, Queens and Crossword; and whether the default names (Chachu and the others) should stay.
-- **Try the six games for one** (4.2.0): Mahjong Tiles, Solitaire, Memory, Marble Solitaire, Sudoku, and Hangman alone. Also together.
+- **Ideas from friends, not decided, don't build yet:** Pinball; and whether the default names (Chachu and the others) should stay.
+- **Try the games for one:** Mahjong Tiles with its real tiles, Queens, Crossword, Solitaire, Marble Solitaire, Sudoku, and Hangman alone. Also together.
 
 ## The owner's bar
 
@@ -62,9 +62,11 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Tokens in Ludo, Snakes & Ladders and Business walk by themselves, but slowly: about 0.28 s a square, landing with a tap (`shared/hop.js`) | They said the old speed was way too fast (26 December) |
 | The matchbox on Home is flat: only the label, with an even paper edge and no striking strip. The tray shows when it opens | They looked at both and prefer flat (26 December) |
 | With a game in progress, Home shows Continue, New game and Play together. The old game is only lost when the new one starts | Nobody should have to continue first (26 December) |
-| Three themes: Matchbox (today's), Kulfi (soft and light), Slate (dark). Each has its own font: Painted, Round, Clean. Players can also pick Arial, Segoe or Easy to read, and one colour for all games | Some players find the colours too bold and the lettering hard to like; the owner likes them (27 December) |
+| Three themes: Matchbox (today's), Kulfi (soft and light), Slate (dark). Each has its own font: Painted, Round, Clean. Players can also pick Arial, Segoe or Easy to read | Some players find the colours too bold and the lettering hard to like; the owner likes them (27 December) |
 | Games to play alone have no CPU players. Together: the same challenge at once on own devices, in turns with a fresh one on one screen, most points win | Their idea was turns and points; the rest was left to us (27 December) |
 | Home on a phone is a box or a list, and the button for it stays on Home, not in Settings | Nobody would look for it in Settings (27 December) |
+| Real assets, never stand-ins: Mahjong uses the full 42 tiles drawn by Cangjie6 (CC BY-SA 4.0, credited in the rules) | They saw made-up tiles and borrowed pictures and called it a shortcut (27 December) |
+| Queens and Crossword, with our own clues (`crossword/clues.js`) | A friend's ideas, which they then asked for |
 | Little details matter: cards pile up, pencil lines are drawn, boards turn, the table never changes size | These make the experience |
 | Poker (Texas Hold'em) and Teen Patti use play chips, never money. Pagat's rules | They asked for both on 25 December |
 | One sound switch per device, shared by Home, every game and the big screen (`shared/mute.js`). M toggles it. Guests start quiet until they choose. The host can mute the big screen | So people can mute as they please |
@@ -90,6 +92,9 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Matchbox handling and shaking, match strikes, dhol for wins, tabla, cheering, rocket, sparkler, crackers, party popper, coins, pots and pans, applause, and six symphony finales (Musopen) | Passed over by ear |
 | Keeping the host's phone as the brain, with direct connections between phones | A bandage on a design that can't do what they want |
 | Carrom | They said no when it was suggested |
+| Memory | Not needed; built on 27 December and taken out the same day |
+| One colour for all games, in Settings | They want the colours varied |
+| Marbles that jump by themselves when tapped | Felt wild. A tap shows where it can go |
 | Video games (Snake, falling blocks, brick breaker) | Khelo stays with indoor games: boards, cards, pen and paper (26 December) |
 | Sections on the menu | From the first live test, before the redesign |
 
@@ -121,6 +126,8 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 
 ## Traps
 
+- A piece placed with `translate` must not be animated with `translate`: it flies off. `shake()` moves what is inside.
+- Taking a game out: rooms saved while playing it still come back. `tests/server/old_rooms.mjs`.
 - Raise an engine's `version` whenever its saved state changes shape: running games survive updates now.
 - Test rooms with delay: `tests/online/real_net.py` adds a slow line and cuts it. A sound that belongs to a banner goes with the banner's event, never before it.
 - A phone's keyboard shrinks the page on Android, which looks like a sideways phone. `app/keyboard.js` keeps the shape: use `:host(.typing)`, `--full` and `--keyboard`, and `@container play` instead of `@media` in games. `tests/online/keyboard.py` checks every place you can type.

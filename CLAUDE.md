@@ -1,6 +1,6 @@
 # Khelo
 
-Family games web app: 27 games, played on one screen, in **big picture mode** (a TV or laptop shows the live board and phones are the controllers), or **on our phones** (no TV: one phone hosts, everyone plays on their own phone). No accounts, no ads, no build step. Live at https://khelo.shobitpuri.com on the owner's Kubernetes homelab behind Cloudflare.
+Family games web app: 28 games, played on one screen, in **big picture mode** (a TV or laptop shows the live board and phones are the controllers), or **on our phones** (no TV: one phone hosts, everyone plays on their own phone). No accounts, no ads, no build step. Live at https://khelo.shobitpuri.com on the owner's Kubernetes homelab behind Cloudflare.
 
 Read `HANDOVER.md` for product decisions and history, `DEPLOY.md` for shipping.
 
@@ -43,7 +43,7 @@ web/
     bigscreen.js        asks a TV whether to start big picture mode; arrows.js moves the focus with a TV remote
     labels.js           LABELS: colour and drawing per game; labelArt(id)
     themes.css          every colour and font by name, for each theme
-    look.js             this device's theme, font and colour; labelColour(id); settings.js, settings.css: the page
+    look.js             this device's theme and font; settings.js, settings.css: the page
     sheets.js, about.js  dressSheets(root, id): the setup box, rules and results around every game's own fields
     base.css, fonts.css
     splash.css          splash screen: the page stays hidden (html.booting) until the server check and fonts are ready
@@ -84,7 +84,7 @@ web/
 Games by kind:
 
 - **Classic** (own markup and flow): ludo, snakes, business, chess, partychess, wordtiles, checkers, connect4.
-- **Alone or together** (kit, with a board of your own): mahjong, solitaire, memory, marbles, sudoku. Hangman can be played alone too.
+- **Alone or together** (kit, with a board of your own): mahjong, solitaire, marbles, sudoku, queens, crossword. Hangman can be played alone too.
 - **Kit** (`createKit`): clash, bluff, donkey, tambola, seep, teendopaanch, teenpatti, poker, npat, tictactoe, rmcs, dots, hangman, atlas.
 
 ## Contracts
@@ -166,12 +166,11 @@ The look is Indian matchbox labels; the design is `docs/superpowers/specs/2026-1
 
 ### Themes and fonts
 
-Every player picks a theme (Matchbox, Kulfi, Slate), a font and colours under Settings, for their device only (`khelo-look` in localStorage). `index.html` puts `data-theme` and `data-font` on the page before the first paint.
+Every player picks a theme (Matchbox, Kulfi, Slate) and a font under Settings, for their device only (`khelo-look` in localStorage). `index.html` puts `data-theme` and `data-font` on the page before the first paint.
 
 - Never write a shared colour as a hex value, in CSS, JS or an engine: use its name from `themes.css`, like `var(--ink)` or `var(--p-red)`. A new colour gets a name and a value in all three themes. `tests/engine/themes.mjs` checks this, and that text is easy to read.
 - `--ink` on `--paper` flips in Slate. Text on gold is `--on-gold`, on red `--on-red`, on a page `--on-field`. Outlines are `--line`. Things lying on the table (cards, chess pieces, drawings, QR codes) keep dark on light: `--crd-*`, `--piece-*`, `.art`, `--qr-*`.
 - Fonts: `var(--text)` and `font:var(--display-weight) 2em/1 var(--display)`. Never name a font.
-- A game's label colour comes from `labelColour(id)`, not from `LABELS`: a player may want one colour for all.
 - To see a theme, open Settings. To audit one: `KHELO_LOOK='{"theme":"slate","font":"clean"}' python3 tests/ui/layout_audit.py ludo`.
 
 ### Shared widgets
@@ -206,6 +205,7 @@ Without `STORE_URL`, rooms live in one server's memory: keep one replica, and a 
 ## Conventions
 
 - The owner's coding style, always: simple, readable code like a senior engineer writes. One step per line. Small functions named for intent. Use built-in features before custom code. No comments unless a non-obvious why needs one line of at most 7 words. Long flags in scripts. Match the existing style and keep diffs small.
+- **No stand-ins.** A thing with a well-known look (Mahjong tiles, pieces, cards) uses a real, freely licensed set, credited on the game's rules page. Never a home-made or borrowed replacement. If nothing free exists, ask.
 - New pure logic (rules, AI, data) goes in its own module next to the game, with no DOM access.
 - Shared helpers live in `games/shared/`. Don't copy them into games.
 - Never use `document.*` inside a game except `createElement` and the keydown listener; use `root`.

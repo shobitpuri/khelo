@@ -73,7 +73,6 @@ def run(browser, chosen):
             audit(page, f"list-{size}", results)
         page.goto(BASE + "/#settings")
         page.wait_for_selector(".setfonts button")
-        page.click(".setcolours button:last-child")
         audit(page, f"settings-{size}", results)
         page.close()
         for game in chosen:

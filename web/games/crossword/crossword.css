@@ -32,7 +32,7 @@
   .cwclue{grid-area:clue}
   .cwkeys{display:none}
   .cwlist{display:block;grid-area:list;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-  .cwlist h3{margin:.2em 0;font-size:1em;font-weight:800}
+  .cwlist h3{margin:.2em 0 .6em;font-size:1em;font-weight:800}
   .cwlist ol{margin:0 0 .5em;padding:0;list-style:none}
   .cwlist button{width:100%;min-height:2.2em;padding:.25em .5em;border:0;border-radius:6px;background:none;color:inherit;font:600 1em/1.2 var(--text);text-align:left;cursor:pointer}
   .cwlist .now{background:var(--glow)}
