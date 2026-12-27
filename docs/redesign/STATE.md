@@ -19,7 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-4.4.0 is on `main` (27 December), with 29 games, themes, fonts and Settings. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
+4.5.0 is on `main` (27 December), with 29 games, themes, fonts and Settings. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
 
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
@@ -73,6 +73,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Home's tabs are kinds of games: All, Board, Cards, Paper (pen and paper), Puzzles. Solitaire is under two | They said the old ones, by number of players, didn't make sense (27 December). Each game says how many can play |
 | Mahjong: a pair always looks exactly the same. A game uses one flower and one season picture, four times each | In the real rules any flower matches any flower. They saw that as a bug (27 December) |
 | Mahjong has a time limit option: none (the default), 10 or 15 minutes, alone and together | They asked (27 December). `limit` in a challenge gives any other puzzle the same |
+| Mahjong layouts: 15 shapes of our own (`mahjong/layouts.js`), chosen from pictures. After changing one, run `node tools/mahjong_pictures.mjs` | They asked, showing another site's list (27 December). Picture themes (jungle, pirates, stone age) come next, with real artwork only |
 | Little details matter: cards pile up, pencil lines are drawn, boards turn, the table never changes size | These make the experience |
 | Poker (Texas Hold'em) and Teen Patti use play chips, never money. Pagat's rules | They asked for both on 25 December |
 | One sound switch per device, shared by Home, every game and the big screen (`shared/mute.js`). M toggles it. Guests start quiet until they choose. The host can mute the big screen | So people can mute as they please |
