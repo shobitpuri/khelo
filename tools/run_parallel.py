@@ -42,6 +42,7 @@ def all_jobs():
     for n in range(5):
         jobs[f"layout_audit-{n}"] = python("ui/layout_audit", *GAMES[n::5])
     jobs["layout_kulfi"] = audit_in("kulfi", "round", "ludo", "business", "poker", "npat", "sudoku", "solitaire")
+    jobs["layout_easy"] = audit_in("matchbox", "easy", "ludo", "business", "bluff", "npat", "tippy", "crossword", "hangman")
     jobs["layout_slate"] = audit_in("slate", "clean", "snakes", "chess", "teenpatti", "wordtiles", "mahjong", "queens", "crossword", "tippy")
     for n in range(3):
         jobs[f"new_games_online-{n}"] = python("online/new_games_online", *PARTY[n::3])
@@ -57,7 +58,7 @@ def all_jobs():
         jobs[f"solo-{section}"] = python("offline/solo", section)
     jobs["solo_rooms"] = python("online/solo_rooms")
     jobs["tippy_rooms"] = python("online/tippy_rooms")
-    for section in ("choosing", "no_flash", "broken_storage", "by_keys", "fits", "box_or_list"):
+    for section in ("choosing", "no_flash", "broken_storage", "by_keys", "fits", "box_or_list", "fonts_differ"):
         jobs[f"looks-{section}"] = python("offline/looks", section)
     for section in ("looks", "rules", "results"):
         jobs[f"setup-{section}"] = python("offline/setup", section)

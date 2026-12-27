@@ -75,6 +75,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Mahjong has a time limit option: none (the default), 10 or 15 minutes, alone and together | They asked (27 December). `limit` in a challenge gives any other puzzle the same |
 | Mahjong layouts: 15 shapes of our own (`mahjong/layouts.js`), chosen from pictures. After changing one, run `node tools/mahjong_pictures.mjs` | They asked, showing another site's list (27 December). |
 | Mahjong themes: Classic, Jungle, Pirates, Stone Age, 36 pictures each (`mahjong/themes.js`), from Microsoft's Fluent Emoji (MIT, notice in `mahjong/themes/LICENSE.txt`) on Cangjie6's blank tiles. Lookalikes left out | They asked, and agreed to that source (27 December) |
+| Clean: Josefin Sans titles with Poppins text. Easy to read: Literata, a book font. They replace Poppins and Lexend | Those two looked the same, and like Arial (27 December). `looks.py fonts_differ` measures it |
 | Little details matter: cards pile up, pencil lines are drawn, boards turn, the table never changes size | These make the experience |
 | Poker (Texas Hold'em) and Teen Patti use play chips, never money. Pagat's rules | They asked for both on 25 December |
 | One sound switch per device, shared by Home, every game and the big screen (`shared/mute.js`). M toggles it. Guests start quiet until they choose. The host can mute the big screen | So people can mute as they please |

@@ -103,6 +103,34 @@ def fits(browser):
         page.close()
 
 
+ALIKE = """async () => {
+  const fonts = [...document.querySelectorAll('.setfonts b')];
+  await Promise.all(fonts.map(el => document.fonts.load(getComputedStyle(el).font, 'Khelo')));
+  const drawn = fonts.map(el => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 300;
+    canvas.height = 120;
+    const pen = canvas.getContext('2d', { willReadFrequently: true });
+    const { fontWeight, fontFamily } = getComputedStyle(el);
+    pen.font = `${fontWeight} 80px ${fontFamily}`;
+    const box = pen.measureText('Khelo');
+    pen.scale(300 / (box.actualBoundingBoxRight + box.actualBoundingBoxLeft), 120 / box.actualBoundingBoxAscent);
+    pen.fillText('Khelo', box.actualBoundingBoxLeft, box.actualBoundingBoxAscent);
+    return [el.dataset.font, [...pen.getImageData(0, 0, 300, 120).data].filter((_, i) => i % 4 === 3).map(alpha => alpha > 127)];
+  });
+  const pairs = drawn.flatMap(([a, one], i) => drawn.slice(i + 1).map(([b, two]) => [`${a} ${b}`, one.filter((ink, k) => ink !== two[k]).length / one.filter((ink, k) => ink || two[k]).length]));
+  return pairs.map(([names, part]) => [names, Math.round(part * 100)]).sort((a, b) => a[1] - b[1]);
+}"""
+
+
+def fonts_differ(browser):
+    page = open_page(browser, "/#settings")
+    page.wait_for_selector(".setfonts b")
+    pairs = [pair for pair in page.evaluate(ALIKE) if {"clean", "easy"} & set(pair[0].split())]
+    check("Clean and Easy to read look like no other font", pairs[0][1] >= 30, pairs[:4])
+    page.close()
+
+
 def box_or_list(browser):
     page = open_page(browser)
     check("the button is on Home, not in Settings", page.is_visible("#layout") and "List" in page.text_content("#layout"))
@@ -159,7 +187,7 @@ def box_or_list(browser):
     wide.close()
 
 
-SECTIONS = {"choosing": choosing, "no_flash": no_flash, "broken_storage": broken_storage, "by_keys": by_keys, "fits": fits, "box_or_list": box_or_list}
+SECTIONS = {"choosing": choosing, "no_flash": no_flash, "broken_storage": broken_storage, "by_keys": by_keys, "fits": fits, "box_or_list": box_or_list, "fonts_differ": fonts_differ}
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))

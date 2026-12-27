@@ -43,7 +43,7 @@
 /* --narrow makes wide letters fit small places. */
 :root,[data-font=painted]{--narrow:1;--display:Shrikhand,serif;--display-weight:400;--text:Mukta,system-ui,sans-serif;--card-text:Mukta,sans-serif}
 [data-font=round]{--display:'Baloo 2',sans-serif;--display-weight:800;--text:'Baloo 2',system-ui,sans-serif;--card-text:'Baloo 2',sans-serif}
-[data-font=clean]{--narrow:.88;--display:Poppins,sans-serif;--display-weight:700;--text:Poppins,system-ui,sans-serif;--card-text:Poppins,sans-serif}
+[data-font=clean]{--narrow:.88;--small-label:.93;--display:'Josefin Sans',Poppins,sans-serif;--display-weight:700;--text:Poppins,system-ui,sans-serif;--card-text:Poppins,sans-serif}
 [data-font=arial]{--narrow:.9;--display:Arial,Arimo,sans-serif;--display-weight:700;--text:Arial,Arimo,sans-serif;--card-text:Arial,Arimo,sans-serif}
 [data-font=segoe]{--display:'Segoe UI','Open Sans',sans-serif;--display-weight:700;--text:'Segoe UI','Open Sans',sans-serif;--card-text:'Segoe UI','Open Sans',sans-serif}
-[data-font=easy]{--narrow:.86;--display:Lexend,sans-serif;--display-weight:700;--text:Lexend,sans-serif;--card-text:Lexend,sans-serif}
+[data-font=easy]{--narrow:.86;--small-label:.9;--display:Literata,serif;--display-weight:800;--text:Literata,serif;--card-text:Literata,serif}
