@@ -166,5 +166,6 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - Browser tests can fake a notch: `Emulation.setSafeAreaInsetsOverride` (`tests/offline/notch.py`).
 - SVG with moving text is slow on TVs (8 frames a second). Paint moving things on a canvas, with letters drawn once (`tippy/model.js`: 87).
 - A new game changes every grid that shows all games: Home at each size and the big screen's lobby. Run `home-`, `room_look` and `big_on_phone`.
+- Tests once read Tambola's numbers out loud on the owner's PC: the system voice ignores the browser's mute. `speech.js` keeps quiet in a test browser (`tests/offline/quiet.py`). Never make a test that can be heard.
 - Restarting a test server ends the rooms of any test still using it. Room codes have no vowels, so they can't spell words.
 - Player colours are hard to see on label colours. Pieces always sit on paper, with an ink outline.

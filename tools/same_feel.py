@@ -18,6 +18,7 @@ WATCH = """
 window.heard = []; window.moved = []; window.covered = 0; window.spoken = 0; window.bands = 0; window.toasts = [];
 const seen = new WeakSet();
 if (window.speechSynthesis) speechSynthesis.speak = () => { window.spoken++; };
+Object.defineProperty(navigator, 'webdriver', { get: () => false });
 const nameOf = el => el.id || (typeof el.className === 'string' && el.className.split(' ')[0]) || el.tagName;
 setInterval(() => {
   for (const h of document.querySelectorAll('.gamehost')) {

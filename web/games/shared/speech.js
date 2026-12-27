@@ -1,7 +1,10 @@
 import { isMuted } from './mute.js';
 
+/* A browser run by a test never talks out loud. */
+const isTest = navigator.webdriver === true;
+
 export function sayAloud(text) {
-  if (isMuted()) return;
+  if (isTest || isMuted()) return;
   if (!('speechSynthesis' in window)) return;
   try {
     speechSynthesis.cancel();
