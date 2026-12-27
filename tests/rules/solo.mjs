@@ -5,7 +5,10 @@ import { engine as crossword } from '../../web/games/crossword/engine.js';
 import { engine as hangman } from '../../web/games/hangman/engine.js';
 import { engine as mahjong } from '../../web/games/mahjong/engine.js';
 import { kindOf, tileName } from '../../web/games/mahjong/tiles.js';
-import { LAYOUTS, deal, isFree, mix, pairsIn, spotsOf } from '../../web/games/mahjong/rules.js';
+import { LAYOUTS, sizeOf, spotsOf } from '../../web/games/mahjong/layouts.js';
+import { deal, isFree, mix, pairsIn } from '../../web/games/mahjong/rules.js';
+import { pictureOf } from '../../tools/mahjong_pictures.mjs';
+import { readFileSync } from 'node:fs';
 import { anyJump, engine as marbles, jumpsFrom } from '../../web/games/marbles/engine.js';
 import { engine as queens } from '../../web/games/queens/engine.js';
 import { clash, solutions } from '../../web/games/queens/rules.js';
@@ -21,14 +24,20 @@ const act = (engine, G, seat, action, now = T0) => engine.act(G, seat, action, a
 
 /* ---------- Mahjong Tiles ---------- */
 
-for (const count of [72, 108, 144]) {
-  const sizes = LAYOUTS[count].map(layers => spotsOf(layers).length);
-  check(`mahjong: every layout for ${count} has ${count} tiles`, sizes.every(size => size === count), sizes);
-  const bare = LAYOUTS[count].flatMap(layers => spotsOf(layers).filter((spot, _, all) => spot.z && !all.some(under => under.z === spot.z - 1 && Math.abs(under.x - spot.x) < 1 && Math.abs(under.y - spot.y) < 1)));
-  check(`mahjong: no tile of ${count} floats`, !bare.length, bare);
-  const tiles = deal(count, at(T0));
-  const faces = tiles.reduce((sum, { f }) => ({ ...sum, [kindOf(f)]: (sum[kindOf(f)] || 0) + 1 }), {});
-  check(`mahjong: ${count} tiles come in fours`, Object.values(faces).every(n => n === 4), faces);
+const near = (a, b) => Math.abs(a.x - b.x) < 1 && Math.abs(a.y - b.y) < 1;
+const under = (tile, all) => all.filter(other => other.z === tile.z - 1).reduce((sum, other) => sum + Math.max(0, 1 - Math.abs(other.x - tile.x)) * Math.max(0, 1 - Math.abs(other.y - tile.y)), 0);
+
+for (const { id, name, shapes } of LAYOUTS) {
+  const tables = shapes.map(spotsOf);
+  check(`mahjong ${name}: pairs of pairs, at most 144`, tables.every(spots => spots.length % 4 === 0 && spots.length >= 72 && spots.length <= 144 && spots.length === tables[0].length), tables.map(spots => spots.length));
+  check(`mahjong ${name}: no tile in another, and none floats`, tables.every(spots => spots.every((tile, i) => !spots.some((other, k) => k > i && other.z === tile.z && near(tile, other)) && (!tile.z || under(tile, spots) > 0.99))));
+  const faces = Object.values(Object.groupBy(deal(id, at(T0)), ({ f }) => f));
+  check(`mahjong ${name}: every tile comes in fours`, faces.every(same => same.length === 4));
+  const started = performance.now();
+  for (let k = 0; k < 20; k++) deal(id, at(T0));
+  const each = (performance.now() - started) / 20;
+  check(`mahjong ${name}: dealt quickly`, each < 150, each);
+  check(`mahjong ${name}: its picture is up to date`, readFileSync(new URL(`../../web/games/mahjong/layouts/${id}.svg`, import.meta.url), 'utf8') === pictureOf(tables.at(-1)));
 }
 
 function canClear(tiles, depth = 0) {
@@ -53,9 +62,9 @@ function canClear(tiles, depth = 0) {
   const before = G.boards[0].tiles.filter(Boolean).map(tile => tile.f).sort().join();
   act(mahjong, G, 0, { a: 'mix' });
   check('mahjong: mixing keeps the same tiles and leaves pairs', G.boards[0].tiles.filter(Boolean).map(tile => tile.f).sort().join() === before && pairsIn(G.boards[0].tiles).length > 0);
-  const odd = [72, 108, 144].flatMap(count => Array.from({ length: 40 }, () => deal(count, at(T0)))).filter(dealt => Object.values(Object.groupBy(dealt, ({ f }) => f)).some(same => same.length !== 4));
+  const odd = LAYOUTS.flatMap(({ id }) => Array.from({ length: 8 }, () => deal(id, at(T0)))).filter(dealt => Object.values(Object.groupBy(dealt, ({ f }) => f)).some(same => same.length !== 4));
   check('mahjong: every picture is there four times, so a pair looks the same', !odd.length, odd[0]);
-  const blooms = new Set(Array.from({ length: 200 }, () => deal(144, at(T0)).find(({ f }) => f >= 34 && f < 38).f));
+  const blooms = new Set(Array.from({ length: 200 }, () => deal(3, at(T0)).find(({ f }) => f >= 34 && f < 38).f));
   check('mahjong: another game, another flower', blooms.size === 4, [...blooms]);
   const old = start(mahjong, 1);
   old.boards[0].tiles = [34, 37, 38, 41, 27, null, 35, 36].map((f, k) => (f === null ? null : { x: k * 3, y: 0, z: 0, f }));
@@ -63,9 +72,9 @@ function canClear(tiles, depth = 0) {
   check('mahjong: an older game shows its pairs alike too, and can be finished', pairsIn(old.boards[0].tiles).every(([a, b]) => shown[a].f === shown[b].f) && pairsIn(old.boards[0].tiles).length === 7 && act(mahjong, old, 0, { a: 'pair', i: 0, j: 1 }) === true, shown);
   check('mahjong: every tile has its own name', new Set(Array.from({ length: 42 }, (_, f) => tileName(f))).size === 42);
   const stacked = [{ x: 1, y: 1, z: 0, f: 3 }, { x: 1, y: 1, z: 1, f: 3 }];
-  check('mahjong: two tiles on top of each other can still be cleared after mixing', !pairsIn(stacked).length && pairsIn(mix(stacked, at(T0))).length === 1);
+  check('mahjong: two tiles on top of each other can still be cleared after mixing', !pairsIn(stacked).length && pairsIn(mix(stacked, sizeOf(stacked), at(T0))).length === 1);
   let cleared = 0;
-  for (let n = 0; n < 40; n++) cleared += canClear(deal(72, at(T0)));
+  for (let n = 0; n < 40; n++) cleared += canClear(deal(1, at(T0)));
   check('mahjong: deals can be cleared', cleared > 10, cleared);
 }
 

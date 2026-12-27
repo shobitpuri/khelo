@@ -1,7 +1,7 @@
 import { createKit } from '../kit/kit.js';
 import { createPieces, shake } from '../shared/pieces.js';
 import { contestRules, contestSeat, createSolo } from '../shared/solo.js';
-import { engine } from './engine.js';
+import { engine, tableOf } from './engine.js';
 import { isFree } from './rules.js';
 import { kindOf, tileName } from './tiles.js';
 
@@ -10,8 +10,6 @@ const ACROSS = 0.83;
 const DOWN = 0.885;
 const LIFT_X = 0.11;
 const LIFT_Y = 0.085;
-const ROWS = { 72: 7, 108: 8, 144: 9 };
-const LAYERS = 3;
 
 /* The tiles are there before the table is. */
 export async function preload() {
@@ -31,6 +29,7 @@ export function mount(root, ctx) {
     options: engine.options,
     rules: `<ul>
       <li>Tap two tiles that are the same to take them away. Clear the whole table.</li>
+      <li>Choose the shape of the table under Game options.</li>
       <li>A tile is free when nothing lies on it, and its left or right side is open.</li>
       <li>Every deal can be cleared, but not every way of playing it. No pairs left? Mix the tiles.</li>
     </ul>${contestRules(['10 for each pair, 100 for clearing the table, and more the faster you are.', 'A hint costs 5, mixing costs 20.'], 'Play without a time limit, or choose 10 or 15 minutes under Game options.', 'with the time limit you chose')}
@@ -75,14 +74,15 @@ export function mount(root, ctx) {
     const { tiles } = board;
     const lying = tiles.map((tile, i) => ({ tile, i })).filter(({ tile }) => tile);
     if (picked !== null && !tiles[picked]) picked = null;
-    box.dataset.size = tiles.length;
-    const wide = 8 * ACROSS + 1 - ACROSS + LAYERS * LIFT_X;
-    const tall = ROWS[tiles.length] * DOWN + 1 - DOWN + LAYERS * LIFT_Y;
+    const table = tableOf(board);
+    const layers = table.high - 1;
+    const wide = table.wide * ACROSS + 1 - ACROSS + layers * LIFT_X;
+    const tall = table.tall * DOWN + 1 - DOWN + layers * LIFT_Y;
     box.style.setProperty('--wide', wide);
     box.style.setProperty('--tall', tall);
     pieces.show(lying.map(({ tile, i }) => ({
       key: i,
-      x: `${((tile.x * ACROSS + (LAYERS - tile.z) * LIFT_X) / wide) * 100}%`,
+      x: `${((tile.x * ACROSS + (layers - tile.z) * LIFT_X) / wide) * 100}%`,
       y: `${((tile.y * DOWN + tile.z * LIFT_Y) / tall) * 100}%`,
       z: tile.z * 200 - Math.round(tile.y * 10) + Math.round(tile.x) + 100,
       html: `<span style="--x:${tile.f % 7};--y:${Math.floor(tile.f / 7)}"></span>`,

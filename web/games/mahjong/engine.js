@@ -1,4 +1,5 @@
 import { createContest } from '../shared/contest.js';
+import { LAYOUTS, layoutOf, sizeOf, spotsOf } from './layouts.js';
 import { deal, isFree, mix, pairsIn } from './rules.js';
 import { alike, kindOf } from './tiles.js';
 
@@ -7,9 +8,16 @@ import { alike, kindOf } from './tiles.js';
 const PAIR = 10;
 const HINT = 5;
 const MIX = 20;
-const MINUTES = { 72: 5, 108: 8, 144: 10 };
+const SECONDS_EACH = 4.2;
+const SURPRISE = 99;
+const USUAL_COUNT = 100;
+/* The tables of 8 tiles wide from before there were layouts. */
+const ROWS_BEFORE = { 72: 7, 108: 8, 144: 9 };
 
-const sizeOf = rules => rules.tiles || 72;
+const countOf = layout => spotsOf(layout.shapes[0]).length;
+const chosen = rules => LAYOUTS.find(({ id }) => id === rules.layout);
+const picture = id => `games/mahjong/layouts/${id}.svg`;
+export const tableOf = board => board.table || { wide: 8, tall: ROWS_BEFORE[board.tiles.length] || 9, high: 4 };
 const leftIn = board => board.tiles.filter(Boolean).length;
 const matched = board => (board.tiles.length - leftIn(board)) / 2;
 
@@ -35,7 +43,7 @@ function hint(board) {
 
 function shuffle(board, tools) {
   tools.race();
-  board.tiles = mix(board.tiles, tools);
+  board.tiles = mix(board.tiles, tableOf(board), tools);
   board.hint = [];
   board.mixes += 1;
   tools.step({ sound: 'card' });
@@ -45,12 +53,16 @@ function shuffle(board, tools) {
 export const engine = createContest({
   start: 'Tap two tiles that match.',
   options: [
-    { key: 'tiles', label: 'Tiles', sub: 'How many to clear', choices: [['72', 72], ['108', 108], ['144', 144]], value: 72 },
+    { key: 'layout', label: 'Layout', choices: [...LAYOUTS.map(layout => [layout.name, layout.id, { picture: picture(layout.id), note: `${countOf(layout)} tiles` }]), ['Surprise', SURPRISE, { picture: picture('surprise'), note: 'Any of them' }]], value: 1 },
     { key: 'minutes', label: 'Time limit', sub: 'For each table', choices: [['No limit', 0], ['10 min', 10], ['15 min', 15]], value: 0 }
   ],
-  seconds: rules => MINUTES[sizeOf(rules)] * 60,
+  seconds: rules => Math.round((chosen(rules) ? countOf(chosen(rules)) : USUAL_COUNT) * SECONDS_EACH),
   limit: rules => ([10, 15].includes(rules.minutes) ? rules.minutes : 0),
-  deal: (rules, tools) => ({ tiles: deal(sizeOf(rules), tools), hint: [], hints: 0, mixes: 0 }),
+  deal(rules, tools) {
+    const layout = rules.layout === SURPRISE ? LAYOUTS[tools.below(LAYOUTS.length)] : layoutOf(rules.layout);
+    const tiles = deal(layout.id, tools);
+    return { tiles, table: sizeOf(tiles), hint: [], hints: 0, mixes: 0 };
+  },
 
   act(board, { a, i, j }, tools) {
     if (a === 'pair') return pair(board, i, j, tools);
@@ -68,5 +80,5 @@ export const engine = createContest({
     return [{ label: 'Hint', alt: true, off: stuck || board.hint.length > 0, act: { a: 'hint' } }, { label: 'Mix', alt: !stuck, act: { a: 'mix' } }];
   },
   ending: (board, cleared, time) => (cleared ? `All ${board.tiles.length} tiles cleared in ${time}.` : `${leftIn(board)} tiles were left.`),
-  best: G => ({ key: `${sizeOf(G.rules)}`, value: G.totals[0], text: `${G.totals[0]} points` })
+  best: G => ({ key: chosen(G.rules) ? chosen(G.rules).name : 'Surprise', value: G.totals[0], text: `${G.totals[0]} points` })
 });

@@ -92,6 +92,25 @@ def mahjong(browser):
     page.close()
 
 
+def layouts(browser):
+    page = open_game(browser, "mahjong")
+    again = lambda: (page.locator("#game-mahjong #newBtn").click(), page.locator("#game-mahjong #askBtns button").first.click())
+    again()
+    page.locator("#game-mahjong #options summary").click()
+    page.wait_for_timeout(300)
+    choices = page.locator("#game-mahjong [data-rule='layout']")
+    page.wait_for_function("[...document.getElementById('game-mahjong').shadowRoot.querySelectorAll('.pictures img')].slice(0, 6).every(image => image.complete && image.naturalWidth)")
+    check("layouts: a picture for each, with its name and tiles", choices.count() == 16 and "Kite" in choices.nth(6).inner_text() and "88 tiles" in choices.nth(6).inner_text(), choices.count())
+    for layout, tiles in ((7, 88), (4, 144), (99, 0)):
+        page.locator(f"#game-mahjong [data-rule='layout'][data-value='{layout}']").click()
+        page.locator("#game-mahjong #setup .primary").click()
+        page.wait_for_timeout(500)
+        shown = page.evaluate("""(() => { const r = document.getElementById('game-mahjong').shadowRoot, stage = r.querySelector('.sostage').getBoundingClientRect(); const all = [...r.querySelectorAll('.mj:not(.gone)')].map(el => el.getBoundingClientRect()); return { count: all.length, out: all.filter(t => t.left < stage.left - 2 || t.right > stage.right + 2 || t.top < stage.top - 2 || t.bottom > stage.bottom + 2).length, wide: Math.round(Math.max(...all.map(t => t.right)) - Math.min(...all.map(t => t.left))), stage: Math.round(stage.width) }; })()""")
+        check(f"layouts: {layout} lies on the table, all of it", not shown["out"] and (not tiles or shown["count"] == tiles) and shown["count"] >= 72 and shown["wide"] > shown["stage"] * .6, shown)
+        again()
+    page.close()
+
+
 def time_limit(browser):
     page = open_game(browser, "mahjong")
     clock = lambda: page.inner_text("#game-mahjong .soclock")
@@ -450,7 +469,7 @@ def tippy(browser):
     page.close()
 
 
-SECTIONS = {"mahjong": mahjong, "time_limit": time_limit, "marbles": marbles, "sudoku": sudoku, "solitaire": solitaire, "queens": queens, "crossword": crossword, "tippy": tippy, "hangman": hangman, "best": best, "goes_on": goes_on, "in_turns": in_turns}
+SECTIONS = {"mahjong": mahjong, "time_limit": time_limit, "layouts": layouts, "marbles": marbles, "sudoku": sudoku, "solitaire": solitaire, "queens": queens, "crossword": crossword, "tippy": tippy, "hangman": hangman, "best": best, "goes_on": goes_on, "in_turns": in_turns}
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))

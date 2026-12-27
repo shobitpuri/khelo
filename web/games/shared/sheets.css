@@ -20,6 +20,12 @@
 .seg button,.kind button{min-height:44px;padding:0 .3em;border:0;background:none;color:var(--ink);font-size:1.05em;font-weight:700;line-height:1.1}
 .seg button[aria-pressed=true],.kind button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .seg button:focus-visible,.kind button:focus-visible{outline-color:var(--gold);outline-offset:-4px}
+.pictures{display:grid;grid-template-columns:repeat(auto-fill,minmax(5.6em,1fr));gap:.45em}
+.pictures button{display:grid;justify-items:center;gap:.1em;min-width:0;padding:.3em .2em .4em;border:3px solid var(--line);border-radius:6px;background:var(--paper-2);color:var(--ink);font:inherit;line-height:1.15;cursor:pointer}
+.pictures img{display:block;width:100%;height:auto;aspect-ratio:1}
+.pictures b{font-size:max(14px,.92em);font-weight:700}
+.pictures small{font-size:max(12px,.78em);font-weight:600}
+.pictures [aria-pressed=true]{background:var(--gold);color:var(--on-gold)}
 .field{margin:0 0 1em;padding:0;border:0}
 .field legend{padding:0 0 .3em;font-weight:700}
 .tg{display:flex;align-items:center;justify-content:space-between;gap:1em;min-height:44px;margin:0 0 .8em}

@@ -154,9 +154,16 @@ export function createKit(root, ctx, { engine, GAME, STORE_KEY, renderCenter, dr
     return rules;
   }
 
+  /* A choice may have a picture and a note: [label, value, { picture, note }]. */
+  function choicesHtml({ key, choices }, value) {
+    const attributes = each => `type="button" data-rule="${key}" data-value="${each}" aria-pressed="${value === each}"`;
+    if (choices[0][2]) return `<div class="pictures">${choices.map(([label, each, { picture, note }]) => `<button ${attributes(each)}><img src="${picture}" alt="" loading="lazy"><b>${esc(label)}</b><small>${esc(note)}</small></button>`).join('')}</div>`;
+    return `<div class="seg" style="grid-template-columns:repeat(${choices.length},1fr)">${choices.map(([label, each]) => `<button ${attributes(each)}>${esc(label)}</button>`).join('')}</div>`;
+  }
+
   function renderOptions() {
     const rules = setupRules();
-    $('optionsBox').innerHTML = (GAME.options || []).map(o => `<fieldset class="field"><legend>${esc(o.label)}</legend><div class="seg" style="grid-template-columns:repeat(${o.choices.length},1fr)">${o.choices.map(([label, value]) => `<button type="button" data-rule="${o.key}" data-value="${value}" aria-pressed="${rules[o.key] === value}">${esc(label)}</button>`).join('')}</div></fieldset>`).join('');
+    $('optionsBox').innerHTML = (GAME.options || []).map(option => `<fieldset class="field"><legend>${esc(option.label)}</legend>${choicesHtml(option, rules[option.key])}</fieldset>`).join('');
   }
 
   function visibleSeats() {

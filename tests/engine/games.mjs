@@ -29,7 +29,7 @@ const solitaireTries = () => [{ a: 'draw' }, { a: 'draw' }, { a: 'undo' }, { a: 
 const sudokuTries = board => board.cells.flatMap((n, i) => (n && !board.wrong[i] ? [] : [{ a: 'put', i, n: board.answer[i] }, { a: 'put', i, n: 1 + i % 9 }, { a: 'note', i, n: 5 }, { a: 'clear', i }])).concat({ a: 'help', i: 40 });
 
 const GAMES = {
-  mahjong: contest(board => [...pairsIn(board.tiles).map(([i, j]) => ({ a: 'pair', i, j })), { a: 'hint' }, { a: 'mix' }], { rules: seed => ({ tiles: [72, 108, 144][seed % 3], rounds: [1, 3][seed % 2] }) }),
+  mahjong: contest(board => [...pairsIn(board.tiles).map(([i, j]) => ({ a: 'pair', i, j })), { a: 'hint' }, { a: 'mix' }], { rules: seed => ({ layout: seed % 17 || 99, rounds: [1, 3][seed % 2] }) }),
   solitaire: contest(solitaireTries, { rules: seed => ({ draw: seed % 2 ? 1 : 3, rounds: 1 }) }),
   marbles: contest(board => board.holes.flatMap((_, from) => jumpsFrom(board, from).map(to => ({ a: 'jump', from, to }))).concat({ a: 'undo' }), { rules: seed => ({ start: 1 + seed % 3, rounds: 3 }) }),
   queens: contest(board => board.marks.flatMap((mark, i) => [{ a: 'set', i, mark: (mark + 1) % 3 }]).concat(board.answer.map(i => ({ a: 'set', i, mark: 2 })), { a: 'cross', squares: [0, 1, 2, 9] }, { a: 'clear' }, { a: 'help' }), { rules: seed => ({ size: 6 + seed % 4, rounds: 1 }) }),

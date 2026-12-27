@@ -144,6 +144,12 @@
 .phstep button{width:48px;height:48px;padding:0;border:3px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font-size:26px;font-weight:800;line-height:1}
 .phstep button:disabled{border-color:var(--faint);color:var(--faint-3)}
 .phstep output{min-width:36px;font-size:24px;font-weight:800;text-align:center}
+.pictures{margin-bottom:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(5.6em,1fr));gap:.45em}
+.pictures button{display:grid;justify-items:center;gap:.1em;min-width:0;padding:.3em .2em .4em;border:3px solid var(--line);border-radius:6px;background:var(--paper-2);color:var(--ink);font:inherit;line-height:1.15;cursor:pointer}
+.pictures img{display:block;width:100%;height:auto;aspect-ratio:1}
+.pictures b{font-size:max(14px,.92em);font-weight:700}
+.pictures small{font-size:max(12px,.78em);font-weight:600}
+.pictures [aria-pressed=true]{background:var(--gold);color:var(--on-gold)}
 .phseg{display:flex;margin-bottom:12px;border:3px solid var(--line);border-radius:6px;overflow:hidden}
 .phseg button{flex:1;min-height:44px;padding:0 6px;border:0;background:var(--paper);color:var(--ink);font-size:16px;font-weight:700}
 .phseg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
