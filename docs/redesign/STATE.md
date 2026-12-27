@@ -123,7 +123,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - Set up a Git Bash shell: `. tools/env.sh`. Start or restart the server on 8080: `sh tools/serve.sh`. Windows has no SIGHUP, so restart after changing `web/`.
 - Full suite, side by side, about 8 minutes: `python3 tools/run_parallel.py`. Part of it: `python3 tools/run_parallel.py parts labels`. Run the full one before handing over a step.
 - Phone on the same Wi-Fi: this PC's address, port 8080 (`ipconfig` shows it).
-- Last full run: 27 December, for 4.3.1: 156 of 178, then the cause fixed and every failed job rerun and passed.
+- Last full run: 177 of 178 on 27 December, for 4.3.2; the last one (Snakes in a room) then fixed and passed. A game running on this PC takes 8 cores and makes timing tests slip: check with Task Manager before blaming the code.
 
 ## Traps
 

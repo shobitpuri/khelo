@@ -109,7 +109,7 @@ function online({ delay = 40, refuse = false } = {}) {
   const { screens } = online();
   await wait(60);
   screens[0].act({ a: 'add', n: 1 });
-  await wait(88);
+  while (!screens[1].busy()) await wait(1);
   check('a tap while a move is still being shown is kept', screens[1].act({ a: 'add', n: 2 }) !== false);
   await wait(250);
   check('and counts as soon as it can', screens[0].game.sum === 3, screens[0].game);
