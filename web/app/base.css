@@ -3,7 +3,7 @@
 @supports (height:100svh){:root{--screen:min(100svh,var(--seen,100svh));--below:calc(100dvh - var(--screen))}}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--backdrop);-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{margin:0;min-height:100vh;background:var(--backdrop);color:var(--on-field);font:500 16px/1.4 var(--text);overflow-x:clip}
+body{margin:0;min-height:var(--screen);background:var(--backdrop);color:var(--on-field);font:500 16px/1.4 var(--text);overflow-x:clip}
 :focus-visible{outline:3px solid var(--gold);outline-offset:4px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .gamehost[hidden]{display:none}

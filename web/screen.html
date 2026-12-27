@@ -24,9 +24,11 @@ function height(value) {
   el.remove();
   return px;
 }
+let first = 0;
 function show() {
   const view = window.visualViewport || {};
-  const rows = { inner: innerHeight, visual: Math.round(view.height), page: document.documentElement.clientHeight, svh: height('100svh'), dvh: height('100dvh'), lvh: height('100lvh'), 'safe bottom': height('env(safe-area-inset-bottom)'), screen: screen.height, outer: outerHeight, brave: 'brave' in navigator };
+  first = first || innerHeight;
+  const rows = { 'at the start': first, inner: innerHeight, visual: Math.round(view.height), page: document.documentElement.clientHeight, svh: height('100svh'), dvh: height('100dvh'), lvh: height('100lvh'), 'safe bottom': height('env(safe-area-inset-bottom)'), screen: screen.height, outer: outerHeight, brave: 'brave' in navigator };
   document.getElementById('numbers').textContent = Object.entries(rows).map(([name, value]) => `${name}: ${value}`).join('\n');
   document.getElementById('lines').innerHTML = Array.from({ length: 13 }, (_, k) => `<i style="bottom:${k * 10}px">${k * 10}</i>`).join('');
 }

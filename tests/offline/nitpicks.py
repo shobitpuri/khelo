@@ -183,10 +183,10 @@ LOWEST = '''() => {
 
 
 def above_the_browser_bar(browser):
-    """Brave covers the bottom of the page with its own bar and reports nothing."""
+    """Everything follows the height that can be seen, and Home itself never scrolls."""
     height, bar = 803, 72
     page = browser.new_context(viewport={"width": 412, "height": height}, has_touch=True, is_mobile=True).new_page()
-    page.add_init_script("Object.defineProperty(navigator, 'brave', { value: {} })")
+    page.add_init_script(f"Object.defineProperty(VisualViewport.prototype, 'height', {{ get: () => {height - bar} }})")
 
     def clear(name):
         page.wait_for_timeout(700)
@@ -200,6 +200,9 @@ def above_the_browser_bar(browser):
 
     show("/")
     clear("Home")
+    behind = page.evaluate("document.body.getBoundingClientRect().bottom")
+    ends = page.evaluate("document.getElementById('menu').getBoundingClientRect().bottom")
+    check("Home fills what can be seen, and no more", ends == behind == height - bar, [ends, behind])
     page.tap("#layout")
     clear("Home as a list")
     page.tap("#together")
@@ -228,6 +231,14 @@ def above_the_browser_bar(browser):
     page.wait_for_selector(".gamehost.device .sugrid", timeout=15000)
     clear("In a room")
     page.close()
+    whole = browser.new_context(viewport={"width": 412, "height": 730}, has_touch=True, is_mobile=True).new_page()
+    whole.add_init_script("Object.defineProperty(navigator, 'brave', { value: {} })")
+    whole.goto(BASE + "/")
+    whole.wait_for_function("document.getElementById('splash').hidden")
+    whole.wait_for_timeout(300)
+    ends = whole.evaluate("document.getElementById('menu').getBoundingClientRect().bottom")
+    check("no empty strip under Home when nothing is covered, in Brave too", ends == 730, ends)
+    whole.close()
 
 
 with sync_playwright() as p:
