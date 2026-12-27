@@ -1,0 +1,14 @@
+label.webp: two of these tiles, for the label.
+tiles.webp: the 42 tiles of a Mahjong set, 7 across and 6 down.
+
+9 characters, 9 bamboos, 9 circles, 4 winds, 3 dragons, 4 flowers, 4 seasons.
+
+By Cangjie6, from Wikimedia Commons:
+https://commons.wikimedia.org/wiki/User:Cangjie6
+Files MJw1- to MJw9-, MJs1- to MJs9-, MJt1- to MJt9-, MJf1- to MJf4-, MJd1- to MJd3-, MJh5- to MJh8-, MJh1- to MJh4-.
+The circles (MJt) are Cangjie6's remake of drawings by Jerry Crimson Mann, vectorised by Dewclouds.
+
+Changes: made smaller and laid on one picture.
+
+Licence, also for this picture: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+https://creativecommons.org/licenses/by-sa/4.0/

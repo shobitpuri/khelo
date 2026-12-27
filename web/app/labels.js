@@ -206,11 +206,7 @@ export const LABELS = {
   },
   mahjong: {
     colour: 'leaf',
-    art: `<g ${LINE}>
-        <rect x="40" y="20" width="56" height="74" rx="8" fill="${ACCENT}"/>
-        <rect x="24" y="30" width="56" height="74" rx="8" fill="${PAPER}"/>
-        <circle cx="52" cy="50" r="11" fill="${RED}"/><circle cx="40" cy="82" r="8" fill="${TEAL}"/><circle cx="64" cy="82" r="8" fill="${NAVY}"/>
-      </g>`
+    art: '<image href="games/mahjong/label.webp" width="120" height="120"/>'
   },
   solitaire: {
     colour: 'navy',

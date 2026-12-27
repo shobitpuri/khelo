@@ -9,3 +9,4 @@
 .mj.gone{opacity:0;transform:scale(1.25);transition:transform 260ms var(--arrive),opacity 260ms ease;pointer-events:none}
 @keyframes hinted{50%{box-shadow:0 0 0 max(3px,calc(var(--tile)*.08)) var(--gold)}}
 @media (hover:hover) and (pointer:fine){.mj.free:not(.sel):hover{transform:translate(-3%,3%)}}
+#rulesBody a{display:inline-block;min-height:40px;padding:.55em 0;color:inherit;font-weight:700}

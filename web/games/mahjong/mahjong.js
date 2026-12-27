@@ -35,7 +35,7 @@ export function mount(root, ctx) {
       <li>A tile is free when nothing lies on it, and its left or right side is open.</li>
       <li>Every deal can be cleared, but not every way of playing it. No pairs left? Mix the tiles.</li>
     </ul>${contestRules(['10 for each pair, 100 for clearing the table, and more the faster you are.', 'A hint costs 5, mixing costs 20.'])}
-    <h3>The tiles</h3><ul><li>Characters, bamboos, circles, winds, dragons, flowers and seasons, drawn by <a href="https://commons.wikimedia.org/wiki/User:Cangjie6" target="_blank" rel="noopener">Cangjie6</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>).</li></ul>`
+    <h3>The tiles</h3><ul><li>A full set, drawn by <a href="https://commons.wikimedia.org/wiki/User:Cangjie6" target="_blank" rel="noopener">Cangjie6</a>. The circles are remade from drawings by Jerry Crimson Mann, vectorised by Dewclouds. Made smaller and laid on one picture for Khelo. <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</li></ul>`
   };
   let kit = null;
   let pieces = null;
