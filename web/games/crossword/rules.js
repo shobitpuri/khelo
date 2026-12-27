@@ -3,6 +3,7 @@ import { CLUES } from './clues.js';
 /* Lays crossing words on a grid, and numbers them. */
 
 const TRIES = 30;
+const MOST_TRIES = 200;
 export const KINDS = { 1: { size: 9, words: 8, level: 1 }, 2: { size: 11, words: 12, level: 2 }, 3: { size: 12, words: 16, level: 3 } };
 
 const squaresOf = ({ row, column, across, word }) => [...word].map((_, k) => [row + (across ? 0 : k), column + (across ? k : 0)]);
@@ -63,7 +64,8 @@ export function newCrossword(kind, tools) {
   const { size, words: count, level } = KINDS[kind];
   const pool = CLUES.filter(clue => clue.level <= level && clue.level >= level - 1 && clue.word.length <= size - 1);
   let best = null;
-  for (let tries = 0; tries < TRIES; tries++) {
+  const isShort = () => best.placed.length < count;
+  for (let tries = 0; tries < TRIES || (isShort() && tries < MOST_TRIES); tries++) {
     const placed = layWords(size, count, pool, tools);
     const score = placed.length * 10 + placed.reduce((sum, { shared }) => sum + shared, 0);
     if (!best || score > best.score) best = { placed, score };
