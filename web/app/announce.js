@@ -12,6 +12,8 @@ const LONG = 11;
 
 const LAST_SECONDS = 5;
 const TICK_GAP = 600;
+const LONG_MATCH = 120;
+const LONG_MATCH_TICKS = 10;
 
 export function createAnnouncer(root, id, isShown) {
   const sounds = createSounds(isShown);
@@ -25,6 +27,7 @@ export function createAnnouncer(root, id, isShown) {
   let lastTick = 0;
   root.addEventListener('tick', event => {
     if (event.timeStamp - lastTick < TICK_GAP) return;
+    if (event.target.total > LONG_MATCH && event.detail > LONG_MATCH_TICKS) return;
     lastTick = event.timeStamp;
     sounds.play('tick', event.detail <= LAST_SECONDS ? 1 : 0.4);
   });

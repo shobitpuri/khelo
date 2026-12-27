@@ -72,6 +72,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Tippy Tippy Top: the folded paper from school, in real geometry (`tippy/paper.js`: nothing stretches, a test checks). Fortunes, answers or dares, with stars. The texts are ours (`tippy/texts.js`) | They asked for it, animated beautifully (27 December). The daily puzzle and Cows and Bulls were only ideas: not asked for |
 | Home's tabs are kinds of games: All, Board, Cards, Paper (pen and paper), Puzzles. Solitaire is under two | They said the old ones, by number of players, didn't make sense (27 December). Each game says how many can play |
 | Mahjong: a pair always looks exactly the same. A game uses one flower and one season picture, four times each | In the real rules any flower matches any flower. They saw that as a bug (27 December) |
+| Mahjong has a time limit option: none (the default), 10 or 15 minutes, alone and together | They asked (27 December). `limit` in a challenge gives any other puzzle the same |
 | Little details matter: cards pile up, pencil lines are drawn, boards turn, the table never changes size | These make the experience |
 | Poker (Texas Hold'em) and Teen Patti use play chips, never money. Pagat's rules | They asked for both on 25 December |
 | One sound switch per device, shared by Home, every game and the big screen (`shared/mute.js`). M toggles it. Guests start quiet until they choose. The host can mute the big screen | So people can mute as they please |

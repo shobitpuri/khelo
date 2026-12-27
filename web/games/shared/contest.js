@@ -5,12 +5,14 @@ import { colourOf } from './people.js';
  * The same challenge for everyone, the best points win. Alone: no time limit.
  * On own devices everybody plays at once, on one screen they take turns.
  *
+ * A challenge may let the players choose their time: limit(rules) in minutes, 0 for none.
  * A challenge gives: seconds(rules), deal(rules, tools), act(board, action, tools), done(board), points(board),
  * progress(board): { text, part }, hide(board), prompt(board), buttons(board), best(G, board).
  */
 
 const REST_MS = 6000;
-const FOR_EVER_S = 6 * 3600;
+const FOR_EVER_S = 24 * 3600;
+const LONGEST_LIMIT_S = 3600;
 const CLEARED = 100;
 const BONUS_EACH_S = 0.5;
 
@@ -18,6 +20,7 @@ export const ROUNDS = { key: 'rounds', label: 'Rounds', sub: 'Together: how ofte
 
 export const isAlone = G => G.players.length === 1;
 export const inTurns = G => !G.online && !isAlone(G);
+export const isTimed = G => !!G.timer && G.timer.total <= LONGEST_LIMIT_S;
 export const pointsText = count => (count === 1 ? '1 point' : `${count} points`);
 export const clockText = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 export const pointsNow = (G, seat) => G.totals[seat] + (G.gains[seat] ?? (G.shown[seat] ? G.shown[seat].points : 0));
@@ -27,7 +30,8 @@ const nameOf = (G, seat) => G.players[seat].name;
 const isPlaying = (G, seat) => G.phase === 'play' && !!G.boards[seat] && G.gains[seat] === null && (!inTurns(G) || G.turn === seat);
 
 export function createContest(challenge) {
-  const limit = G => (isAlone(G) ? FOR_EVER_S : challenge.seconds(G.rules));
+  const usual = G => (isAlone(G) ? FOR_EVER_S : challenge.seconds(G.rules));
+  const limit = G => (challenge.limit ? challenge.limit(G.rules) * 60 || FOR_EVER_S : usual(G));
   const secondsPlayed = (G, tools) => Math.max(0, G.timer.total - (G.timer.until - tools.later(0)) / 1000);
   const progressOf = board => ({ ...challenge.progress(board), points: Math.max(0, challenge.points(board)) });
 
@@ -59,7 +63,7 @@ export function createContest(challenge) {
   }
 
   /* The server's clock decides the bonus. */
-  function endRun(G, seat, tools) {
+  function endRun(G, seat, tools, late = false) {
     tools.race();
     const board = G.boards[seat];
     const seconds = Math.round(secondsPlayed(G, tools));
@@ -74,12 +78,12 @@ export function createContest(challenge) {
       tools.step({ big: 'DONE!', mood: 'good', text: `${nameOf(G, seat)} finished in ${clockText(seconds)}`, color: colourOf(G, seat), ids: [G.players[seat].id] });
     }
     const next = G.players.findIndex((_, k) => G.gains[k] === null);
-    if (next < 0) endRound(G, tools);
+    if (next < 0) endRound(G, tools, late);
     else if (inTurns(G)) waitFor(G, G.players.map((_, k) => (seat + 1 + k) % G.players.length).find(k => G.gains[k] === null));
     else G.msg = `${nameOf(G, seat)} has ${pointsText(G.gains[seat])}.`;
   }
 
-  function endRound(G, tools) {
+  function endRound(G, tools, late) {
     G.timer = null;
     G.totals = G.totals.map((total, seat) => total + G.gains[seat]);
     const order = G.players.map((_, seat) => seat).sort((a, b) => G.totals[b] - G.totals[a] || G.spent[a] - G.spent[b]);
@@ -91,7 +95,7 @@ export function createContest(challenge) {
     }
     G.phase = 'over';
     if (isAlone(G)) {
-      G.msg = challenge.ending(G.boards[0], G.cleared[0], clockText(G.spent[0]));
+      G.msg = (late ? 'Time is up. ' : '') + challenge.ending(G.boards[0], G.cleared[0], clockText(G.spent[0]));
       finish(G, order, G.cleared[0] ? 'Well done!' : 'Good try!', seat => pointsText(G.totals[seat]));
       return;
     }
@@ -154,7 +158,7 @@ export function createContest(challenge) {
       if (G.phase === 'rest') return { kind: 'round', wait: REST_MS };
       const left = G.players.findIndex((player, seat) => player.cpu && isPlaying(G, seat));
       if (left >= 0) return { kind: 'cpu', seat: left, wait: 500 };
-      return isAlone(G) ? null : { kind: 'time', at: G.timer.until };
+      return isTimed(G) ? { kind: 'time', at: G.timer.until } : null;
     },
 
     advance(G, { kind }, tools) {
@@ -164,7 +168,7 @@ export function createContest(challenge) {
       }
       const { round, phase } = G;
       G.players.forEach((_, seat) => {
-        if (G.round === round && G.phase === phase && isPlaying(G, seat)) endRun(G, seat, tools);
+        if (G.round === round && G.phase === phase && isPlaying(G, seat)) endRun(G, seat, tools, true);
       });
     },
 

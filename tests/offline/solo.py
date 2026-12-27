@@ -92,6 +92,26 @@ def mahjong(browser):
     page.close()
 
 
+def time_limit(browser):
+    page = open_game(browser, "mahjong")
+    clock = lambda: page.inner_text("#game-mahjong .soclock")
+    check("no limit: the clock counts up, and no match burns", clock() in ("0:00", "0:01", "0:02") and page.locator("#game-mahjong .sotime khelo-match").count() == 0, clock())
+    page.locator("#game-mahjong #newBtn").click()
+    page.locator("#game-mahjong #askBtns button").first.click()
+    page.locator("#game-mahjong #options summary").click()
+    choices = page.locator("#game-mahjong [data-rule='minutes']").all_inner_texts()
+    check("the options offer no limit, 10 and 15 minutes", choices == ["No limit", "10 min", "15 min"], choices)
+    page.locator("#game-mahjong [data-rule='minutes'][data-value='10']").click()
+    page.locator("#game-mahjong #setup .primary").click()
+    page.wait_for_timeout(1500)
+    check("10 minutes: a match burns, with the time left beside it", clock() in ("9:59", "9:58", "9:57") and page.locator("#game-mahjong .sotime khelo-match").count() == 1, clock())
+    page.screenshot(path="/tmp/khelo-limit.png")
+    edit(page, "mahjong", "G.timer.until = Date.now() + 1500;")
+    page.wait_for_selector("#game-mahjong #over:not([hidden])", timeout=6000)
+    check("when it burns out the game ends", "Time is up. 72 tiles were left." in page.inner_text("#game-mahjong #overText"), page.inner_text("#game-mahjong #overText"))
+    page.close()
+
+
 def marbles(browser):
     page = open_game(browser, "marbles")
     hole = lambda i: page.locator(f"#game-marbles [data-hole='{i}']")
@@ -430,7 +450,7 @@ def tippy(browser):
     page.close()
 
 
-SECTIONS = {"mahjong": mahjong, "marbles": marbles, "sudoku": sudoku, "solitaire": solitaire, "queens": queens, "crossword": crossword, "tippy": tippy, "hangman": hangman, "best": best, "goes_on": goes_on, "in_turns": in_turns}
+SECTIONS = {"mahjong": mahjong, "time_limit": time_limit, "marbles": marbles, "sudoku": sudoku, "solitaire": solitaire, "queens": queens, "crossword": crossword, "tippy": tippy, "hangman": hangman, "best": best, "goes_on": goes_on, "in_turns": in_turns}
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))

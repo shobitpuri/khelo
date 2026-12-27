@@ -44,8 +44,12 @@ function shuffle(board, tools) {
 
 export const engine = createContest({
   start: 'Tap two tiles that match.',
-  options: [{ key: 'tiles', label: 'Tiles', sub: 'How many to clear', choices: [['72', 72], ['108', 108], ['144', 144]], value: 72 }],
+  options: [
+    { key: 'tiles', label: 'Tiles', sub: 'How many to clear', choices: [['72', 72], ['108', 108], ['144', 144]], value: 72 },
+    { key: 'minutes', label: 'Time limit', sub: 'For each table', choices: [['No limit', 0], ['10 min', 10], ['15 min', 15]], value: 0 }
+  ],
   seconds: rules => MINUTES[sizeOf(rules)] * 60,
+  limit: rules => ([10, 15].includes(rules.minutes) ? rules.minutes : 0),
   deal: (rules, tools) => ({ tiles: deal(sizeOf(rules), tools), hint: [], hints: 0, mixes: 0 }),
 
   act(board, { a, i, j }, tools) {

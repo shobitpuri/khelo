@@ -53,7 +53,7 @@ def all_jobs():
         jobs[f"parts-{section}"] = python("ui/parts", section)
     for section in ("fits", "three_buttons_fit", "top_buttons_match", "tabs_fit", "choosing", "colours", "playing", "starting_over", "together"):
         jobs[f"home-{section}"] = python("offline/home", section)
-    for section in ("mahjong", "marbles", "sudoku", "solitaire", "queens", "crossword", "tippy", "hangman", "best", "goes_on", "in_turns"):
+    for section in ("mahjong", "time_limit", "marbles", "sudoku", "solitaire", "queens", "crossword", "tippy", "hangman", "best", "goes_on", "in_turns"):
         jobs[f"solo-{section}"] = python("offline/solo", section)
     jobs["solo_rooms"] = python("online/solo_rooms")
     jobs["tippy_rooms"] = python("online/tippy_rooms")

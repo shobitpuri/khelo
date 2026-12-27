@@ -1,4 +1,4 @@
-import { clockText, inTurns, isAlone, pointsNow, pointsText } from './contest.js';
+import { clockText, inTurns, isAlone, isTimed, pointsNow, pointsText } from './contest.js';
 import { colourOf } from './people.js';
 import { esc } from './util.js';
 import { youGrammar } from './wording.js';
@@ -16,15 +16,15 @@ export function createSolo({ table, kit, drawBoard }) {
 
   function clockHtml(G) {
     if (!G.timer) return '';
-    return isAlone(G) ? '<span class="soclock"></span>' : kit().matchHtml(G.timer);
+    return `${isTimed(G) ? kit().matchHtml(G.timer) : ''}<span class="soclock"></span>`;
   }
 
   function tick(box) {
     const G = table.game;
     const clock = box.querySelector('.soclock');
     if (!clock || !G || !G.timer) return;
-    const played = G.timer.total - Math.max(0, G.timer.until - table.clock()) / 1000;
-    clock.textContent = clockText(Math.max(0, played));
+    const left = Math.max(0, G.timer.until - table.clock()) / 1000;
+    clock.textContent = clockText(isTimed(G) ? Math.ceil(left) : Math.max(0, G.timer.total - left));
   }
 
   function rowsHtml(G) {
@@ -94,6 +94,6 @@ export function contestSeat(G, seat) {
   return { sub: pointsText(pointsNow(G, seat)), count: 0, on: !G.over && (inTurns(G) ? G.turn === seat : playing), tag: '' };
 }
 
-export const contestRules = points => `<h3>Points</h3><ul>${points.map(line => `<li>${line}</li>`).join('')}</ul>
-  <h3>Alone</h3><ul><li>There is no time limit. Khelo remembers your best result on this device.</li></ul>
-  <h3>Together</h3><ul><li>On your own devices everyone plays the same challenge at the same time, until the match burns out.</li><li>On one screen you take turns, each with a fresh challenge.</li><li>The most points after the last round win.</li></ul>`;
+export const contestRules = (points, alone = 'There is no time limit.', together = 'until the match burns out') => `<h3>Points</h3><ul>${points.map(line => `<li>${line}</li>`).join('')}</ul>
+  <h3>Alone</h3><ul><li>${alone} Khelo remembers your best result on this device.</li></ul>
+  <h3>Together</h3><ul><li>On your own devices everyone plays the same challenge at the same time, ${together}.</li><li>On one screen you take turns, each with a fresh challenge.</li><li>The most points after the last round win.</li></ul>`;

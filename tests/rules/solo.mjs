@@ -250,6 +250,27 @@ for (const grid of [1, 2, 3]) {
   check('hangman alone: the first word you miss ends it', G.over && G.msg.startsWith('1 word in a row') && hangman.best(G).value === 1, G.msg);
 }
 
+/* ---------- a time limit you choose ---------- */
+
+{
+  check('mahjong: alone or together, no limit unless you ask for one', [1, 3].every(count => mahjong.next(start(mahjong, count, {}, true)) === null));
+  for (const minutes of [10, 15]) {
+    const G = start(mahjong, 1, { minutes });
+    const due = mahjong.next(G);
+    check(`mahjong: ${minutes} minutes means ${minutes} minutes`, due.kind === 'time' && due.at === T0 + minutes * 60000, due);
+    const [i, j] = pairsIn(G.boards[0].tiles)[0];
+    act(mahjong, G, 0, { a: 'pair', i, j });
+    mahjong.advance(G, due, at(due.at));
+    check('mahjong: then the game ends, and your points stay', G.over && G.totals[0] === 10 && G.msg === 'Time is up. 70 tiles were left.', [G.msg, G.totals]);
+  }
+  const turns = start(mahjong, 2, { minutes: 10 });
+  act(mahjong, turns, 0, { a: 'go' });
+  mahjong.advance(turns, mahjong.next(turns), at(T0 + 600000));
+  check('mahjong: in turns, everyone gets their own time', turns.turn === 1 && turns.phase === 'ready' && !turns.over);
+  check('mahjong: a strange limit is no limit', [7, -1, '10', null].every(minutes => mahjong.next(start(mahjong, 1, { minutes })) === null));
+  check('the other games keep theirs: none alone, one together', marbles.next(start(marbles, 1)) === null && marbles.next(start(marbles, 2, {}, true)).kind === 'time');
+}
+
 /* ---------- together ---------- */
 
 {
