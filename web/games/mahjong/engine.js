@@ -1,5 +1,6 @@
 import { createContest } from '../shared/contest.js';
 import { deal, isFree, mix, pairsIn } from './rules.js';
+import { kindOf } from './tiles.js';
 
 /* Mahjong Tiles without a screen: match free tiles in pairs until none are left. */
 
@@ -16,7 +17,7 @@ function pair(board, i, j, tools) {
   const [one, other] = [board.tiles[i], board.tiles[j]];
   if (!one || !other || i === j) return false;
   if (!isFree(board.tiles, i) || !isFree(board.tiles, j)) return false;
-  if (one.f !== other.f) return false;
+  if (kindOf(one.f) !== kindOf(other.f)) return false;
   board.tiles[i] = null;
   board.tiles[j] = null;
   board.hint = [];

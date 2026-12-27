@@ -25,7 +25,6 @@ export const RULES = {
   npat: { min: 2, max: 8, levels: true },
   mahjong: { min: 1, max: 8, people: true },
   solitaire: { min: 1, max: 8, people: true },
-  memory: { min: 1, max: 6, levels: true },
   marbles: { min: 1, max: 8, people: true },
   sudoku: { min: 1, max: 8, people: true }
 };

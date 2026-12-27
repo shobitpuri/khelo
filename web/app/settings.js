@@ -1,11 +1,11 @@
 import { bySteps } from './arrows.js';
 import { labelArt } from './labels.js';
-import { COLOURS, FONTS, THEMES, changeLook, colourNow, fontNow, themeNow } from './look.js';
+import { FONTS, THEMES, changeLook, fontNow, themeNow } from './look.js';
 
-/* Theme, font and colours, for this device. Every tap shows at once. */
+/* Theme and font, for this device. Every tap shows at once. */
 
 const page = document.getElementById('settings');
-const NAMES = { red: 'Red', gold: 'Gold', leaf: 'Green', teal: 'Teal', navy: 'Blue', rani: 'Pink' };
+const COLOURS = ['red', 'gold', 'leaf', 'teal', 'navy', 'rani'];
 
 function themeHtml(id) {
   const dots = COLOURS.map(colour => `<i style="--c:var(--label-${colour})"></i>`).join('');
@@ -16,21 +16,9 @@ function fontHtml(id) {
   return `<button type="button" data-look="font" data-value="${id}" aria-pressed="${id === fontNow()}"><b data-font="${id}">Khelo</b><small>${FONTS[id]}</small></button>`;
 }
 
-function choiceHtml(value, text, on) {
-  return `<button type="button" data-look="colour" data-value="${value}" aria-pressed="${on}">${text}</button>`;
-}
-
-function swatchHtml(colour) {
-  return `<button type="button" class="on-${colour}" data-look="colour" data-value="${colour}" aria-pressed="${colour === colourNow()}" aria-label="${NAMES[colour]}"></button>`;
-}
-
 function render() {
-  const one = colourNow();
   page.querySelector('.setthemes').innerHTML = Object.keys(THEMES).map(themeHtml).join('');
   page.querySelector('.setfonts').innerHTML = Object.keys(FONTS).map(fontHtml).join('');
-  page.querySelector('.setcolours').innerHTML = choiceHtml('', 'Each game its own', !one) + choiceHtml(one || COLOURS[0], 'One for all', !!one);
-  page.querySelector('.setswatches').innerHTML = one ? COLOURS.map(swatchHtml).join('') : '';
-  page.className = `settings on-${one || 'red'}`;
 }
 
 function choose(event) {

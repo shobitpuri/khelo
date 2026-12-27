@@ -48,27 +48,15 @@ def choosing(browser):
     pick(page, "font", "easy")
     pick(page, "theme", "slate")
     check("a font you chose stays when the theme changes", page.evaluate(NOW)["font"] == "easy")
-    pick(page, "colour", "red")
-    page.click("[data-look=colour][data-value=teal]:last-of-type, .setswatches [data-value=teal]")
+    check("there is no colour setting: every game keeps its own", page.locator("#settings [role=group]").count() == 2)
     page.click("#settingsBack")
     page.wait_for_selector("#menu:not([hidden])")
     worn = page.evaluate("[...document.querySelectorAll('#strip button')].map(b => b.className)")
-    check("one colour for all: every game wears it", set(worn) == {"on-teal"} and len(worn) >= 27, set(worn))
+    check("the games keep their different colours", len(set(worn)) == 6, set(worn))
     page.reload()
     page.wait_for_function("document.getElementById('splash').hidden")
     now = page.evaluate(NOW)
-    check("it is all still there after opening Khelo again", (now["theme"], now["font"]) == ("slate", "easy") and "on-teal" in page.get_attribute("#menu", "class"), now)
-    page.click("#card-ludo")
-    page.click("#play")
-    page.wait_for_function("document.getElementById('game-ludo')?.shadowRoot?.getElementById('setup')?.hidden === false")
-    page.go_back()
-    page.wait_for_selector("#menu:not([hidden])")
-    page.click("a[href='#settings']")
-    pick(page, "colour", "")
-    page.go_back()
-    page.wait_for_selector("#menu:not([hidden])")
-    mounted = page.evaluate("document.getElementById('game-ludo').shadowRoot.querySelector('.gamebody').className")
-    check("a game that is already open changes too", "on-red" in mounted and "on-teal" not in mounted, mounted)
+    check("it is all still there after opening Khelo again", (now["theme"], now["font"]) == ("slate", "easy"), now)
     page.close()
 
 
@@ -82,7 +70,7 @@ def no_flash(browser):
 
 
 def broken_storage(browser):
-    for look in ("{oops", '"hello"', '{"theme":"gone","font":"gone","colour":"gone"}', "null"):
+    for look in ("{oops", '"hello"', '{"theme":"gone","font":"gone","colour":"red"}', "null"):
         page = open_page(browser, look=look)
         page.goto(BASE + "/#settings")
         page.wait_for_selector("[data-look=theme][aria-pressed=true]")
@@ -124,7 +112,8 @@ def box_or_list(browser):
     check("the list needs no swiping sideways", sideways <= 1 and not page.is_visible("#box"), sideways)
     page.click("[data-seats='5']")
     count = page.evaluate("[...document.querySelectorAll('#strip button')].filter(b => b.offsetParent).length")
-    check("it follows the number of players", count == 15, count)
+    wanted = page.evaluate("import('/online/rules.js').then(({ RULES }) => Object.values(RULES).filter(r => r.max >= 5).length)")
+    check("it follows the number of players", count == wanted, [count, wanted])
     page.click("#card-poker")
     page.click("#together")
     page.wait_for_timeout(400)

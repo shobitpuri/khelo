@@ -111,7 +111,9 @@ def choosing(browser):
         counts[seats] = len(shown(page))
         if seats == "5":
             check("a game that can't seat everyone gives way to one that can", chosen(page)[1] in shown(page), chosen(page))
-    check("the filter shows every game, 6 to play alone, 24 for 3 or 4 and 15 for 5 or more", counts == {"0": TOTAL, "1": 6, "3": 24, "5": 15}, counts)
+    rules = page.evaluate("import('/online/rules.js').then(({ RULES }) => Object.values(RULES))")
+    wanted = {"0": TOTAL, "1": sum(r["min"] == 1 for r in rules), "3": sum(r["max"] >= 3 for r in rules), "5": sum(r["max"] >= 5 for r in rules)}
+    check("the filter shows the games that suit the players", counts == wanted and wanted["1"] >= 5, [counts, wanted])
     page.close()
 
 

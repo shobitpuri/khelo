@@ -217,12 +217,6 @@ export const LABELS = {
     art: [['K', 22, 8, ACCENT, INK], ['Q', 36, 31, PAPER, RED], ['J', 50, 54, ACCENT, INK]]
       .map(([letter, x, y, fill, ink]) => `<rect x="${x}" y="${y}" width="46" height="60" rx="7" fill="${fill}" ${LINE}/>${text(x + 14, y + 21, 20, letter, ink)}`).join('')
   },
-  memory: {
-    colour: 'rani',
-    art: `${card(40, 62, -12, 1.35, PAPER, '')}${card(82, 62, 12, 1.35, PAPER, '')}
-      <path transform="translate(40 62) rotate(-12)" d="M0 15C-22 0-14-17 0-7 14-17 22 0 0 15Z" fill="${RED}" ${LINE}/>
-      <path transform="translate(82 62) rotate(12)" d="M0 15C-22 0-14-17 0-7 14-17 22 0 0 15Z" fill="${RED}" ${LINE}/>`
-  },
   marbles: {
     colour: 'teal',
     art: `<circle cx="60" cy="60" r="50" fill="${ACCENT}" ${LINE}/>

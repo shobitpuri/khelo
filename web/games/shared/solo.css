@@ -1,4 +1,4 @@
-/* A board of your own fills the table: Mahjong Tiles, Solitaire, Memory, Marble Solitaire, Sudoku. */
+/* A board of your own fills the table: Mahjong Tiles, Solitaire, Marble Solitaire, Sudoku. */
 .tbl.solo{grid-template:"seats" auto "center" minmax(0,1fr) "panel" auto/minmax(0,1fr);gap:.5em}
 .tbl.solo.alone{grid-template:"center" minmax(0,1fr) "panel" auto/minmax(0,1fr)}
 .solo.alone .seats{display:none}

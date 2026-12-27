@@ -23,7 +23,6 @@ export const GAMES = {
   npat: { title: 'Name Place Animal Thing', key: 'npat-v1', kit: true, own: true },
   mahjong: { title: 'Mahjong Tiles', key: 'mahjong-v1', kit: true, styles: ['shared/solo.css'] },
   solitaire: { title: 'Solitaire', key: 'solitaire-v1', kit: true, styles: ['shared/solo.css'] },
-  memory: { title: 'Memory', key: 'memory-v1', kit: true, styles: ['shared/solo.css'] },
   marbles: { title: 'Marble Solitaire', key: 'marbles-v1', kit: true, styles: ['shared/solo.css'] },
   sudoku: { title: 'Sudoku', key: 'sudoku-v1', kit: true, styles: ['shared/solo.css'] }
 };

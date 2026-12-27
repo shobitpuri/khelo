@@ -1,7 +1,6 @@
 import { matchBars } from '../games/shared/bars.js';
-import { LABELS } from './labels.js';
 
-/* How this device looks: a theme, a font, and each game's colour or one for all. index.html reads it before the first paint. */
+/* How this device looks: a theme and a font. index.html reads it before the first paint. */
 
 const KEY = 'khelo-look';
 
@@ -20,8 +19,6 @@ export const FONTS = {
   easy: 'Easy to read'
 };
 
-export const COLOURS = ['red', 'gold', 'leaf', 'teal', 'navy', 'rani'];
-
 function saved() {
   try {
     return JSON.parse(localStorage.getItem(KEY)) || {};
@@ -34,14 +31,11 @@ let look = saved();
 
 export const themeNow = () => (THEMES[look.theme] ? look.theme : 'matchbox');
 export const fontNow = () => (FONTS[look.font] ? look.font : THEMES[themeNow()].font);
-export const colourNow = () => (COLOURS.includes(look.colour) ? look.colour : '');
-export const labelColour = id => colourNow() || LABELS[id].colour;
 
 function wear() {
   const { dataset } = document.documentElement;
   dataset.theme = themeNow();
   dataset.font = fontNow();
-  document.dispatchEvent(new Event('lookchanged'));
   matchBars();
 }
 

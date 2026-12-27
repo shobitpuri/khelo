@@ -1,7 +1,6 @@
 import { bySteps } from '../app/arrows.js';
 import { GAMES } from '../app/registry.js';
-import { labelArt } from '../app/labels.js';
-import { labelColour } from '../app/look.js';
+import { LABELS, labelArt } from '../app/labels.js';
 import { hideLoading, showLoading } from '../app/splash.js';
 import { bindSoundButton, setMuted } from '../games/shared/mute.js';
 import { soundBlocked, wakeAudio } from '../games/shared/sounds.js';
@@ -159,9 +158,9 @@ function seatsText({ settings, humans }) {
 
 function gameCardHtml(state) {
   const id = state.settings.game;
-  if (!id) return `<ul class="tvall">${Object.keys(GAMES).map(other => `<li class="on-${labelColour(other)}">${labelArt(other)}<span>${esc(GAMES[other].title)}</span></li>`).join('')}</ul>`;
+  if (!id) return `<ul class="tvall">${Object.keys(GAMES).map(other => `<li class="on-${LABELS[other].colour}">${labelArt(other)}<span>${esc(GAMES[other].title)}</span></li>`).join('')}</ul>`;
   const { title } = GAMES[id];
-  return `<div class="m-label on-${labelColour(id)}"><div class="m-pic">${labelArt(id)}</div><div class="m-words"><h1 class="m-name${title.length > 14 ? ' long' : ''}">${esc(title)}</h1><span class="m-meta">${seatsText(state)}</span></div></div>`;
+  return `<div class="m-label on-${LABELS[id].colour}"><div class="m-pic">${labelArt(id)}</div><div class="m-words"><h1 class="m-name${title.length > 14 ? ' long' : ''}">${esc(title)}</h1><span class="m-meta">${seatsText(state)}</span></div></div>`;
 }
 
 function statusText(state) {

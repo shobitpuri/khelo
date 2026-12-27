@@ -1,11 +1,11 @@
-.mjboard{--tile:min(100cqw/8.4,100cqh/(var(--rows) + .45)/1.3);position:relative;width:calc(var(--tile)*8.4);height:calc(var(--tile)*1.3*(var(--rows) + .45))}
-.mj{position:absolute;width:var(--tile);height:calc(var(--tile)*1.3);padding:0 calc(var(--tile)*.09) calc(var(--tile)*.09) 0;border:0;background:none;cursor:pointer;transition:transform 160ms var(--arrive)}
-.mj span{display:grid;place-items:center;width:100%;height:100%;border:max(1.5px,calc(var(--tile)*.035)) solid var(--crd-ink);border-radius:calc(var(--tile)*.12);background:var(--crd-paper);box-shadow:calc(var(--tile)*.03) calc(var(--tile)*.03) 0 #d8bd8f,calc(var(--tile)*.09) calc(var(--tile)*.09) 0 var(--crd-ink)}
-.mj svg{display:block;width:88%;height:88%}
-.mj:not(.free) span{filter:brightness(.8)}
-.mj.sel{transform:translate(-4%,-6%)}
-.mj.sel span{background:var(--gold)}
-.mj.hint span{outline:max(3px,calc(var(--tile)*.07)) solid var(--red);outline-offset:1px;animation:hinted 900ms ease-in-out infinite}
+.mjboard{--tile:min(100cqw/var(--wide),100cqh/var(--tall)/1.2148);position:relative;width:calc(var(--tile)*var(--wide));height:calc(var(--tile)*1.2148*var(--tall))}
+.mj{position:absolute;width:var(--tile);height:calc(var(--tile)*1.2148);padding:0;border:0;background:none;cursor:pointer;transition:transform 160ms var(--arrive)}
+.mj span{position:relative;display:block;width:100%;height:100%;background:url(games/mahjong/tiles.webp) calc(var(--x)*100%/6) calc(var(--y)*100%/5)/700% 600%}
+.mj span::after{content:'';position:absolute;top:10%;right:14%;bottom:4%;left:5%;border-radius:12%}
+.mj:not(.free) span::after{background:rgb(20 28 40/.36)}
+.mj.sel{transform:translate(-7%,6%)}
+.mj.sel span::after{background:rgb(255 184 28/.42);box-shadow:0 0 0 max(3px,calc(var(--tile)*.07)) var(--gold)}
+.mj.hint span::after{box-shadow:0 0 0 max(3px,calc(var(--tile)*.08)) var(--p-red);animation:hinted 900ms ease-in-out infinite}
 .mj.gone{opacity:0;transform:scale(1.25);transition:transform 260ms var(--arrive),opacity 260ms ease;pointer-events:none}
-@keyframes hinted{50%{outline-color:var(--gold)}}
-@media (hover:hover) and (pointer:fine){.mj.free:hover{transform:translate(-3%,-4%)}}
+@keyframes hinted{50%{box-shadow:0 0 0 max(3px,calc(var(--tile)*.08)) var(--gold)}}
+@media (hover:hover) and (pointer:fine){.mj.free:not(.sel):hover{transform:translate(-3%,3%)}}

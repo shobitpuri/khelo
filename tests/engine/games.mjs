@@ -33,7 +33,6 @@ const GAMES = {
   solitaire: contest(solitaireTries, { rules: seed => ({ draw: seed % 2 ? 1 : 3, rounds: 1 }) }),
   marbles: contest(board => board.holes.flatMap((_, from) => jumpsFrom(board, from).map(to => ({ a: 'jump', from, to }))).concat({ a: 'undo' }), { rules: seed => ({ start: 1 + seed % 3, rounds: 3 }) }),
   sudoku: contest(sudokuTries, { rules: seed => ({ puzzle: 1 + seed % 3, rounds: 1 }) }),
-  memory: { players: [1, 2, 4], actions: G => G.faces.map((_, i) => ({ a: 'flip', i })), rules: seed => ({ cards: [16, 24, 36][seed % 3] }), wrong: G => total(G.scores) !== G.faces.length / 2 },
   connect4: { players: [2], actions: () => Array.from({ length: 7 }, (_, c) => ({ a: 'drop', c })), over: G => !!G.result },
   clash: {
     players: [2, 3, 5, 8],
@@ -131,7 +130,6 @@ function leak(id, G, view, seat) {
   if (view.boards && G.players.length > 1 && view.boards.some((board, owner) => board && owner !== seat)) return 'boards';
   if (id === 'sudoku' && view.boards.some(board => board && board.answer.some(Boolean))) return 'the answer';
   if (id === 'solitaire' && view.boards.some(board => board && [...board.stock, ...board.piles.flatMap(pile => pile.down)].some(slot => board.faces[slot]))) return 'face-down cards';
-  if (id === 'memory' && view.faces.some((face, i) => face >= 0 && G.owner[i] < 0 && !G.open.includes(i))) return 'faces';
   if (id === 'npat' && G.phase !== 'review' && !G.over && view.answers.some((row, owner) => owner !== seat && Object.values(row).some(text => text && !/^(.)\1\1$/.test(text)))) return 'answers';
   return '';
 }

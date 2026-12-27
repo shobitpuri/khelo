@@ -1,8 +1,10 @@
 """The parts page: every matchbox part is readable, big enough and behaves."""
 import os
 import sys
+from pathlib import Path
 from playwright.sync_api import sync_playwright
 
+GAMES = (Path(__file__).parents[2] / "web/app/registry.js").read_text(encoding="utf-8").count("title:")
 BASE = os.environ.get("KHELO_URL", "http://127.0.0.1:8080")
 SIZES = [(360, 640), (390, 844), (1600, 900)]
 AUDIT = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "audit.js"), encoding="utf-8").read()
@@ -68,7 +70,7 @@ def open_parts(browser, width, height, **options):
 def looks_right(browser, width, height):
     page = open_parts(browser, width, height)
     size = f"at {width}x{height}"
-    check(f"every game has a label {size}", page.locator("#labels .m-label").count() == 27)
+    check(f"every game has a label {size}", page.locator("#labels .m-label").count() == GAMES)
     check(f"all text is easy to read {size}", not page.evaluate(WEAK_TEXT), page.evaluate(WEAK_TEXT))
     check(f"every piece is outlined and on paper {size}", page.locator("#pieces .m-piece").count() == 12 and page.evaluate(BARE_PIECES) == 0)
     short = page.evaluate("[...document.querySelectorAll('.m-go')].filter(b => b.offsetHeight < 56).length")

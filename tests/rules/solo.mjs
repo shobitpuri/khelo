@@ -2,9 +2,9 @@
 import { createTools } from '../../web/engine/tools.js';
 import { engine as hangman } from '../../web/games/hangman/engine.js';
 import { engine as mahjong } from '../../web/games/mahjong/engine.js';
+import { kindOf, tileName } from '../../web/games/mahjong/tiles.js';
 import { LAYOUTS, deal, isFree, mix, pairsIn, spotsOf } from '../../web/games/mahjong/rules.js';
 import { anyJump, engine as marbles, jumpsFrom } from '../../web/games/marbles/engine.js';
-import { engine as memory } from '../../web/games/memory/engine.js';
 import { engine as solitaire, fitsPile } from '../../web/games/solitaire/engine.js';
 import { engine as sudoku } from '../../web/games/sudoku/engine.js';
 import { answersOf, newPuzzle, sees } from '../../web/games/sudoku/rules.js';
@@ -23,7 +23,7 @@ for (const count of [72, 108, 144]) {
   const bare = LAYOUTS[count].flatMap(layers => spotsOf(layers).filter((spot, _, all) => spot.z && !all.some(under => under.z === spot.z - 1 && Math.abs(under.x - spot.x) < 1 && Math.abs(under.y - spot.y) < 1)));
   check(`mahjong: no tile of ${count} floats`, !bare.length, bare);
   const tiles = deal(count, at(T0));
-  const faces = tiles.reduce((sum, { f }) => ({ ...sum, [f]: (sum[f] || 0) + 1 }), {});
+  const faces = tiles.reduce((sum, { f }) => ({ ...sum, [kindOf(f)]: (sum[kindOf(f)] || 0) + 1 }), {});
   check(`mahjong: ${count} tiles come in fours`, Object.values(faces).every(n => n === 4), faces);
 }
 
@@ -41,7 +41,7 @@ function canClear(tiles, depth = 0) {
   const G = start(mahjong, 1);
   const { tiles } = G.boards[0];
   const covered = tiles.findIndex((_, i) => !isFree(tiles, i));
-  check('mahjong: a covered or shut in tile can\u2019t be taken', act(mahjong, G, 0, { a: 'pair', i: covered, j: tiles.findIndex((tile, k) => k !== covered && tile.f === tiles[covered].f) }) === false);
+  check('mahjong: a covered or shut in tile can\u2019t be taken', act(mahjong, G, 0, { a: 'pair', i: covered, j: tiles.findIndex((tile, k) => k !== covered && kindOf(tile.f) === kindOf(tiles[covered].f)) }) === false);
   const [i, j] = pairsIn(tiles)[0];
   check('mahjong: two free tiles that match go away, for 10 points', act(mahjong, G, 0, { a: 'pair', i, j }) === true && !G.boards[0].tiles[i] && mahjong.view(G, 0).shown[0].points === 10);
   act(mahjong, G, 0, { a: 'hint' });
@@ -49,6 +49,11 @@ function canClear(tiles, depth = 0) {
   const before = G.boards[0].tiles.filter(Boolean).map(tile => tile.f).sort().join();
   act(mahjong, G, 0, { a: 'mix' });
   check('mahjong: mixing keeps the same tiles and leaves pairs', G.boards[0].tiles.filter(Boolean).map(tile => tile.f).sort().join() === before && pairsIn(G.boards[0].tiles).length > 0);
+  const bloom = [{ x: 0, y: 0, z: 0, f: 34 }, { x: 3, y: 0, z: 0, f: 37 }, { x: 6, y: 0, z: 0, f: 38 }, { x: 0, y: 2, z: 0, f: 27 }];
+  check('mahjong: any flower matches any flower, but not a season', JSON.stringify(pairsIn(bloom)) === '[[0,1]]', pairsIn(bloom));
+  const full = deal(144, at(T0)).map(({ f }) => f);
+  check('mahjong: 144 tiles are a whole set, with every flower and season once', new Set(full).size === 42 && [34, 35, 36, 37, 38, 39, 40, 41].every(f => full.filter(other => other === f).length === 1));
+  check('mahjong: every tile has its own name', new Set(Array.from({ length: 42 }, (_, f) => tileName(f))).size === 42);
   const stacked = [{ x: 1, y: 1, z: 0, f: 3 }, { x: 1, y: 1, z: 1, f: 3 }];
   check('mahjong: two tiles on top of each other can still be cleared after mixing', !pairsIn(stacked).length && pairsIn(mix(stacked, at(T0))).length === 1);
   let cleared = 0;
@@ -163,24 +168,6 @@ for (const draw of [1, 3]) {
   Object.assign(board, { faces: order, stock: [], waste: [], homes: [[], [], [], []], piles: [0, 1, 2, 3].map(k => ({ down: [], up: Array.from({ length: 13 }, (_, n) => k * 13 + 12 - n) })).concat([{ down: [], up: [] }, { down: [], up: [] }, { down: [], up: [] }]) });
   act(solitaire, G, 0, { a: 'finish' }, T0 + 60000);
   check('solitaire: when every card is open they all go home', G.over && G.cleared[0] && G.boards[0].homes.every(home => home.length === 13), G.msg);
-}
-
-/* ---------- Memory ---------- */
-
-{
-  const G = start(memory, 2, { cards: 16 });
-  const [first] = G.faces;
-  const partner = G.faces.lastIndexOf(first);
-  const other = G.faces.findIndex(face => face !== first);
-  act(memory, G, 0, { a: 'flip', i: 0 });
-  act(memory, G, 0, { a: 'flip', i: other });
-  check('memory: two that don\u2019t match stay up for a look', G.phase === 'look' && memory.view(G, 1).faces[0] === first);
-  memory.advance(G, memory.next(G), at(T0));
-  check('memory: then they turn back and the turn passes', G.turn === 1 && memory.view(G, 1).faces.every(face => face < 0));
-  act(memory, G, 1, { a: 'flip', i: 0 });
-  check('memory: the same card can\u2019t be its own partner', act(memory, G, 1, { a: 'flip', i: 0 }) === false);
-  act(memory, G, 1, { a: 'flip', i: partner });
-  check('memory: a pair scores and you go again', G.scores[1] === 1 && G.turn === 1 && G.phase === 'pick');
 }
 
 /* ---------- Hangman alone ---------- */

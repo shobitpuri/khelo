@@ -2,11 +2,23 @@ import { createKit } from '../kit/kit.js';
 import { createPieces, shake } from '../shared/pieces.js';
 import { contestRules, contestSeat, createSolo } from '../shared/solo.js';
 import { engine } from './engine.js';
-import { faceHtml, faceName } from './faces.js';
 import { isFree } from './rules.js';
+import { kindOf, tileName } from './tiles.js';
 
-/* How far each layer is lifted, in tiles. */
-const LIFT = 0.13;
+/* A tile is drawn seen from its lower left. All in widths or heights of its picture. */
+const ACROSS = 0.83;
+const DOWN = 0.885;
+const LIFT_X = 0.11;
+const LIFT_Y = 0.085;
+const ROWS = { 72: 7, 108: 8, 144: 9 };
+const LAYERS = 3;
+
+/* The tiles are there before the table is. */
+export async function preload() {
+  const picture = new Image();
+  picture.src = new URL('./tiles.webp', import.meta.url).href;
+  await picture.decode().catch(() => {});
+}
 
 export function mount(root, ctx) {
   const GAME = {
@@ -18,10 +30,12 @@ export function mount(root, ctx) {
     defaultCpus: 0,
     options: engine.options,
     rules: `<ul>
-      <li>Tap two tiles with the same picture to take them away. Clear the whole table.</li>
+      <li>Tap two tiles that are the same to take them away. Clear the whole table.</li>
+      <li>The four flowers match each other, and so do the four seasons.</li>
       <li>A tile is free when nothing lies on it, and its left or right side is open.</li>
       <li>Every deal can be cleared, but not every way of playing it. No pairs left? Mix the tiles.</li>
-    </ul>${contestRules(['10 for each pair, 100 for clearing the table, and more the faster you are.', 'A hint costs 5, mixing costs 20.'])}`
+    </ul>${contestRules(['10 for each pair, 100 for clearing the table, and more the faster you are.', 'A hint costs 5, mixing costs 20.'])}
+    <h3>The tiles</h3><ul><li>Characters, bamboos, circles, winds, dragons, flowers and seasons, drawn by <a href="https://commons.wikimedia.org/wiki/User:Cangjie6" target="_blank" rel="noopener">Cangjie6</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>).</li></ul>`
   };
   let kit = null;
   let pieces = null;
@@ -37,7 +51,7 @@ export function mount(root, ctx) {
       shake(el);
       return;
     }
-    if (picked !== null && picked !== i && tiles[picked] && tiles[picked].f === tiles[i].f) {
+    if (picked !== null && picked !== i && tiles[picked] && kindOf(tiles[picked].f) === kindOf(tiles[i].f)) {
       const first = picked;
       picked = null;
       ctx.table.act({ a: 'pair', i: first, j: i });
@@ -63,15 +77,17 @@ export function mount(root, ctx) {
     const lying = tiles.map((tile, i) => ({ tile, i })).filter(({ tile }) => tile);
     if (picked !== null && !tiles[picked]) picked = null;
     box.dataset.size = tiles.length;
-    const rows = { 72: 7, 108: 8, 144: 9 }[tiles.length];
-    box.style.setProperty('--rows', rows);
+    const wide = 8 * ACROSS + 1 - ACROSS + LAYERS * LIFT_X;
+    const tall = ROWS[tiles.length] * DOWN + 1 - DOWN + LAYERS * LIFT_Y;
+    box.style.setProperty('--wide', wide);
+    box.style.setProperty('--tall', tall);
     pieces.show(lying.map(({ tile, i }) => ({
       key: i,
-      x: `${((tile.x - tile.z * LIFT + 0.4) / 8.4) * 100}%`,
-      y: `${((tile.y - tile.z * LIFT + 0.4) / (rows + 0.45)) * 100}%`,
-      z: tile.z * 200 + Math.round(tile.y * 10) + Math.round(tile.x),
-      html: `<span>${faceHtml(tile.f)}</span>`,
-      name: faceName(tile.f),
+      x: `${((tile.x * ACROSS + (LAYERS - tile.z) * LIFT_X) / wide) * 100}%`,
+      y: `${((tile.y * DOWN + tile.z * LIFT_Y) / tall) * 100}%`,
+      z: tile.z * 200 - Math.round(tile.y * 10) + Math.round(tile.x) + 100,
+      html: `<span style="--x:${tile.f % 7};--y:${Math.floor(tile.f / 7)}"></span>`,
+      name: tileName(tile.f),
       kind: ['mj', isFree(tiles, i) ? 'free' : '', picked === i ? 'sel' : '', board.hint.includes(i) ? 'hint' : ''].join(' ')
     })));
   }

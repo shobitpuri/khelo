@@ -17,25 +17,18 @@
 .setdots{display:flex;justify-content:center;gap:4px}
 .setdots i{width:12px;height:12px;border-radius:50%;background:var(--c)}
 
-.setfonts,.setcolours{display:grid;gap:4px;padding:4px;border-radius:10px;background:var(--paper);color:var(--ink)}
-.setfonts{grid-template-columns:repeat(3,minmax(0,1fr))}
-.setcolours{grid-template-columns:1fr 1fr}
-.setfonts button,.setcolours button{min-height:48px;padding:4px;border:0;border-radius:7px;background:none;font-size:16px;font-weight:700;line-height:1.15}
+.setfonts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:10px;background:var(--paper);color:var(--ink)}
+.setfonts button{min-height:48px;padding:4px;border:0;border-radius:7px;background:none;font-size:16px;font-weight:700;line-height:1.15}
 .setfonts button{display:grid;place-content:center;justify-items:center;gap:4px;min-height:70px}
 .setfonts b{font:var(--display-weight) 25px/1 var(--display)}
 .setfonts small{font-size:14px;font-weight:600}
-.settings :is(.setfonts,.setcolours) button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
-.settings :is(.setfonts,.setcolours) :focus-visible{outline-color:var(--ink);outline-offset:-5px}
-.settings :is(.setfonts,.setcolours) [aria-pressed=true]:focus-visible{outline-color:var(--paper)}
-
-.setswatches{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:10px}
-.setswatches:empty{display:none}
-.setswatches button{min-height:44px;border:3px solid var(--field);border-radius:8px;background:var(--label);box-shadow:0 0 0 2px var(--line)}
-.setswatches button[aria-pressed=true]{box-shadow:0 0 0 4px var(--on-field)}
+.settings .setfonts button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.settings .setfonts :focus-visible{outline-color:var(--ink);outline-offset:-5px}
+.settings .setfonts [aria-pressed=true]:focus-visible{outline-color:var(--paper)}
 
 @media (hover:hover) and (pointer:fine){
   .setthemes button:hover{transform:translateY(-2px)}
-  .settings :is(.setfonts,.setcolours) button:not([aria-pressed=true]):hover{background:var(--paper-3)}
+  .settings .setfonts button:not([aria-pressed=true]):hover{background:var(--paper-3)}
 }
 @media (min-width:900px){
   .settings{gap:clamp(18px,3.4vh,44px);padding-top:clamp(20px,5vh,70px);font-size:clamp(16px,2vh,28px)}

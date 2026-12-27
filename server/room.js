@@ -360,6 +360,7 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
   /* Everyone keeps their place, and gets a while to come back. */
   function moveIn({ people: before, screens: windowsBefore, game, version: savedBy, ...rest }) {
     Object.assign(settings, rest.settings);
+    if (!engines[settings.game]) settings.game = '';
     ({ round, muted, lastPid } = rest);
     for (const entry of before) {
       const person = { ...entry, away: 0, givenUp: 0, goneAt: 0, lastReact: 0, window: newWindow() };

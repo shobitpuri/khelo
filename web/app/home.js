@@ -3,9 +3,8 @@ import { matchBars } from '../games/shared/bars.js';
 import { bindSoundButton } from '../games/shared/mute.js';
 import { REDUCED } from '../games/shared/util.js';
 import { RULES, app } from '../online/core.js';
-import { labelArt } from './labels.js';
+import { LABELS, labelArt } from './labels.js';
 import { loadGame } from './loader.js';
-import { labelColour } from './look.js';
 import { homeOrder, inProgress } from './progress.js';
 import { GAMES } from './registry.js';
 
@@ -57,14 +56,14 @@ function changeLayout() {
 }
 
 function drawStrip() {
-  strip.innerHTML = order.map(id => `<li><button type="button" id="card-${id}" class="on-${labelColour(id)}" data-game="${id}" aria-label="${GAMES[id].title}">${labelArt(id)}<span>${GAMES[id].title}</span><small>${inProgress(id) ? 'In progress' : seatCount(id)}</small></button></li>`).join('');
+  strip.innerHTML = order.map(id => `<li><button type="button" id="card-${id}" class="on-${LABELS[id].colour}" data-game="${id}" aria-label="${GAMES[id].title}">${labelArt(id)}<span>${GAMES[id].title}</span><small>${inProgress(id) ? 'In progress' : seatCount(id)}</small></button></li>`).join('');
 }
 
 function showChosen() {
   const { title } = GAMES[chosen];
   const saved = inProgress(chosen);
   const name = box.querySelector('.m-name');
-  menu.className = `home on-${labelColour(chosen)}${listed ? ' listed' : ''}`;
+  menu.className = `home on-${LABELS[chosen].colour}${listed ? ' listed' : ''}`;
   matchBars();
   box.querySelector('.m-pic').innerHTML = labelArt(chosen);
   name.textContent = title;

@@ -1,6 +1,6 @@
 import { matchBars } from '../games/shared/bars.js';
 import { showView } from '../app/view.js';
-import { colourNow, labelColour } from '../app/look.js';
+import { LABELS } from '../app/labels.js';
 import qrcode from './vendor/qrcode.js';
 import { REACTIONS, RULES } from './rules.js';
 
@@ -62,6 +62,6 @@ export function show(which) {
 }
 
 export function wearColour(game) {
-  shellEl.className = `ol on-${game ? labelColour(game) : colourNow() || 'navy'}`;
+  shellEl.className = `ol on-${game ? LABELS[game].colour : 'navy'}`;
   matchBars();
 }

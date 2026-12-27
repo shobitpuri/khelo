@@ -195,26 +195,6 @@ def solitaire(browser):
     page.close()
 
 
-def memory(browser):
-    page = open_game(browser, "memory", 2)
-    faces = state(page, "memory", "G.faces")
-    card = lambda i: page.locator(f"#game-memory .mem[data-i='{i}']")
-    other = next(i for i, face in enumerate(faces) if face != faces[0])
-    card(0).click()
-    card(other).click()
-    page.wait_for_timeout(500)
-    check("memory: two cards show their pictures", page.locator("#game-memory .mem.up").count() == 2)
-    hidden = page.evaluate("__khelo.ctx('memory').table.game.faces.filter(f => f >= 0).length")
-    check("memory: the others aren't on the page", hidden == 2, hidden)
-    page.wait_for_function("document.getElementById('game-memory').shadowRoot.querySelectorAll('.mem.up').length === 0")
-    check("memory: then the next player goes", state(page, "memory", "G.turn") == 1)
-    card(0).click()
-    card(faces.index(faces[0], 1)).click()
-    page.wait_for_timeout(500)
-    check("memory: a pair is kept and scores", state(page, "memory", "G.scores.join()") == "0,1" and page.locator("#game-memory .mem.found").count() == 2)
-    page.close()
-
-
 def hangman(browser):
     page = open_game(browser, "hangman")
     page.locator("#game-hangman #newBtn").click()
@@ -290,7 +270,7 @@ def in_turns(browser):
     page.close()
 
 
-SECTIONS = {"mahjong": mahjong, "marbles": marbles, "sudoku": sudoku, "solitaire": solitaire, "memory": memory, "hangman": hangman, "best": best, "goes_on": goes_on, "in_turns": in_turns}
+SECTIONS = {"mahjong": mahjong, "marbles": marbles, "sudoku": sudoku, "solitaire": solitaire, "hangman": hangman, "best": best, "goes_on": goes_on, "in_turns": in_turns}
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
