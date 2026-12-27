@@ -2,7 +2,7 @@
 import sys
 from helpers import *
 
-GAMES = ["Ludo", "Snakes & Ladders", "Business", "Chess", "Party Chess", "Word Tiles", "Chinese Checkers", "Connect 4", "Colour Clash", "Bluff", "Donkey", "Tambola", "Seep", "Teen Do Paanch", "Teen Patti", "Poker", "Name Place Animal Thing", "Tic Tac Toe", "Raja Mantri Chor Sipahi", "Dots and Boxes", "Hangman", "Atlas", "Mahjong Tiles", "Solitaire", "Marble Solitaire", "Sudoku"]
+GAMES = ["Ludo", "Snakes & Ladders", "Business", "Chess", "Party Chess", "Word Tiles", "Chinese Checkers", "Connect 4", "Colour Clash", "Bluff", "Donkey", "Tambola", "Seep", "Teen Do Paanch", "Teen Patti", "Poker", "Name Place Animal Thing", "Tic Tac Toe", "Raja Mantri Chor Sipahi", "Dots and Boxes", "Hangman", "Atlas", "Mahjong Tiles", "Solitaire", "Marble Solitaire", "Sudoku", "Queens", "Crossword"]
 SIZES = [(390, 844), (360, 640), (844, 390), (1280, 720)]
 RESULTS = """async players => {
   const { showResults } = await import('/games/shared/results.js');
@@ -16,7 +16,7 @@ RESULTS = """async players => {
 }"""
 PRESS_LOBBY = "() => document.querySelector('.gamehost.device').shadowRoot.getElementById('changePlayers').click()"
 IN_LOBBY = "You're the host"
-NO_CPUS = ("Mahjong Tiles", "Solitaire", "Marble Solitaire", "Sudoku")
+NO_CPUS = ("Mahjong Tiles", "Solitaire", "Marble Solitaire", "Sudoku", "Queens", "Crossword")
 ALONE = ("Hangman", *NO_CPUS)
 problems = 0
 

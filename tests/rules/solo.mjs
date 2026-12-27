@@ -1,10 +1,14 @@
 /* The games to play alone or together: their rules, points, turns and time. */
 import { createTools } from '../../web/engine/tools.js';
+import { CLUES } from '../../web/games/crossword/clues.js';
+import { engine as crossword } from '../../web/games/crossword/engine.js';
 import { engine as hangman } from '../../web/games/hangman/engine.js';
 import { engine as mahjong } from '../../web/games/mahjong/engine.js';
 import { kindOf, tileName } from '../../web/games/mahjong/tiles.js';
 import { LAYOUTS, deal, isFree, mix, pairsIn, spotsOf } from '../../web/games/mahjong/rules.js';
 import { anyJump, engine as marbles, jumpsFrom } from '../../web/games/marbles/engine.js';
+import { engine as queens } from '../../web/games/queens/engine.js';
+import { clash, solutions } from '../../web/games/queens/rules.js';
 import { engine as solitaire, fitsPile } from '../../web/games/solitaire/engine.js';
 import { engine as sudoku } from '../../web/games/sudoku/engine.js';
 import { answersOf, newPuzzle, sees } from '../../web/games/sudoku/rules.js';
@@ -168,6 +172,67 @@ for (const draw of [1, 3]) {
   Object.assign(board, { faces: order, stock: [], waste: [], homes: [[], [], [], []], piles: [0, 1, 2, 3].map(k => ({ down: [], up: Array.from({ length: 13 }, (_, n) => k * 13 + 12 - n) })).concat([{ down: [], up: [] }, { down: [], up: [] }, { down: [], up: [] }]) });
   act(solitaire, G, 0, { a: 'finish' }, T0 + 60000);
   check('solitaire: when every card is open they all go home', G.over && G.cleared[0] && G.boards[0].homes.every(home => home.length === 13), G.msg);
+}
+
+/* ---------- Queens ---------- */
+
+for (const size of [6, 7, 8, 9]) {
+  const boards = Array.from({ length: 12 }, () => start(queens, 1, { size }).boards[0]);
+  check(`queens: every ${size} by ${size} board has one answer, and it is the one kept`, boards.every(({ areas, answer }) => {
+    const found = solutions(areas, size);
+    return found.length === 1 && found[0].map((column, row) => row * size + column).join() === answer.join();
+  }));
+  check(`queens: ${size} colours, each in one piece`, boards.every(({ areas }) => new Set(areas).size === size && areas.every((area, i) => areas.filter(other => other === area).length === 1 || [i - size, i + size, i % size ? i - 1 : -1, (i + 1) % size ? i + 1 : -1].some(j => areas[j] === area))));
+}
+
+{
+  const G = start(queens, 1, { size: 7 });
+  const [board] = G.boards;
+  check('queens: a row, a column, a corner and a colour all clash', clash(0, 6, [...Array(49).keys()], 7) && clash(0, 42, [...Array(49).keys()], 7) && clash(0, 8, [...Array(49).keys()], 7) && !clash(0, 16, [...Array(49).keys()], 7) && clash(0, 16, Array(49).fill(1), 7));
+  act(queens, G, 0, { a: 'cross', squares: [0, 1, 2] });
+  check('queens: one stroke crosses out many squares', board.marks.slice(0, 3).join() === '1,1,1');
+  act(queens, G, 0, { a: 'clear' });
+  act(queens, G, 0, { a: 'set', i: board.answer[0], mark: 2 });
+  check('queens: a queen in nobody\u2019s way scores 10', queens.view(G, 0).shown[0].points === 10);
+  act(queens, G, 0, { a: 'help' });
+  check('queens: help places one that is right, and costs 10', board.fixed.length === 1 && board.answer.includes(board.fixed[0]) && queens.view(G, 0).shown[0].points === 0, board.fixed);
+  check('queens: that one stays', act(queens, G, 0, { a: 'set', i: board.fixed[0], mark: 0 }) === false);
+  check('queens: the answer never leaves the server', queens.view(G, 0).boards[0].answer.length === 0);
+  board.answer.forEach(i => act(queens, G, 0, { a: 'set', i, mark: 2 }, T0 + 60000));
+  check('queens: the last queen ends it', G.over && G.cleared[0] && G.msg.includes('with help for 1'), G.msg);
+}
+
+/* ---------- Crossword ---------- */
+
+check('crossword: every word is short, clean and different', CLUES.every(({ word }) => /^[A-Z]{3,10}$/.test(word)) && new Set(CLUES.map(({ word }) => word)).size === CLUES.length);
+check('crossword: no clue gives its word away', !CLUES.some(({ word, clue }) => new RegExp(`\\b${word}\\b`, 'i').test(clue)), CLUES.filter(({ word, clue }) => new RegExp(`\\b${word}\\b`, 'i').test(clue)));
+
+for (const grid of [1, 2, 3]) {
+  const boards = Array.from({ length: 60 }, () => start(crossword, 1, { grid }).boards[0]);
+  check(`crossword ${grid}: all words cross, and only real words touch`, boards.every(({ rows, columns, answer, words }) => {
+    const lines = [...Array.from({ length: rows }, (_, r) => answer.slice(r * columns, (r + 1) * columns)), ...Array.from({ length: columns }, (_, c) => answer.filter((__, i) => i % columns === c))];
+    const read = lines.flatMap(line => line.map(letter => letter || ' ').join('').split(' ').filter(text => text.length > 1)).sort().join();
+    return read === words.map(({ squares }) => squares.map(i => answer[i]).join('')).sort().join() && words.every(word => words.some(other => other !== word && other.squares.some(i => word.squares.includes(i))));
+  }));
+  check(`crossword ${grid}: ${[8, 12, 16][grid - 1]} words`, boards.every(({ words }) => words.length === [8, 12, 16][grid - 1]), boards.map(({ words }) => words.length));
+}
+
+{
+  const G = start(crossword, 1);
+  const [board] = G.boards;
+  const [word] = board.words;
+  word.squares.forEach(i => act(crossword, G, 0, { a: 'put', i, letter: board.answer[i] }));
+  check('crossword: a right word is seen at once and scores 10', word.solved && crossword.view(G, 0).shown[0].points === 10);
+  check('crossword: and its letters stay', act(crossword, G, 0, { a: 'put', i: word.squares[0], letter: '' }) === false);
+  const open = board.used.findIndex((used, i) => used && !word.squares.includes(i));
+  act(crossword, G, 0, { a: 'put', i: open, letter: board.answer[open] === 'X' ? 'Y' : 'X' });
+  act(crossword, G, 0, { a: 'check' });
+  check('crossword: Check marks a wrong letter and costs 5', board.wrong[open] && crossword.view(G, 0).shown[0].points === 5);
+  act(crossword, G, 0, { a: 'help', i: open });
+  check('crossword: the lamp fills in the right one', board.letters[open] === board.answer[open] && !board.wrong[open]);
+  check('crossword: the answers never leave the server', crossword.view(G, 0).boards[0].answer.every(letter => !letter));
+  board.used.forEach((used, i) => used && act(crossword, G, 0, { a: 'put', i, letter: board.answer[i] }, T0 + 60000));
+  check('crossword: the last word ends it', G.over && G.cleared[0], G.msg);
 }
 
 /* ---------- Hangman alone ---------- */

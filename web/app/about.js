@@ -24,5 +24,7 @@ export const ABOUT = {
   mahjong: 'Find two free tiles that match and take them away, layer by layer, until the table is empty.',
   solitaire: 'The card game for a quiet moment. Build down in red and black, and bring every suit home from Ace to King.',
   marbles: 'Jump one marble over another to take it off. Can you end with a single marble, right in the centre?',
-  sudoku: 'Fill the grid so every row, column and box holds 1 to 9. No sums, just logic.'
+  sudoku: 'Fill the grid so every row, column and box holds 1 to 9. No sums, just logic.',
+  queens: 'One queen in every row, column and colour, and no two may touch. Easy to learn, hard to put down.',
+  crossword: 'Read the clue, fill in the word, and let the letters that cross help you with the rest.'
 };

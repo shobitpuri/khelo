@@ -53,7 +53,7 @@ const PAIRS = [
   ['ink', 'paper'], ['ink', 'card'], ['ink', 'paper-2'], ['muted', 'paper'], ['muted-2', 'paper'], ['alert', 'paper'], ['on-gold', 'gold'], ['on-red', 'red'], ['on-red', 'leaf'],
   ['on-main', 'main'], ['on-go-dark', 'go-dark'], ['on-go-gold', 'go-gold'], ['on-label-gold', 'label-gold'], ['on-label-gold', 'page-gold'], ['on-field', 'field-gold'],
   ...LABELS.flatMap(colour => [['on-label-dark', `label-${colour}`], ['on-label-dark', `page-${colour}`], ['on-field', `field-${colour}`]]),
-  ['ink', 'glow'], ['ink', 'word2'], ['ink', 'letter2'], ['ink', 'row-red'], ['ink', 'row-yellow'], ['ink', 'row-green'], ['ink', 'row-blue'], ['ink', 'row-orange'], ['crd-ink', 'crd-paper']
+  ['ink', 'glow'], ['ink', 'word2'], ['ink', 'letter2'], ['ink', 'row-red'], ['ink', 'row-yellow'], ['ink', 'row-green'], ['ink', 'row-blue'], ['ink', 'row-orange'], ['crd-ink', 'crd-paper'], ...Array.from({ length: 9 }, (_, k) => ['ink', `area-${k + 1}`])
 ];
 
 for (const theme in themes) {

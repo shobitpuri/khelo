@@ -32,6 +32,8 @@ const GAMES = {
   mahjong: contest(board => [...pairsIn(board.tiles).map(([i, j]) => ({ a: 'pair', i, j })), { a: 'hint' }, { a: 'mix' }], { rules: seed => ({ tiles: [72, 108, 144][seed % 3], rounds: [1, 3][seed % 2] }) }),
   solitaire: contest(solitaireTries, { rules: seed => ({ draw: seed % 2 ? 1 : 3, rounds: 1 }) }),
   marbles: contest(board => board.holes.flatMap((_, from) => jumpsFrom(board, from).map(to => ({ a: 'jump', from, to }))).concat({ a: 'undo' }), { rules: seed => ({ start: 1 + seed % 3, rounds: 3 }) }),
+  queens: contest(board => board.marks.flatMap((mark, i) => [{ a: 'set', i, mark: (mark + 1) % 3 }]).concat(board.answer.map(i => ({ a: 'set', i, mark: 2 })), { a: 'cross', squares: [0, 1, 2, 9] }, { a: 'clear' }, { a: 'help' }), { rules: seed => ({ size: 6 + seed % 4, rounds: 1 }) }),
+  crossword: contest(board => board.letters.flatMap((letter, i) => (board.used[i] ? [{ a: 'put', i, letter: board.answer[i] }, { a: 'put', i, letter: board.answer[i] }, { a: 'put', i, letter: 'E' }, { a: 'help', i }] : [])).concat({ a: 'check' }), { rules: seed => ({ grid: 1 + seed % 3, rounds: 1 }) }),
   sudoku: contest(sudokuTries, { rules: seed => ({ puzzle: 1 + seed % 3, rounds: 1 }) }),
   connect4: { players: [2], actions: () => Array.from({ length: 7 }, (_, c) => ({ a: 'drop', c })), over: G => !!G.result },
   clash: {
@@ -128,7 +130,7 @@ function leak(id, G, view, seat) {
   if (id === 'hangman' && G.phase === 'play' && !G.over && [...view.word].some(ch => ch !== ' ' && ch !== '_' && G.guessed[ch.toLowerCase()] !== 'hit')) return 'word';
   if (id === 'rmcs' && G.phase === 'deal' && view.roles.filter(role => role >= 0).length > 1) return 'roles';
   if (view.boards && G.players.length > 1 && view.boards.some((board, owner) => board && owner !== seat)) return 'boards';
-  if (id === 'sudoku' && view.boards.some(board => board && board.answer.some(Boolean))) return 'the answer';
+  if (['sudoku', 'queens', 'crossword'].includes(id) && view.boards.some(board => board && board.answer.some(Boolean))) return 'the answer';
   if (id === 'solitaire' && view.boards.some(board => board && [...board.stock, ...board.piles.flatMap(pile => pile.down)].some(slot => board.faces[slot]))) return 'face-down cards';
   if (id === 'npat' && G.phase !== 'review' && !G.over && view.answers.some((row, owner) => owner !== seat && Object.values(row).some(text => text && !/^(.)\1\1$/.test(text)))) return 'answers';
   return '';

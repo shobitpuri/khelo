@@ -24,5 +24,7 @@ export const GAMES = {
   mahjong: { title: 'Mahjong Tiles', key: 'mahjong-v1', kit: true, styles: ['shared/solo.css'] },
   solitaire: { title: 'Solitaire', key: 'solitaire-v1', kit: true, styles: ['shared/solo.css'] },
   marbles: { title: 'Marble Solitaire', key: 'marbles-v1', kit: true, styles: ['shared/solo.css'] },
-  sudoku: { title: 'Sudoku', key: 'sudoku-v1', kit: true, styles: ['shared/solo.css'] }
+  sudoku: { title: 'Sudoku', key: 'sudoku-v1', kit: true, styles: ['shared/solo.css'] },
+  queens: { title: 'Queens', key: 'queens-v1', kit: true, styles: ['shared/solo.css'] },
+  crossword: { title: 'Crossword', key: 'crossword-v1', kit: true, styles: ['shared/solo.css'] }
 };

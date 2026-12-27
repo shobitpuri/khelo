@@ -212,6 +212,80 @@ def hangman(browser):
     page.close()
 
 
+def queens(browser):
+    page = open_game(browser, "queens")
+    square = lambda i: page.locator(f"#game-queens .qnboard button:nth-child({i + 1})")
+    answer = state(page, "queens", "G.boards[0].answer")
+    square(answer[0]).click()
+    check("queens: the first tap is a cross", state(page, "queens", f"G.boards[0].marks[{answer[0]}]") == 1)
+    square(answer[0]).click()
+    check("queens: the second is a queen", square(answer[0]).locator(".body").count() == 1 and "10 points" in page.inner_text("#game-queens .sotext"))
+    row = [i for i in range(42, 49) if i not in answer][:4]
+    first, last = square(42).bounding_box(), square(45).bounding_box()
+    page.mouse.move(first["x"] + 9, first["y"] + 9)
+    page.mouse.down()
+    page.mouse.move(last["x"] + 20, last["y"] + 9, steps=8)
+    page.mouse.up()
+    page.wait_for_timeout(200)
+    check("queens: sliding crosses out a row of squares", state(page, "queens", "G.boards[0].marks.slice(42, 46).join()") == "1,1,1,1", [row, state(page, "queens", "G.boards[0].marks.slice(42, 46)")])
+    page.locator("#game-queens .act", has_text="Clear").click()
+    page.evaluate("G => { const t = __khelo.ctx('queens').table; t.act({ a: 'set', i: 0, mark: 2 }); t.act({ a: 'set', i: 1, mark: 2 }); }")
+    page.wait_for_timeout(200)
+    check("queens: two in each other's way are marked", page.locator("#game-queens .bad").count() == 2)
+    secret = page.evaluate("__khelo.ctx('queens').table.game.boards[0].answer.length")
+    check("queens: the answer isn't on the page", secret == 0)
+    page.locator("#game-queens .act", has_text="Clear").click()
+    for i in answer:
+        page.evaluate("i => __khelo.ctx('queens').table.act({ a: 'set', i, mark: 2 })", i)
+    page.wait_for_selector("#game-queens #over:not([hidden])")
+    check("queens: the last queen ends the game", "All 7 queens" in page.inner_text("#game-queens #overText"), page.inner_text("#game-queens #overText"))
+    page.close()
+
+
+def crossword(browser):
+    page = open_game(browser, "crossword")
+    words = state(page, "crossword", "G.boards[0].words.map(w => ({ squares: w.squares, clue: w.clue, across: w.across, text: w.squares.map(i => G.boards[0].answer[i]).join('') }))")
+    cell = lambda i: page.locator(f"#game-crossword [data-i='{i}']")
+    key = lambda letter: page.locator(f"#game-crossword [data-letter='{letter}']")
+    check("crossword: the first clue is there to start with", words[0]["clue"] in page.inner_text("#game-crossword .cwclue"), page.inner_text("#game-crossword .cwclue"))
+    for letter in words[0]["text"]:
+        key(letter).click()
+    page.wait_for_timeout(200)
+    check("crossword: typing a word on the keys fills it in and turns it green", page.locator("#game-crossword .right").count() == len(words[0]["text"]) and "10 points" in page.inner_text("#game-crossword .sotext"))
+    page.locator("#game-crossword [data-step='1']").click()
+    check("crossword: the arrow goes to the next clue", words[0]["clue"] not in page.inner_text("#game-crossword .cwclue"))
+    crossing = next(i for i in words[0]["squares"] if sum(i in w["squares"] for w in words) == 2)
+    cell(crossing).click()
+    one = page.inner_text("#game-crossword .cwclue")
+    cell(crossing).click()
+    check("crossword: tapping again changes between across and down", page.inner_text("#game-crossword .cwclue") != one)
+    other = next(w for w in words if not set(w["squares"]) & set(words[0]["squares"]))
+    cell(other["squares"][0]).click()
+    if other["clue"] not in page.inner_text("#game-crossword .cwclue"):
+        cell(other["squares"][0]).click()
+    for letter in other["text"]:
+        page.keyboard.press(letter.lower())
+    page.wait_for_timeout(200)
+    check("crossword: a real keyboard works too", state(page, "crossword", "G.boards[0].words.filter(w => w.solved).length") == 2)
+    third = next(w for w in words if w not in (words[0], other) and any(sum(i in v["squares"] for v in words) == 1 for i in w["squares"]))
+    free = next(i for i in third["squares"] if sum(i in v["squares"] for v in words) == 1)
+    cell(free).click()
+    page.keyboard.press("q")
+    page.locator("#game-crossword .act", has_text="Check").click()
+    page.wait_for_timeout(200)
+    check("crossword: Check marks the wrong letter", "wrong" in cell(free).get_attribute("class"))
+    cell(free).click()
+    page.locator("#game-crossword [data-tool=help]").click()
+    page.wait_for_timeout(200)
+    check("crossword: the lamp puts in the right one", cell(free).locator("b").inner_text() == third["text"][third["squares"].index(free)])
+    secret = page.evaluate("__khelo.ctx('crossword').table.game.boards[0].answer.join('')")
+    check("crossword: the answers aren't on the page", secret == "", secret)
+    page.evaluate("words => words.forEach(w => w.squares.forEach((i, k) => __khelo.ctx('crossword').table.act({ a: 'put', i, letter: w.text[k] })))", words)
+    page.wait_for_selector("#game-crossword #over:not([hidden])")
+    check("crossword: the last word ends the game", "All 8 words" in page.inner_text("#game-crossword #overText"), page.inner_text("#game-crossword #overText"))
+    page.close()
+
+
 def best(browser):
     page = open_game(browser, "marbles")
     message = lambda: page.inner_text("#game-marbles #overText")
@@ -270,7 +344,7 @@ def in_turns(browser):
     page.close()
 
 
-SECTIONS = {"mahjong": mahjong, "marbles": marbles, "sudoku": sudoku, "solitaire": solitaire, "hangman": hangman, "best": best, "goes_on": goes_on, "in_turns": in_turns}
+SECTIONS = {"mahjong": mahjong, "marbles": marbles, "sudoku": sudoku, "solitaire": solitaire, "queens": queens, "crossword": crossword, "hangman": hangman, "best": best, "goes_on": goes_on, "in_turns": in_turns}
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))

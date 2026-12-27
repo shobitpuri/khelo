@@ -228,6 +228,20 @@ export const LABELS = {
     art: `<rect x="14" y="14" width="92" height="92" rx="8" fill="${PAPER}" ${LINE}/>
       <path d="M44.700 14v92M75.300 14v92M14 44.700h92M14 75.300h92" stroke="${INK}" stroke-width="3.6"/>
       ${text(29, 40, 28, '5')}${text(60, 71, 28, '9', RED)}${text(91, 101, 28, '1')}${text(91, 40, 28, '3')}${text(29, 101, 28, '7')}`
+  },
+  queens: {
+    colour: 'rani',
+    art: `<g ${LINE}>
+        <path d="M14 14h46v46H14Z" fill="${ACCENT}"/><path d="M60 14h46v46H60Z" fill="${PAPER}"/><path d="M14 60h46v46H14Z" fill="${PAPER}"/><path d="M60 60h46v46H60Z" fill="${TEAL}"/>
+      </g>
+      <path d="M34 86 26 42l17 14 17-26 17 26 17-14-8 44Z" fill="${PAPER}" ${LINE}/>
+      <path d="M34 86h52v10H34Z" fill="${RED}" ${LINE}/>
+      <g fill="${RED}" ${LINE}><circle cx="26" cy="40" r="5"/><circle cx="60" cy="28" r="5"/><circle cx="94" cy="40" r="5"/></g>`
+  },
+  crossword: {
+    colour: 'leaf',
+    art: `${[['K', 8, 34], ['H', 34, 34, ACCENT], ['E', 60, 34], ['L', 86, 34]].map(([letter, x, y, fill = PAPER]) => `<rect x="${x}" y="${y}" width="26" height="26" fill="${fill}" ${LINE}/>${text(x + 13, y + 21, 21, letter)}`).join('')}
+      ${[['A', 8], ['T', 60], ['H', 86]].map(([letter, y]) => `<rect x="34" y="${y}" width="26" height="26" fill="${PAPER}" ${LINE}/>${text(47, y + 21, 21, letter)}`).join('')}`
   }
 };
 

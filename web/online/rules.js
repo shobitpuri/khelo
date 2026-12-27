@@ -26,7 +26,9 @@ export const RULES = {
   mahjong: { min: 1, max: 8, people: true },
   solitaire: { min: 1, max: 8, people: true },
   marbles: { min: 1, max: 8, people: true },
-  sudoku: { min: 1, max: 8, people: true }
+  sudoku: { min: 1, max: 8, people: true },
+  queens: { min: 1, max: 8, people: true },
+  crossword: { min: 1, max: 8, people: true }
 };
 
 export const REACTIONS = ['😂', '🔥', '😱', '👏', '😡', '🎉', '😭', '🤯', '👍'];
