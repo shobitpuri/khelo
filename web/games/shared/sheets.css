@@ -104,8 +104,10 @@
 .podium .place{flex:none;height:2.1em;min-width:3em;border-radius:1.05em;color:var(--muted);font-size:.95em;animation:stamp 200ms var(--arrive) calc(240ms + 60ms*var(--turn)) backwards}
 .podium li:first-child .place{color:var(--leaf)}
 .podium .pc{flex:none;width:1.5em;height:1.5em;border:3px solid var(--line);border-radius:50%;background:var(--c)}
-.podium b{flex:1;overflow-wrap:anywhere;font-weight:700;line-height:1.15}
-.podium small{font-size:max(14px,.88em);font-weight:600;text-align:right}
+/* A long result goes under the name. */
+.podium .who{display:flex;flex:1;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.1em 1em;min-width:0;padding:.35em 0}
+.podium b{overflow-wrap:anywhere;font-weight:700;line-height:1.15}
+.podium small{font-size:max(14px,.88em);font-weight:600;line-height:1.25}
 .s-foot{display:flex;flex-wrap:wrap;gap:.6em}
 .s-foot .primary{flex:1 0 100%}
 .overlay .s-foot .ghost{flex:1 1 0;padding:.2em .3em}

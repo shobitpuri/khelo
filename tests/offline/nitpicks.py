@@ -242,6 +242,38 @@ def above_the_browser_bar(browser):
 
 
 
+
+ENDINGS = """async () => {
+  const { showResults } = await import('/games/shared/results.js');
+  const root = document.getElementById('game-tictactoe').shadowRoot;
+  const rows = [['Shobit', 'Early Five, Top Line, Middle Line, Full House'], ['Anjii', 'Bottom Line'], ['Bartholomew the 3rd', '1240 points'], ['Jo', 'Early Five, Top Line, Middle Line, Bottom Line, Four Corners, Full House'], ['Maximiliana', '']];
+  showResults(root, { title: 'Shobit wins!', text: 'Shobit got Full House.', colour: 'var(--p-red)', rows: rows.map(([name, note]) => ({ name, note, colour: 'var(--p-red)' })) });
+  root.getElementById('setup').hidden = true;
+  root.getElementById('over').hidden = false;
+  await new Promise(done => setTimeout(done, 700));
+  const lines = el => { const range = document.createRange(); range.selectNodeContents(el); return new Set([...range.getClientRects()].map(r => Math.round(r.top))).size; };
+  return [...root.querySelectorAll('.podium li')].map(li => {
+    const [row, name, note] = [li, li.querySelector('b'), li.querySelector('small')].map(el => el.getBoundingClientRect());
+    return { name: li.querySelector('b').textContent, lines: lines(li.querySelector('b')), out: name.right > row.right + 1 || note.right > row.right + 1 || note.bottom > row.bottom + 1, over: note.width > 0 && name.right > note.left + 1 && name.bottom > note.top + 1 && note.bottom > name.top + 1 };
+  });
+}"""
+
+
+def results_keep_names(browser):
+    for width, height in ((320, 568), (360, 640), (412, 915), (844, 390), (1366, 768)):
+        for font in ("painted", "round", "easy"):
+            context = browser.new_context(viewport={"width": width, "height": height}, service_workers="block")
+            context.add_init_script(f"localStorage.setItem('khelo-look', JSON.stringify({{ theme: 'matchbox', font: '{font}' }}))")
+            page = context.new_page()
+            page.goto(f"{BASE}/?test#tictactoe")
+            page.wait_for_function("window.__khelo && document.getElementById('splash').hidden && document.getElementById('game-tictactoe')?.shadowRoot?.querySelector('#setup .primary')")
+            rows = page.evaluate(ENDINGS)
+            bad = [row for row in rows if row["out"] or row["over"] or row["lines"] > (2 if " " in row["name"] else 1)]
+            check(f"results at {width}x{height}, {font}: every name reads as a name", not bad and len(rows) == 5, bad)
+            page.screenshot(path=f"/tmp/khelo-results-{width}-{font}.png")
+            context.close()
+
+
 SPILLED = """id => {
   const match = document.getElementById('game-' + id).shadowRoot.querySelector('khelo-match');
   const canvas = match.querySelector('canvas');
@@ -283,7 +315,7 @@ def flames_stay_inside(browser):
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
     only = sys.argv[1:]
-    for job in (snake_is_heard_once, six_to_start, timers_tick, boards_turn, pencil_lines, cards_keep_clear, cards_pile_up, boxes_start_empty, bars_match_home, above_the_browser_bar, flames_stay_inside):
+    for job in (snake_is_heard_once, six_to_start, timers_tick, boards_turn, pencil_lines, cards_keep_clear, cards_pile_up, boxes_start_empty, bars_match_home, above_the_browser_bar, flames_stay_inside, results_keep_names):
         if not only or job.__name__ in only:
             job(browser)
 

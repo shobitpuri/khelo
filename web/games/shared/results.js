@@ -29,7 +29,7 @@ export function textOn(colour) {
 
 function rowHtml({ name, colour, note = '', place }, i) {
   const stamp = place || ordinal(i + 1);
-  return `<li style="--c:${colour};--turn:${i}"><span class="place m-stamp">${stamp}</span><span class="pc"></span><b>${esc(name)}</b><small>${esc(note)}</small></li>`;
+  return `<li style="--c:${colour};--turn:${i}"><span class="place m-stamp">${stamp}</span><span class="pc"></span><span class="who"><b>${esc(name)}</b><small>${esc(note)}</small></span></li>`;
 }
 
 export function showResults(root, { title, text = '', colour = '', rows = [] }) {
