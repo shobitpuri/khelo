@@ -91,6 +91,21 @@ const asked = (G, seat) => engine.remote(G, seat, false);
 }
 
 {
+  const G = deal([['R1.901', 'B9.902'], ['G1.903', 'G2.904', 'G3.905']], { deck: ['Y4.950', 'R7.951'] });
+  const offered = () => asked(G, 0).buttons.some(({ act: { a } }) => a === 'call');
+  act(G, 0, { a: 'call' });
+  play(G, 0, 'R1.901');
+  check('last card: called in time, nobody can catch you', G.hands[0].length === 1 && G.exposed === null, G.exposed);
+  Object.assign(G, { turn: 0, discard: ['R5.960'], color: 'R' });
+  act(G, 0, { a: 'draw' });
+  check('last card: after drawing you are asked to call again', G.hands[0].length === 2 && offered(), [G.hands[0], G.called]);
+  play(G, 0, 'R7.951');
+  check('last card: an old call doesn\u2019t count, you can be caught', G.hands[0].length === 1 && G.exposed === 0, [G.exposed, G.called]);
+  act(G, 1, { a: 'catch' });
+  check('last card: and caught you draw two', G.hands[0].length === 3, G.hands[0]);
+}
+
+{
   let caught = null;
   const players = [...people(1), ...Array.from({ length: 4 }, (_, i) => ({ id: 'c' + i, name: 'CPU ' + i, cpu: true }))];
   const table = createTable({ engine, think: engine.think, onChange: ({ steps }) => { caught = caught || steps.find(step => step.big === 'CAUGHT!'); } });

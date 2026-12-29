@@ -78,7 +78,8 @@ function drawCards(G, pi, count, tools) {
   }
   G.hands[pi].push(...got);
   sortHand(G.hands[pi]);
-  if (G.hands[pi].length > 2) delete G.called[pi];
+  /* Whoever draws has to call again. */
+  delete G.called[pi];
   return got;
 }
 
