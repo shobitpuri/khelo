@@ -12,6 +12,29 @@ export const rankText = rank => LETTERS[rank] || String(rank);
 export const cardName = id => rankText(rankOf(id)) + SUIT_SYMBOL[suitOf(id)];
 export const blank = cards => cards.map(() => '');
 
+const BLACK = ['S', 'C'];
+const RED = ['H', 'D'];
+
+/* The suits of a hand, red and black in turns, also when one is missing. */
+export function suitsInTurns(hand) {
+  const inHand = suit => hand.some(id => suitOf(id) === suit);
+  const [black, red] = [BLACK.filter(inHand), RED.filter(inHand)];
+  const [first, second] = red.length > black.length ? [red, black] : [black, red];
+  return first.flatMap((suit, i) => [suit, second[i]]).filter(Boolean);
+}
+
+/* By suit, then by strength. */
+export function sortBySuit(hand, power) {
+  const order = suitsInTurns(hand);
+  hand.sort((a, b) => order.indexOf(suitOf(a)) - order.indexOf(suitOf(b)) || power(a) - power(b));
+}
+
+/* By number, then red and black in turns. */
+export function sortByRank(hand) {
+  const order = ['S', 'H', 'C', 'D'];
+  hand.sort((a, b) => rankOf(a) - rankOf(b) || order.indexOf(suitOf(a)) - order.indexOf(suitOf(b)));
+}
+
 export function fullDeck() {
   return SUITS.flatMap(suit => Array.from({ length: 13 }, (_, k) => suit + (k + 1)));
 }

@@ -3,7 +3,7 @@
  * node tests/engine/same_as_before.mjs [game ...]
  */
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -29,6 +29,19 @@ process.on('exit', () => rmSync(old, { recursive: true, force: true }));
 execFileSync('tar', ['-xf', '-', '-C', '.'], { cwd: old, input: execFileSync('git', ['archive', OLD, 'web'], { cwd: root, maxBuffer: 1e9 }) });
 copyFileSync(path.join(root, 'tests/engine/old_kit.mjs'), path.join(old, 'web/games/kit/kit.js'));
 copyFileSync(path.join(root, 'package.json'), path.join(old, 'package.json'));
+
+/* Hands are sorted red and black in turns since 4.8.2, and stay sorted while a card is taken. The old games get that too, so the rest can be compared. */
+const DECK = pathToFileURL(path.join(root, 'web/games/shared/deck.js')).href;
+const SORTED = { donkey: 'sortBySuit(hand, power)', teendopaanch: 'sortBySuit(hand, power)', bluff: 'sortByRank(hand)', seep: 'sortByRank(hand)' };
+for (const [id, sort] of Object.entries(SORTED)) {
+  const file = path.join(old, `web/games/${id}/${id}.js`);
+  const source = readFileSync(file, 'utf8')
+    .replace(/(function sortHand\(hand\) \{\n).*\n/, `$1    ${sort};\n`)
+    .replace(/G\.hands\[pi\] = G\.hands\[pi\]\.filter\(card => card !== id\);/g, '$& sortHand(G.hands[pi]);')
+    .replace('shuffle(G.hands[debt.from])', 'shuffle([...G.hands[debt.from]])')
+    .replace('G.hands[from] = G.hands[from].filter(id => id !== G.taken);', '$& sortHand(G.hands[from]);');
+  writeFileSync(file, `import { sortByRank, sortBySuit } from '${DECK}';\n${source}`);
+}
 
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 globalThis.localStorage = { getItem: () => null, setItem() {} };

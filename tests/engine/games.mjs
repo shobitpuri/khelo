@@ -161,6 +161,19 @@ function wrongGuess(engine, before, after, seat, action, steps) {
   return isDeepStrictEqual(plain(guess.steps), plain(steps)) ? '' : { action, guess: guess.steps, truth: steps };
 }
 
+/* Red suits and black suits take turns, as long as the hand has both. */
+const BY_SUIT = ['donkey', 'teendopaanch'];
+
+function wrongOrder(id, G) {
+  if (!BY_SUIT.includes(id)) return '';
+  return G.hands.find(hand => {
+    const suits = hand.map(card => card[0]).filter((suit, k, all) => suit !== all[k - 1]);
+    const reds = suits.filter(suit => 'HD'.includes(suit)).length;
+    const mixed = reds && reds < suits.length;
+    return new Set(suits).size !== suits.length || mixed && suits.some((suit, k) => k && 'HD'.includes(suit) === 'HD'.includes(suits[k - 1]));
+  }) || '';
+}
+
 /* What the back room is told: numbers without names, from any seat, and a seat that won. */
 function wrongGlance(id, engine, G) {
   const views = [0, G.players.length - 1].map(seat => plain(engine.view(G, seat)));
@@ -218,6 +231,8 @@ export function playOut(id, engine, game, count, seed) {
       seen[k] = patch(view, plain(diff(view, next) ?? null));
       if (!isDeepStrictEqual(seen[k], next)) throw new Error(`patch lost something for seat ${k}`);
     });
+    const mixedUp = wrongOrder(id, G);
+    if (mixedUp) return { G, turn, bad: `the suits of ${mixedUp}` };
     if (turn % 10 === 0) {
       const bad = wrongGlance(id, engine, G);
       if (bad) return { G, turn, bad };

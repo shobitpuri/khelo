@@ -1,4 +1,4 @@
-import { SUITS, blank, cardName, fullDeck, rankOf, stdFace, suitOf, watching } from '../shared/deck.js';
+import { blank, cardName, fullDeck, rankOf, sortByRank, stdFace, suitOf, watching } from '../shared/deck.js';
 import { finish, moment, winsText } from '../shared/ending.js';
 import { colourOf } from '../shared/people.js';
 import { bestPartition, subsets } from './sums.js';
@@ -25,10 +25,6 @@ function pointsOf(id) {
 }
 
 const pointsIn = cards => sum(cards.map(pointsOf));
-
-function sortHand(hand) {
-  hand.sort((a, b) => rankOf(a) - rankOf(b) || SUITS.indexOf(suitOf(a)) - SUITS.indexOf(suitOf(b)));
-}
 
 const inTeams = G => G.players.length === 4;
 export const teamOf = (G, pi) => (inTeams(G) ? pi % 2 : pi);
@@ -67,7 +63,7 @@ function dealRest(G, tools) {
   G.hands.forEach((hand, pi) => {
     const wanted = pi === 0 ? HAND - 1 : HAND;
     while (hand.length < wanted && G.deck.length) hand.push(G.deck.pop());
-    sortHand(hand);
+    sortByRank(hand);
   });
 }
 
@@ -190,7 +186,7 @@ function goOn(G, pi, tools) {
   if (empty) {
     tools.known(G.deck[0]);
     G.hands = G.hands.map(() => G.deck.splice(0, HAND));
-    G.hands.forEach(sortHand);
+    G.hands.forEach(sortByRank);
     G.msg += ' Fresh cards are dealt.';
   }
   G.turn = (pi + 1) % G.players.length;
@@ -266,7 +262,7 @@ export const engine = {
     const deck = freshDeck(tools);
     const hands = players.map(() => []);
     hands[0] = deck.splice(0, 4);
-    sortHand(hands[0]);
+    sortByRank(hands[0]);
     tools.step({ sound: 'card' });
     return { players, level, rules, turn: 0, over: false, deck, hands, floor: [], taken: [[], []], seeps: [0, 0], bid: 0, phase: 'bid', lastCapture: -1, plays: 0, msg: `${players[0].name} bids first: 9 to 13, using a card in hand.` };
   },

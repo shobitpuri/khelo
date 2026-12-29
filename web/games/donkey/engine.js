@@ -1,4 +1,4 @@
-import { SUITS, SUIT_NAME, blank, cardName, fullDeck, rankOf, stdFace, suitOf, watching } from '../shared/deck.js';
+import { SUIT_NAME, blank, cardName, fullDeck, rankOf, sortBySuit, stdFace, suitOf, watching } from '../shared/deck.js';
 import { finish, moment, ordinal } from '../shared/ending.js';
 import { colourOf } from '../shared/people.js';
 
@@ -14,9 +14,7 @@ export const ledSuit = G => (G.trick.length ? suitOf(G.trick[0].id) : null);
 
 /* ---------- rules ---------- */
 
-function sortHand(hand) {
-  hand.sort((a, b) => SUITS.indexOf(suitOf(a)) - SUITS.indexOf(suitOf(b)) || power(a) - power(b));
-}
+const sortHand = hand => sortBySuit(hand, power);
 
 function seatsFrom(hands, leader) {
   const n = hands.length;
@@ -57,6 +55,7 @@ function cutTrick(G, pi, tools) {
 function playCard(G, pi, id, tools) {
   if (G.pending || G.turn !== pi || !legalCards(G, pi).includes(id)) return false;
   G.hands[pi] = G.hands[pi].filter(card => card !== id);
+  sortHand(G.hands[pi]);
   const cut = G.trick.length > 0 && suitOf(id) !== ledSuit(G);
   G.trick.push({ pi, id, cut });
   tools.step({ sound: 'card' });

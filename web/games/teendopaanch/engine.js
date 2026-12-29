@@ -1,4 +1,4 @@
-import { SUITS, SUIT_NAME, SUIT_SYMBOL, blank, cardName, stdFace, suitOf, watching } from '../shared/deck.js';
+import { SUITS, SUIT_NAME, SUIT_SYMBOL, blank, cardName, sortBySuit, stdFace, suitOf, watching } from '../shared/deck.js';
 import { finish, moment, winsText } from '../shared/ending.js';
 import { colourOf } from '../shared/people.js';
 import { bestReturn, chooseCard, chooseTrump, exchanges, fullPack, legalCards, playingOrder, power, quotaOf, returnable, trickWinner } from './rules.js';
@@ -16,9 +16,7 @@ export const quota = (G, pi) => quotaOf(pi, G.dealer);
 export const dealsIn = G => (G.rules && G.rules.deals) || 6;
 const ledSuit = G => (G.trick.length ? suitOf(G.trick[0].id) : null);
 
-function sortHand(hand) {
-  hand.sort((a, b) => SUITS.indexOf(suitOf(a)) - SUITS.indexOf(suitOf(b)) || power(a) - power(b));
-}
+const sortHand = hand => sortBySuit(hand, power);
 
 /* ---------- the deal ---------- */
 
@@ -75,7 +73,7 @@ function settleNext(G, tools) {
   }
   G.phase = 'take';
   G.turn = debt.to;
-  G.fan = tools.shuffle(G.hands[debt.from]);
+  G.fan = tools.shuffle([...G.hands[debt.from]]);
   G.msg = `${nameOf(G, debt.to)} takes a card from ${nameOf(G, debt.from)}, who fell short.`;
 }
 
@@ -85,6 +83,7 @@ function takeCard(G, pi, k, tools) {
   G.taken = tools.known(G.fan[k]);
   G.fan = [];
   G.hands[from] = G.hands[from].filter(id => id !== G.taken);
+  sortHand(G.hands[from]);
   G.hands[pi].push(G.taken);
   sortHand(G.hands[pi]);
   G.phase = 'give';
@@ -99,6 +98,7 @@ function giveCard(G, pi, id, tools) {
   const { from } = G.debts.shift();
   G.hands[pi] = G.hands[pi].filter(card => card !== id);
   G.hands[from].push(id);
+  sortHand(G.hands[pi]);
   sortHand(G.hands[from]);
   tools.step({ sound: 'card' });
   settleNext(G, tools);
@@ -110,6 +110,7 @@ function giveCard(G, pi, id, tools) {
 function playCard(G, pi, id, tools) {
   if (G.phase !== 'play' || G.pending || !legalCards(G.hands[pi], ledSuit(G)).includes(id)) return false;
   G.hands[pi] = G.hands[pi].filter(card => card !== id);
+  sortHand(G.hands[pi]);
   G.trick.push({ pi, id });
   tools.step({ sound: 'card' });
   if (G.trick.length === 3) {

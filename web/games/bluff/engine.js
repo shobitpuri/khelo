@@ -1,4 +1,4 @@
-import { SUITS, blank, cardName, fullDeck, rankOf, stdFace, suitOf, watching } from '../shared/deck.js';
+import { blank, cardName, fullDeck, rankOf, sortByRank, stdFace, watching } from '../shared/deck.js';
 import { finish, moment, winsText } from '../shared/ending.js';
 import { colourOf } from '../shared/people.js';
 
@@ -26,10 +26,6 @@ const nameOf = (G, pi) => G.players[pi].name;
 /* ---------- rules ---------- */
 
 const secondsToCall = G => (G.rules && G.rules.window) || 8;
-
-function sortHand(hand) {
-  hand.sort((a, b) => rankOf(a) - rankOf(b) || SUITS.indexOf(suitOf(a)) - SUITS.indexOf(suitOf(b)));
-}
 
 function nextWithCards(G, from) {
   const n = G.players.length;
@@ -107,7 +103,7 @@ function callBluff(G, caller, tools) {
   G.hunt = null;
   G.reveal = { ids, liar };
   G.hands[loser].push(...G.pile);
-  sortHand(G.hands[loser]);
+  sortByRank(G.hands[loser]);
   clearPile(G);
   tellResult(G, { caller, pi, liar, picked }, tools);
   if (!G.hands[pi].length) {
@@ -235,7 +231,7 @@ export const engine = {
   setup({ players, level = 2, rules = {} }, tools) {
     const deck = tools.shuffle(fullDeck());
     const hands = players.map((_, seat) => deck.filter((id, k) => k % players.length === seat));
-    hands.forEach(sortHand);
+    hands.forEach(sortByRank);
     tools.step({ sound: 'card' });
     return { players, level, rules, turn: 0, over: false, hands, pile: [], claim: 0, last: null, passes: 0, timer: null, hunt: null, reveal: null, msg: `${players[0].name} starts. Play some cards and say what they are.` };
   },

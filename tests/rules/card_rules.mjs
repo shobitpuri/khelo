@@ -1,5 +1,21 @@
 /* The rules of the card games and Tambola. */
+import { sortByRank, sortBySuit } from '../../web/games/shared/deck.js';
 import { T, check, done, people } from './bench.mjs';
+
+{
+  const bySuit = text => {
+    const hand = text.split(' ');
+    sortBySuit(hand, id => Number(id.slice(1)));
+    return hand.join(' ');
+  };
+  check('a hand: black and red suits take turns', bySuit('D4 C9 H2 S5 D3 S2') === 'S2 S5 H2 C9 D3 D4', bySuit('D4 C9 H2 S5 D3 S2'));
+  check('a hand: without clubs, the spades lie between the reds', bySuit('D4 S9 H2') === 'H2 S9 D4', bySuit('D4 S9 H2'));
+  check('a hand: without hearts, the diamonds lie between the blacks', bySuit('C4 D9 S2') === 'S2 D9 C4', bySuit('C4 D9 S2'));
+  check('a hand: only reds stay as they are', bySuit('D4 H2') === 'H2 D4', bySuit('D4 H2'));
+  const same = ['D7', 'C7', 'H7', 'S7', 'D2'];
+  sortByRank(same);
+  check('a hand by number: the colours take turns too', same.join(' ') === 'D2 S7 H7 C7 D7', same);
+}
 
 {
   const t = T('seep');

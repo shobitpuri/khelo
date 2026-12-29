@@ -19,7 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-4.8.1 is on `main` (29 December), with 29 games, themes, fonts, Settings and the back room, the owner's private page. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
+4.8.2 is on `main` (29 December), with 29 games, themes, fonts, Settings and the back room, the owner's private page. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
 
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
@@ -79,6 +79,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Every game has a fixed place on Home. The box opens on the game played last, but nothing moves | People find games by habit (29 December) |
 | Banners are for what is worth looking up for; tricks, taps and small wins get a stamp or a sound. Teen Do Paanch, Teen Patti, Poker and the puzzles got theirs in 4.7.0 | They asked for more drama wherever it fits (29 December) |
 | The back room (`server/backroom.js`, route `/back-room`, not "admin"): live rooms, time, what is played, who comes back. Counts only, no names, and Settings can turn counting off | They asked for the numbers a game's owner needs to make it better (29 December) |
+| In a hand, red and black suits take turns: ♠♥♣♦, and ♥♠♦ when one is missing. One place: `shared/deck.js` | A friend's rule for sorting cards (29 December) |
 | Little details matter: cards pile up, pencil lines are drawn, boards turn, the table never changes size | These make the experience |
 | Poker (Texas Hold'em) and Teen Patti use play chips, never money. Pagat's rules | They asked for both on 25 December |
 | One sound switch per device, shared by Home, every game and the big screen (`shared/mute.js`). M toggles it. Guests start quiet until they choose. The host can mute the big screen | So people can mute as they please |
@@ -143,8 +144,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - Test rooms with delay: `tests/online/real_net.py` adds a slow line and cuts it. A sound that belongs to a banner goes with the banner's event, never before it.
 - A phone's keyboard shrinks the page on Android, which looks like a sideways phone. `app/keyboard.js` keeps the shape: use `:host(.typing)`, `--full` and `--keyboard`, and `@container play` instead of `@media` in games. `tests/online/keyboard.py` checks every place you can type.
 - A layout test that sees one random moment can pass by luck. Business's middle is measured for all 36 squares and every card (`remote_tabs.py middle`).
-- A touch only counts as a tap for sound when the finger lifts. Wake sound on `pointerup`, `touchend` and `click`, not only `pointerdown`.
-- What the owner notices goes into `tests/offline/nitpicks.py`, so it stays fixed.
+- A touch only counts as a tap for sound when the finger lifts. Wake sound on `pointerup`, `touchend` and `click`, not only `pointerdown`. What the owner notices goes into `tests/offline/nitpicks.py`, so it stays fixed.
 - The phone's own bars take the colour at the top of the page (`shared/bars.js`). Except the strip at the very bottom of the installed app: Android paints it from `theme_color` in the manifest, so that is the dark ink colour. Call `matchBars()` after changing it.
 - A phone's own taps must never be lost: `screen.js` keeps a tap made during a step. Check new games by tapping fast.
 - Buttons borrowed from one-screen play mean something else in a room. `nameButtons()` in `online/device.js` names them.
