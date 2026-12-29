@@ -37,13 +37,13 @@
 .trick{--cw:min(19cqw,27cqh);display:flex;justify-content:center;gap:0}
 .trick:has(> :nth-child(5)){--cw:min(17cqw,22cqh)}
 .trick:not(:has(> :nth-child(4))) figure + figure{margin-left:.45em}
-.trick:not(:has(> :nth-child(4))) figcaption{max-width:calc(var(--cw)*1.12)}
+.trick:not(:has(> :nth-child(4))) figcaption{max-width:var(--name,calc(var(--cw)*1.12))}
 .trick figure{position:relative;display:grid;justify-items:center;gap:.95em;margin:0}
 .trick figure + figure{margin-left:calc(var(--cw)*-.26)}
 .trick figure:nth-child(odd) .crd{rotate:-4deg}
 .trick figure:nth-child(even) .crd{rotate:3deg;translate:0 4%}
 .trick .crd.big{--cw:inherit}
-.trick figcaption{max-width:calc(var(--cw)*.98);padding:.05em .3em;overflow:hidden;border:2px solid var(--line);border-radius:4px;background:linear-gradient(rgb(var(--paper-rgb)/.66) 0 0),var(--c);font-size:max(11px,min(.84em,var(--cw)*.19));font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.trick figcaption{max-width:var(--name,calc(var(--cw)*.98));padding:.05em .3em;overflow:hidden;border:2px solid var(--line);border-radius:4px;background:linear-gradient(rgb(var(--paper-rgb)/.66) 0 0),var(--c);font-size:max(11px,min(.84em,var(--cw)*.19));font-weight:700;text-overflow:ellipsis;white-space:nowrap}
 .trick .cut .crd{outline:4px solid var(--red);outline-offset:1px}
 .trick .top .crd{outline:4px solid var(--gold);outline-offset:1px}
 .pot{display:grid;justify-items:center;gap:.35em}
@@ -77,12 +77,13 @@
 :host(.typing) .center{padding:2em .8em .3em;gap:.2em;overflow:hidden}
 :host(.typing) .status{padding-top:.3em}
 
+@container play (max-aspect-ratio:1/1){.seat .tag:not(.cpu){position:absolute;right:.4em;bottom:-.4em;margin:0}}
 @container play (max-width:479px){
-  .seat .tag:not(.cpu){position:absolute;right:.4em;bottom:-.8em;margin:0}
   .seat{padding:.2em .35em}
   .seat b{font-size:.92em}
   .seat b::before{width:.6em;height:.6em;margin-right:.2em;border-width:1.5px}
 }
+@container play (max-width:479px){.seats:has(> :nth-child(4)) .seat small{font-size:max(11.5px,.84em*var(--narrow))}}
 @container play (max-width:379px){
   .seats:has(> :nth-child(4)) .seat b{font-size:calc(.92em*var(--narrow))}
   .seats:has(> :nth-child(4)) .seat small{font-size:11.5px;letter-spacing:-.02em}
@@ -103,7 +104,7 @@
   .seat b::before{content:none}
   .seat b{line-height:1.5}
   .tag.cpu{position:static;margin-left:.5em;padding:0 .35em;line-height:1.2;vertical-align:.1em}
-  .hand{--cw:clamp(54px,13cqh,200px)}
+  .hand{--cw:clamp(54px,12.6cqh,200px)}
   .handrow{display:contents}
   .act.paint{flex:0 1 8em}
   .hand{display:flex;justify-content:center;gap:0;padding-top:.6em}
@@ -120,11 +121,12 @@
   .seat b::before{content:''}
   .seat .tag.cpu{position:absolute;top:-.8em;right:.4em;margin:0;line-height:1.2}
   .seat .tag:not(.cpu){position:absolute;right:.4em;bottom:.3em;margin:0}
+  .seat b{font-size:calc(1em*var(--narrow))}
   .seats:has(.cpu){gap:.9em .4em}
   .wform{grid-template-columns:1fr 1fr;max-width:none}
   .wform .wbtn{grid-column:1/-1}
   .trick figure + figure{margin-left:.3em}
-  .trick figcaption{max-width:calc(var(--cw)*1.15)}
+  .trick{--name:6em}
 }
 @container play (min-aspect-ratio:1/1) and (max-height:460px){
   .tbl{gap:.4em;padding-bottom:.4em}

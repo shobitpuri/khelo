@@ -19,7 +19,7 @@
 .acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35em}
 .act{min-height:44px;padding:.1em .3em;font-size:max(14px,.9em)}
 @container play (max-aspect-ratio:1/1){.prizes{display:none}}
-@container play (max-aspect-ratio:1/1) and (max-height:700px){.nums{width:96cqw}.nums span{aspect-ratio:1.9}.ball{width:min(18cqw,24cqh)}}
+@container play (max-aspect-ratio:1/1) and (max-height:800px){.nums{width:94cqw}.nums span{aspect-ratio:1.9}.ball{width:min(18cqw,24cqh)}}
 @container play (min-aspect-ratio:1/1){.acts{grid-template-columns:repeat(6,minmax(0,1fr));max-width:60em;margin:0 auto}.nums{width:min(92cqw,120cqh)}.nums span{aspect-ratio:1.5}}
 /* On a laptop the numbers stand beside the ball. */
 @container play (min-aspect-ratio:1/1) and (min-height:460.1px){
