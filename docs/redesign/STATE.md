@@ -28,7 +28,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - **Play everything** (and say if poker needs a chip sound of its own), on a phone, a laptop and the TV, and with friends far away. The TV question (3.3.0) has not been tried on a real TV yet: ask for the make and year.
 - **Five games they asked for on 24 December.** Rules not found, or sources disagree, so not built: Patte pe Patta, Open Seep and Bichaan (no written rules), American Speed (no game by that name; is it plain Speed?), Rummy 21 (sources disagree on scoring). Bhabhi is the same game as our Donkey, almost rule for rule: ask if they want anything different.
 - **A new name for Khelo: parked** (29 December). None of the ideas felt right, and Tapri, Nukkad, Addebaazi and Fursat are crass. They judge a name by three things: a free domain, a cheap one, and creative. Don't bring it up; wait for them.
-- **Open the back room** (4.8.0): it needs their password as a secret and a disk for Valkey, both in the homelab. Steps in `DEPLOY.md`. Then: which numbers are missing, which are noise?
+- **Open the back room** (4.8.0): it only waits for their password, entered in the homelab's password store. Its numbers have a disk since 29 December. Then: which numbers are missing, which are noise?
 - **Tippy Tippy Top** (4.4.0): is it the one they remember, and are the fortunes and dares funny? Easy to change.
 - **Try the themes and fonts** (4.1.0) on a phone, a laptop and the TV, and say what looks off.
 - **Ideas from friends, not decided, don't build yet:** Pinball; and whether the default names (Chachu and the others) should stay.
