@@ -19,7 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-4.9.0 is on `main` (29 December), with 30 games, themes, fonts, Settings and the back room, the owner's private page. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
+4.10.0 is on `main` (29 December), with 30 games, themes, fonts, Settings and the back room, the owner's private page. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
 
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
@@ -82,6 +82,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | The back room (`server/backroom.js`, route `/back-room`, not "admin"): live rooms, time, what is played, who comes back. Counts only, no names, and Settings can turn counting off | They asked for the numbers a game's owner needs to make it better (29 December) |
 | In a hand, red and black suits take turns: ♠♥♣♦, and ♥♠♦ when one is missing. One place: `shared/deck.js` | A friend's rule for sorting cards (29 December) |
 | Zindagi: the classic board game about life, by the rules of its edition with pets and action cards, but an Indian life with our own name, road, cards and jokes. Design: `docs/superpowers/specs/2026-12-29-zindagi-design.md` | They asked for Life, picked the board game and the Indian version, and sent a picture of the edition (29 December) |
+| CPU speed: Normal (default), Quick, Turbo. A button in the game's header changes it at once, in rooms only for the host. Never shown while no CPU plays | They asked for it during the game, and for one faster than Quick (29 December) |
 | Little details matter: cards pile up, pencil lines are drawn, boards turn, the table never changes size | These make the experience |
 | Poker (Texas Hold'em) and Teen Patti use play chips, never money. Pagat's rules | They asked for both on 25 December |
 | One sound switch per device, shared by Home, every game and the big screen (`shared/mute.js`). M toggles it. Guests start quiet until they choose. The host can mute the big screen | So people can mute as they please |
@@ -162,8 +163,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - The first line-up is one person against CPUs. A test that needs two people calls `everyone_plays` from `tests/setup_help.py`. Dice are rolled on the server, so a test can't fix them. For a certain position use `editable_server()` and `edit_game()` in `tests/online/helpers.py`.
 - A `MutationObserver` that sets the attribute it watches runs forever, even when the value is the same. Chrome changes how it draws a canvas after the first few pixel reads. `pixels()` in `tests/ui/parts.py` handles it.
 - Browser tests can fake a notch: `Emulation.setSafeAreaInsetsOverride` (`tests/offline/notch.py`). Restarting a test server ends the rooms of any test still using it. Room codes have no vowels, so they can't spell words.
-- SVG with moving text is slow on TVs (8 frames a second). Paint moving things on a canvas, with letters drawn once (`tippy/model.js`: 87).
-- A new game changes every grid that shows all games: Home at each size and the big screen's lobby. Run `home-`, `room_look` and `big_on_phone`.
+- SVG with moving text is slow on TVs (8 frames a second). Paint moving things on a canvas, with letters drawn once (`tippy/model.js`: 87). A new game changes every grid that shows all games: Home at each size and the big screen's lobby. Run `home-`, `room_look` and `big_on_phone`.
 - Tests once read Tambola's numbers out loud on the owner's PC: the system voice ignores the browser's mute. `speech.js` keeps quiet in a test browser (`tests/offline/quiet.py`). Never make a test that can be heard.
 - A burning match measures the box it lies in (the nearest ancestor with a border): the flame shrinks to fit and nothing is drawn outside. `nitpicks.py flames_stay_inside` counts pixels.
 - Player colours are hard to see on label colours. Pieces always sit on paper, with an ink outline. `--ink` and `--paper` mean something else in the old online screens. The new ones live on the `on-*` classes.

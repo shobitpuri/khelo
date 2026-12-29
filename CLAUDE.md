@@ -55,6 +55,7 @@ web/
     screen.js           shows one game: plays steps in order, shows my own certain moves at once
     tools.js, patch.js  chance and steps for an engine; the difference between two states
     here.js             a table in this browser, for one screen
+    speeds.js           Normal, Quick, Turbo
     glance.js           how far a game is and who won, without names; a new game needs a line here
   online/               rooms, on every device
     link.js             the line to the server: numbered messages, silence, a second line, resuming
@@ -76,7 +77,7 @@ web/
     <id>/<id>.html      markup (classic games); kit games share kit/kit.html
     <id>/<id>.css       styles, scoped by the game's shadow root
     <id>/*.js           pure logic split out: rules, ai, board data, word lists
-    shared/pace.js      CPU speed: cpuPace() multiplies every CPU delay; addPaceField(root) adds the setup choice
+    shared/pace.js      CPU speed on this device: the setup choice, and the button during a game
     shared/fit.js       remote: scale it to fit (keepInside)
     shared/{deck,people,ending,stakes}.js   what engines share: cards, colours, results, betting
     kit/                card-table kit for turn-based party and card games
@@ -144,7 +145,7 @@ const kit = createKit(root, ctx, { GAME, STORE_KEY, engine, renderCenter, seatIn
 - `GAME`: title, rules, min, max, defaultCpus, levels, options, plus optional sides, counts and steady (the panel always stays). `play(step)` shows a game's own steps.
 - `renderCenter(G)` draws the table, `seatInfo(G, pi)` the line under a name. Everything a player can do comes from `engine.remote(G, seat, busy)`: it drives the panel on one screen and the phone, so each decision is written once.
 - `renderCenter` may include `data-act='{"a":…}'` elements: tapping them sends that action. The kit fixes "You starts" into "You start".
-- CPU waits are multiplied by the CPU speed (Relaxed 2.2×, the default; Quick 1×). The loader adds the setup choice to every game; in a room the host picks it in the lobby.
+- CPU speed is Normal (the default), Quick or Turbo (`engine/speeds.js`): `pace` multiplies every CPU wait, `hurry` shows the moves of CPU players faster. The loader adds the choice to every setup and the arrows to every header; in a room only the host has them. All of it is hidden while no CPU plays.
 - `finish`, `moment` and `winsText` live in `shared/ending.js`. `moment(G, seat, text)` stamps the best moments.
 
 ### Games to play alone, or together
