@@ -9,6 +9,9 @@ import { kindHtml, seatName } from '../shared/seats.js';
 import { COLS, ROWS, at, gridFrom } from './rules.js';
 import { SIDES, engine, fallMs, statusOf } from './engine.js';
 
+/* The list begins with the disc that won, which may lie in the middle. */
+const inOrder = line => [...line].sort(([c1, r1], [c2, r2]) => c1 - c2 || r1 - r2);
+
 export function mount(root, ctx) {
   const { table } = ctx;
   const KEYS = SIDES.map(side => side.key);
@@ -106,7 +109,7 @@ export function mount(root, ctx) {
       }
     }
     const spot = ([c, r]) => [c + 0.5, ROWS - r - 0.5];
-    const line = G && G.result ? G.result.line : [];
+    const line = inOrder(G && G.result ? G.result.line : []);
     $('c4board').innerHTML = cells.join('') + (line.length ? strikeHtml(spot(line[0]), spot(line[line.length - 1]), COLS, ROWS) : '');
     $('c4board').style.setProperty('--next', SIDES[G ? turn() : 0].c);
     lastDrop = null;

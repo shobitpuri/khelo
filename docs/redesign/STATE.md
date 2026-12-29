@@ -2,7 +2,7 @@
 
 This file is the memory between sessions. It loads by itself through `CLAUDE.md`. If it disagrees with a conversation summary, this file wins. If it disagrees with git, git wins.
 
-**Last updated:** 26 December 2026
+**Last updated:** 29 December 2026
 
 ## Start here
 
@@ -19,7 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-4.6.3 is on `main` (27 December), with 29 games, themes, fonts and Settings. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
+4.6.4 is on `main` (29 December), with 29 games, themes, fonts and Settings. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
 
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
@@ -133,7 +133,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 
 ## Traps
 
-- A piece placed with `translate` must not be animated with `translate`: it flies off. `shake()` moves what is inside.
+- A piece placed with `translate` must not be animated with `translate`: it flies off. `shake()` moves what is inside. A piece with a negative `z-index` shows but can't be tapped: the Kite's last tile (4.6.4).
 - Taking a game out: rooms saved while playing it still come back. `tests/server/old_rooms.mjs`.
 - Raise an engine's `version` whenever its saved state changes shape: running games survive updates now.
 - Test rooms with delay: `tests/online/real_net.py` adds a slow line and cuts it. A sound that belongs to a banner goes with the banner's event, never before it.

@@ -11,6 +11,8 @@ const ACROSS = 0.83;
 const DOWN = 0.885;
 const LIFT_X = 0.11;
 const LIFT_Y = 0.085;
+/* More than the lowest tile of the tallest layout takes off. */
+const ABOVE_TABLE = 200;
 
 const ready = {};
 
@@ -106,7 +108,7 @@ export function mount(root, ctx) {
       key: i,
       x: `${((tile.x * ACROSS + (layers - tile.z) * LIFT_X) / wide) * 100}%`,
       y: `${((tile.y * DOWN + tile.z * LIFT_Y) / tall) * 100}%`,
-      z: tile.z * 200 - Math.round(tile.y * 10) + Math.round(tile.x) + 100,
+      z: ABOVE_TABLE + tile.z * 200 - Math.round(tile.y * 10) + Math.round(tile.x),
       html: faceHtml(faceOf(theme, tile.f)),
       name: faceOf(theme, tile.f).name,
       kind: ['mj', isFree(tiles, i) ? 'free' : '', picked === i ? 'sel' : '', board.hint.includes(i) ? 'hint' : ''].join(' ')

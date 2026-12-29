@@ -111,6 +111,32 @@ def layouts(browser):
     page.close()
 
 
+REACHED = """() => {
+  const root = document.getElementById('game-mahjong').shadowRoot;
+  const free = [...root.querySelectorAll('.mj.free:not(.gone)')];
+  const missed = free.filter(el => {
+    const box = el.getBoundingClientRect();
+    const hit = root.elementFromPoint(box.left + box.width * .42, box.top + box.height * .6);
+    return !hit || hit.closest('.mj') !== el;
+  });
+  return { free: free.length, missed: missed.map(el => el.getAttribute('aria-label') + ' ' + el.style.zIndex) };
+}"""
+
+
+def every_tile_can_be_tapped(browser):
+    for width, height in ((1366, 768), (390, 844)):
+        page = open_game(browser, "mahjong", width=width, height=height)
+        for layout in range(1, 16):
+            page.locator("#game-mahjong #newBtn").click()
+            page.locator("#game-mahjong #askBtns button").first.click()
+            page.evaluate("id => document.getElementById('game-mahjong').shadowRoot.querySelector(`[data-rule='layout'][data-value='${id}']`).click()", layout)
+            page.locator("#game-mahjong #setup .primary").click()
+            page.wait_for_timeout(350)
+            seen = page.evaluate(REACHED)
+            check(f"layout {layout} at {width}x{height}: every free tile can be tapped", seen["free"] > 5 and not seen["missed"], seen)
+        page.close()
+
+
 def themes(browser):
     page = open_game(browser, "mahjong")
     for theme, file, some in ((2, "jungle", "Tiger"), (3, "pirates", "Anchor"), (4, "stoneage", "Mammoth"), (1, "tiles", "Red dragon")):
@@ -486,7 +512,7 @@ def tippy(browser):
     page.close()
 
 
-SECTIONS = {"mahjong": mahjong, "time_limit": time_limit, "layouts": layouts, "themes": themes, "marbles": marbles, "sudoku": sudoku, "solitaire": solitaire, "queens": queens, "crossword": crossword, "tippy": tippy, "hangman": hangman, "best": best, "goes_on": goes_on, "in_turns": in_turns}
+SECTIONS = {"mahjong": mahjong, "time_limit": time_limit, "layouts": layouts, "themes": themes, "every_tile_can_be_tapped": every_tile_can_be_tapped, "marbles": marbles, "sudoku": sudoku, "solitaire": solitaire, "queens": queens, "crossword": crossword, "tippy": tippy, "hangman": hangman, "best": best, "goes_on": goes_on, "in_turns": in_turns}
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))

@@ -243,6 +243,49 @@ def above_the_browser_bar(browser):
 
 
 
+
+# Discs under and in the four, so that they lie on something. The first player has the even moves.
+FILLED = """four => {
+  const height = Math.max(...four.map(([, r]) => r)) + 1;
+  const moves = [];
+  for (let r = 0; r < height; r++) for (let c = 0; c < 7; c++) moves.push(c);
+  return moves;
+}"""
+STRUCK = """async ({ line, moves }) => {
+  const { table } = window.__khelo.ctx('connect4');
+  const root = document.getElementById('game-connect4').shadowRoot;
+  table.pause();
+  table.edit(G => { G.moves = moves; G.result = { winner: 0, line }; });
+  await new Promise(done => setTimeout(done, 1100));
+  const middles = [...root.querySelectorAll('.chip.win')].map(el => el.getBoundingClientRect()).map(r => [r.left + r.width / 2, r.top + r.height / 2]);
+  const wood = root.querySelector('.strike .wood');
+  const at = wood.getScreenCTM();
+  const [ax, ay, bx, by] = ['x1', 'y1', 'x2', 'y2'].map((side, k) => wood[side].baseVal.value * (k % 2 ? at.d : at.a) + (k % 2 ? at.f : at.e));
+  const long = Math.hypot(bx - ax, by - ay);
+  const missed = middles.filter(([x, y]) => {
+    const along = ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / long;
+    const aside = Math.abs((bx - ax) * (ay - y) - (ax - x) * (by - ay)) / long;
+    return along < 0 || along > long || aside > 6;
+  });
+  return { discs: middles.length, missed: missed.length };
+}"""
+
+
+def winning_line(browser):
+    """The four that win, whichever of them was dropped last."""
+    for width, height in ((390, 844), (1366, 768)):
+        page = open_game(browser, "connect4", width=width, height=height)
+        start(page, "connect4")
+        for name, (dc, dr), (c, r) in (("across", (1, 0), (2, 1)), ("down", (0, 1), (3, 1)), ("rising", (1, 1), (2, 1)), ("falling", (1, -1), (2, 4))):
+            four = [[c + dc * k, r + dr * k] for k in range(4)]
+            for last in range(4):
+                line = [four[last], *four[last + 1:], *reversed(four[:last])]
+                moves = page.evaluate(FILLED, four)
+                seen = page.evaluate(STRUCK, {"line": line, "moves": moves})
+                check(f"Connect 4 {name}, disc {last + 1} dropped last, {width} wide: the match crosses all four", seen == {"discs": 4, "missed": 0}, seen)
+        page.close()
+
+
 ENDINGS = """async () => {
   const { showResults } = await import('/games/shared/results.js');
   const root = document.getElementById('game-tictactoe').shadowRoot;
@@ -315,7 +358,7 @@ def flames_stay_inside(browser):
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
     only = sys.argv[1:]
-    for job in (snake_is_heard_once, six_to_start, timers_tick, boards_turn, pencil_lines, cards_keep_clear, cards_pile_up, boxes_start_empty, bars_match_home, above_the_browser_bar, flames_stay_inside, results_keep_names):
+    for job in (snake_is_heard_once, six_to_start, timers_tick, boards_turn, pencil_lines, cards_keep_clear, cards_pile_up, boxes_start_empty, bars_match_home, above_the_browser_bar, flames_stay_inside, results_keep_names, winning_line):
         if not only or job.__name__ in only:
             job(browser)
 
