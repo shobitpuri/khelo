@@ -67,6 +67,7 @@ function openGame(id) {
   const ctx = {
     active: () => app.mode === 'tv' && !!tv.shown && tv.shown.id === id,
     home() {},
+    setTempo: games().setTempo,
     table: made => {
       table = tableThere({ engine: games().engineOf(id), kind: 'big', link: tv.link, ctx: made });
       return table;

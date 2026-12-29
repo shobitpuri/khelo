@@ -105,6 +105,8 @@ def all_jobs():
         jobs[f"engine-before-{n}"] = ["node", "tests/engine/same_as_before.mjs", *KIT[n::4]]
     for game in ("snakes", "checkers", "chess", "partychess", "wordtiles", "business"):
         jobs[f"engine-before-{game}"] = ["node", "tests/engine/classics_as_before.mjs", game]
+    for part in ("alone", "faster", "room", "big"):
+        jobs[f"speed-{part}"] = python("online/speed", part)
     for part in ("one_screen", "leaving", "switched_off", "rooms"):
         jobs[f"counting-{part}"] = python("online/counting", part)
     jobs["backroom"] = ["node", "tests/server/backroom.mjs"]

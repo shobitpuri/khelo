@@ -7,6 +7,7 @@ import { GAMES } from '../app/registry.js';
 import { $o, LEVELS, PHONE_KEY, REACTIONS, RULES, app, esc, joinUrl, readJson, show, socketUrl, wearColour, writeJson } from './core.js';
 import { LABELS, labelArt } from '../app/labels.js';
 
+import { SPEEDS } from '../engine/speeds.js';
 import { createLink } from './link.js';
 import { boardHtml } from './boards.js';
 import { listHtml, openList, tabsHtml } from './pick.js';
@@ -160,6 +161,7 @@ const room = {
   rematch: () => command('again'),
   lobby: () => command('lobby'),
   menu: openHostSheet,
+  speed: { now: () => phone.state.settings.speed, change: speed => command('speed', { speed }) },
   leave: confirmLeave
 };
 
@@ -361,9 +363,9 @@ function startRemote() {
   phone.fit = keepInside($o('phScroll'), $o('phFit'), () => $o('phoneMain').classList.contains('inplay'));
 }
 
-function speedHtml(s) {
-  const choices = [['Relaxed', 'slow'], ['Quick', 'fast']];
-  return `<div class="phrow"><b>CPU speed</b></div><div class="phseg">${choices.map(([label, speed]) => `<button type="button" aria-pressed="${s.settings.speed === speed}" ${handler(() => command('speed', { speed }))}>${label}</button>`).join('')}</div>`;
+export function speedHtml(s) {
+  const choices = Object.entries(SPEEDS).map(([speed, { label }]) => `<button type="button" aria-pressed="${s.settings.speed === speed}" data-speed="${speed}" ${handler(() => command('speed', { speed }))}>${label}</button>`);
+  return `<div class="phrow"><b>CPU speed</b></div><div class="phseg">${choices.join('')}</div>`;
 }
 
 export function watchHtml(s) {

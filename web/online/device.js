@@ -41,6 +41,7 @@ function mount(id, room) {
   const ctx = {
     active: () => !!shown,
     home: room.leave,
+    speed: room.speed,
     table: made => {
       table = tableThere({ engine: engineOf(id), kind: 'device', link: room.link, ctx: made });
       return table;
@@ -49,7 +50,7 @@ function mount(id, room) {
   const root = mountGame(host, id, ctx);
   takeOverButtons(root, room);
   nameButtons(root);
-  return { id, host, table };
+  return { id, host, table, ctx };
 }
 
 function reactionsHtml(code) {
@@ -86,6 +87,7 @@ export function deviceTable(id, s, room) {
 export function dressDevice(s, lost) {
   if (!shown) return;
   shown.host.classList.toggle('guest', !s.host);
+  if (shown.table.game) shown.ctx.follow(shown.table.game);
   shown.host.shadowRoot.querySelector('.s-foot').dataset.wait = `${s.hostName} can start the next game.`;
   showNote(s, lost);
 }

@@ -1,6 +1,7 @@
 import { carSvg } from '../zindagi/car.js';
 import { pictureHtml } from '../zindagi/pictures.js';
 import { FACE, PIPS } from './dice.js';
+import { currentTempo } from './tempo.js';
 import { esc } from './util.js';
 
 export const REMOTE_KINDS = ['dice', 'tokens', 'journey', 'wallet', 'columns', 'wheel', 'offers', 'car', 'stack'];
@@ -165,12 +166,13 @@ function wheelTurn({ key, n, spins }) {
   const before = wheels[key];
   if (!before || before.spins > spins) wheels[key] = { spins, from: rest, to: rest };
   else if (before.spins !== spins) {
-    wheels[key] = { spins, from: before.to, to: Math.floor(before.to / 360) * 360 - 1440 + rest };
+    wheels[key] = { spins, from: before.to, to: Math.floor(before.to / 360) * 360 - 1440 + rest, rate: currentTempo() };
     startedAt['wheel' + key] = performance.now();
     buzz([12, 60, 12, 80, 12, 120, 12, 200, 24]);
   }
-  const elapsed = sinceStart('wheel' + key, WHEEL_MS);
-  return { ...wheels[key], elapsed };
+  const { rate = 1 } = wheels[key];
+  const elapsed = sinceStart('wheel' + key, WHEEL_MS / rate);
+  return { ...wheels[key], elapsed: elapsed < 0 ? elapsed : Math.round(elapsed * rate) };
 }
 
 export function wheelSvg(board, wedge = () => '') {

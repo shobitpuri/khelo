@@ -4,7 +4,7 @@ import { copy, createTools, lengthOf } from './tools.js';
 
 const REMEMBER = 40;
 
-export function createTable({ engine, state = null, pace = () => 1, think, random, onChange }) {
+export function createTable({ engine, state = null, pace = () => 1, hurry = () => 1, think, random, onChange }) {
   let G = state;
   let by = [];
   let shownUntil = 0;
@@ -14,15 +14,22 @@ export function createTable({ engine, state = null, pace = () => 1, think, rando
 
   const newTools = () => createTools(random, { now: Math.max(Date.now(), shownUntil), pace: pace() });
 
+  /* Moves of CPU players may be shown faster. */
+  function hurryNow() {
+    const seat = engine.turnOf(G);
+    return seat >= 0 && G.players[seat] && G.players[seat].cpu ? hurry() : 1;
+  }
+
   function change(work, cause = {}) {
+    const faster = hurryNow();
     const draft = copy(G);
     const tools = newTools();
     if (work(draft, tools) === false) return false;
     draft.at = (G.at || 0) + 1;
     G = draft;
     by = [...by, { at: G.at, ...cause }].slice(-REMEMBER);
-    shownUntil = Math.max(Date.now(), shownUntil) + lengthOf(tools.steps);
-    onChange({ G, steps: tools.steps, ...cause });
+    shownUntil = Math.max(Date.now(), shownUntil) + lengthOf(tools.steps) / faster;
+    onChange({ G, steps: tools.steps, hurry: faster, ...cause });
     plan();
     return true;
   }

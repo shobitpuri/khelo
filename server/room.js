@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { diff } from '../web/engine/patch.js';
 import { createTable } from '../web/engine/table.js';
+import { SPEEDS, isSpeed } from '../web/engine/speeds.js';
 import { cpuName } from '../web/games/shared/people.js';
 import { REACTIONS, RULES } from '../web/online/rules.js';
 import { mayChoose, startProblem, withChoices } from './lobby.js';
@@ -12,7 +13,6 @@ const BLINK_MS = 3000;
 const SCREEN_BLINK_MS = 10000;
 const REACT_GAP_MS = 350;
 const EMPTY_GAME_MS = 45000;
-const SLOW = 2.2;
 const MOST_PEOPLE = 12;
 const MOVING_MS = 15000;
 const MOVED = 1012;
@@ -106,6 +106,7 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
     const message = { t: 'up', k: window.k, p: change === undefined ? null : change, steps: seen };
     if (cause.seat !== undefined && cause.seat === seat && cause.n) message.mine = cause.n;
     if (cause.fresh) message.fresh = true;
+    if (cause.hurry > 1) message.hurry = cause.hurry;
     window.log = [...window.log, message].slice(-REMEMBER);
     post(window, message);
   }
@@ -243,9 +244,10 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
     table = createTable({
       engine: engines[game],
       state,
-      pace: () => (settings.speed === 'fast' ? 1 : SLOW),
+      pace: () => SPEEDS[settings.speed].pace,
+      hurry: () => SPEEDS[settings.speed].hurry,
       think: (G, seat) => think(game, G, seat),
-      onChange: ({ steps, seat, n, fresh }) => tell(steps, { seat, n, fresh })
+      onChange: ({ steps, seat, n, fresh, hurry }) => tell(steps, { seat, n, fresh, hurry })
     });
   }
 
@@ -290,7 +292,9 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
       if ([1, 2, 3].includes(level)) settings.level = level;
     },
     speed({ speed }) {
-      if (['slow', 'fast'].includes(speed)) settings.speed = speed;
+      if (!isSpeed(speed)) return;
+      settings.speed = speed;
+      if (phase === 'game') table.resume();
     },
     rule({ key: name, value }) {
       const { game } = settings;
@@ -360,6 +364,7 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
   /* Everyone keeps their place, and gets a while to come back. */
   function moveIn({ people: before, screens: windowsBefore, game, version: savedBy, ...rest }) {
     Object.assign(settings, rest.settings);
+    if (!isSpeed(settings.speed)) settings.speed = 'slow';
     if (!engines[settings.game]) settings.game = '';
     ({ round, muted, lastPid } = rest);
     for (const entry of before) {

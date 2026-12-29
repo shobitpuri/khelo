@@ -1,5 +1,6 @@
-import { cpuPace } from '../games/shared/pace.js';
-import { createScreen } from './screen.js';
+import { cpuHurry, cpuPace } from '../games/shared/pace.js';
+import { setTempo } from '../games/shared/tempo.js';
+import { createScreen, showAnd } from './screen.js';
 import { createTable } from './table.js';
 
 /* One screen: the table runs right here, and the same screen shows it. */
@@ -10,9 +11,10 @@ export function tableHere(engine, ctx) {
   const table = createTable({
     engine,
     pace: cpuPace,
+    hurry: cpuHurry,
     think: engine.think,
-    onChange({ G, steps, fresh }) {
-      screen.receive({ view: viewOf(G), steps, fresh });
+    onChange({ G, steps, fresh, hurry }) {
+      screen.receive({ view: viewOf(G), steps, fresh, hurry });
       save();
     }
   });
@@ -38,7 +40,7 @@ export function tableHere(engine, ctx) {
     resume: () => table.resume(),
     attach(window) {
       save = window.save || save;
-      screen = createScreen({ engine, seatOf: handSeat, direct: table.act, announce: ctx.announce, hidden: () => !ctx.active(), ...window });
+      screen = createScreen({ engine, seatOf: handSeat, direct: table.act, announce: ctx.announce, hidden: () => !ctx.active(), onTempo: tempo => setTempo(tempo, ctx.root), ...window, show: showAnd(window, ctx) });
     },
     restore: G => table.restore(G)
   };

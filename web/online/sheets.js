@@ -1,6 +1,7 @@
 import { watchInputs } from '../games/shared/widgets.js';
 import { $o, esc } from './core.js';
-import { act, command, phone, savePhone, stopPhoneLink } from './phone.js';
+import { hasCpus } from '../engine/speeds.js';
+import { act, command, phone, savePhone, speedHtml, stopPhoneLink } from './phone.js';
 import { leave } from './routing.js';
 
 /* ---------- phone sheets ---------- */
@@ -48,8 +49,10 @@ export function openHostSheet() {
     ? `<div class="phitem" style="--c:var(--p-purple)"><b>${esc(seat.name)}</b><small>The CPU is playing for them</small></div>`
     : `<div class="phitem" style="--c:var(--p-red)"><b>${esc(seat.name)}</b><small>Offline</small><div class="phbtns"><button class="phbtn" type="button" data-cpu="${esc(seat.id)}">Let the CPU play for them</button></div></div>`).join('');
   const inGame = s.phase === 'game';
+  const speeds = inGame && !s.table && hasCpus(s.game.view) ? speedHtml(s) : '';
   sheet(`<h2>Host controls</h2><p>Room ${esc(s.code)}</p>
     ${seatRows ? `<div class="phlist">${seatRows}</div>` : ''}
+    ${speeds}
     <div class="phbtns" style="margin-top:12px">
       ${inGame ? '<button class="phbtn" type="button" data-c="again">Restart this game</button><button class="phbtn alt" type="button" data-c="lobby">Back to the lobby</button>' : ''}
       ${s.table ? '' : `<button class="phbtn alt" type="button" data-c="mute">${s.muted ? 'Unmute' : 'Mute'} the big screen</button>`}
@@ -57,6 +60,10 @@ export function openHostSheet() {
     el.querySelectorAll('[data-cpu]').forEach(b => b.addEventListener('click', () => {
       closeSheet();
       command('cpuFor', { id: b.dataset.cpu });
+    }));
+    el.querySelectorAll('[data-speed]').forEach(b => b.addEventListener('click', () => {
+      command('speed', { speed: b.dataset.speed });
+      el.querySelectorAll('[data-speed]').forEach(other => other.setAttribute('aria-pressed', String(other === b)));
     }));
     el.querySelectorAll('[data-c]').forEach(b => b.addEventListener('click', () => {
       const cmd = b.dataset.c;

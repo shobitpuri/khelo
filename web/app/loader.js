@@ -1,4 +1,5 @@
 import { bindSoundButton } from '../games/shared/mute.js';
+import { addSpeedButton } from '../games/shared/pace.js';
 import { createAnnouncer } from './announce.js';
 import { tableHere } from '../engine/here.js';
 import { GAMES } from './registry.js';
@@ -59,6 +60,7 @@ export function mountGame(host, id, ctx) {
   ctx.root = root;
   ctx.table = ctx.table ? ctx.table(ctx) : tableHere(game.engine, ctx);
   bindSoundButton(root.getElementById('soundBtn'));
+  addSpeedButton(root, ctx);
   game.module.mount(root, ctx);
   ctx.boot();
   return root;

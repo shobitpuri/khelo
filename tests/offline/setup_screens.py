@@ -78,7 +78,7 @@ def last_person(browser):
 def cpu_speed(browser):
     page = open_setup(browser, "connect4")
     relaxed = root_eval(page, "connect4", "return root.querySelector('#paceField [data-pace=slow]').getAttribute('aria-pressed');")
-    check("CPU speed starts on Relaxed", relaxed == "true", relaxed)
+    check("CPU speed starts on Normal", relaxed == "true", relaxed)
     root_eval(page, "connect4", "root.querySelector('[data-kind=human][data-p=\"1\"]').click();")
     page.wait_for_timeout(50)
     hidden = root_eval(page, "connect4", "return root.getElementById('options').hidden;")

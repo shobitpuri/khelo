@@ -14,6 +14,14 @@ const wait = ms => new Promise(done => setTimeout(done, ms));
 
 export const tempoFor = late => (late < CALM ? 1 : Math.min(FASTEST, 1.25 + (late - CALM) / 2500));
 
+/* Whatever else on the page wants to know what is shown. */
+export function showAnd(window, ctx) {
+  return (G, before) => {
+    window.show(G, before);
+    if (ctx.follow) ctx.follow(G);
+  };
+}
+
 export function createScreen({ engine, seatOf, send = null, direct = null, show, play, expect = () => {}, announce = () => {}, onTempo = () => {}, hidden = () => false, clock = Date.now }) {
   let G = null;
   let truth = null;
@@ -51,10 +59,10 @@ export function createScreen({ engine, seatOf, send = null, direct = null, show,
     if (running) return;
     running = true;
     while (queue.length) {
-      const { view, steps, arrived } = queue.shift();
+      const { view, steps, arrived, hurry = 1 } = queue.shift();
       const late = Date.now() - arrived;
       const skip = !G || hidden() || late > LONG_AGO;
-      const tempo = tempoFor(late);
+      const tempo = Math.max(hurry, tempoFor(late));
       onTempo(tempo);
       for (const step of skip ? [] : steps) {
         const showing = showStep(step, tempo);
@@ -70,14 +78,14 @@ export function createScreen({ engine, seatOf, send = null, direct = null, show,
     if (tap && Date.now() - tap.at < STILL_MEANT) act(tap.action);
   }
 
-  function receive({ view, steps = [], mine = 0, fresh = false }) {
+  function receive({ view, steps = [], mine = 0, fresh = false, hurry = 1 }) {
     const known = waitingFor.find(tap => tap.n === mine);
     waitingFor = waitingFor.filter(tap => tap.n > mine);
     truth = view;
     if (fresh) queue = [];
     const later = waitingFor.some(tap => tap.shown);
     if (known && known.shown && later) return;
-    queue.push({ view, steps: known && known.shown ? [] : steps, arrived: Date.now() });
+    queue.push({ view, steps: known && known.shown ? [] : steps, hurry, arrived: Date.now() });
     run();
   }
 

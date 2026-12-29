@@ -1,5 +1,6 @@
 import { engineOf, isLoaded, loadAllGames, loadGame, mountGame } from '../app/loader.js';
 import { showView } from '../app/view.js';
+import { setTempo } from '../games/shared/tempo.js';
 import { app, onlineParts, show } from './core.js';
 import { keepAwake, startTv, stopTv, tv } from './tv.js';
 import { holdAwake, phone, startPhone, startTable, stopPhoneLink } from './phone.js';
@@ -19,7 +20,7 @@ export function startFrame() {
   document.getElementById('menu').hidden = true;
   document.documentElement.style.background = 'transparent';
   document.body.style.background = 'transparent';
-  window.khelo = { mount: mountInFrame, load: loadGame, isLoaded, engineOf };
+  window.khelo = { mount: mountInFrame, load: loadGame, isLoaded, engineOf, setTempo };
   setTimeout(() => loadAllGames().catch(() => {}), 3000);
 }
 
