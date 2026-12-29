@@ -269,10 +269,19 @@ for (const grid of [1, 2, 3]) {
 
 /* ---------- a time limit you choose ---------- */
 
+/* The last minute is announced first. */
+function warned(engine, G) {
+  const due = engine.next(G);
+  if (due.kind !== 'minute') return null;
+  engine.advance(G, due, at(due.at));
+  return due.at;
+}
+
 {
   check('mahjong: alone or together, no limit unless you ask for one', [1, 3].every(count => mahjong.next(start(mahjong, count, {}, true)) === null));
   for (const minutes of [10, 15]) {
     const G = start(mahjong, 1, { minutes });
+    check('mahjong: the last minute is announced', warned(mahjong, G) === T0 + (minutes - 1) * 60000);
     const due = mahjong.next(G);
     check(`mahjong: ${minutes} minutes means ${minutes} minutes`, due.kind === 'time' && due.at === T0 + minutes * 60000, due);
     const [i, j] = pairsIn(G.boards[0].tiles)[0];
@@ -282,10 +291,11 @@ for (const grid of [1, 2, 3]) {
   }
   const turns = start(mahjong, 2, { minutes: 10 });
   act(mahjong, turns, 0, { a: 'go' });
+  warned(mahjong, turns);
   mahjong.advance(turns, mahjong.next(turns), at(T0 + 600000));
   check('mahjong: in turns, everyone gets their own time', turns.turn === 1 && turns.phase === 'ready' && !turns.over);
   check('mahjong: a strange limit is no limit', [7, -1, '10', null].every(minutes => mahjong.next(start(mahjong, 1, { minutes })) === null));
-  check('the other games keep theirs: none alone, one together', marbles.next(start(marbles, 1)) === null && marbles.next(start(marbles, 2, {}, true)).kind === 'time');
+  check('the other games keep theirs: none alone, one together', marbles.next(start(marbles, 1)) === null && ['minute', 'time'].includes(marbles.next(start(marbles, 2, {}, true)).kind));
 }
 
 /* ---------- together ---------- */

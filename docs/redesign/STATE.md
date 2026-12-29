@@ -27,7 +27,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 
 - **Play everything** (and say if poker needs a chip sound of its own), on a phone, a laptop and the TV, and with friends far away. The TV question (3.3.0) has not been tried on a real TV yet: ask for the make and year.
 - **Five games they asked for on 24 December.** Rules not found, or sources disagree, so not built: Patte pe Patta, Open Seep and Bichaan (no written rules), American Speed (no game by that name; is it plain Speed?), Rummy 21 (sources disagree on scoring). Bhabhi is the same game as our Donkey, almost rule for rule: ask if they want anything different.
-- **A new name for Khelo.** Too generic, they said. Turned down as crass: Tapri, Nukkad, Addebaazi, Fursat; also shown: Dibbi, Dhappa, Meri Baari, Maachis, Chutti. Wanted: a place to relax with friends, not a casino. Offered: Verandah, Baithak, Mehfil, Aangan, Parlour, Gymkhana, Saanjh.
+- **A new name for Khelo: parked** (29 December). None of the ideas felt right. They judge a name by three things: a free domain, a cheap one, and creative. Don't bring it up; wait for them.
 - **A private dashboard, only for the owner**, on a hidden address that isn't called admin: live rooms, time spent, what is played most, who comes back, rough places. Mockup: `docs/superpowers/mockups/2026-12-29-back-room.html`. Counts only, never names.
 - **Tippy Tippy Top** (4.4.0): is it the one they remember, and are the fortunes and dares funny? Easy to change.
 - **Try the themes and fonts** (4.1.0) on a phone, a laptop and the TV, and say what looks off.
@@ -133,7 +133,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - Set up a Git Bash shell: `. tools/env.sh`. Start or restart the server on 8080: `sh tools/serve.sh`. Windows has no SIGHUP, so restart after changing `web/`.
 - Full suite, side by side, about 8 minutes: `python3 tools/run_parallel.py`. Part of it: `python3 tools/run_parallel.py parts labels`. Run the full one before handing over a step.
 - Phone on the same Wi-Fi: this PC's address, port 8080 (`ipconfig` shows it).
-- Last full run: 185 of 186 on 27 December, for 4.6.0; the last one was fixed and passed. A game running on this PC takes 8 cores and makes timing tests slip: check that before blaming the code.
+- Last full run: 183 of 186 on 29 December, for 4.7.0; the other three were fixed and passed. A game running on this PC takes 8 cores and makes timing tests slip: check that before blaming the code.
 
 ## Traps
 

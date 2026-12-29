@@ -57,7 +57,7 @@ export function mount(root, ctx) {
     const misses = Object.keys(G.guessed).filter(l => G.guessed[l] === 'miss').map(l => l.toUpperCase()).sort();
     if (shown.round !== G.round) shown = { round: G.round, misses: 0, letters: '' };
     const html = `<div class="hmtop"><span class="hmcat">${esc(G.category)}</span><span class="hmround">Word ${G.round}${isAlone(G) ? '' : ` of ${rounds(G)}`}</span></div>
-      <div class="hmbody">${drawing(G.misses)}<div class="hmright"><div class="hmword">${tilesHtml(G)}</div>
+      <div class="hmbody">${drawing(G.misses)}<div class="hmright"><div class="hmword" style="--n:${G.word.length}">${tilesHtml(G)}</div>
       <p class="hmmiss">${misses.length ? `Wrong: ${misses.map(l => `<s>${l}</s>`).join(' ')}` : 'No wrong guesses yet'} · ${MAX_MISSES - G.misses} left</p></div></div>`;
     shown = { round: G.round, misses: G.misses, letters: wordShown(G) };
     return html;

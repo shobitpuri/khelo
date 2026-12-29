@@ -358,8 +358,9 @@ def crossword(browser):
     check("crossword: a real keyboard works too", state(page, "crossword", "G.boards[0].words.filter(w => w.solved).length") == 2)
     third = next(w for w in words if w not in (words[0], other) and any(sum(i in v["squares"] for v in words) == 1 for i in w["squares"]))
     free = next(i for i in third["squares"] if sum(i in v["squares"] for v in words) == 1)
+    right = third["text"][third["squares"].index(free)]
     cell(free).click()
-    page.keyboard.press("q")
+    page.keyboard.press("x" if right == "Q" else "q")
     page.locator("#game-crossword .act", has_text="Check").click()
     page.wait_for_timeout(200)
     check("crossword: Check marks the wrong letter", "wrong" in cell(free).get_attribute("class"))

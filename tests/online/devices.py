@@ -3,6 +3,16 @@ import json
 import sys
 from helpers import *
 
+LONG_WORDS = """
+  const { center, keep } = { center: root.querySelector('.center'), keep: root.querySelector('.hmword') };
+  const edge = center.getBoundingClientRect();
+  const tile = '<i></i>';
+  return words.filter(word => {
+    keep.style.setProperty('--n', word.length);
+    keep.innerHTML = [...word].map(letter => (letter === ' ' ? '<i class="gap"></i>' : tile)).join('');
+    const body = root.querySelector('.hmbody').getBoundingClientRect();
+    return body.bottom > edge.bottom || body.left < edge.left || body.right > edge.right;
+  });"""
 SIZES = [(360, 640), (390, 844), (844, 390), (768, 1024), (1024, 768), (1440, 900), (2000, 1020), (2560, 1440)]
 LOG = """
 window.steps = [];
@@ -296,6 +306,16 @@ def told_too_much(game, host, guest):
     return [card for card in mine["hands"][0] if card and f'"{card}"' in sent] if "hands" in mine else []
 
 
+def words_fit(page):
+    words = ["PRESSURE COOKER", "WASHING MACHINE", "CUSTARD APPLE", "RHINOCEROS", "GOA"]
+    for width, height in ((667, 375), (740, 360), (844, 390), (360, 640), (390, 844)):
+        page.set_viewport_size({"width": width, "height": height})
+        page.wait_for_timeout(200)
+        out = in_game(page, f"const words = {json.dumps(words)};" + LONG_WORDS)
+        keys = in_game(page, "return Math.min(...[...root.querySelectorAll('.wkey')].map(key => key.offsetWidth));")
+        check(f"Hangman: long words and wide keys fit at {width}x{height}", not out and keys >= 24, [out, keys])
+
+
 def kit_game(browser, game):
     title = TITLES[game]
     host, guest = open_room(browser, clock_off=game in ("atlas", "bluff", "npat"))
@@ -316,6 +336,8 @@ def kit_game(browser, game):
         guest.wait_for_function("(() => { const r = document.querySelector('.gamehost.device').shadowRoot; return r.querySelector('.sq .mark, .dline'); })()", timeout=5000)
         check(f"{title}: a tap shows on every device", True)
     fits(guest, title, ".center", tall=0.75 if game in WHOLE else 0.33)
+    if game == "hangman":
+        words_fit(guest)
 
 
 def full_table(browser):
