@@ -13,7 +13,7 @@
 .brand,.actions{display:flex;align-items:center}
 .brand{gap:.8em}
 .brand > svg,#logo,.actions .lbl{display:none}
-.bar h1{margin:0;overflow:hidden;font:var(--display-weight) min(1.6em,3.9cqw)/1.1 var(--display);white-space:nowrap}
+.bar h1{margin:0;overflow:hidden;font:var(--display-weight) min(1.6em,3.7cqw)/1.1 var(--display);white-space:nowrap}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.15em;min-width:max(44px,2.75em);min-height:max(44px,2.75em);padding:0 .3em;border:0;border-radius:6px;background:none;font-size:1em;font-weight:700;cursor:pointer}
 .btn[hidden]{display:none}
 .btn svg{width:1.5em;height:1.5em}
