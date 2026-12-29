@@ -1,4 +1,5 @@
-const MARGIN = 10;
+/* Room for its tilt and for the bounce as it lands. */
+const MARGIN = 20;
 
 /* A stamp near the side of the screen moves in, so all of it can be read. */
 export function keepOnScreen(stamp, frame) {
