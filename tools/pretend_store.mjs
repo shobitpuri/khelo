@@ -1,13 +1,21 @@
 /*
- * Just enough of Valkey to test with: GET, SET with NX, PX and EX, DEL, and the two scripts in server/store.js.
+ * Just enough of Valkey to test with: GET, SET with NX, PX and EX, DEL, the two scripts in server/store.js,
+ * and what server/counts.js counts with.
  * node tools/pretend_store.mjs [port]
  */
 import net from 'node:net';
 import { pathToFileURL } from 'node:url';
+import { createShelf } from '../server/shelf.js';
 
 const CRLF = '\r\n';
 const bulk = value => (value === null ? '$-1' + CRLF : `$${Buffer.byteLength(value)}${CRLF}${value}${CRLF}`);
 const number = value => `:${value}${CRLF}`;
+
+function encoded(value) {
+  if (Array.isArray(value)) return `*${value.length}${CRLF}${value.map(encoded).join('')}`;
+  if (value && typeof value === 'object') return encoded(Object.entries(value).flat());
+  return typeof value === 'number' ? number(value) : bulk(value === undefined ? 'OK' : value);
+}
 
 /* One command is a list of strings, each with its length in front. */
 function readCommand(buffer) {
@@ -33,6 +41,7 @@ function readCommand(buffer) {
 
 export function pretendStore(port) {
   const values = new Map();
+  const shelf = createShelf();
   const get = key => {
     const entry = values.get(key);
     if (entry && entry.until < Date.now()) values.delete(key);
@@ -81,7 +90,10 @@ export function pretendStore(port) {
         buffer = found.rest;
         const [name, ...args] = found.parts;
         const command = commands[name.toUpperCase()];
-        socket.write(command ? command(args) : '+OK' + CRLF);
+        const counting = shelf[name.toLowerCase()];
+        if (command) socket.write(command(args));
+        else if (counting) counting(...args).then(value => socket.write(encoded(value)));
+        else socket.write('+OK' + CRLF);
       }
     });
   }).listen(port);

@@ -1,8 +1,9 @@
 import { bySteps } from './arrows.js';
+import { isCounting, setCounting } from './count.js';
 import { labelArt } from './labels.js';
 import { FONTS, THEMES, changeLook, fontNow, themeNow } from './look.js';
 
-/* Theme and font, for this device. Every tap shows at once. */
+/* Theme, font and counting, for this device. Every tap shows at once. */
 
 const page = document.getElementById('settings');
 const COLOURS = ['red', 'gold', 'leaf', 'teal', 'navy', 'rani'];
@@ -16,9 +17,22 @@ function fontHtml(id) {
   return `<button type="button" data-look="font" data-value="${id}" aria-pressed="${id === fontNow()}"><b data-font="${id}">Khelo</b><small>${FONTS[id]}</small></button>`;
 }
 
+function countHtml(on) {
+  return `<button type="button" data-count="${on}" aria-pressed="${on === isCounting()}">${on ? 'On' : 'Off'}</button>`;
+}
+
 function render() {
   page.querySelector('.setthemes').innerHTML = Object.keys(THEMES).map(themeHtml).join('');
   page.querySelector('.setfonts').innerHTML = Object.keys(FONTS).map(fontHtml).join('');
+  page.querySelector('.setcount').innerHTML = [true, false].map(countHtml).join('');
+}
+
+function chooseCounting(event) {
+  const button = event.target.closest('[data-count]');
+  if (!button) return;
+  setCounting(button.dataset.count === 'true');
+  render();
+  page.querySelector(`[data-count="${button.dataset.count}"]`).focus();
 }
 
 function choose(event) {
@@ -36,6 +50,7 @@ export function showSettings() {
 }
 
 page.addEventListener('click', choose);
+page.addEventListener('click', chooseCounting);
 document.addEventListener('keydown', event => {
   if (page.hidden) return;
   if (event.key === 'Escape') document.getElementById('settingsBack').click();

@@ -23,12 +23,12 @@ Rooms are kept in Valkey when `STORE_URL` is set. Then running games survive upd
 
 1. Build and push the image from the repo root:
    ```sh
-   docker build --tag REGISTRY/khelo:4.7.0 .
-   docker push REGISTRY/khelo:4.7.0
+   docker build --tag REGISTRY/khelo:4.8.0 .
+   docker push REGISTRY/khelo:4.8.0
    ```
    For a single-node homelab without a registry, import the image into the node instead (for example `k3s ctr images import`, or `kind load docker-image`) and set `imagePullPolicy: IfNotPresent`.
 2. In `k8s/`, replace these placeholders:
-   - `REGISTRY/khelo:4.7.0` in `deployment.yaml`.
+   - `REGISTRY/khelo:4.8.0` in `deployment.yaml`.
    - `INGRESS_CLASS` in `ingress.yaml`: use the class the cluster's other `*.shobitpuri.com` apps use (`kubectl get ingressclass`).
    - `CLUSTER_ISSUER` in `ingress.yaml`: use the cert-manager issuer those apps use (`kubectl get clusterissuer`). If TLS ends at Cloudflare or a wildcard certificate is already in place, drop the annotation and the `tls` block, or point `secretName` at the existing wildcard secret, matching how the other apps do it.
 3. Apply:
@@ -57,9 +57,23 @@ Then open `https://khelo.shobitpuri.com/#big` on a laptop. A four-letter code an
 
 With `STORE_URL` and `ADDRESS` set, any replica can take any connection and any room. An update hands running games to the new pod: use `RollingUpdate` with `maxUnavailable: 0`, and `terminationGracePeriodSeconds: 20`. Players notice a blink (0.2 s in the tests); after a crash, about 5 s.
 
-Valkey needs no disk: `--save "" --appendonly no --maxmemory 64mb --maxmemory-policy noeviction`. A room is a few KB and is forgotten after an hour without players. If Valkey stops, running games go on in memory.
+Rooms need no disk: a room is a few KB and is forgotten after an hour without players. If Valkey stops, running games go on in memory. The numbers of the back room do need one, so run Valkey with a small volume (1 GB is plenty) and `--save "" --appendonly yes --dir /data --maxmemory 128mb --maxmemory-policy noeviction`, as in `k8s/valkey.yaml`.
 
 More replicas on one machine don't make play faster. They let updates happen mid-game.
+
+## The back room
+
+The owner's private page: who plays now, how long, which games, and who comes back. It does not exist until it has a password.
+
+1. Choose a password of 12 characters or more, and put it in a secret:
+   ```sh
+   kubectl --namespace khelo create secret generic khelo-back-room --from-literal=password='...'
+   ```
+   `deployment.yaml` reads it as `BACK_ROOM_PASSWORD`. Restart the deployment after a change. A new password signs everyone out.
+2. Open `/back-room`. To hide it better, set `BACK_ROOM_PATH` to another address.
+3. For cities instead of countries: in Cloudflare, turn on **Rules > Settings > Managed Transforms > Add visitor location headers**.
+
+Counting starts with the update, not with the password. Until Valkey has a disk, the page warns that the numbers can be lost.
 
 ## Updating
 
@@ -72,6 +86,9 @@ There is no build step. The image copies `web/` as it is. After a change, build 
 | `PORT` | `8080` | HTTP and WebSocket port |
 | `STORE_URL` | none | Valkey, for example `redis://khelo-valkey:6379`. Rooms outlive the server |
 | `ADDRESS` | `127.0.0.1:PORT` | Where other servers reach this one: the pod's IP and port |
+| `BACK_ROOM_PASSWORD` | none | Opens the back room. 12 characters or more |
+| `BACK_ROOM_PATH` | `/back-room` | Its address |
+| `TIME_ZONE` | `Asia/Kolkata` | Where a day starts, for the numbers |
 | `PUBLIC_DIR` | `../web` next to `server.js` (the image sets `/app/web`) | Folder served as the site |
 
 Sending `SIGHUP` reloads every file in the site folder without dropping rooms (handy in development).

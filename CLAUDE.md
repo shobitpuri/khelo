@@ -30,7 +30,8 @@ Plain ES modules, served as files. `server/server.js` loads every file under `we
 ```
 server/                 server.js (start), site.js (files), gateway.js (connections), rooms.js (every room here),
                         room.js, lobby.js, engines.js, thinkers.js (CPU players think in worker threads),
-                        store.js (keeps rooms outside the server), pipe.js (a line to a room on another server)
+                        store.js (keeps rooms outside the server), pipe.js (a line to a room on another server),
+                        report.js, counts.js, summary.js, calendar.js, shelf.js (anonymous counts), backroom.js, backroom/ (the owner's page)
 web/
   index.html            menu markup, one card per game, big picture screens
   favicon.svg
@@ -43,6 +44,7 @@ web/
     bigscreen.js        asks a TV whether to start big picture mode; arrows.js moves the focus with a TV remote
     labels.js           LABELS: colour and drawing per game; labelArt(id)
     themes.css          every colour and font by name, for each theme
+    count.js            tells the server what is played here and for how long; playing.js knows what that is
     look.js             this device's theme and font; settings.js, settings.css: the page
     sheets.js, about.js  dressSheets(root, id): the setup box, rules and results around every game's own fields
     base.css, fonts.css
@@ -53,6 +55,7 @@ web/
     screen.js           shows one game: plays steps in order, shows my own certain moves at once
     tools.js, patch.js  chance and steps for an engine; the difference between two states
     here.js             a table in this browser, for one screen
+    glance.js           how far a game is and who won, without names; a new game needs a line here
   online/               rooms, on every device
     link.js             the line to the server: numbered messages, silence, a second line, resuming
     table-there.js      a table on the server, with the same shape as one here
@@ -202,6 +205,16 @@ Without `STORE_URL`, rooms live in one server's memory: keep one replica, and a 
 - A device may reach any server. `gateway.js` finds the room, and `pipe.js` passes the messages on when it lives elsewhere (`ADDRESS` is where other servers reach this one).
 - On SIGTERM a server saves and frees its rooms, and devices find them on the next server. After a crash another server takes over when the lease ends.
 - `tests/server/many_servers.mjs` updates and kills servers in the middle of a game.
+
+## Counting, and the back room
+
+The owner sees how Khelo is played on a private page (`server/backroom.js`), which only exists when `BACK_ROOM_PASSWORD` is set. Devices report what they play every 30 seconds to `/tally` (`app/count.js`).
+
+- **Anonymous, always.** A random number per device, the game, the time, and a city or country from Cloudflare. Never a name, message, address or room code, and never joined to a person. Settings can turn it off.
+- Anyone can send reports, so `report.js` only lets known words and small numbers in, and every set in `counts.js` has a limit: rooms share the same store.
+- **Only the server's own games can be trusted.** A room's result is certain (`winnerOf` in `engine/glance.js`). A one-screen result comes from the browser and can be made up: fine for counting, not for anything people compete over.
+- Valkey is for rooms and counts. Anything that must never be lost belongs in a real database, behind one module, like `store.js`.
+- Test browsers don't count, unless the address has `?count`. Look at the page with made-up play: `node tests/server/pretend_play.mjs`.
 
 ## Conventions
 

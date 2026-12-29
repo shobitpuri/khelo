@@ -41,6 +41,9 @@ export function createStore({ url, address, id }) {
   return {
     working: () => working,
 
+    /* For the numbers of the back room. */
+    shelf: valkey,
+
     /* Mine from now on, with what was saved. Or somebody else's, with their address. */
     async claim(code) {
       const got = await valkey.set(ownerKey(code), me, 'PX', LEASE_MS, 'NX');

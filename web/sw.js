@@ -13,7 +13,7 @@ async function networkElseSaved(request) {
   const cache = await caches.open(CACHE);
   try {
     const response = await fetch(request);
-    if (response.ok) cache.put(request, response.clone());
+    if (response.ok && response.headers.get('cache-control') !== 'no-store') cache.put(request, response.clone());
     return response;
   } catch (error) {
     const saved = await cache.match(request, { ignoreSearch: true });

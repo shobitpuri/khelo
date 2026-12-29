@@ -1,10 +1,12 @@
 import { app } from '../online/core.js';
 import { checked, route } from '../online/routing.js';
 import { askBigPicture, shouldAsk } from './bigscreen.js';
+import { startCounting } from './count.js';
 import { startHome } from './home.js';
 import { loadAllGames } from './loader.js';
 import { watchKeyboard } from './keyboard.js';
 import { registerOffline, saveForOffline } from './offline.js';
+import { playingNow } from './playing.js';
 import { hideLoading } from './splash.js';
 import { contextFor, currentView, setHash, showView } from './view.js';
 
@@ -55,3 +57,4 @@ else revealWhenReady();
 if (!route()) showView(location.hash.slice(1));
 if (new URLSearchParams(location.search).has('test')) exposeTestHook();
 registerOffline();
+startCounting(playingNow);

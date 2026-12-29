@@ -19,7 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-4.7.0 is on `main` (29 December), with 29 games, themes, fonts and Settings. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
+4.8.0 is on `main` (29 December), with 29 games, themes, fonts, Settings and the back room, the owner's private page. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
 
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
@@ -27,8 +27,8 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 
 - **Play everything** (and say if poker needs a chip sound of its own), on a phone, a laptop and the TV, and with friends far away. The TV question (3.3.0) has not been tried on a real TV yet: ask for the make and year.
 - **Five games they asked for on 24 December.** Rules not found, or sources disagree, so not built: Patte pe Patta, Open Seep and Bichaan (no written rules), American Speed (no game by that name; is it plain Speed?), Rummy 21 (sources disagree on scoring). Bhabhi is the same game as our Donkey, almost rule for rule: ask if they want anything different.
-- **A new name for Khelo: parked** (29 December). None of the ideas felt right. They judge a name by three things: a free domain, a cheap one, and creative. Don't bring it up; wait for them.
-- **A private dashboard, only for the owner**, on a hidden address that isn't called admin: live rooms, time spent, what is played most, who comes back, rough places. Mockup: `docs/superpowers/mockups/2026-12-29-back-room.html`. Counts only, never names.
+- **A new name for Khelo: parked** (29 December). None of the ideas felt right, and Tapri, Nukkad, Addebaazi and Fursat are crass. They judge a name by three things: a free domain, a cheap one, and creative. Don't bring it up; wait for them.
+- **Open the back room** (4.8.0): it needs their password as a secret and a disk for Valkey, both in the homelab. Steps in `DEPLOY.md`. Then: which numbers are missing, which are noise?
 - **Tippy Tippy Top** (4.4.0): is it the one they remember, and are the fortunes and dares funny? Easy to change.
 - **Try the themes and fonts** (4.1.0) on a phone, a laptop and the TV, and say what looks off.
 - **Ideas from friends, not decided, don't build yet:** Pinball; and whether the default names (Chachu and the others) should stay.
@@ -78,6 +78,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Word Tiles: CPU players know about 7,600 everyday words (`wordtiles/common.js`) and aim for a person's score: about 6, 9 and 16 points a turn. People may still play any word | A friend found it far too hard: Medium made 29 a turn with tournament words (27 December) |
 | Every game has a fixed place on Home. The box opens on the game played last, but nothing moves | People find games by habit (29 December) |
 | Banners are for what is worth looking up for; tricks, taps and small wins get a stamp or a sound. Teen Do Paanch, Teen Patti, Poker and the puzzles got theirs in 4.7.0 | They asked for more drama wherever it fits (29 December) |
+| The back room (`server/backroom.js`, route `/back-room`, not "admin"): live rooms, time, what is played, who comes back. Counts only, no names, and Settings can turn counting off | They asked for the numbers a game's owner needs to make it better (29 December) |
 | Little details matter: cards pile up, pencil lines are drawn, boards turn, the table never changes size | These make the experience |
 | Poker (Texas Hold'em) and Teen Patti use play chips, never money. Pagat's rules | They asked for both on 25 December |
 | One sound switch per device, shared by Home, every game and the big screen (`shared/mute.js`). M toggles it. Guests start quiet until they choose. The host can mute the big screen | So people can mute as they please |
@@ -133,7 +134,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - Set up a Git Bash shell: `. tools/env.sh`. Start or restart the server on 8080: `sh tools/serve.sh`. Windows has no SIGHUP, so restart after changing `web/`.
 - Full suite, side by side, about 8 minutes: `python3 tools/run_parallel.py`. Part of it: `python3 tools/run_parallel.py parts labels`. Run the full one before handing over a step.
 - Phone on the same Wi-Fi: this PC's address, port 8080 (`ipconfig` shows it).
-- Last full run: 183 of 186 on 29 December, for 4.7.0; the other three were fixed and passed. A game running on this PC takes 8 cores and makes timing tests slip: check that before blaming the code.
+- Last full run: 197 of 197 on 29 December, for 4.8.0. A game running on this PC takes 8 cores and makes timing tests slip: check that before blaming the code.
 
 ## Traps
 

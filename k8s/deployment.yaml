@@ -24,7 +24,7 @@ spec:
       terminationGracePeriodSeconds: 20
       containers:
         - name: khelo
-          image: REGISTRY/khelo:4.7.0
+          image: REGISTRY/khelo:4.8.0
           env:
             - name: STORE_URL
               value: redis://khelo-valkey:6379
@@ -34,6 +34,13 @@ spec:
                   fieldPath: status.podIP
             - name: ADDRESS
               value: $(POD_IP):8080
+            # The owner's page stays closed until this secret exists.
+            - name: BACK_ROOM_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: khelo-back-room
+                  key: password
+                  optional: true
           ports:
             - name: http
               containerPort: 8080

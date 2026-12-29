@@ -3,6 +3,7 @@
  * no player is sent a secret, and a move shown before the server answers is the move the server makes.
  */
 import { isDeepStrictEqual } from 'node:util';
+import { glance, glanceText, winnerOf } from '../../web/engine/glance.js';
 import { diff, patch } from '../../web/engine/patch.js';
 import { Unsure, createSureTools, createTools } from '../../web/engine/tools.js';
 import { legalMoves } from '../../web/games/chess/rules.js';
@@ -160,6 +161,16 @@ function wrongGuess(engine, before, after, seat, action, steps) {
   return isDeepStrictEqual(plain(guess.steps), plain(steps)) ? '' : { action, guess: guess.steps, truth: steps };
 }
 
+/* What the back room is told: numbers without names, from any seat, and a seat that won. */
+function wrongGlance(id, engine, G) {
+  const views = [0, G.players.length - 1].map(seat => plain(engine.view(G, seat)));
+  const texts = views.map(view => glanceText(id, glance(id, view)));
+  if (texts.some(text => !text || /undefined|NaN|Player/.test(text)) || new Set(texts).size > 1) return texts;
+  if (engine.turnOf(G) >= 0) return '';
+  const winners = views.map(view => winnerOf(id, view));
+  return winners.every(seat => seat === winners[0] && Number.isInteger(seat) && seat >= -1 && seat < G.players.length) ? '' : winners;
+}
+
 /* ---------- one random game ---------- */
 
 const isOver = (game, G) => (game.over ? game.over(G) : G.over);
@@ -208,6 +219,8 @@ export function playOut(id, engine, game, count, seed) {
       if (!isDeepStrictEqual(seen[k], next)) throw new Error(`patch lost something for seat ${k}`);
     });
     if (turn % 10 === 0) {
+      const bad = wrongGlance(id, engine, G);
+      if (bad) return { G, turn, bad };
       const before = JSON.stringify(G);
       const strange = STRANGE[Math.floor(pick() * STRANGE.length)] || {};
       const draft = structuredClone(G);
@@ -228,6 +241,8 @@ for (const id of only.length ? only : Object.keys(GAMES)) {
   let sure = 0;
   for (let seed = 1; seed <= rounds && !bad.length; seed++) {
     const end = playOut(id, engine, game, game.players[seed % game.players.length], seed);
+    const told = end.bad ? '' : wrongGlance(id, engine, end.G);
+    if (told) bad.push([seed, 'the back room is told', told]);
     if (end.bad || (game.wrong && game.wrong(end.G))) bad.push([seed, end.turn, end.bad || 'a wrong end', end.options]);
     turns += Number(end.turn) || 0;
     sure += end.sure || 0;

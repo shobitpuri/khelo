@@ -6,6 +6,7 @@ COPY package.json ./
 COPY server/package.json server/package-lock.json ./server/
 RUN npm ci --omit=dev --prefix server
 COPY server/*.js ./server/
+COPY server/backroom ./server/backroom
 COPY web ./web
 USER node
 EXPOSE 8080

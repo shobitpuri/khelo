@@ -1,7 +1,8 @@
 #!/bin/sh
 # Restarts the local server on port 8080 (Windows)
 cd "$(dirname "$0")/.."
-PID_FILE=.git/khelo-server.pid
+PID_FILE="$(git rev-parse --git-dir)/khelo-server.pid"
+export BACK_ROOM_PASSWORD="${BACK_ROOM_PASSWORD:-only for testing}"
 if [ -f "$PID_FILE" ]; then
   powershell -NoProfile -Command "Stop-Process -Id $(cat "$PID_FILE") -ErrorAction SilentlyContinue"
 fi

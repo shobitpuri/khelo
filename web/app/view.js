@@ -2,7 +2,7 @@ import { matchBars } from '../games/shared/bars.js';
 import { refreshHome } from './home.js';
 import { forgetFinished, remember } from './progress.js';
 import { GAMES } from './registry.js';
-import { isLoaded, loadGame, mountGame } from './loader.js';
+import { engineOf, isLoaded, loadGame, mountGame } from './loader.js';
 import { showSettings } from './settings.js';
 import { hideLoading, showLoading } from './splash.js';
 
@@ -19,6 +19,12 @@ export function setHash(id) {
 
 export function currentView() {
   return current;
+}
+
+/* The game on this screen, if one is open. */
+export function gameHere() {
+  const context = contexts[current];
+  return context && context.table ? { id: current, table: context.table, engine: engineOf(current) } : null;
 }
 
 export function mountLocal(id) {
