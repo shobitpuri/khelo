@@ -1,6 +1,6 @@
 # Khelo
 
-Family games web app: 29 games, played on one screen, in **big picture mode** (a TV or laptop shows the live board and phones are the controllers), or **on our phones** (no TV: one phone hosts, everyone plays on their own phone). No accounts, no ads, no build step. Live at https://khelo.shobitpuri.com on the owner's Kubernetes homelab behind Cloudflare.
+Family games web app: 30 games, played on one screen, in **big picture mode** (a TV or laptop shows the live board and phones are the controllers), or **on our phones** (no TV: one phone hosts, everyone plays on their own phone). No accounts, no ads, no build step. Live at https://khelo.shobitpuri.com on the owner's Kubernetes homelab behind Cloudflare.
 
 Read `HANDOVER.md` for product decisions and history, `DEPLOY.md` for shipping.
 
@@ -88,6 +88,7 @@ Games by kind:
 
 - **Classic** (own markup and flow): ludo, snakes, business, chess, partychess, wordtiles, checkers, connect4.
 - **Alone or together** (kit, with a board of your own): mahjong, solitaire, marbles, sudoku, queens, crossword, tippy (folded paper). Hangman can be played alone too.
+- **Board on the kit:** zindagi (a life on a road; `road.js` holds the squares, the camera follows the cars on small screens).
 - **Kit** (`createKit`): clash, bluff, donkey, tambola, seep, teendopaanch, teenpatti, poker, npat, tictactoe, rmcs, dots, hangman, atlas.
 
 ## Contracts

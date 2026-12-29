@@ -27,5 +27,6 @@ export const ABOUT = {
   sudoku: 'Fill the grid so every row, column and box holds 1 to 9. No sums, just logic.',
   queens: 'One queen in every row, column and colour, and no two may touch. Easy to learn, hard to put down.',
   crossword: 'Read the clue, fill in the word, and let the letters that cross help you with the rest.',
-  tippy: 'The folded paper from school. Pick a colour, pick a number, and lift the flap for a fortune, an answer or a dare.'
+  tippy: 'The folded paper from school. Pick a colour, pick a number, and lift the flap for a fortune, an answer or a dare.',
+  zindagi: 'College or a job, a wedding, a house, children, one very proud cat. Spin the wheel and see who ends up richest.'
 };

@@ -29,7 +29,8 @@ export const RULES = {
   sudoku: { min: 1, max: 8, people: true },
   queens: { min: 1, max: 8, people: true },
   crossword: { min: 1, max: 8, people: true },
-  tippy: { min: 1, max: 8, people: true }
+  tippy: { min: 1, max: 8, people: true },
+  zindagi: { min: 2, max: 6, levels: true }
 };
 
 export const REACTIONS = ['😂', '🔥', '😱', '👏', '😡', '🎉', '😭', '🤯', '👍'];

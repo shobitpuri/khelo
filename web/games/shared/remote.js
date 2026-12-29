@@ -1,7 +1,9 @@
+import { carSvg } from '../zindagi/car.js';
+import { pictureHtml } from '../zindagi/pictures.js';
 import { FACE, PIPS } from './dice.js';
 import { esc } from './util.js';
 
-export const REMOTE_KINDS = ['dice', 'tokens', 'journey', 'wallet', 'columns', 'stack'];
+export const REMOTE_KINDS = ['dice', 'tokens', 'journey', 'wallet', 'columns', 'wheel', 'offers', 'car', 'stack'];
 
 const seenRolls = {};
 const waiting = {};
@@ -24,6 +26,9 @@ export function remoteHtml(board, bind, send) {
   if (board.kind === 'journey') return journeyHtml(board);
   if (board.kind === 'wallet') return walletHtml(board);
   if (board.kind === 'columns') return columnsHtml(board, bind, send);
+  if (board.kind === 'wheel') return wheelHtml(board, bind, send);
+  if (board.kind === 'offers') return offersHtml(board, bind, send);
+  if (board.kind === 'car') return carHtml(board);
   if (board.kind === 'stack') return board.parts.map(part => remoteHtml(part, bind, send)).join('');
   return '';
 }
@@ -133,4 +138,82 @@ function columnsHtml(board, bind, send) {
     return `<button type="button" class="wcol" data-c="${c}" ${tap} aria-label="Column ${c + 1}${full ? ', full' : ''}"><span class="wdisc"></span><span class="wslots">${dots}</span></button>`;
   }).join('');
   return `<div class="wcolumns${board.live ? ' live' : ''}" style="--c:${board.color};--n:${board.heights.length}">${columns}</div>`;
+}
+
+/* ---------- the wheel of Zindagi: 1 to 10, odd is red and even is black ---------- */
+
+const NUMBERS = 10;
+const WEDGE = 360 / NUMBERS;
+export const WHEEL_MS = 2060;
+const RIM = ['--p-red', '--p-orange', '--p-yellow', '--p-olive', '--p-green', '--p-teal', '--p-sky', '--p-blue', '--p-purple', '--p-pink'];
+const wheels = {};
+const picked = {};
+
+const onWheel = (radius, degrees) => {
+  const angle = (degrees - 90) * Math.PI / 180;
+  return `${(radius * Math.cos(angle)).toFixed(2)} ${(radius * Math.sin(angle)).toFixed(2)}`;
+};
+
+function ringPart(inner, outer, k) {
+  const [from, to] = [(k - 0.5) * WEDGE, (k + 0.5) * WEDGE];
+  return `M${onWheel(outer, from)}A${outer} ${outer} 0 0 1 ${onWheel(outer, to)}L${onWheel(inner, to)}A${inner} ${inner} 0 0 0 ${onWheel(inner, from)}Z`;
+}
+
+/* Turns on from where it was, four times round, to the new number. */
+function wheelTurn({ key, n, spins }) {
+  const rest = -(n - 1) * WEDGE;
+  const before = wheels[key];
+  if (!before || before.spins > spins) wheels[key] = { spins, from: rest, to: rest };
+  else if (before.spins !== spins) {
+    wheels[key] = { spins, from: before.to, to: Math.floor(before.to / 360) * 360 - 1440 + rest };
+    startedAt['wheel' + key] = performance.now();
+    buzz([12, 60, 12, 80, 12, 120, 12, 200, 24]);
+  }
+  const elapsed = sinceStart('wheel' + key, WHEEL_MS);
+  return { ...wheels[key], elapsed };
+}
+
+export function wheelSvg(board, wedge = () => '') {
+  const { from, to, elapsed } = wheelTurn(board);
+  const moving = elapsed >= 0 ? ` class="turning" style="--from:${from}deg;--to:${to}deg;animation-delay:-${elapsed}ms"` : ` style="transform:rotate(${to}deg)"`;
+  const parts = Array.from({ length: NUMBERS }, (_, k) => {
+    const [x, y] = onWheel(76, k * WEDGE).split(' ');
+    return `<g ${wedge(k + 1)}><path d="${ringPart(56, 96, k)}" fill="var(${RIM[k]})"/><path d="${ringPart(24, 56, k)}" fill="${k % 2 ? 'var(--piece-ink)' : 'var(--p-red)'}"/>
+      <text transform="translate(${x} ${y}) rotate(${k * WEDGE})" y="9" text-anchor="middle">${k + 1}</text></g>`;
+  }).join('');
+  return `<svg class="wwheel" viewBox="-108 -114 216 222" aria-hidden="true"><circle r="104" fill="var(--piece-paper)" stroke="var(--piece-ink)" stroke-width="5"/><g${moving}>${parts}<circle r="24" fill="var(--piece-paper)" stroke="var(--piece-ink)" stroke-width="4"/><circle r="7" fill="var(--gold)" stroke="var(--piece-ink)" stroke-width="3"/></g>
+    <path d="M-13-111h26l-13 25Z" fill="var(--gold)" stroke="var(--piece-ink)" stroke-width="4" stroke-linejoin="round"/></svg>`;
+}
+
+function wheelHtml(board, bind, send) {
+  if (board.bets) return betsHtml(board, bind, send);
+  picked[board.key] = [];
+  const tap = board.live ? bind(() => send(board.act)) : 'disabled';
+  return `<button type="button" class="wspin${board.live ? ' live' : ''}" ${tap} aria-label="${board.live ? 'Spin the wheel' : `The wheel shows ${board.n}`}">${wheelSvg(board)}</button>`;
+}
+
+/* Tap again to change your mind. The last number sends them all. */
+function betsHtml(board, bind, send) {
+  picked[board.key] = picked[board.key] || [];
+  const numbers = Array.from({ length: NUMBERS }, (_, k) => k + 1).map(n => {
+    const tap = bind(button => {
+      const before = picked[board.key];
+      const now = before.includes(n) ? before.filter(other => other !== n) : [...before, n];
+      picked[board.key] = now;
+      button.setAttribute('aria-pressed', String(now.includes(n)));
+      if (now.length === board.bets) send({ ...board.act, picks: now });
+    });
+    return `<button type="button" class="wbet" data-bet="${n}" style="--c:var(${RIM[n - 1]})" aria-pressed="${picked[board.key].includes(n)}" ${tap}>${n}</button>`;
+  }).join('');
+  return `<div class="wbets">${numbers}</div>`;
+}
+
+function offersHtml(board, bind, send) {
+  const cards = board.cards.map(({ art, title, lines, act }) => `<button type="button" class="woffer" ${bind(() => send(act))}>${pictureHtml(art)}<b>${esc(title)}</b>${lines.map(line => `<small>${esc(line)}</small>`).join('')}</button>`).join('');
+  return `<div class="woffers${board.cards.length > 2 ? ' many' : ''}" style="--n:${board.cards.length}">${cards}</div>`;
+}
+
+function carHtml(board) {
+  const number = board.number ? `<span class="wnumber" title="Your number"><small>Your number</small><b>${board.number}</b></span>` : '';
+  return `<div class="wcar">${carSvg(board)}${number}</div>`;
 }

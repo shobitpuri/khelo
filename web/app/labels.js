@@ -251,6 +251,14 @@ export const LABELS = {
         <path d="M60.0 46.7L64.4 86.9L109.7 89.3Z" fill="${RED}"/>
         <path d="M60.0 46.7L64.4 86.9L22.1 101.5Z" fill="${ACCENT}"/>
       </g>`
+  },
+  zindagi: {
+    colour: 'gold',
+    art: `<path d="M22 122C6 92 104 92 88 66S30 52 46 30 76 14 78 2" fill="none" stroke="${INK}" stroke-width="35"/>
+      <path d="M22 122C6 92 104 92 88 66S30 52 46 30 76 14 78 2" fill="none" stroke="${PAPER}" stroke-width="28"/>
+      <path d="M22 122C6 92 104 92 88 66S30 52 46 30 76 14 78 2" fill="none" stroke="${INK}" stroke-width="3" stroke-dasharray="9 8"/>
+      <g transform="translate(66 73) rotate(-14)"><path d="M-22-19v-5h12v5M10-19v-5h12v5M-22 19v5h12v-5M10 19v5h12v-5" ${LINE} fill="${INK}"/><rect x="-37" y="-19" width="74" height="38" rx="12" fill="${RED}" ${LINE}/>
+        <circle cx="15" cy="-8" r="6.5" fill="${PAPER}" ${LINE}/><circle cx="15" cy="9" r="6.5" fill="${ACCENT}" ${LINE}/><circle cx="-7" cy="-8" r="5" fill="${PAPER}" ${LINE}/><circle cx="-7" cy="9" r="5" fill="${PAPER}" ${LINE}/></g>`
   }
 };
 

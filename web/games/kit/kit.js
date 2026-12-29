@@ -7,6 +7,7 @@ import { createSounds } from '../shared/sounds.js';
 import { keepOnScreen } from '../shared/stamps.js';
 import { createToast } from '../shared/toast.js';
 import { createOverlays } from '../shared/overlays.js';
+import { countUp } from '../shared/remote.js';
 import { WIDGET_KINDS, keepFocus, restoreFocus, watchInputs, widgetHtml } from '../shared/widgets.js';
 import { youGrammar } from '../shared/wording.js';
 import { showResults } from '../shared/results.js';
@@ -418,6 +419,7 @@ export function createKit(root, ctx, { engine, GAME, STORE_KEY, renderCenter, dr
     if (view.buttons && view.buttons.length && !moves.length) parts.push(`<div class="acts">${view.buttons.map(b => actButton(b)).join('')}</div>`);
     keepFocus(panel);
     panel.innerHTML = parts.join('');
+    countUp(panel);
     restoreFocus(panel);
     panel.hidden = false;
   }
@@ -505,7 +507,7 @@ export function createKit(root, ctx, { engine, GAME, STORE_KEY, renderCenter, dr
       if (!b || b.disabled) return;
       sounds.wake();
       const run = panelHandlers[+b.dataset.h];
-      if (run) run();
+      if (run) run(b);
     });
     document.addEventListener('keydown', e => {
       if (!ctx.active()) return;

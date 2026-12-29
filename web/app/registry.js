@@ -27,5 +27,6 @@ export const GAMES = {
   sudoku: { title: 'Sudoku', key: 'sudoku-v1', kinds: ['puzzles'], kit: true, styles: ['shared/solo.css'] },
   queens: { title: 'Queens', key: 'queens-v1', kinds: ['puzzles'], kit: true, styles: ['shared/solo.css'] },
   crossword: { title: 'Crossword', key: 'crossword-v1', kinds: ['puzzles'], kit: true, styles: ['shared/solo.css'] },
-  tippy: { title: 'Tippy Tippy Top', key: 'tippy-v1', kinds: ['paper'], kit: true, styles: ['shared/solo.css'] }
+  tippy: { title: 'Tippy Tippy Top', key: 'tippy-v1', kinds: ['paper'], kit: true, styles: ['shared/solo.css'] },
+  zindagi: { title: 'Zindagi', key: 'zindagi-v1', kinds: ['board'], kit: true, styles: ['shared/remote.css'] }
 };

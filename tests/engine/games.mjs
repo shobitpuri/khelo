@@ -36,6 +36,11 @@ const GAMES = {
   queens: contest(board => board.marks.flatMap((mark, i) => [{ a: 'set', i, mark: (mark + 1) % 3 }]).concat(board.answer.map(i => ({ a: 'set', i, mark: 2 })), { a: 'cross', squares: [0, 1, 2, 9] }, { a: 'clear' }, { a: 'help' }), { rules: seed => ({ size: 6 + seed % 4, rounds: 1 }) }),
   crossword: contest(board => board.letters.flatMap((letter, i) => (board.used[i] ? [{ a: 'put', i, letter: board.answer[i] }, { a: 'put', i, letter: board.answer[i] }, { a: 'put', i, letter: 'E' }, { a: 'help', i }] : [])).concat({ a: 'check' }), { rules: seed => ({ grid: 1 + seed % 3, rounds: 1 }) }),
   tippy: { players: [1, 2, 5, 8], patient: true, actions: G => [...offers(engines.tippy, G).filter(({ a }) => a !== 'stop'), ...(G.turns[0] > 3 ? [{ a: 'stop' }] : [])], rules: seed => ({ inside: 1 + seed % 3, turns: [1, 3, 5][seed % 3] }), wrong: G => G.podium.length !== G.players.length || G.inside.length !== 8 || G.stars.some(stars => stars < 0) },
+  zindagi: {
+    players: [2, 3, 6],
+    actions: (G, seat) => [...offers(engines.zindagi, G).filter(({ as }) => as === seat), ...(G.phase === 'bet' ? [{ a: 'bet', picks: [3, 8] }] : [])],
+    wrong: G => G.podium.length !== G.players.length || G.retired.length !== G.players.length || G.cash.some(cash => cash < 0) || new Set(G.houses.flat()).size !== G.houses.flat().length
+  },
   sudoku: contest(sudokuTries, { rules: seed => ({ puzzle: 1 + seed % 3, rounds: 1 }) }),
   connect4: { players: [2], actions: () => Array.from({ length: 7 }, (_, c) => ({ a: 'drop', c })), over: G => !!G.result },
   clash: {

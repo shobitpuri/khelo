@@ -43,6 +43,7 @@ const GLANCES = {
   rmcs: round,
   npat: round,
   tippy: { see: G => [sum(G.turns)], say: ([flaps]) => plural(flaps, 'flap opened', 'flaps opened') },
+  zindagi: { see: G => [G.retired.length, G.players.length], say: ([home, all]) => `${home} of ${all} retired` },
   mahjong: puzzle,
   solitaire: puzzle,
   marbles: puzzle,

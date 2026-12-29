@@ -1,0 +1,108 @@
+.tbl{--bar:2.6em}
+.tbl .center{display:block;padding:var(--bar) 0 0;overflow:hidden}
+.status{z-index:3;padding:.35em .8em;border:0 solid var(--line);border-bottom-width:3px;border-radius:3px 3px 0 0;background:var(--paper);margin:3px 3px 0;line-height:1.3;min-height:var(--bar);align-content:center}
+.zmap{position:relative;width:100%;height:100%;overflow:hidden;isolation:isolate;background:var(--area-3)}
+.zboard{position:absolute;top:0;left:0;width:calc(1600*var(--u));height:calc(1000*var(--u));will-change:transform}
+.zland{display:block;width:100%;height:100%;overflow:visible}
+.zcar{position:absolute;top:0;left:0;margin:calc(-22*var(--u)) 0 0 calc(-39*var(--u));will-change:transform}
+.zcar svg{display:block;width:100%;height:auto;overflow:visible}
+.zcar.on{z-index:5}
+.zcar.on svg{filter:drop-shadow(0 0 calc(5*var(--u)) var(--gold)) drop-shadow(0 0 calc(3*var(--u)) var(--gold))}
+.zlook{position:absolute;inset:0;z-index:6;padding:0;border:0;background:none;cursor:pointer}
+.zmap:not(.small) .zlook{display:none}
+.zlook::after{content:'Whole road';position:absolute;right:.5em;bottom:.5em;padding:.25em .7em;border:3px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font:700 15px/1.3 var(--text)}
+.zmap.whole .zlook::after{content:'Follow the cars'}
+.znote{position:absolute;top:0;left:0;z-index:8;width:0;height:0;display:grid;place-items:center;white-space:nowrap;font-size:max(20px,calc(34*var(--u)));font-weight:800;color:var(--piece-paper);-webkit-text-stroke:5px var(--piece-ink);paint-order:stroke fill;pointer-events:none;animation:zrise 1.4s cubic-bezier(.23,1,.32,1) both}
+.znote.more{color:var(--p-yellow)}
+.znote.less{color:var(--area-1)}
+@keyframes zrise{from{translate:0 0;opacity:0;scale:.6}20%{opacity:1;scale:1.1}75%{opacity:1}to{translate:0 -3.4em;opacity:0;scale:1}}
+.zcard{position:absolute;top:50%;left:50%;z-index:7;display:grid;justify-items:center;gap:.25em;width:min(19em,86%);max-height:96%;padding:.8em 1em 1em;border:4px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);text-align:center;transform:translate(-50%,-50%);font-size:min(1em,6.7cqh);--pic:min(4.2em,21cqh)}
+.zcard.ledger{font-size:min(1em,5.6cqh)}
+.zcard[hidden]{display:none}
+.zcard > small{width:100%;margin:-.8em -1em .3em;padding:.25em 1em;box-sizing:content-box;border-radius:5px 5px 0 0;border-bottom:4px solid var(--line);background:var(--gold);color:var(--on-gold);font-size:.95em;font-weight:800}
+.zcard.pet > small{background:var(--area-6);color:var(--ink)}
+.zcard.risk > small{background:var(--area-1);color:var(--ink)}
+.zcard.story > small{background:var(--area-5);color:var(--ink)}
+.zcard > b{font-size:1.25em;font-weight:800;line-height:1.15;text-wrap:balance}
+.zcard p{margin:0;font-weight:500;line-height:1.25;text-wrap:balance}
+.zcard strong{font:var(--display-weight) 1.8em/1.15 var(--display)}
+.zcard .less{color:var(--alert)}
+.zcard .more{color:var(--leaf)}
+.zcard.ledger header{display:flex;align-items:center;gap:.6em;font-size:1.2em;font-weight:800}
+.zcard.ledger header svg{width:4em}
+.zcard.ledger ul{display:grid;gap:.12em;width:100%;margin:0;padding:0;list-style:none}
+.zcard.ledger li{display:flex;justify-content:space-between;gap:1em;animation:zline 260ms cubic-bezier(.23,1,.32,1) calc(var(--k)*190ms) backwards;text-align:left}
+.zcard.ledger > strong{animation:zline 420ms cubic-bezier(.3,1.6,.5,1) calc(var(--k)*190ms) backwards}
+@keyframes zline{from{opacity:0;transform:translateY(.8em)}}
+.zwheel{position:absolute;bottom:1.5%;left:1%;width:17.6%;--wheel:min(100%,31cqh)}
+.zwheel svg{margin:auto}
+
+/* The panel: wallet and car on top, wheel or cards below. */
+.panel{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;gap:.5em .8em}
+.panel > .prompt,.panel > .wspin,.panel > .woffers,.panel > .wbets,.panel > .acts{grid-column:1/-1}
+.panel .prompt{order:1}
+.panel:has(.woffers) .prompt{display:none}
+.panel .wspin,.panel .woffers,.panel .wbets{order:2}
+.panel .acts{order:3}
+.panel .wwallet{position:relative;justify-items:start;padding:0;border:0;background:none;text-align:left}
+.panel .wwallet small{font-size:1em;font-weight:700;line-height:1.2}
+.panel .wwallet b{font-size:1.75em;line-height:1.05}
+.panel .wwallet span:empty{display:none}
+.panel .wwallet em{display:none}
+.panel .wcar{gap:.8em}
+.panel .wcar svg{width:5em}
+.wspin{--wheel:min(56cqw,25cqh,14em)}
+@container play (max-aspect-ratio:1/1){.tbl{grid-template-rows:auto minmax(0,1fr) min(19.5em,44cqh)}}
+@container play (max-aspect-ratio:1/1){
+  .woffers.many{gap:5px;grid-template-columns:1fr}
+  .many .woffer{--pic:36px;grid-template-columns:auto minmax(0,1fr);justify-items:start;align-items:center;gap:0 .6em;padding:4px 12px;text-align:left}
+  .many .woffer .zpic{grid-row:1/9}
+}
+@container play (max-aspect-ratio:1/1) and (max-height:700px){.wspin{--wheel:min(50cqw,23cqh)}.woffer{--pic:36px;padding:6px 4px}}
+@container play (min-aspect-ratio:1/1){
+  .tbl{grid-template:"center seats" auto "center panel" minmax(0,1fr)/minmax(0,1fr) minmax(16em,20em);max-width:none}
+  .seats{grid-template-columns:1fr 1fr;gap:1.3em .5em;margin-top:.5em}
+  .seat .tag.cpu{position:absolute;top:-.95em;right:.4em;margin:0}
+  .seat > i{display:none}
+  .seat b::before{content:''}
+  .panel{grid-template-columns:minmax(0,1fr)}
+  .panel .wcar{justify-content:start}
+  .panel .wwallet b{font-size:2.1em}
+  .woffers{grid-template-columns:1fr}
+  .wspin{--wheel:min(17em,42cqh)}
+}
+/* A phone held sideways: players in one row, choices as short lines. */
+@container play (min-aspect-ratio:1/1) and (max-height:460px){
+  .tbl{grid-template:"seats seats" auto "center panel" minmax(0,1fr)/minmax(0,1fr) 16em}
+  .seats{grid-template-columns:repeat(auto-fit,minmax(5em,1fr));margin:0}
+  .seat small{font-size:13px}
+  .tbl{--bar:2.2em}
+  .status{padding:.1em .6em}
+  .panel{grid-template-columns:minmax(0,1fr) auto;gap:.3em .5em;padding:.3em .5em}
+  .panel .wwallet small{overflow:hidden;max-width:100%;font-size:14px;text-overflow:ellipsis;white-space:nowrap}
+  .panel .wwallet b{font-size:1.35em}
+  .panel .wcar{gap:.5em}
+  .panel .wcar svg{width:3em}
+  .wnumber small{font-size:0}
+  .wnumber small::after{content:'No.';font-size:12px}
+  .wnumber b{font-size:20px}
+  .wspin{--wheel:min(12em,42cqh)}
+  .woffers{gap:5px;grid-template-columns:1fr}
+  .woffer{--pic:30px;grid-template-columns:auto minmax(0,1fr);justify-items:start;align-items:center;gap:0 .5em;padding:3px 8px;text-align:left}
+  .woffer .zpic{grid-row:1/9}
+  .woffer b{font-size:15px}
+  .woffer small{font-size:12px}
+  .wbet{min-height:44px}
+  .act{min-height:44px;padding:0 .8em}
+  .zcard{--pic:min(3em,20cqh);gap:.1em}
+}
+:host(.online) .center{inset:1% 1% 1% 20%!important;padding:var(--bar) 0 0}
+:host(.online) .status{inset:1% 1% auto 20%!important}
+:host(.online) .tbl{--bar:3.1em}
+:host(.online) .tag.cpu{position:static;margin-left:.6em;vertical-align:.3em}
+:host(.online) .seats{display:grid;grid-template-columns:1fr;align-content:start;gap:1.05em;inset:3.4% auto 34% 1%;width:17.6%}
+:host(.online) .seats:has(> :nth-child(5)){gap:.55em}
+:host(.online) .seat{position:relative;left:auto;top:auto;width:auto;translate:none}
+:host(.online) .seats:has(> :nth-child(5)) .seat{padding:.15em .8em}
+:host(.online) .seats:has(> :nth-child(5)) .seat > span:not(.stamped){display:flex;align-items:baseline;justify-content:space-between;gap:.5em}
+:host(.online) .seats:has(> :nth-child(5)) .seat small{margin-top:0}

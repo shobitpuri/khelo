@@ -19,7 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-4.8.2 is on `main` (29 December), with 29 games, themes, fonts, Settings and the back room, the owner's private page. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
+4.9.0 is on `main` (29 December), with 30 games, themes, fonts, Settings and the back room, the owner's private page. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
 
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
@@ -32,6 +32,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - **Tippy Tippy Top** (4.4.0): is it the one they remember, and are the fortunes and dares funny? Easy to change.
 - **Try the themes and fonts** (4.1.0) on a phone, a laptop and the TV, and say what looks off.
 - **Ideas from friends, not decided, don't build yet:** Pinball; and whether the default names (Chachu and the others) should stay.
+- **Play Zindagi** (4.9.0) with friends: is it the right length (about 13 minutes with 3 CPU players), and which jokes fall flat? All texts are in `zindagi/texts.js`.
 - **Try the games for one:** Mahjong Tiles with its real tiles, Queens, Crossword, Solitaire, Marble Solitaire, Sudoku, and Hangman alone. Also together.
 
 ## The owner's bar
@@ -80,6 +81,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Banners are for what is worth looking up for; tricks, taps and small wins get a stamp or a sound. Teen Do Paanch, Teen Patti, Poker and the puzzles got theirs in 4.7.0 | They asked for more drama wherever it fits (29 December) |
 | The back room (`server/backroom.js`, route `/back-room`, not "admin"): live rooms, time, what is played, who comes back. Counts only, no names, and Settings can turn counting off | They asked for the numbers a game's owner needs to make it better (29 December) |
 | In a hand, red and black suits take turns: ♠♥♣♦, and ♥♠♦ when one is missing. One place: `shared/deck.js` | A friend's rule for sorting cards (29 December) |
+| Zindagi: the classic board game about life, by the rules of its edition with pets and action cards, but an Indian life with our own name, road, cards and jokes. Design: `docs/superpowers/specs/2026-12-29-zindagi-design.md` | They asked for Life, picked the board game and the Indian version, and sent a picture of the edition (29 December) |
 | Little details matter: cards pile up, pencil lines are drawn, boards turn, the table never changes size | These make the experience |
 | Poker (Texas Hold'em) and Teen Patti use play chips, never money. Pagat's rules | They asked for both on 25 December |
 | One sound switch per device, shared by Home, every game and the big screen (`shared/mute.js`). M toggles it. Guests start quiet until they choose. The host can mute the big screen | So people can mute as they please |
@@ -135,13 +137,12 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - Set up a Git Bash shell: `. tools/env.sh`. Start or restart the server on 8080: `sh tools/serve.sh`. Windows has no SIGHUP, so restart after changing `web/`.
 - Full suite, side by side, about 15 minutes: `python3 tools/run_parallel.py`. Part of it: `python3 tools/run_parallel.py parts labels`. Run the full one before handing over a step.
 - Phone on the same Wi-Fi: this PC's address, port 8080 (`ipconfig` shows it).
-- Last full run: 197 of 197 on 29 December, for 4.8.0. A game running on this PC takes 8 cores and makes timing tests slip: check that before blaming the code.
+- Last full run: 201 of 205 on 29 December, for 4.9.0; the other four were spacing in Zindagi, fixed and passed. A game running on this PC takes 8 cores and makes timing tests slip: check that before blaming the code.
 
 ## Traps
 
 - A piece placed with `translate` must not be animated with `translate`: it flies off. `shake()` moves what is inside. A piece with a negative `z-index` shows but can't be tapped: the Kite's last tile (4.6.4).
-- Taking a game out: rooms saved while playing it still come back. `tests/server/old_rooms.mjs`. Raise an engine's `version` whenever its saved state changes shape: running games survive updates now.
-- Test rooms with delay: `tests/online/real_net.py` adds a slow line and cuts it. A sound that belongs to a banner goes with the banner's event, never before it.
+- Taking a game out: rooms saved while playing it still come back. `tests/server/old_rooms.mjs`. Raise an engine's `version` whenever its saved state changes shape: running games survive updates now. Test rooms with delay: `tests/online/real_net.py` adds a slow line and cuts it. A sound that belongs to a banner goes with the banner's event, never before it.
 - A phone's keyboard shrinks the page on Android, which looks like a sideways phone. `app/keyboard.js` keeps the shape: use `:host(.typing)`, `--full` and `--keyboard`, and `@container play` instead of `@media` in games. `tests/online/keyboard.py` checks every place you can type.
 - A layout test that sees one random moment can pass by luck. Business's middle is measured for all 36 squares and every card (`remote_tabs.py middle`).
 - A touch only counts as a tap for sound when the finger lifts. Wake sound on `pointerup`, `touchend` and `click`, not only `pointerdown`. What the owner notices goes into `tests/offline/nitpicks.py`, so it stays fixed.
@@ -149,8 +150,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - A phone's own taps must never be lost: `screen.js` keeps a tap made during a step. Check new games by tapping fast.
 - Buttons borrowed from one-screen play mean something else in a room. `nameButtons()` in `online/device.js` names them.
 - What someone types is remembered by its field's key. The key needs `G.started`, or a new game shows the last game's words.
-- `:has(:nth-child(5))` looks inside children too. Use `:has(> :nth-child(5))`. `.label` and `.go` are already used by old games and phone screens.
-- Don't run other browser tests beside the full suite: this PC runs out of memory and tests crash. Several offline tests only use port 8080. To work while the suite runs, use a `git worktree` and a second server (`PORT`, `PUBLIC_DIR`).
+- `:has(:nth-child(5))` looks inside children too. Use `:has(> :nth-child(5))`. `.label` and `.go` are already used by old games and phone screens, `.count` by the setup sheet. Don't run other browser tests beside the full suite: this PC runs out of memory and tests crash. Several offline tests only use port 8080. To work while the suite runs, use a `git worktree` and a second server (`PORT`, `PUBLIC_DIR`).
 - Passing tests hid silent card games on the big screen and silent rooms. After changing a game, run `python3 tools/same_feel.py <game>`: it plays every mode and lists the sounds, banners and animations one of them lacks.
 - Sounds and big moments are steps (`tools.step({ big, text })`, `{ sound }`, `{ toast }`), so every screen gets them. In a step, `set` goes to every device: never put cards or racks in it.
 - A tap right after the other side's move must count: don't ask `table.busy()` before letting someone pick a piece.

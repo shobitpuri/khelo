@@ -68,3 +68,29 @@
 .wslots i{aspect-ratio:1;border:2px solid var(--line);border-radius:50%;background:var(--paper);color:var(--ink)}
 @keyframes wdrop{to{opacity:0;transform:translateY(190px)}}
 @media (prefers-reduced-motion:reduce){.wdie.spin,.wdie.tumble,.wdice.live .wdicerow,.wevent.fresh,.wcol.dropping .wdisc{animation:none}}
+
+.wspin{display:grid;place-items:center;width:100%;padding:0;border:0;background:none;touch-action:manipulation}
+.wspin.live{cursor:pointer}
+.wwheel{display:block;width:var(--wheel,min(62vw,34vh,300px));height:auto;overflow:visible}
+.wwheel text{fill:var(--piece-paper);stroke:var(--piece-ink);stroke-width:5;paint-order:stroke;stroke-linejoin:round;font:800 27px var(--text)}
+.wwheel path{stroke:var(--piece-ink);stroke-width:2.5}
+.wwheel .turning{animation:wwheelturn 2060ms cubic-bezier(.12,.62,.16,1) both}
+.wspin.live .wwheel{animation:wwheelready 1.6s ease-in-out infinite}
+.wspin.live:active .wwheel{animation:none;transform:scale(.95)}
+@keyframes wwheelturn{from{transform:rotate(var(--from))}to{transform:rotate(var(--to))}}
+@keyframes wwheelready{50%{transform:scale(1.045)}}
+.zpic{display:block;width:var(--pic,2em);height:var(--pic,2em);background-size:1000% auto;background-repeat:no-repeat}
+.woffers{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;width:100%}
+.woffer{display:grid;justify-items:center;align-content:start;gap:3px;padding:10px 6px;border:3px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;text-align:center;cursor:pointer;touch-action:manipulation;transition:transform 160ms cubic-bezier(.23,1,.32,1);--pic:clamp(44px,9vh,76px)}
+.woffer:active{transform:scale(.97)}
+.woffer b{font-size:17px;font-weight:800;line-height:1.12;text-wrap:balance}
+.woffer small{font-size:14px;font-weight:600;line-height:1.2;text-wrap:balance}
+.wcar{display:flex;align-items:center;justify-content:center;gap:16px}
+.wcar svg{width:96px;height:auto}
+.wnumber{display:grid;justify-items:center;line-height:1}
+.wnumber small{font-size:13px;font-weight:600}
+.wnumber b{font-size:28px;font-weight:800}
+.wbets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:100%}
+.wbet{min-height:56px;border:3px solid var(--line);border-radius:8px;background:var(--c);color:var(--piece-paper);font:800 24px/1 var(--text);-webkit-text-stroke:5px var(--piece-ink);paint-order:stroke fill;cursor:pointer;touch-action:manipulation}
+.wbet[aria-pressed=true]{outline:4px solid var(--ink);outline-offset:1px;transform:scale(.94)}
+@media (prefers-reduced-motion:reduce){.wwheel .turning{animation-duration:1ms;animation-delay:0s!important}.wspin.live .wwheel{animation:none}}

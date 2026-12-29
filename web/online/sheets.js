@@ -127,5 +127,5 @@ $o('phoneMain').addEventListener('click', e => {
   const target = e.target.closest('[data-h]');
   if (!target || target.disabled) return;
   const run = phone.handlers[+target.dataset.h];
-  if (run) run();
+  if (run) run(target);
 });
