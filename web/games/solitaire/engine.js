@@ -6,6 +6,7 @@ import { fullDeck, rankOf, suitOf } from '../shared/deck.js';
  * face down can be moved and shown without telling anyone what it is.
  */
 
+const SUIT = 13;
 const HOME = 10;
 const TURNED = 5;
 const MOST_UNDOS = 30;
@@ -100,6 +101,7 @@ function move(board, { from, to, count = 1 }, tools) {
   target.push(...source.cards.splice(-count));
   turnOver(board, source.pile, tools);
   tools.step({ sound: to === 'home' ? 'good' : 'card' });
+  if (target.length === SUIT && String(to).startsWith('home')) tools.step({ big: 'SUIT HOME!', mood: 'good', text: 'From ace to king', color: 'var(--p-green)', ids: [] });
   return true;
 }
 

@@ -8,6 +8,7 @@ import { bestReturn, chooseCard, chooseTrump, exchanges, fullPack, legalCards, p
 const THINK_MS = 850;
 const TRICK_STAYS_MS = 1700;
 const TALLY_STAYS_MS = 7000;
+const IN_A_ROW = 3;
 
 const nameOf = (G, pi) => G.players[pi].name;
 export const suitName = suit => SUIT_NAME[suit][0].toUpperCase() + SUIT_NAME[suit].slice(1);
@@ -37,7 +38,9 @@ function startDeal(G, tools) {
   [G.turn] = playingOrder(G.dealer);
   dealOut(G, 5);
   G.msg = `${nameOf(G, G.turn)} picks trump, with 5 tricks to win.`;
+  G.streak = { pi: -1, tricks: 0 };
   tools.step({ sound: 'card' });
+  if (G.deal === dealsIn(G)) tools.step({ big: 'LAST DEAL!', mood: 'good', text: `${nameOf(G, G.turn)} picks trump`, color: colourOf(G, G.turn), ids: [] });
 }
 
 function dealOut(G, count) {
@@ -86,6 +89,7 @@ function takeCard(G, pi, k, tools) {
   sortHand(G.hands[pi]);
   G.phase = 'give';
   G.msg = `${nameOf(G, pi)} took a card from ${nameOf(G, from)}. One goes back.`;
+  moment(G, from, 'Lost a card!', 'bad');
   tools.step({ sound: 'card' });
   return true;
 }
@@ -109,7 +113,7 @@ function playCard(G, pi, id, tools) {
   G.trick.push({ pi, id });
   tools.step({ sound: 'card' });
   if (G.trick.length === 3) {
-    endTrick(G);
+    endTrick(G, tools);
     return true;
   }
   G.turn = (pi + 1) % 3;
@@ -117,14 +121,37 @@ function playCard(G, pi, id, tools) {
   return true;
 }
 
-function endTrick(G) {
-  const best = trickWinner(G.trick, G.trump);
-  const trumped = suitOf(best.id) === G.trump && ledSuit(G) !== G.trump;
-  G.won[best.pi] += 1;
+/* No longer able to win what they need. */
+const outOfReach = (G, pi, left) => quota(G, pi) - G.won[pi] > left;
+
+function endTrick(G, tools) {
+  const { pi, id } = trickWinner(G.trick, G.trump);
+  const left = G.hands[pi].length;
+  const hopeful = [0, 1, 2].filter(seat => !outOfReach(G, seat, left + 1));
+  const trumped = suitOf(id) === G.trump && ledSuit(G) !== G.trump;
+  const streak = G.streak && G.streak.pi === pi ? G.streak.tricks + 1 : 1;
+  G.won[pi] += 1;
+  G.streak = { pi, tricks: streak };
   G.pending = true;
-  G.msg = `${nameOf(G, best.pi)} wins the trick${trumped ? ' with a trump' : ''}.`;
-  if (G.won[best.pi] === quota(G, best.pi)) moment(G, best.pi, 'Made it!', 'good');
-  else if (trumped) moment(G, best.pi, 'Trumped!', 'good');
+  G.msg = `${nameOf(G, pi)} wins the trick${trumped ? ' with a trump' : ''}.`;
+  tools.step({ sound: 'small' });
+  cheer(G, pi, { trumped, streak, lost: hopeful.find(seat => outOfReach(G, seat, left)) }, tools);
+}
+
+/* The one thing about this trick that is worth looking up for. */
+function cheer(G, pi, { trumped, streak, lost }, tools) {
+  const shout = { mood: 'good', color: colourOf(G, pi), ids: [G.players[pi].id] };
+  if (G.won[pi] === quota(G, pi)) {
+    moment(G, pi, 'Made it!', 'good');
+    tools.step({ big: 'MADE IT!', text: `${nameOf(G, pi)} has the ${G.won[pi]} tricks needed`, ...shout });
+  } else if (streak === IN_A_ROW) {
+    moment(G, pi, 'On a roll!', 'good');
+    tools.step({ big: `${IN_A_ROW} IN A ROW!`, text: `${nameOf(G, pi)} is on a roll`, ...shout });
+  } else if (trumped) {
+    moment(G, pi, 'Trumped!', 'good');
+  } else if (lost !== undefined) {
+    moment(G, lost, 'Out of reach!', 'bad');
+  }
 }
 
 function clearTrick(G, tools) {
@@ -148,7 +175,17 @@ function endDeal(G, tools) {
   }
   G.phase = 'tally';
   G.msg = G.extra.every(extra => !extra) ? 'Everyone made exactly what they needed. No debts.' : 'The deal is done. Debts are paid next deal.';
-  tools.step({ sound: 'good' });
+  tellDeal(G, tools);
+}
+
+function tellDeal(G, tools) {
+  const short = [0, 1, 2].filter(pi => G.extra[pi] < 0);
+  if (!short.length) {
+    tools.step({ big: 'ALL SQUARE!', mood: 'good', text: 'Everyone made exactly what they needed', color: colourOf(G, G.dealer), ids: [] });
+    return;
+  }
+  const owes = short.map(pi => `${nameOf(G, pi)} by ${-G.extra[pi]}`).join(' and ');
+  tools.step({ big: 'FELL SHORT!', mood: 'bad', text: owes, color: colourOf(G, short[0]), ids: short.map(pi => G.players[pi].id) });
 }
 
 function nextDeal(G, tools) {
@@ -164,7 +201,8 @@ function endGame(G, tools) {
   const [first] = order;
   const tie = G.points.filter(points => points === most).length > 1;
   G.msg = tie ? `It's a tie on ${most} points.` : `${nameOf(G, first)} took the most tricks: ${most}.`;
-  if (!tie) tools.step({ big: 'WINNER!', text: `${nameOf(G, first)} wins with ${most} points`, color: colourOf(G, first), ids: [G.players[first].id], win: true });
+  if (tie) tools.step({ big: 'IT\u2019S A TIE!', mood: 'good', text: `${most} points each`, color: colourOf(G, first), ids: [] });
+  else tools.step({ big: 'WINNER!', text: `${nameOf(G, first)} wins with ${most} points`, color: colourOf(G, first), ids: [G.players[first].id], win: true });
   finish(G, order, tie ? 'It\u2019s a tie!' : winsText(nameOf(G, first)), pi => `${G.points[pi]} points`);
 }
 

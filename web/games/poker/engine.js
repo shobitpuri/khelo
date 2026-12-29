@@ -11,6 +11,7 @@ export const LEVEL_UP = 6;
 const REVEAL_MS = 10000;
 const RUNOUT_MS = 1500;
 const PILE = 16;
+const STRAIGHT = 5;
 const STREETS = { 3: 'Flop', 4: 'Turn', 5: 'River' };
 
 const nameOf = (G, pi) => G.players[pi].name;
@@ -149,6 +150,7 @@ function endRound(G, tools) {
     left.forEach(pi => tools.known(G.hands[pi][0]));
     G.phase = 'runout';
     G.shown = left;
+    tools.step({ big: 'SHOWDOWN!', mood: 'good', text: `${left.map(pi => nameOf(G, pi)).join(' against ')}`, color: colourOf(G, left[0]), ids: left.map(pi => G.players[pi].id) });
     return;
   }
   dealStreet(G, tools);
@@ -164,6 +166,7 @@ function dealStreet(G, tools) {
   startRound(G);
   G.msg = `${STREETS[G.board.length]}: ${fresh.map(cardName).join(', ')}.`;
   tools.step({ sound: 'card' });
+  if (G.board.length === 5) tools.step({ sound: 'small' });
 }
 
 function runOut(G, tools) {
@@ -195,7 +198,15 @@ function showDown(G, tools) {
   const names = equal.map(pi => nameOf(G, pi)).join(' and ');
   G.best = cards;
   G.msg = `${names} ${equal.length > 1 ? 'split the pot' : 'wins the hand'}. ${handName(score)}.`;
+  tellHand(G, most, score, tools);
   endHand(G, most, tools);
+}
+
+/* From a straight up, a hand is worth a shout. */
+function tellHand(G, pi, score, tools) {
+  if (score[0] < STRAIGHT) return;
+  const [name] = handName(score).split(/,| to /);
+  tools.step({ big: `${name.toUpperCase()}!`, mood: 'good', text: `${nameOf(G, pi)} takes the pot`, color: colourOf(G, pi), ids: [G.players[pi].id] });
 }
 
 function endHand(G, winner, tools) {

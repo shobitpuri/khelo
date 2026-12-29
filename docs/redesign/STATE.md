@@ -19,7 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-4.6.4 is on `main` (29 December), with 29 games, themes, fonts and Settings. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
+4.7.0 is on `main` (29 December), with 29 games, themes, fonts and Settings. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
 
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
@@ -27,6 +27,8 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 
 - **Play everything** (and say if poker needs a chip sound of its own), on a phone, a laptop and the TV, and with friends far away. The TV question (3.3.0) has not been tried on a real TV yet: ask for the make and year.
 - **Five games they asked for on 24 December.** Rules not found, or sources disagree, so not built: Patte pe Patta, Open Seep and Bichaan (no written rules), American Speed (no game by that name; is it plain Speed?), Rummy 21 (sources disagree on scoring). Bhabhi is the same game as our Donkey, almost rule for rule: ask if they want anything different.
+- **A new name for Khelo.** Too generic, they said. Turned down as crass: Tapri, Nukkad, Addebaazi, Fursat; also shown: Dibbi, Dhappa, Meri Baari, Maachis, Chutti. Wanted: a place to relax with friends, not a casino. Offered: Verandah, Baithak, Mehfil, Aangan, Parlour, Gymkhana, Saanjh.
+- **A private dashboard, only for the owner**, on a hidden address that isn't called admin: live rooms, time spent, what is played most, who comes back, rough places. Mockup: `docs/superpowers/mockups/2026-12-29-back-room.html`. Counts only, never names.
 - **Tippy Tippy Top** (4.4.0): is it the one they remember, and are the fortunes and dares funny? Easy to change.
 - **Try the themes and fonts** (4.1.0) on a phone, a laptop and the TV, and say what looks off.
 - **Ideas from friends, not decided, don't build yet:** Pinball; and whether the default names (Chachu and the others) should stay.
@@ -74,6 +76,8 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Mahjong: pairs always look exactly the same (one flower and one season picture per game). Time limit none, 10 or 15 minutes. 15 layouts of our own (`layouts.js`; after a change run `node tools/mahjong_pictures.mjs`). Themes Classic, Jungle, Pirates, Stone Age (`themes.js`): Microsoft's Fluent Emoji (MIT, notice in `themes/LICENSE.txt`) on Cangjie6's blank tiles, no lookalikes | Each asked for on 27 December. In the real rules any flower matches any flower: they saw that as a bug. Real artwork only |
 | Clean: Josefin Sans titles with Poppins text. Easy to read: Literata, a book font. They replace Poppins and Lexend | Those two looked the same, and like Arial (27 December). `looks.py fonts_differ` measures it |
 | Word Tiles: CPU players know about 7,600 everyday words (`wordtiles/common.js`) and aim for a person's score: about 6, 9 and 16 points a turn. People may still play any word | A friend found it far too hard: Medium made 29 a turn with tournament words (27 December) |
+| Every game has a fixed place on Home. The box opens on the game played last, but nothing moves | People find games by habit (29 December) |
+| Banners are for what is worth looking up for; tricks, taps and small wins get a stamp or a sound. Teen Do Paanch, Teen Patti, Poker and the puzzles got theirs in 4.7.0 | They asked for more drama wherever it fits (29 December) |
 | Little details matter: cards pile up, pencil lines are drawn, boards turn, the table never changes size | These make the experience |
 | Poker (Texas Hold'em) and Teen Patti use play chips, never money. Pagat's rules | They asked for both on 25 December |
 | One sound switch per device, shared by Home, every game and the big screen (`shared/mute.js`). M toggles it. Guests start quiet until they choose. The host can mute the big screen | So people can mute as they please |
@@ -134,8 +138,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 ## Traps
 
 - A piece placed with `translate` must not be animated with `translate`: it flies off. `shake()` moves what is inside. A piece with a negative `z-index` shows but can't be tapped: the Kite's last tile (4.6.4).
-- Taking a game out: rooms saved while playing it still come back. `tests/server/old_rooms.mjs`.
-- Raise an engine's `version` whenever its saved state changes shape: running games survive updates now.
+- Taking a game out: rooms saved while playing it still come back. `tests/server/old_rooms.mjs`. Raise an engine's `version` whenever its saved state changes shape: running games survive updates now.
 - Test rooms with delay: `tests/online/real_net.py` adds a slow line and cuts it. A sound that belongs to a banner goes with the banner's event, never before it.
 - A phone's keyboard shrinks the page on Android, which looks like a sideways phone. `app/keyboard.js` keeps the shape: use `:host(.typing)`, `--full` and `--keyboard`, and `@container play` instead of `@media` in games. `tests/online/keyboard.py` checks every place you can type.
 - A layout test that sees one random moment can pass by luck. Business's middle is measured for all 36 squares and every card (`remote_tabs.py middle`).
@@ -150,20 +153,16 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - Passing tests hid silent card games on the big screen and silent rooms. After changing a game, run `python3 tools/same_feel.py <game>`: it plays every mode and lists the sounds, banners and animations one of them lacks.
 - Sounds and big moments are steps (`tools.step({ big, text })`, `{ sound }`, `{ toast }`), so every screen gets them. In a step, `set` goes to every device: never put cards or racks in it.
 - A tap right after the other side's move must count: don't ask `table.busy()` before letting someone pick a piece.
-- Dice are rolled on the server, so a test can't fix them. For a certain position use `editable_server()` and `edit_game()` in `tests/online/helpers.py`.
 - Look at the pictures. The first devices test passed while the phone board was broken, because it only looked for things cut off. A new test proves nothing until you have seen it fail with the fix removed.
 - Phone browsers' bars come and go. On the owner's phone Brave has 730 px with its bars and 858 without, and once told us about 802 with both showing. Use `--screen` for full height and `--below` for things fixed to the bottom, never `100vh`, `100dvh` or `bottom:0`. Home must not scroll as a page: that moves the bars. Never guess a bar's size (4.3.1 did, and left a gap): `/screen.html` shows what a browser reports.
 - A container no longer traps `position: fixed` children by itself. `.gamebody` needs `contain: layout`. `minmax(0,100cqw - 1.5em)` is invalid without `calc()`, and the whole grid is dropped silently.
 - `.gamehost[hidden]` must stay `display:none` (`base.css`). Without it, a game left from its setup screen covers Home and blocks every tap.
-- `--ink` and `--paper` mean something else in the old online screens. The new ones live on the `on-*` classes.
 - Timing tests lie when many browsers start together. Test an animation's own duration, not the clock. A test that "crashes" the page after exactly your time limit was killed by it: look at the clock first.
-- Chrome changes how it draws a canvas after the first few pixel reads. `pixels()` in `tests/ui/parts.py` handles it.
-- The first line-up is one person against CPUs. A test that needs two people calls `everyone_plays` from `tests/setup_help.py`.
-- A `MutationObserver` that sets the attribute it watches runs forever, even when the value is the same.
-- Browser tests can fake a notch: `Emulation.setSafeAreaInsetsOverride` (`tests/offline/notch.py`).
+- The first line-up is one person against CPUs. A test that needs two people calls `everyone_plays` from `tests/setup_help.py`. Dice are rolled on the server, so a test can't fix them. For a certain position use `editable_server()` and `edit_game()` in `tests/online/helpers.py`.
+- A `MutationObserver` that sets the attribute it watches runs forever, even when the value is the same. Chrome changes how it draws a canvas after the first few pixel reads. `pixels()` in `tests/ui/parts.py` handles it.
+- Browser tests can fake a notch: `Emulation.setSafeAreaInsetsOverride` (`tests/offline/notch.py`). Restarting a test server ends the rooms of any test still using it. Room codes have no vowels, so they can't spell words.
 - SVG with moving text is slow on TVs (8 frames a second). Paint moving things on a canvas, with letters drawn once (`tippy/model.js`: 87).
 - A new game changes every grid that shows all games: Home at each size and the big screen's lobby. Run `home-`, `room_look` and `big_on_phone`.
 - Tests once read Tambola's numbers out loud on the owner's PC: the system voice ignores the browser's mute. `speech.js` keeps quiet in a test browser (`tests/offline/quiet.py`). Never make a test that can be heard.
 - A burning match measures the box it lies in (the nearest ancestor with a border): the flame shrinks to fit and nothing is drawn outside. `nitpicks.py flames_stay_inside` counts pixels.
-- Restarting a test server ends the rooms of any test still using it. Room codes have no vowels, so they can't spell words.
-- Player colours are hard to see on label colours. Pieces always sit on paper, with an ink outline.
+- Player colours are hard to see on label colours. Pieces always sit on paper, with an ink outline. `--ink` and `--paper` mean something else in the old online screens. The new ones live on the `on-*` classes.

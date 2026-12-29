@@ -67,7 +67,7 @@ function difference(before, after, where = '') {
   return difference(before[key], after[key], `${where}.${key}`);
 }
 
-const shared = (one, other) => Object.fromEntries(Object.keys(one).filter(key => key in other && !RENAMED.includes(key)).map(key => [key, one[key]]));
+const shared = (one, other, restaged) => Object.fromEntries(Object.keys(one).filter(key => key in other && !RENAMED.includes(key) && !(restaged && key === 'moment')).map(key => [key, one[key]]));
 
 function tidy(view) {
   const { me, turn, status, prompt, ask, board, buttons, list, lists, columns } = view;
@@ -77,12 +77,16 @@ function tidy(view) {
 
 const momentOf = G => (G.moment ? { ...G.moment } : null);
 
-function compare(engine, before, G, bigs) {
-  const state = difference(plain(shared(before, G)), plain(shared(G, before)), 'state') || difference(plain(momentOf(before)), plain(momentOf(G)), 'moment');
+/* These got more banners and stamps later. Their rules are still compared. */
+const RESTAGED = ['teendopaanch', 'teenpatti', 'poker'];
+
+function compare(engine, before, G, bigs, id) {
+  const restaged = RESTAGED.includes(id);
+  const state = difference(plain(shared(before, G, restaged)), plain(shared(G, before, restaged)), 'state') || (restaged ? '' : difference(plain(momentOf(before)), plain(momentOf(G)), 'moment'));
   if (state) return state;
   const seen = world.events.filter(event => event.big).map(({ big, mood, text, color, ids, win }) => plain({ big, mood, text, color, ids, win }));
   const events = difference(seen, bigs.map(({ big, mood, text, color, ids, win }) => plain({ big, mood, text, color, ids, win })), 'banner');
-  if (events) return events;
+  if (events && !restaged) return events;
   for (let seat = 0; seat < G.players.length; seat++) {
     if (G.players[seat].cpu) continue;
     const wrong = difference(tidy(world.spec.phoneView(seat)), tidy(engine.remote(engine.view(G, seat), seat, false)), `remote ${seat}`);
@@ -144,7 +148,7 @@ function playBoth(id, engine, seed) {
     is(tools);
     const planned = engine.next(G);
     if (planned && planned.kind === 'plan') engine.advance(G, planned, tools);
-    return compare(engine, world.game, G, tools.steps.filter(step => step.big));
+    return compare(engine, world.game, G, tools.steps.filter(step => step.big), id);
   };
 
   const start = () => ({ players: structuredClone(players), level, rules });

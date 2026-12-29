@@ -162,14 +162,14 @@ def playing(browser):
     page.go_back()
     page.wait_for_selector("#menu:not([hidden])")
     check("back Home, the unfinished game is on the box with Continue", chosen(page) == ["Connect 4", "connect4", "Continue"], chosen(page))
-    check("and first in the row", shown(page)[0] == "connect4", shown(page)[:3])
+    check("in its usual place in the row", shown(page)[:3] == ["ludo", "snakes", "business"], shown(page)[:3])
     page.reload()
     page.wait_for_function("document.getElementById('splash').hidden")
     check("it is still there after a reload", chosen(page) == ["Connect 4", "connect4", "Continue"], chosen(page))
     page.close()
 
     old = open_home(browser, saved="localStorage.setItem('snakes-v1', JSON.stringify({ game: { over: false } }))")
-    check("a game saved before the redesign comes first", chosen(old) == ["Snakes & Ladders", "snakes", "Continue"], chosen(old))
+    check("a game saved before the redesign is on the box", chosen(old) == ["Snakes & Ladders", "snakes", "Continue"], chosen(old))
     old.close()
 
     broken = open_home(browser, saved="localStorage.setItem('khelo-recent', '{oops'); localStorage.setItem('ludo-v1', 'null')")
@@ -201,6 +201,28 @@ FINISH = """async () => {
 def to_home(page):
     page.go_back()
     page.wait_for_selector("#menu:not([hidden])")
+
+
+def fixed_places(browser):
+    """Playing a game never moves it: hands remember where things are."""
+    for width, height in ((390, 844), (1366, 768)):
+        page = open_home(browser, width, height)
+        places = lambda: page.evaluate("[...document.querySelectorAll('#strip [data-game]')].map(el => el.dataset.game).join()")
+        before = places()
+        for game in ("connect4", "poker"):
+            page.evaluate("game => { location.hash = game; }", game)
+            page.wait_for_selector(f"#game-{game} #setup .primary")
+            page.locator(f"#game-{game} #setup .primary").click()
+            page.wait_for_timeout(400)
+            page.evaluate("location.hash = ''")
+            page.wait_for_selector("#menu", state="visible")
+        page.reload()
+        page.wait_for_function("document.getElementById('splash').hidden")
+        page.wait_for_timeout(400)
+        check(f"at {width} wide every game stays in its place after playing", places() == before and before.startswith("ludo,snakes,business"), places()[:80])
+        seen = page.evaluate("(() => { const r = document.getElementById('card-poker').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; })()")
+        check(f"at {width} wide the label opens on the game played last, in view", chosen(page)[1] == "poker" and seen, [chosen(page), seen])
+        page.close()
 
 
 def saved_players(page, game):
@@ -284,7 +306,7 @@ def together(browser):
     alone.close()
 
 
-SECTIONS = {"fits": fits, "three_buttons_fit": three_buttons_fit, "top_buttons_match": top_buttons_match, "tabs_fit": tabs_fit, "choosing": choosing, "colours": colours, "playing": playing, "starting_over": starting_over, "together": together}
+SECTIONS = {"fits": fits, "three_buttons_fit": three_buttons_fit, "top_buttons_match": top_buttons_match, "tabs_fit": tabs_fit, "fixed_places": fixed_places, "choosing": choosing, "colours": colours, "playing": playing, "starting_over": starting_over, "together": together}
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))

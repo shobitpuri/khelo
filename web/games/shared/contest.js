@@ -12,9 +12,12 @@ import { colourOf } from './people.js';
 
 const REST_MS = 6000;
 const FOR_EVER_S = 24 * 3600;
+const LAST_MINUTE_MS = 60000;
+const LONG_S = 120;
 const LONGEST_LIMIT_S = 3600;
 const CLEARED = 100;
 const BONUS_EACH_S = 0.5;
+const HALF = 0.5;
 
 export const ROUNDS = { key: 'rounds', label: 'Rounds', sub: 'Together: how often you play', choices: [['1', 1], ['3', 3], ['5', 5]], value: 1 };
 
@@ -35,11 +38,19 @@ export function createContest(challenge) {
   const secondsPlayed = (G, tools) => Math.max(0, G.timer.total - (G.timer.until - tools.later(0)) / 1000);
   const progressOf = board => ({ ...challenge.progress(board), points: Math.max(0, challenge.points(board)) });
 
+  const partOf = board => challenge.progress(board).part;
+
+  /* Only for who did it: the others are busy. */
+  function tellHalf(G, seat, tools) {
+    tools.step({ big: 'HALFWAY!', mood: 'good', text: challenge.progress(G.boards[seat]).text, color: colourOf(G, seat), ids: [G.players[seat].id], only: seat });
+  }
+
   function go(G, seats, tools) {
     const board = challenge.deal(G.rules, tools);
     seats.forEach(seat => { G.boards[seat] = structuredClone(board); });
     G.phase = 'play';
     G.timer = tools.timer(limit(G));
+    G.warned = false;
     G.msg = inTurns(G) ? `${nameOf(G, G.turn)} is playing.` : challenge.start;
     tools.step({ sound: 'card' });
   }
@@ -73,8 +84,8 @@ export function createContest(challenge) {
     G.gains[seat] = Math.max(0, challenge.points(board)) + bonus;
     G.cleared[seat] = cleared;
     G.spent[seat] = seconds;
-    if (cleared && !isAlone(G)) {
-      moment(G, seat, 'Done!');
+    if (cleared) {
+      if (!isAlone(G)) moment(G, seat, 'Done!');
       tools.step({ big: 'DONE!', mood: 'good', text: `${nameOf(G, seat)} finished in ${clockText(seconds)}`, color: colourOf(G, seat), ids: [G.players[seat].id] });
     }
     const next = G.players.findIndex((_, k) => G.gains[k] === null);
@@ -145,9 +156,13 @@ export function createContest(challenge) {
       }
       if (!isPlaying(G, seat)) return false;
       if (action.a !== 'stop') {
+        const before = partOf(G.boards[seat]);
         const result = challenge.act(G.boards[seat], action, tools);
         if (result !== true) return result;
-        if (!challenge.done(G.boards[seat])) return true;
+        if (!challenge.done(G.boards[seat])) {
+          if (before < HALF && partOf(G.boards[seat]) >= HALF) tellHalf(G, seat, tools);
+          return true;
+        }
       }
       endRun(G, seat, tools);
       return true;
@@ -158,12 +173,19 @@ export function createContest(challenge) {
       if (G.phase === 'rest') return { kind: 'round', wait: REST_MS };
       const left = G.players.findIndex((player, seat) => player.cpu && isPlaying(G, seat));
       if (left >= 0) return { kind: 'cpu', seat: left, wait: 500 };
-      return isTimed(G) ? { kind: 'time', at: G.timer.until } : null;
+      if (!isTimed(G)) return null;
+      const warn = G.timer.total > LONG_S && G.warned === false;
+      return warn ? { kind: 'minute', at: G.timer.until - LAST_MINUTE_MS } : { kind: 'time', at: G.timer.until };
     },
 
     advance(G, { kind }, tools) {
       if (kind === 'round') {
         startRound(G, tools);
+        return;
+      }
+      if (kind === 'minute') {
+        G.warned = true;
+        tools.step({ big: 'ONE MINUTE LEFT!', mood: 'bad', text: 'Hurry up', color: colourOf(G, G.turn), ids: [] });
         return;
       }
       const { round, phase } = G;

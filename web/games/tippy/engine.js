@@ -87,7 +87,10 @@ function pickNumber(G, n, tools) {
   G.told = { n, stars, text };
   G.phase = 'told';
   G.msg = text;
-  if (stars === BEST) moment(G, G.turn, 'Lucky!');
+  if (stars === BEST) {
+    moment(G, G.turn, 'Lucky!');
+    tools.step({ big: 'FIVE STARS!', mood: 'good', quiet: true, text: `${nameOf(G, G.turn)} got the best kind`, color: colourOf(G, G.turn), ids: [G.players[G.turn].id] });
+  }
   return true;
 }
 

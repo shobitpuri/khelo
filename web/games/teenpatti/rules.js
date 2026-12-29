@@ -1,9 +1,9 @@
 import { compareScores } from '../shared/pots.js';
 
 const NAMES = { 11: 'jack', 12: 'queen', 13: 'king', 14: 'ace' };
-const TRIO = 6;
-const PURE_RUN = 5;
-const RUN = 4;
+export const TRIO = 6;
+export const PURE_RUN = 5;
+export const RUN = 4;
 const COLOUR = 3;
 const PAIR = 2;
 const HIGH = 1;

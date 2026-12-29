@@ -4,6 +4,7 @@ import { REDUCED, esc } from '../shared/util.js';
 import '../shared/match.js';
 import { createMoments } from '../shared/moments.js';
 import { createSounds } from '../shared/sounds.js';
+import { keepOnScreen } from '../shared/stamps.js';
 import { createToast } from '../shared/toast.js';
 import { createOverlays } from '../shared/overlays.js';
 import { WIDGET_KINDS, keepFocus, restoreFocus, watchInputs, widgetHtml } from '../shared/widgets.js';
@@ -272,6 +273,7 @@ export function createKit(root, ctx, { engine, GAME, STORE_KEY, renderCenter, dr
     stamp.className = 'stamped';
     stamp.textContent = now.text;
     seat.appendChild(stamp);
+    keepOnScreen(stamp, root.querySelector('.gamebody'));
     moments.big(stamp, { sound: now.sound });
     setTimeout(() => stamp.remove(), 1500);
   }

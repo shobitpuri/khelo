@@ -286,6 +286,37 @@ def winning_line(browser):
         page.close()
 
 
+
+STAMPED = """async seat => {
+  const { table } = window.__khelo.ctx('teendopaanch');
+  const root = document.getElementById('game-teendopaanch').shadowRoot;
+  table.pause();
+  table.edit(G => { G.moment = { n: ((G.moment && G.moment.n) || 0) + 1, pi: seat, text: 'Out of reach!', sound: 'good' }; });
+  table.pause();
+  const all = [];
+  for (const start = performance.now(); performance.now() - start < 760;) {
+    await new Promise(requestAnimationFrame);
+    const stamp = root.querySelector('.seat .stamped');
+    if (!stamp || performance.now() - start < 380) continue;
+    const [box, own] = [stamp.getBoundingClientRect(), stamp.parentElement.getBoundingClientRect()];
+    all.push({ left: box.left, right: innerWidth - box.right, off: Math.abs((box.left + box.right) - (own.left + own.right)) / 2 });
+  }
+  return { frames: all.length, left: Math.min(...all.map(a => a.left)), right: Math.min(...all.map(a => a.right)), off: Math.max(...all.map(a => a.off)) };
+}"""
+
+
+def stamps_can_be_read(browser):
+    for width, height in ((360, 640), (390, 844), (1366, 768)):
+        page = open_game(browser, "teendopaanch", width=width, height=height)
+        start(page, "teendopaanch")
+        for seat in range(3):
+            seen = page.evaluate(STAMPED, seat)
+            room = width / 3 if width < 600 else 0
+            check(f"a stamp on player {seat + 1} at {width} wide is on the screen, on its player", seen["frames"] > 3 and seen["left"] >= 0 and seen["right"] >= 0 and seen["off"] <= max(4, room / 2), seen)
+            page.wait_for_timeout(900)
+        page.close()
+
+
 ENDINGS = """async () => {
   const { showResults } = await import('/games/shared/results.js');
   const root = document.getElementById('game-tictactoe').shadowRoot;
@@ -358,7 +389,7 @@ def flames_stay_inside(browser):
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
     only = sys.argv[1:]
-    for job in (snake_is_heard_once, six_to_start, timers_tick, boards_turn, pencil_lines, cards_keep_clear, cards_pile_up, boxes_start_empty, bars_match_home, above_the_browser_bar, flames_stay_inside, results_keep_names, winning_line):
+    for job in (snake_is_heard_once, six_to_start, timers_tick, boards_turn, pencil_lines, cards_keep_clear, cards_pile_up, boxes_start_empty, bars_match_home, above_the_browser_bar, flames_stay_inside, results_keep_names, winning_line, stamps_can_be_read):
         if not only or job.__name__ in only:
             job(browser)
 

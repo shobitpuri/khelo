@@ -5,7 +5,7 @@ import { REDUCED } from '../games/shared/util.js';
 import { RULES, app } from '../online/core.js';
 import { LABELS, labelArt } from './labels.js';
 import { loadGame } from './loader.js';
-import { homeOrder, inProgress } from './progress.js';
+import { homeOrder, inProgress, lastPlayed } from './progress.js';
 import { GAMES } from './registry.js';
 
 const LONG_NAME = 16;
@@ -94,6 +94,12 @@ function bringIntoView() {
   fingerScroll = false;
   if (listed) button.scrollIntoView({ block: 'nearest' });
   else strip.scrollTo({ left, behavior: REDUCED ? 'auto' : 'smooth' });
+}
+
+/* The box opens on the game played last. The list always starts at its top. */
+function startAtChosen() {
+  const button = $(`card-${chosen}`);
+  strip.scrollLeft = isList() ? 0 : button.offsetLeft - (strip.clientWidth - button.offsetWidth) / 2;
 }
 
 function choose(id) {
@@ -222,12 +228,12 @@ function followStrip() {
 
 export function refreshHome() {
   order = homeOrder();
-  chosen = order[0];
+  chosen = lastPlayed() || order[0];
   drawStrip();
   showKind(kind);
   closeBox();
   showChosen();
-  strip.scrollLeft = 0;
+  startAtChosen();
 }
 
 export function startHome(open) {

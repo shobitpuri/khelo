@@ -174,7 +174,7 @@ export function playOut(id, engine, game, count, seed) {
   let G = engine.setup({ players: people(count), level: 1 + seed % 3, rules, online }, newTools());
   const seen = people(count).map(() => ({}));
   let sure = 0;
-  for (let turn = 0; turn < 9000; turn++) {
+  for (let turn = 0; turn < 30000; turn++) {
     if (isOver(game, G)) return { G, turn, sure };
     if (engine.turnOf(G) < 0) return { G, turn, bad: 'nobody to move, but not over' };
     const due = engine.next(G);

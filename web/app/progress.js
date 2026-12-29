@@ -35,13 +35,7 @@ export function remember(id) {
   } catch (e) {}
 }
 
-export function homeOrder() {
-  const played = recent();
-  const order = [...new Set([...played, ...Object.keys(GAMES)])];
-  return order.sort((a, b) => rank(a, played) - rank(b, played));
-}
+/* Every game keeps its place on Home, so people find it without looking. */
+export const homeOrder = () => Object.keys(GAMES);
 
-function rank(id, played) {
-  if (inProgress(id)) return 0;
-  return played.includes(id) ? 1 : 2;
-}
+export const lastPlayed = () => recent()[0] || Object.keys(GAMES).find(inProgress) || '';

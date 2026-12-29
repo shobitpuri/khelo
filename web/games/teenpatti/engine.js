@@ -3,7 +3,7 @@ import { moment } from '../shared/ending.js';
 import { colourOf } from '../shared/people.js';
 import { chips, compareScores, payOut } from '../shared/pots.js';
 import { handsIn, isLastHand, seatAfter, tellWinner } from '../shared/stakes.js';
-import { betsFor, handName, scoreHand, stakeAfter, strength } from './rules.js';
+import { PURE_RUN, RUN, TRIO, betsFor, handName, scoreHand, stakeAfter, strength } from './rules.js';
 
 /* Teen Patti without a screen. */
 
@@ -44,6 +44,7 @@ function startHand(G, tools) {
   }
   G.msg = `Everyone puts in ${bootOf(G)}. ${nameOf(G, G.turn)} starts.`;
   tools.step({ sound: 'card' });
+  if (handsIn(G) && G.round === handsIn(G)) tools.step({ big: 'LAST HAND!', mood: 'good', text: 'Make it count', color: colourOf(G, G.turn), ids: [] });
 }
 
 function pay(G, pi, amount) {
@@ -71,6 +72,7 @@ function bet(G, pi, raise, tools) {
   tools.step({ sound: 'chip' });
   if (given === asked) G.stake = stakeAfter(asked, G.seen[pi]);
   G.msg = `${nameOf(G, pi)} ${raise ? 'raised with' : 'bet'} ${chips(given)}${G.seen[pi] ? '' : ' blind'}.`;
+  if (raise && !G.seen[pi] && G.chips[pi]) moment(G, pi, 'Blind raise!', 'good');
   if (!G.chips[pi]) {
     moment(G, pi, 'All in!');
     tools.step({ big: 'ALL IN!', text: `${nameOf(G, pi)} has everything in the pot`, color: colourOf(G, pi), ids: [G.players[pi].id] });
@@ -121,6 +123,7 @@ function askSideShow(G, pi, tools) {
   G.side = { from: pi, to: target };
   G.turn = target;
   G.msg = `${nameOf(G, pi)} asks ${nameOf(G, target)} for a side show.`;
+  tools.step({ big: 'SIDE SHOW!', mood: 'good', text: `${nameOf(G, pi)} challenges ${nameOf(G, target)}`, color: colourOf(G, pi), ids: [pi, target].map(seat => G.players[seat].id) });
   return true;
 }
 
@@ -131,7 +134,10 @@ function answerSideShow(G, pi, yes, tools) {
   G.side = null;
   G.phase = 'bet';
   if (yes) compare(G, from, to);
-  else G.msg = `${nameOf(G, to)} refused the side show.`;
+  else {
+    G.msg = `${nameOf(G, to)} refused the side show.`;
+    moment(G, to, 'No way!', 'bad');
+  }
   moveOn(G, from, tools);
   return true;
 }
@@ -157,6 +163,7 @@ function callShow(G, pi, tools) {
   if (!cost) return false;
   pay(G, pi, cost);
   tools.step({ sound: 'chip' });
+  tools.step({ big: 'SHOW!', mood: 'good', text: `${nameOf(G, pi)} wants to see the cards`, color: colourOf(G, pi), ids: [G.players[pi].id] });
   reveal(G, pi, tools);
   return true;
 }
@@ -189,7 +196,14 @@ function reveal(G, payer, tools) {
   G.won.forEach((amount, pi) => { G.chips[pi] += amount; });
   const best = left.reduce((top, pi) => (compareScores(scores[pi], scores[top]) > 0 ? pi : top));
   G.msg = `${nameOf(G, best)} wins with ${wordy(handName(scoreHand(G.hands[best])))}.`;
+  tellHand(G, best, scoreHand(G.hands[best]), tools);
   endHand(G, best, tools);
+}
+
+/* Three of a kind and runs are rare. */
+function tellHand(G, pi, score, tools) {
+  if (![TRIO, PURE_RUN, RUN].includes(score[0])) return;
+  tools.step({ big: `${handName(score).toUpperCase()}!`, mood: 'good', text: `${nameOf(G, pi)} takes the pot`, color: colourOf(G, pi), ids: [G.players[pi].id] });
 }
 
 function wordy(text) {
