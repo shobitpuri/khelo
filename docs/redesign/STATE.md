@@ -138,7 +138,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - Set up a Git Bash shell: `. tools/env.sh`. Start or restart the server on 8080: `sh tools/serve.sh`. Windows has no SIGHUP, so restart after changing `web/`.
 - Full suite, side by side, about 15 minutes: `python3 tools/run_parallel.py`. Part of it: `python3 tools/run_parallel.py parts labels`. Run the full one before handing over a step.
 - Phone on the same Wi-Fi: this PC's address, port 8080 (`ipconfig` shows it).
-- Last full run: 207 of 209 on 29 December, for 4.10.0; two long titles were fixed and passed. A game running on this PC takes 8 cores and makes timing tests slip: check that before blaming the code.
+- Last full run: 216 of 219 on 30 December, for 4.10.1; the others were fixed and passed. A game running on this PC takes 8 cores and makes timing tests slip: check that before blaming the code.
 
 ## Traps
 

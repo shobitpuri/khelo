@@ -106,7 +106,7 @@ def big(browser):
         page.wait_for_selector(".wwheel .turning", timeout=5000)
     check("the wheel turns on every remote", True)
     frame = next(f for f in tv.frames if "frame" in f.url)
-    frame.wait_for_function("[...document.querySelectorAll('.gamehost')].find(host => !host.hidden).shadowRoot.querySelector('.zwheel .turning')", timeout=5000)
+    frame.wait_for_function("[...document.querySelectorAll('.gamehost')].find(host => !host.hidden)?.shadowRoot.querySelector('.zwheel .turning')", timeout=5000)
     check("and on the big screen", True)
     clear = frame.evaluate("""(() => {
       const root = [...document.querySelectorAll('.gamehost')].find(host => !host.hidden).shadowRoot;
