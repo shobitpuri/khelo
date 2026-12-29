@@ -25,7 +25,7 @@ export function mount(root, ctx) {
   let shownBall = 0;
 
   function seatInfo(G, pi) {
-    const prizes = PRIZES.filter(p => G.won[p.key] === pi).map(p => p.label);
+    const prizes = PRIZES.filter(p => G.won[p.key] === pi).map(p => p.label.replace(' Line', ''));
     const left = G.tickets[pi].filter(n => n && !G.marked[pi].includes(n)).length;
     return { sub: prizes.length ? prizes.join(', ') : `${left} to go`, count: 0, on: false };
   }

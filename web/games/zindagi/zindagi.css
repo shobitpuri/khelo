@@ -53,11 +53,6 @@
 .panel .wcar svg{width:5em}
 .wspin{--wheel:min(56cqw,25cqh,14em)}
 @container play (max-aspect-ratio:1/1){.tbl{grid-template-rows:auto minmax(0,1fr) min(19.5em,44cqh)}}
-@container play (max-aspect-ratio:1/1){
-  .woffers.many{gap:5px;grid-template-columns:1fr}
-  .many .woffer{--pic:36px;grid-template-columns:auto minmax(0,1fr);justify-items:start;align-items:center;gap:0 .6em;padding:4px 12px;text-align:left}
-  .many .woffer .zpic{grid-row:1/9}
-}
 @container play (max-aspect-ratio:1/1) and (max-height:700px){.wspin{--wheel:min(50cqw,23cqh)}.woffer{--pic:36px;padding:6px 4px}}
 @container play (min-aspect-ratio:1/1){
   .tbl{grid-template:"center seats" auto "center panel" minmax(0,1fr)/minmax(0,1fr) minmax(16em,20em);max-width:none}
@@ -71,10 +66,15 @@
   .woffers{grid-template-columns:1fr}
   .wspin{--wheel:min(17em,42cqh)}
 }
-/* A phone held sideways: players in one row, choices as short lines. */
-@container play (min-aspect-ratio:1/1) and (max-height:460px){
+/* Three cards or more become lines. */
+.woffers.many{gap:5px;grid-template-columns:1fr}
+.many .woffer{--pic:36px;grid-template-columns:auto minmax(0,1fr);justify-items:start;align-items:center;gap:0 .6em;padding:4px 12px;text-align:left}
+.many .woffer .zpic{grid-row:1/9}
+
+/* A phone held sideways, or a low laptop: players in one row, choices as short lines. */
+@container play (min-aspect-ratio:1/1) and (max-height:640px){
   .tbl{grid-template:"seats seats" auto "center panel" minmax(0,1fr)/minmax(0,1fr) 16em}
-  .seats{grid-template-columns:repeat(auto-fit,minmax(5em,1fr));margin:0}
+  .seats,.seats:has(.cpu){grid-template-columns:repeat(auto-fit,minmax(5em,1fr));gap:.4em;margin:.5em 0 0}
   .seat small{font-size:13px}
   .tbl{--bar:2.2em}
   .status{padding:.1em .6em}
@@ -95,6 +95,9 @@
   .wbet{min-height:44px}
   .act{min-height:44px;padding:0 .8em}
   .zcard{--pic:min(3em,20cqh);gap:.1em}
+}
+@container play (min-aspect-ratio:1/1) and (max-height:460px){
+  .seats,.seats:has(.cpu){margin:0}
 }
 :host(.online) .center{inset:1% 1% 1% 20%!important;padding:var(--bar) 0 0}
 :host(.online) .status{inset:1% 1% auto 20%!important}

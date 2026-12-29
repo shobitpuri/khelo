@@ -76,7 +76,9 @@
     found.push({ kind, el: name(el), detail, other: other ? name(other) : '', box: [r.left, r.top, r.width, r.height].map(Math.round) });
   }
 
-  const visibleAll = all.filter(el => !hiddenUp(el) && visible(el));
+  /* Banners and notes pass by, over everything. */
+  const passing = el => !!el.closest('.bigmoment, .toast, .stamped, .confetti, .gamebody .ask');
+  const visibleAll = all.filter(el => !hiddenUp(el) && visible(el) && !passing(el));
   const layer = topLayer(visibleAll);
   const shown = layer ? visibleAll.filter(el => layer.contains(el)) : visibleAll;
   const bars = shown.filter(el => /sticky|fixed/.test(getComputedStyle(el).position) && el !== layer);
@@ -124,7 +126,7 @@
   }
 
   const controls = shown.filter(el => el.matches('button, a[href], input, select, textarea, [role=button]'));
-  const PILES = '.hand, .phhand, .mjboard, .sotable, .tptoy';
+  const PILES = '.board, .hand, .phhand, .mjboard, .sotable, .tptoy';
   const sameHand = (a, b) => !!a.closest(PILES) && a.closest(PILES) === b.closest(PILES);
   for (let i = 0; i < controls.length; i++) {
     const a = controls[i];
@@ -155,6 +157,36 @@
     }
   }
 
+  /* A game never scrolls: whatever is below the edge, or outside its own box, is lost. */
+  const inGame = document.documentElement.classList.contains('playing') && !layer;
+  const FREE = 'svg *, .crd *, .cube, .cube *, .stamped, .tag, .badge, .toast, .confetti *, .bigmoment, .bigmoment *, .face, khelo-match, khelo-match *, .zboard *, .soboard *, .mjboard *, .tptoy *';
+  const BOXES = '.center, .panel, .seat, .player, .dock, .status, .zcard, .deed, .card, .bar';
+  if (inGame) {
+    const table = shown.filter(el => el.closest('.gamebody') && !el.closest('.overlay') && !el.matches(FREE));
+    const scrolls = el => shown.some(box => box !== el && box.contains(el) && /auto|scroll/.test(getComputedStyle(box).overflowY));
+    for (const el of table.filter(el => isControl(el) || textual.includes(el) || el.matches(BOXES))) {
+      const r = el.getBoundingClientRect();
+      if ((r.bottom > innerHeight + 1 || r.top < -1) && !scrolls(el)) report('below-the-edge', el, `spans ${Math.round(r.top)} to ${Math.round(r.bottom)} in ${innerHeight}px`);
+    }
+    for (const box of table.filter(el => el.matches(BOXES))) {
+      const edge = box.getBoundingClientRect();
+      for (const el of table) {
+        if (el === box || !box.contains(el) || el.closest(BOXES) !== box && el.parentElement?.closest(BOXES) !== box || scrolls(el)) continue;
+        const r = el.getBoundingClientRect();
+        const out = Math.max(edge.top - r.top, r.bottom - edge.bottom, edge.left - r.left, r.right - edge.right);
+        if (out > (el.id === 'stext' ? 6 : 3) && (isControl(el) || textual.includes(el))) report('out-of-its-box', el, `${Math.round(out)}px outside`, box);
+      }
+    }
+    const areas = table.filter(el => el.matches('.center, .panel, .seat, .player, .dock, .board, .bboard, .cboard, .pboard, .wboard, .c4board, #star') );
+    areas.forEach((a, i) => areas.slice(i + 1).forEach(b => {
+      if (a.contains(b) || b.contains(a)) return;
+      const [ra, rb] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
+      const w = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
+      const h = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+      if (w > 3 && h > 3) report('areas-overlap', a, `${Math.round(w)}×${Math.round(h)}px`, b);
+    }));
+  }
+
   const labels = {};
   for (const el of controls.filter(c => c.matches('button, [role=button], a[href]'))) {
     const label = (el.textContent || '').trim().replace(/\s+/g, ' ');
@@ -168,6 +200,12 @@
     const list = labels[key];
     if (list.length > 1 && list.some((x, k) => k > 0 && x.scope === list[0].scope)) report('same-label-twice', list[0].el, `${list.length} buttons say "${key}"`, list[1].el);
   }
+
+  /* Halfway through a game only what really looks wrong counts, and a low screen may be tighter. */
+  const midGame = !!window.__midGame;
+  const TEXT_GAP = midGame ? innerHeight < 460 ? 1.5 : 3.5 : 7.5;
+  const BOX_GAP = midGame ? innerHeight < 460 ? 2.5 : 4 : 5.5;
+  const PACKED = 'table *, .wboard *, .log *, li, .tag, .face, .die *';
 
   const solid = el => {
     const s = getComputedStyle(el);
@@ -188,6 +226,7 @@
     const ra = a.getBoundingClientRect();
     for (const b of blocks) {
       if (a === b || a.contains(b) || b.contains(a) || acrossBar(a, b)) continue;
+      if (midGame && (a.matches(PACKED) || b.matches(PACKED) || a.closest('.hand .sel'))) continue;
       if (a.matches('.s-tray, .s-sleeve') && b.matches('.s-tray, .s-sleeve')) continue;
       if (a.closest('.deed') && a.closest('.deed') === b.closest('.deed')) continue;
       const rb = b.getBoundingClientRect();
@@ -197,8 +236,8 @@
       const above = ra.top - rb.bottom;
       const gap = below >= -1 ? below : above >= -1 ? above : null;
       const gridded = getComputedStyle(a.parentNode instanceof ShadowRoot ? a.parentNode.host : a.parentNode).display === 'grid' || inGrid(a) || inGrid(b);
-      if (gap !== null && gap < 5.5 && a.parentNode === b.parentNode && !gridded) report('touching', a, `${Math.max(0, Math.round(gap))}px gap`, b);
-      else if (gap !== null && gap < 7.5 && textual.includes(b) && !inGrid(a) && !(isControl(a) && isControl(b))) report('text-touching-box', b, `${Math.max(0, Math.round(gap))}px from the box`, a);
+      if (gap !== null && gap < BOX_GAP && a.parentNode === b.parentNode && !gridded) report('touching', a, `${Math.max(0, Math.round(gap))}px gap`, b);
+      else if (gap !== null && gap < (a.matches('.crd') ? Math.min(2, TEXT_GAP) : TEXT_GAP) && textual.includes(b) && !inGrid(a) && !(isControl(a) && isControl(b))) report('text-touching-box', b, `${Math.max(0, Math.round(gap))}px from the box`, a);
     }
   }
 

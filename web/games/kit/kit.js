@@ -380,6 +380,13 @@ export function createKit(root, ctx, { engine, GAME, STORE_KEY, renderCenter, dr
     renderPanel();
   }
 
+  /* Buttons that play the cards you picked. */
+  function withCards(board) {
+    if (!board || !board.hand || !board.multi) return [];
+    const ids = [...pick.many];
+    return board.multi.map(b => actButton({ ...b, off: b.off || ids.length < (b.min || 1) }, { cards: ids }));
+  }
+
   function renderPanel() {
     const panel = $('panel');
     const me = viewer();
@@ -408,15 +415,9 @@ export function createKit(root, ctx, { engine, GAME, STORE_KEY, renderCenter, dr
     const moves = (chosen && chosen.moves) || [];
     if (board && WIDGET_KINDS.includes(board.kind) && !board.onTable) parts.push(widgetHtml({ ...board, timer: null }, panelHandler, action => table.act(action)));
     if (board && board.kind === 'ticket') parts.push(ticketHtml(board, n => table.act({ a: 'mark', n })));
-    if (board && board.hand) {
-      parts.push(handHtml(board.hand, view.turn));
-      if (moves.length) parts.push(`<div class="acts">${moves.map(b => actButton(b)).join('')}</div>`);
-      if (board.multi && board.multi.length) {
-        const ids = [...pick.many];
-        parts.push(`<div class="acts">${board.multi.map(b => actButton({ ...b, off: b.off || ids.length < (b.min || 1) }, { cards: ids })).join('')}</div>`);
-      }
-    }
-    if (view.buttons && view.buttons.length && !moves.length) parts.push(`<div class="acts">${view.buttons.map(b => actButton(b)).join('')}</div>`);
+    if (board && board.hand) parts.push(handHtml(board.hand, view.turn));
+    const buttons = [...moves.map(b => actButton(b)), ...withCards(board), ...(moves.length ? [] : (view.buttons || []).map(b => actButton(b)))];
+    if (buttons.length) parts.push(`<div class="acts">${buttons.join('')}</div>`);
     keepFocus(panel);
     panel.innerHTML = parts.join('');
     countUp(panel);

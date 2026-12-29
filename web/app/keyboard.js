@@ -31,10 +31,11 @@ function show(open) {
 function follow() {
   const active = field();
   const turned = innerWidth !== width;
-  if (!typing && !active || turned) full = innerHeight;
+  const calm = !typing && !active || turned || !touch.matches;
+  if (calm) full = innerHeight;
   width = innerWidth;
   const open = !!(active || typing) && touch.matches && view.scale < 1.05 && full - view.height > KEYBOARD;
-  if (!typing && !active && view.scale < 1.05) place('--seen', Math.min(innerHeight, view.height));
+  if (calm && view.scale < 1.05) place('--seen', Math.min(innerHeight, view.height));
   place('--full', full);
   place('--keyboard', open ? full - view.height : 0);
   place('--covered', open ? innerHeight - view.height : 0);

@@ -42,6 +42,8 @@ def all_jobs():
         jobs[f"bigscreens-{n}"] = python("ui/bigscreens", f"{LOGS}/big-{n}", "1600x900", f"{n}/4")
     for n in range(5):
         jobs[f"layout_audit-{n}"] = python("ui/layout_audit", *GAMES[n::5])
+    for n in range(10):
+        jobs[f"midgame-{n}"] = ["env", "SITUATIONS=6", "SECONDS=60", *python("ui/midgame", *GAMES[n::10])]
     jobs["layout_kulfi"] = audit_in("kulfi", "round", "ludo", "business", "poker", "npat", "sudoku", "solitaire")
     jobs["layout_easy"] = audit_in("matchbox", "easy", "ludo", "business", "bluff", "npat", "tippy", "crossword", "hangman", "zindagi")
     jobs["layout_slate"] = audit_in("slate", "clean", "snakes", "chess", "teenpatti", "wordtiles", "mahjong", "queens", "crossword", "tippy", "zindagi")
@@ -117,7 +119,7 @@ def all_jobs():
 
 
 def slow_first(name):
-    order = ["party_games", "cardsonline", "bigpicture", "new_games_online", "bigscreens", "layout_audit", "game_feel", "online-", "new_games"]
+    order = ["party_games", "cardsonline", "bigpicture", "new_games_online", "bigscreens", "midgame", "layout_audit", "game_feel", "online-", "new_games"]
     return next((i for i, start in enumerate(order) if name.startswith(start)), len(order))
 
 

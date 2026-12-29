@@ -83,6 +83,7 @@
   .log{display:block;flex:0 1 auto;min-height:0;max-height:9.5em;margin:0;padding:.3em .7em;border:3px solid var(--line);border-radius:6px;overflow:auto;background:var(--paper);color:var(--ink);font-size:max(14px,.9em);line-height:1.35;list-style:none;scrollbar-width:thin}
   .log li + li{margin-top:.25em}
 }
+@container play (min-aspect-ratio:1/1) and (max-height:600px){.log{display:none}.dock{padding:.3em .6em .5em}}
 @container play (min-aspect-ratio:1/1) and (max-height:460px){.log{display:none}.players{gap:.25em}.players .player:not(.off){min-height:0;padding:0 .5em}.dock{padding:.25em .5em .4em}.dock .status{font-size:.95em}.act{min-height:42px}}
 :host(.online) .acts{display:none}
 :host(.online) .players .sub{display:block}

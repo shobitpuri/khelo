@@ -13,7 +13,7 @@
 .sotime{display:flex;flex:none;align-items:center;gap:1.7em}
 .sotime khelo-match{width:min(8em,22cqw);}
 .soclock{font-size:1.15em;font-weight:800;font-variant-numeric:tabular-nums}
-.sostage{isolation:isolate;container:solo/size;display:grid;place-items:center;min-height:0}
+.sostage{isolation:isolate;container:solo/size;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;min-height:0}
 .sostage > *{min-width:0}
 .solo .panel{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:.6em .8em;padding:.55em .6em}
 .solo .prompt{flex:1 1 11em;font-size:1em;text-align:left}

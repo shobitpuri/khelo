@@ -25,7 +25,7 @@ export function mount(root, ctx) {
   const kit = createKit(root, ctx, { GAME, STORE_KEY: 'npat-v1', engine, renderCenter, seatInfo });
 
   function seatInfo(G, pi) {
-    if (G.phase === 'review') return { sub: `${pointsText(G.totals[pi] + roundTotal(G, pi))} (+${roundTotal(G, pi)})`, count: 0, on: false, tag: G.ready[pi] && !G.players[pi].cpu ? 'Ready' : '' };
+    if (G.phase === 'review') return { sub: `${G.totals[pi] + roundTotal(G, pi)} (+${roundTotal(G, pi)})`, count: 0, on: false, tag: G.ready[pi] && !G.players[pi].cpu ? 'Ready' : '' };
     const filled = G.players[pi].cpu ? 0 : filledCount(G, pi);
     const progress = G.players[pi].cpu ? 'writing…' : `${filled} of ${categoriesOf(G).length}`;
     return { sub: G.round > 1 ? `${progress} · ${G.totals[pi]}` : progress, count: 0, on: G.stopper === pi };
