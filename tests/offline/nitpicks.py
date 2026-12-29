@@ -182,6 +182,39 @@ LOWEST = '''() => {
 }'''
 
 
+FILLS_THE_SCREEN = """() => {
+  const all = root => [...root.querySelectorAll('*')].flatMap(el => [el, ...(el.shadowRoot ? all(el.shadowRoot) : [])]);
+  return all(document).filter(el => el.checkVisibility() && /auto|scroll/.test(getComputedStyle(el).overflowY)).filter(el => {
+    const box = el.getBoundingClientRect();
+    return box.top <= 0 && box.left <= 0 && box.width >= innerWidth && box.height >= innerHeight;
+  }).map(el => el.id || el.className);
+}"""
+
+
+def nothing_moves_the_browser_bars(browser):
+    """Chrome on phones takes a scrolling box as big as the screen for the page, and slides its bars away."""
+    page = browser.new_context(viewport={"width": 412, "height": 730}, has_touch=True, is_mobile=True).new_page()
+
+    def clear(name):
+        page.wait_for_timeout(500)
+        found = page.evaluate(FILLS_THE_SCREEN)
+        check(f"{name}: nothing that scrolls fills the whole screen", not found, found)
+
+    for name, path in (("Home", "/"), ("Settings", "/#settings"), ("Join", "/#join"), ("Ludo, setup", "/#ludo"), ("Hosting", "/#table")):
+        page.goto("about:blank")
+        page.goto(BASE + path)
+        page.wait_for_function("document.getElementById('splash').hidden")
+        clear(name)
+    page.fill("#phName", "Mira")
+    page.click("#phTable button[type=submit]")
+    page.wait_for_selector(".phreacts")
+    clear("The lobby")
+    page.locator(".phgame", has_text="Tippy Tippy Top").scroll_into_view_if_needed()
+    bar = page.evaluate("(() => { const bar = document.querySelector('.phreacts'); const { bottom } = bar.getBoundingClientRect(); return [innerHeight - bottom, getComputedStyle(bar).position]; })()")
+    check("The lobby: the emojis are a row at the bottom, not laid over the list", 0 <= bar[0] <= 1 and bar[1] == "static", bar)
+    page.close()
+
+
 def above_the_browser_bar(browser):
     """Everything follows the height that can be seen, and Home itself never scrolls."""
     height, bar = 803, 72
@@ -225,7 +258,7 @@ def above_the_browser_bar(browser):
     page.click("#phTable button[type=submit]")
     page.locator(".ol button:visible", has_text="Sudoku").first.click()
     page.wait_for_timeout(500)
-    page.evaluate("[...document.querySelectorAll('.ol')].filter(el => el.offsetParent || el.clientHeight).forEach(el => el.scrollTo(0, el.scrollHeight))")
+    page.evaluate("document.getElementById('phScroll').scrollTo(0, 99999)")
     clear("The lobby, scrolled to its end")
     page.locator(".ol button:visible", has_text="Start Sudoku").first.click()
     page.wait_for_selector(".gamehost.device .sugrid", timeout=15000)
@@ -389,7 +422,7 @@ def flames_stay_inside(browser):
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
     only = sys.argv[1:]
-    for job in (snake_is_heard_once, six_to_start, timers_tick, boards_turn, pencil_lines, cards_keep_clear, cards_pile_up, boxes_start_empty, bars_match_home, above_the_browser_bar, flames_stay_inside, results_keep_names, winning_line, stamps_can_be_read):
+    for job in (snake_is_heard_once, six_to_start, timers_tick, boards_turn, pencil_lines, cards_keep_clear, cards_pile_up, boxes_start_empty, bars_match_home, above_the_browser_bar, nothing_moves_the_browser_bars, flames_stay_inside, results_keep_names, winning_line, stamps_can_be_read):
         if not only or job.__name__ in only:
             job(browser)
 

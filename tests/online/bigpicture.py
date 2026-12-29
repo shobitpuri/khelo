@@ -76,7 +76,7 @@ with sync_playwright() as p:
     check("the game starts with the host's rules", rules["luckyDice"] is True, rules)
     check("the phone is a remote, not a copy of the board", asha.locator("#phMirror .gamehost").count() == 0)
     check("the phone shows the dice and four numbered tokens", asha.locator(".wtokens .wtoken").count() == 4)
-    size = asha.evaluate("(() => { const o = document.getElementById('online'); return [o.scrollHeight, o.clientHeight]; })()")
+    size = asha.evaluate("(() => { const o = document.getElementById('phScroll'); return [o.scrollHeight, o.clientHeight]; })()")
     check("the phone fits without scrolling", size[0] <= size[1], size)
     check("the big screen numbers the tokens of the player whose turn it is", frame_eval(tv, "return [...root.querySelectorAll('.tok.mine .tnum')].filter(b => getComputedStyle(b).display !== 'none').length") == 4)
     wait_text(meera, "You're watching")

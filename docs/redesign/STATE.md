@@ -19,7 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-4.8.0 is on `main` (29 December), with 29 games, themes, fonts, Settings and the back room, the owner's private page. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
+4.8.1 is on `main` (29 December), with 29 games, themes, fonts, Settings and the back room, the owner's private page. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
 
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
@@ -132,7 +132,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 ## Working on this PC
 
 - Set up a Git Bash shell: `. tools/env.sh`. Start or restart the server on 8080: `sh tools/serve.sh`. Windows has no SIGHUP, so restart after changing `web/`.
-- Full suite, side by side, about 8 minutes: `python3 tools/run_parallel.py`. Part of it: `python3 tools/run_parallel.py parts labels`. Run the full one before handing over a step.
+- Full suite, side by side, about 15 minutes: `python3 tools/run_parallel.py`. Part of it: `python3 tools/run_parallel.py parts labels`. Run the full one before handing over a step.
 - Phone on the same Wi-Fi: this PC's address, port 8080 (`ipconfig` shows it).
 - Last full run: 197 of 197 on 29 December, for 4.8.0. A game running on this PC takes 8 cores and makes timing tests slip: check that before blaming the code.
 
@@ -155,7 +155,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - Sounds and big moments are steps (`tools.step({ big, text })`, `{ sound }`, `{ toast }`), so every screen gets them. In a step, `set` goes to every device: never put cards or racks in it.
 - A tap right after the other side's move must count: don't ask `table.busy()` before letting someone pick a piece.
 - Look at the pictures. The first devices test passed while the phone board was broken, because it only looked for things cut off. A new test proves nothing until you have seen it fail with the fix removed.
-- Phone browsers' bars come and go. On the owner's phone Brave has 730 px with its bars and 858 without, and once told us about 802 with both showing. Use `--screen` for full height and `--below` for things fixed to the bottom, never `100vh`, `100dvh` or `bottom:0`. Home must not scroll as a page: that moves the bars. Never guess a bar's size (4.3.1 did, and left a gap): `/screen.html` shows what a browser reports.
+- Phone browsers' bars come and go. On the owner's phone Brave has 730 px with its bars and 858 without, and once told us about 802 with both showing. Use `--screen` for full height and `--below` for things fixed to the bottom, never `100vh`, `100dvh` or `bottom:0`. Home must not scroll as a page: that moves the bars. Never guess a bar's size (4.3.1 did, and left a gap): `/screen.html` shows what a browser reports. A scrolling box as big as the screen counts as the page in Chrome on phones and slides its bars away, while fixed things stay behind: keep it 1px smaller, and put bars in rows, not `position: fixed` (4.8.1). `nitpicks.py nothing_moves_the_browser_bars`.
 - A container no longer traps `position: fixed` children by itself. `.gamebody` needs `contain: layout`. `minmax(0,100cqw - 1.5em)` is invalid without `calc()`, and the whole grid is dropped silently.
 - `.gamehost[hidden]` must stay `display:none` (`base.css`). Without it, a game left from its setup screen covers Home and blocks every tap.
 - Timing tests lie when many browsers start together. Test an animation's own duration, not the clock. A test that "crashes" the page after exactly your time limit was killed by it: look at the clock first.

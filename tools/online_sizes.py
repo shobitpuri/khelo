@@ -11,7 +11,7 @@ CLIP="""()=>{const all=[];const walk=n=>{for(const e of n.children){all.push(e);
 const up=e=>e.parentElement||(e.getRootNode().host||null);const bad={};let area=0;const seen=[];
 for(const e of all){if(!e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))continue;const r=e.getBoundingClientRect();if(r.width<8||r.height<8||e.closest('svg')&&e.tagName!=='svg')continue;
  for(let p=up(e);p&&p!==document.body;p=up(p)){const s=getComputedStyle(p);if(!/hidden|clip/.test(s.overflowX+s.overflowY))continue;const q=p.getBoundingClientRect();const x=Math.max(q.left-r.left,r.right-q.right),y=Math.max(q.top-r.top,r.bottom-q.bottom);if((x>6&&/hidden|clip/.test(s.overflowX)||y>6&&/hidden|clip/.test(s.overflowY))){const k=(typeof e.className==='string'&&e.className||e.id||e.tagName).toString().split(' ')[0];bad[k]=Math.max(bad[k]||0,Math.round(Math.max(x,y)))}break}}
-const m=document.querySelector('.phmain').getBoundingClientRect(),f=document.getElementById('phFit'),o=document.getElementById('online');const t=f&&f.style.transform;
+const m=(document.getElementById('phFit')||document.querySelector('.phmain')).getBoundingClientRect(),f=document.getElementById('phFit'),o=document.getElementById('phScroll')||document.getElementById('online');const t=f&&f.style.transform;
 let sc=1;if(f){const g=new DOMMatrix(getComputedStyle(f).transform);sc=+g.a.toFixed(2)}
 return{cut:Object.entries(bad).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x.join(' ')+'px'),width:Math.round(m.width/innerWidth*100),scale:sc,scroll:o.scrollHeight-o.clientHeight,mirror:!!document.querySelector('.phmirror:not([hidden]) .gamehost')}}"""
 def host(b,title,slug):

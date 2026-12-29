@@ -356,8 +356,9 @@ export function renderPhone() {
 }
 
 function startRemote() {
-  $o('phoneMain').innerHTML = '<div id="phFit" class="phfit"><div id="phTop" class="phpart"></div></div><div id="phReacts"></div>';
-  phone.fit = keepInside($o('online'), $o('phFit'), () => $o('phoneMain').classList.contains('inplay'));
+  $o('phoneMain').classList.add('split');
+  $o('phoneMain').innerHTML = '<div id="phScroll" class="phscroll"><div id="phFit" class="phfit"><div id="phTop" class="phpart"></div></div></div><div id="phReacts"></div>';
+  phone.fit = keepInside($o('phScroll'), $o('phFit'), () => $o('phoneMain').classList.contains('inplay'));
 }
 
 function speedHtml(s) {

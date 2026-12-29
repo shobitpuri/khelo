@@ -38,7 +38,8 @@ def all_jobs():
     jobs["cardsonline-donkey"] = python("online/cards_online", "donkey", "Donkey", "1")
     jobs["cardsonline-seep"] = python("online/cards_online", "seep", "Seep", "2")
     jobs["business_trade"] = python("online/business_trade")
-    jobs["bigscreens"] = python("ui/bigscreens", f"{LOGS}/big", "1600x900")
+    for n in range(4):
+        jobs[f"bigscreens-{n}"] = python("ui/bigscreens", f"{LOGS}/big-{n}", "1600x900", f"{n}/4")
     for n in range(5):
         jobs[f"layout_audit-{n}"] = python("ui/layout_audit", *GAMES[n::5])
     jobs["layout_kulfi"] = audit_in("kulfi", "round", "ludo", "business", "poker", "npat", "sudoku", "solitaire")

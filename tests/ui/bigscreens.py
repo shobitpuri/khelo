@@ -7,6 +7,7 @@ from helpers import *
 OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp/big"
 WIDTH, HEIGHT = (int(v) for v in (sys.argv[2] if len(sys.argv) > 2 else "2560x1440").split("x"))
 GAMES = ["Ludo", "Snakes & Ladders", "Business", "Chess", "Party Chess", "Word Tiles", "Chinese Checkers", "Connect 4", "Colour Clash", "Bluff", "Donkey", "Tambola", "Seep", "Teen Do Paanch", "Teen Patti", "Poker", "Name Place Animal Thing", "Tic Tac Toe", "Raja Mantri Chor Sipahi", "Dots and Boxes", "Hangman", "Atlas", "Mahjong Tiles", "Solitaire", "Marble Solitaire", "Sudoku", "Queens", "Crossword"]
+PART, PARTS = (int(v) for v in (sys.argv[3] if len(sys.argv) > 3 else "0/1").split("/"))
 os.makedirs(OUT, exist_ok=True)
 AUDIT = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "audit.js")).read()
 problems = []
@@ -39,7 +40,7 @@ with sync_playwright() as p:
     tv.screenshot(path=f"{OUT}/00-lobby.png")
     audit(tv, "tv lobby")
     audit(asha, "phone lobby")
-    for k, title in enumerate(sys.argv[3:] or GAMES, 1):
+    for k, title in enumerate(GAMES[PART::PARTS], 1):
         slug = f"{k:02d}-{title.split()[0].lower()}"
         tap(asha, title)
         time.sleep(0.6)
@@ -56,7 +57,7 @@ with sync_playwright() as p:
         time.sleep(4)
         tv.screenshot(path=f"{OUT}/{slug}-tv.png")
         asha.screenshot(path=f"{OUT}/{slug}-phone.png", full_page=True)
-        height, screen = asha.evaluate("(() => { const o = document.getElementById('online'); return [o.scrollHeight, o.clientHeight]; })()")
+        height, screen = asha.evaluate("(() => { const o = document.getElementById('phScroll'); return [o.scrollHeight, o.clientHeight]; })()")
         if height > screen:
             problems.append(f"{title} phone: needs scrolling, {height}px of content on a {screen}px screen")
         audit(asha, f"{title} phone")
