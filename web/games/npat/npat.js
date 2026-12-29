@@ -2,7 +2,7 @@ import { createKit } from '../kit/kit.js';
 import { colourOf } from '../shared/people.js';
 import { esc } from '../shared/util.js';
 import { isKnown } from './answers.js';
-import { categoriesOf, engine, filledCount, isStruck, pointsText, roundTotal, rounds, votesFor } from './engine.js';
+import { categoriesOf, engine, filledCount, isStruck, roundTotal, rounds, votesFor } from './engine.js';
 import { fits } from './rules.js';
 
 export function mount(root, ctx) {

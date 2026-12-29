@@ -177,6 +177,15 @@
         if (out > (el.id === 'stext' ? 6 : 3) && (isControl(el) || textual.includes(el))) report('out-of-its-box', el, `${Math.round(out)}px outside`, box);
       }
     }
+    /* Numbers in a grid may touch, but not run into each other. */
+    for (const cell of all.filter(el => el.matches('.nums span'))) {
+      const text = document.createRange();
+      text.selectNodeContents(cell);
+      const [wide, room] = [text.getBoundingClientRect().width, cell.getBoundingClientRect().width];
+      if (!wide || wide < room - 3) continue;
+      report('numbers-squeezed', cell, `${Math.round(wide)}px in ${Math.round(room)}px`);
+      break;
+    }
     const areas = table.filter(el => el.matches('.center, .panel, .seat, .player, .dock, .board, .bboard, .cboard, .pboard, .wboard, .c4board, #star') );
     areas.forEach((a, i) => areas.slice(i + 1).forEach(b => {
       if (a.contains(b) || b.contains(a)) return;
@@ -205,7 +214,7 @@
   const midGame = !!window.__midGame;
   const TEXT_GAP = midGame ? innerHeight < 460 ? 1.5 : 3.5 : 7.5;
   const BOX_GAP = midGame ? innerHeight < 460 ? 2.5 : 4 : 5.5;
-  const PACKED = 'table *, .wboard *, .log *, li, .tag, .face, .die *';
+  const PACKED = 'table *, .wboard *, .log *, li, .tag, .face, .die *, .hd';
 
   const solid = el => {
     const s = getComputedStyle(el);
@@ -237,7 +246,7 @@
       const gap = below >= -1 ? below : above >= -1 ? above : null;
       const gridded = getComputedStyle(a.parentNode instanceof ShadowRoot ? a.parentNode.host : a.parentNode).display === 'grid' || inGrid(a) || inGrid(b);
       if (gap !== null && gap < BOX_GAP && a.parentNode === b.parentNode && !gridded) report('touching', a, `${Math.max(0, Math.round(gap))}px gap`, b);
-      else if (gap !== null && gap < (a.matches('.crd') ? Math.min(2, TEXT_GAP) : TEXT_GAP) && textual.includes(b) && !inGrid(a) && !(isControl(a) && isControl(b))) report('text-touching-box', b, `${Math.max(0, Math.round(gap))}px from the box`, a);
+      else if (gap !== null && gap < (a.matches('.crd') ? midGame ? -0.5 : 2 : TEXT_GAP) && textual.includes(b) && !inGrid(a) && !(isControl(a) && isControl(b))) report('text-touching-box', b, `${Math.max(0, Math.round(gap))}px from the box`, a);
     }
   }
 

@@ -13,7 +13,7 @@ LONG_WORDS = """
     const body = root.querySelector('.hmbody').getBoundingClientRect();
     return body.bottom > edge.bottom || body.left < edge.left || body.right > edge.right;
   });"""
-SIZES = [(360, 640), (390, 844), (844, 390), (768, 1024), (1024, 768), (1440, 900), (2000, 1020), (2560, 1440)]
+SIZES = [(360, 640), (390, 844), (844, 390), (768, 1024), (1024, 768), (1280, 585), (1536, 730), (1440, 900), (2000, 1020), (2560, 1440)]
 LOG = """
 window.steps = [];
 window.follow = (attribute = 'aria-label') => {

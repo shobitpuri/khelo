@@ -27,7 +27,8 @@ export function mount(root, ctx) {
   function seatInfo(G, pi) {
     const prizes = PRIZES.filter(p => G.won[p.key] === pi).map(p => p.label.replace(' Line', ''));
     const left = G.tickets[pi].filter(n => n && !G.marked[pi].includes(n)).length;
-    return { sub: prizes.length ? prizes.join(', ') : `${left} to go`, count: 0, on: false };
+    const won = prizes.length > 1 ? `${prizes.length} prizes` : prizes[0];
+    return { sub: won || `${left} to go`, count: 0, on: false };
   }
 
   function renderCenter(G) {

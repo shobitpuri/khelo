@@ -13,3 +13,4 @@
 @keyframes unfold{from{transform:scaleY(.1)}}
 @keyframes squirm{25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
 @container play (max-width:479px){.chitseat small{padding:.05em .15em;font-size:13px}}
+@container table (max-height:200px){.chitseat{gap:.25em}.chitseat small{padding:.05em .15em;font-size:12px;letter-spacing:-.02em}}

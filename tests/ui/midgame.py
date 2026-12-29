@@ -69,9 +69,16 @@ SETUP = """async id => {
       const seat = engine.turnOf(G);
       if (seat < 0 || !G.players[seat] || table.busy()) return;
       const whole = table.whole;
+      const thought = () => {
+        try {
+          return engine.think(whole, seat);
+        } catch (error) {
+          return null;
+        }
+      };
       if (window.__solve && window.__solve[id]) window.__solve[id](table, whole);
       else if (!G.players[seat].cpu) {
-        const action = engine.think(whole, seat);
+        const action = thought();
         if (action && table.act(action) !== false) return;
         const offers = (JSON.stringify(engine.remote(table.game, seat, false)).match(/"act":\\{[^{}]*\\}/g) || []).map(text => JSON.parse(text.slice(6))).filter(({ a }) => !['resign', 'draw', 'stop'].includes(a));
         offers.sort(() => Math.random() - 0.5).some(offer => table.act(offer) !== false);

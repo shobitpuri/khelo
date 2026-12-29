@@ -2,7 +2,7 @@
 
 This file is the memory between sessions. It loads by itself through `CLAUDE.md`. If it disagrees with a conversation summary, this file wins. If it disagrees with git, git wins.
 
-**Last updated:** 29 December 2026
+**Last updated:** 30 December 2026
 
 ## Start here
 
@@ -19,7 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-4.10.0 is on `main` (29 December), with 30 games, themes, fonts, Settings and the back room, the owner's private page. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
+4.10.1 is on `main` (30 December), with 30 games, themes, fonts, Settings and the back room, the owner's private page. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
 
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
@@ -145,7 +145,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - A piece placed with `translate` must not be animated with `translate`: it flies off. `shake()` moves what is inside. A piece with a negative `z-index` shows but can't be tapped: the Kite's last tile (4.6.4).
 - Taking a game out: rooms saved while playing it still come back. `tests/server/old_rooms.mjs`. Raise an engine's `version` whenever its saved state changes shape: running games survive updates now. Test rooms with delay: `tests/online/real_net.py` adds a slow line and cuts it. A sound that belongs to a banner goes with the banner's event, never before it.
 - A phone's keyboard shrinks the page on Android, which looks like a sideways phone. `app/keyboard.js` keeps the shape: use `:host(.typing)`, `--full` and `--keyboard`, and `@container play` instead of `@media` in games. `tests/online/keyboard.py` checks every place you can type.
-- A layout test that sees one random moment can pass by luck. Business's middle is measured for all 36 squares and every card (`remote_tabs.py middle`).
+- Most laptops show far fewer pixels than their screen has: 1536 × 730 at 125% scaling, 1280 × 585 at 150%. Bluff lost its Pass button there, halfway through a game. `tests/ui/midgame.py` plays every game and measures it at 12 sizes: run it after any layout change. A layout test that sees one random moment can pass by luck. Business's middle is measured for all 36 squares and every card (`remote_tabs.py middle`).
 - A touch only counts as a tap for sound when the finger lifts. Wake sound on `pointerup`, `touchend` and `click`, not only `pointerdown`. What the owner notices goes into `tests/offline/nitpicks.py`, so it stays fixed.
 - The phone's own bars take the colour at the top of the page (`shared/bars.js`). Except the strip at the very bottom of the installed app: Android paints it from `theme_color` in the manifest, so that is the dark ink colour. Call `matchBars()` after changing it.
 - A phone's own taps must never be lost: `screen.js` keeps a tap made during a step. Check new games by tapping fast.

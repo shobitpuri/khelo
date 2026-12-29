@@ -21,6 +21,18 @@
 @container play (max-aspect-ratio:1/1){.prizes{display:none}}
 @container play (max-aspect-ratio:1/1) and (max-height:700px){.nums{width:96cqw}.nums span{aspect-ratio:1.9}.ball{width:min(18cqw,24cqh)}}
 @container play (min-aspect-ratio:1/1){.acts{grid-template-columns:repeat(6,minmax(0,1fr));max-width:60em;margin:0 auto}.nums{width:min(92cqw,120cqh)}.nums span{aspect-ratio:1.5}}
+/* On a laptop the numbers stand beside the ball. */
+@container play (min-aspect-ratio:1/1) and (min-height:460.1px){
+  :host(:not(.online)) .center{grid-template:"call nums" auto "prizes prizes" auto/auto minmax(0,1fr);align-content:center;align-items:center;gap:.7em 1.4em;padding:2.3em 1.2em .6em}
+  :host(:not(.online)) .callrow{grid-area:call}
+  :host(:not(.online)) .ball{width:min(9cqw,34cqh);font-size:min(4.4cqw,16cqh)}
+  :host(:not(.online)) .phrase{max-width:8em}
+  :host(:not(.online)) .nums{grid-area:nums;width:100%}
+  :host(:not(.online)) .nums span{aspect-ratio:auto;height:max(18px,11.5cqh);font-size:clamp(12px,7cqh,22px)}
+  :host(:not(.online)) .prizes{grid-area:prizes}
+  .acts{display:flex}
+  .act{min-width:9.5em}
+}
 @container play (min-aspect-ratio:1/1) and (max-height:460px){
   .center{padding-top:1.6em}
   .prizes{display:none}

@@ -123,12 +123,14 @@
   .seats:has(.cpu){gap:.9em .4em}
   .wform{grid-template-columns:1fr 1fr;max-width:none}
   .wform .wbtn{grid-column:1/-1}
+  .trick figure + figure{margin-left:.3em}
+  .trick figcaption{max-width:calc(var(--cw)*1.15)}
 }
 @container play (min-aspect-ratio:1/1) and (max-height:460px){
   .tbl{gap:.4em;padding-bottom:.4em}
   .bar{min-height:44px}
   .center{padding-top:1.8em}
-  .status{padding-top:.2em}
+  .status{padding-top:.2em;font-size:.92em;line-height:1.15}
   .seats,.seats:has(.cpu){grid-template-columns:1fr 1fr;gap:.35em}
   .seat{padding:0 .4em}
   .seat > i,.seat .tag.cpu{display:none}
