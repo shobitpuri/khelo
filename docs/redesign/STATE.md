@@ -19,7 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-5.1.0 (30 December): 30 games, lessons, themes, the back room, and **accounts**, which are optional: friends, boards, achievements, games in rooms that go on another day, saves on every device, and a page for people in the back room (`/back-room/people`). Without a database (`DATABASE_URL`) they don't show at all; the homelab has one since 30 December, backed up every night. A push to `main` goes live by itself within minutes: test first.
+5.2.0 (30 December): 31 games (the newest is Imposter), lessons, themes, the back room, and **accounts**, which are optional: friends, boards, achievements, games in rooms that go on another day, saves on every device, and a page for people in the back room (`/back-room/people`). Without a database (`DATABASE_URL`) they don't show at all; the homelab has one since 30 December, backed up every night. A push to `main` goes live by itself within minutes: test first.
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
 ## Waiting for the owner
@@ -27,8 +27,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - **Play everything** (and say if poker needs a chip sound of its own), on a phone, a laptop and the TV, and with friends far away. The TV question (3.3.0) has not been tried on a real TV yet: ask for the make and year.
 - **Five games they asked for on 24 December.** Rules not found, or sources disagree, so not built: Patte pe Patta, Open Seep and Bichaan (no written rules), American Speed (no game by that name; is it plain Speed?), Rummy 21 (sources disagree on scoring). Bhabhi is the same game as our Donkey, almost rule for rule: ask if they want anything different.
 - **A new name for Khelo: parked** (29 December). None of the ideas felt right, and Tapri, Nukkad, Addebaazi and Fursat are crass. They judge a name by three things: a free domain, a cheap one, and creative. Don't bring it up; wait for them.
-- **Look at the back room** (4.8.0, open since 29 December): which numbers are missing, which are noise? Comparisons need a week of play, "came back" two.
-- **Look and say:** Tippy Tippy Top (is it the one they remember, are the texts funny), Kulfi and Slate since 4.12.0 (the wow they missed? also on the TV), a few lessons (is the pace right), Zindagi with friends (length, about 13 minutes with 3 CPU players, and jokes that fall flat: `zindagi/texts.js`).
+- **Look and say:** Tippy Tippy Top (is it the one they remember, are the texts funny), Kulfi and Slate since 4.12.0 (the wow they missed? also on the TV), a few lessons (is the pace right), Zindagi with friends (length, about 13 minutes with 3 CPU players, and jokes that fall flat: `zindagi/texts.js`). Imposter (5.2.0): are the words right (`imposter/words.js`), and is anything missing from the app they showed? The numbers of the back room: which are missing, which are noise?
 - **Ideas from friends, not decided, don't build yet:** Pinball; and whether the default names (Chachu and the others) should stay.
 - **Try accounts** (5.0.0) with family: are the pages clear, and are the achievements fun?
 
@@ -89,6 +88,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | New games: only build when the rules are certain | Ask instead of guessing |
 | Teen Do Paanch built (Pagat's rules, 3, 6 or 9 deals) | One of seven games they asked for |
 | The ? shows a game as a short film: scenes with the game's own pieces that play by themselves, a finger that shows what to tap, and a pause button. The written rules are the second tab. Design: `docs/superpowers/specs/2026-12-30-lessons-design.md` | They asked for illustrations or interactive buttons, and then found the animation is enough (30 December) |
+| Imposter: the party game from an app they showed, by its own rules, with our words. The vote, the points and the last guess are ours, from how such games are usually played. Passed round on one screen, or on own devices | They asked for it (30 December) |
 | Accounts are optional and only add things. Every game works without one, and without the database | Their first condition (30 December). No email: the owner passes on a code from the back room, which has a proper page to manage people, as they asked |
 | Leaderboards stay light: wins of the week, friends first, puzzles only among friends | Casual, not sweaty (30 December) |
 | This file is how sessions stay in step | Nothing may get lost between sessions |

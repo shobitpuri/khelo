@@ -53,6 +53,11 @@ check('queens: the small board has exactly one answer', solutions(areas, 5, 2).j
 
 check('hangman: seven misses', MAX_MISSES === 7);
 check('rmcs: 1000, 800, 0, 500', ROLES.map(({ points }) => points).join() === '1000,800,0,500');
+{
+  const { KINDS } = await import('../../web/games/imposter/words.js');
+  const food = KINDS.find(({ words }) => words.includes('Samosa')).words;
+  check('imposter: the words to pick from are of one kind', ['Pizza', 'Jalebi', 'Dosa', 'Popcorn', 'Kheer'].every(word => food.includes(word)));
+}
 check('tambola: the names of 88 and 11', CALLS[88] === 'Two fat ladies' && CALLS[11] === 'Legs eleven');
 check('atlas: every place counts', ['Delhi', 'India', 'Agra', 'Ankara', 'Assam', 'Dubai', 'Iraq'].every(findPlace) && lastLetter('Delhi').toLowerCase() === 'i');
 

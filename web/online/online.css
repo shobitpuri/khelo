@@ -157,6 +157,8 @@
 .pictures [aria-pressed=true]{background:var(--gloss),var(--gold);color:var(--on-gold)}
 .phseg{display:flex;margin-bottom:12px;border:3px solid var(--line);border-radius:var(--round);overflow:hidden}
 .phseg button{flex:1;min-height:44px;padding:0 6px;border:0;background:var(--paper);color:var(--ink);font-size:16px;font-weight:700}
+.phseg.many{flex-wrap:wrap;gap:6px;border:0;border-radius:0;overflow:visible}
+.phseg.many button{flex:none;padding:0 12px;border:2px solid var(--line);border-radius:var(--round-b)}
 .phseg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .phopt{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:48px;margin:6px 0}
 .phopt b{display:block}

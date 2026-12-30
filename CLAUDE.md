@@ -1,6 +1,6 @@
 # Khelo
 
-Family games web app: 30 games, played on one screen, in **big picture mode** (a TV or laptop shows the live board and phones are the controllers), or **on our phones** (no TV: one phone hosts, everyone plays on their own phone). No account needed, no ads, no build step. Live at https://khelo.shobitpuri.com on the owner's Kubernetes homelab behind Cloudflare.
+Family games web app: 31 games, played on one screen, in **big picture mode** (a TV or laptop shows the live board and phones are the controllers), or **on our phones** (no TV: one phone hosts, everyone plays on their own phone). No account needed, no ads, no build step. Live at https://khelo.shobitpuri.com on the owner's Kubernetes homelab behind Cloudflare.
 
 Read `HANDOVER.md` for product decisions and history, `DEPLOY.md` for shipping.
 
@@ -93,7 +93,7 @@ Games by kind:
 - **Classic** (own markup and flow): ludo, snakes, business, chess, partychess, wordtiles, checkers, connect4.
 - **Alone or together** (kit, with a board of your own): mahjong, solitaire, marbles, sudoku, queens, crossword, tippy (folded paper). Hangman can be played alone too.
 - **Board on the kit:** zindagi (a life on a road; `road.js` holds the squares, the camera follows the cars on small screens).
-- **Kit** (`createKit`): clash, bluff, donkey, tambola, seep, teendopaanch, teenpatti, poker, npat, tictactoe, rmcs, dots, hangman, atlas.
+- **Kit** (`createKit`): clash, bluff, donkey, tambola, seep, teendopaanch, teenpatti, poker, npat, tictactoe, rmcs, dots, hangman, atlas, imposter (one screen is passed round).
 
 ## Contracts
 
@@ -158,6 +158,7 @@ The design is `docs/superpowers/specs/2026-12-27-solo-games-design.md`. `shared/
 - The kit takes `drawCenter(box, G)` instead of `renderCenter` when pieces must glide. `shared/solo.js` makes one for contests; `shared/pieces.js` keeps one element per piece; `shared/solo.css` is the layout (add it to the game's `styles`).
 - `people: true` in `RULES` and `GAME`: no CPU players. `kinds` in `registry.js` says under which tabs of Home a game goes: board, cards, paper, puzzles.
 - `hide(board)` takes out what a player can't know. A device never gets another player's board, except the big screen when one person plays.
+- An option with `many: true` lets people pick several choices: each is a bit in one number (`shared/choices.js`). One with `rooms: true` only shows in a lobby.
 - An option's choice may have a picture: `[label, value, { picture, note }]`. The setup and the lobby show those as cards.
 - `engine.best(G)` is what one screen remembers for you. `engine.keepsTime`: a saved game keeps its clock. `engine.waitingFor(G)`: a room gives someone who is gone 20 seconds, then stops waiting.
 - Pieces with a `z-index` live inside `isolation: isolate`, or they cover the windows.
@@ -209,7 +210,7 @@ Every player picks a theme (Matchbox, Kulfi, Slate) and a font under Settings, f
 
 **Cards are drawn in one place.** `games/shared/cards.js` (`cardHtml(desc, extra)`) and `cards.css` draw every playing card, on the TV table, in one-screen play and on phones: corner indices, a big centre symbol, court cards, Colour Clash cards (`colr`, `wild` for the four-colour centre) and the patterned back (`desc` null). Size a card with `--cw`, never by restyling its insides. On remotes a hand is rows of overlapping cards (`handHtml` in online/boards.js) and the table group is big and centred (`glow` colours its caption).
 
-`games/shared/widgets.js` renders boards that work both in the kit panel and on phones: `grid`, `dots`, `keys`, `form`, `text`, `role`. `games/shared/remote.js` adds the phone remotes: `dice` (3D, spins on tap, tumbles when the view's `roll` counter changes), `tokens`, `journey`, `wallet` (counts up or down), `columns`, and `stack` to show several. A view's `board.kind` picks one. A long list never goes under the controls, because the remote shrinks to fit: give the view `lists` (tabs) or, with no board, `list`. A square with a `deed` opens its Business card (`business/deed.js`), the same card as on the board. Text inputs keep their drafts and focus across re-renders. `board.onTable` means the table itself is the controller on one screen, so the panel hides; `board.public` lets spectators see it.
+`games/shared/widgets.js` renders boards that work both in the kit panel and on phones: `grid`, `dots`, `keys`, `form`, `text`, `role`, `secret` (a card that shows only while a finger holds it, `shared/secret.js`) and `picks` (one of several names or words). `games/shared/remote.js` adds the phone remotes: `dice` (3D, spins on tap, tumbles when the view's `roll` counter changes), `tokens`, `journey`, `wallet` (counts up or down), `columns`, and `stack` to show several. A view's `board.kind` picks one. A long list never goes under the controls, because the remote shrinks to fit: give the view `lists` (tabs) or, with no board, `list`. A square with a `deed` opens its Business card (`business/deed.js`), the same card as on the board. Text inputs keep their drafts and focus across re-renders. `board.onTable` means the table itself is the controller on one screen, so the panel hides; `board.public` lets spectators see it.
 
 ## Rooms and servers
 

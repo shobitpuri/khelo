@@ -1,6 +1,6 @@
 # Khelo: handover
 
-Khelo is a family games web app: twenty-two games (eight board games, seven card games, Tambola and six party games), playable on one screen (pass and play, or against the computer), or in **online mode**, where a TV or laptop shows the game and everyone plays from their own phone. This file covers everything decided and built so far, so that the next person or agent can carry on without the original conversation.
+Khelo is a family games web app: 31 games, playable on one screen (pass and play, or against the computer), or in **online mode**, where a TV or laptop shows the game and everyone plays from their own phone. This file covers everything decided and built so far, so that the next person or agent can carry on without the original conversation.
 
 - Working on the code: see `CLAUDE.md` (layout, commands, contracts, quality bar).
 - Deploying: see `DEPLOY.md`.

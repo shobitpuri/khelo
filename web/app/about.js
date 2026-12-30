@@ -28,5 +28,6 @@ export const ABOUT = {
   queens: 'One queen in every row, column and colour, and no two may touch. Easy to learn, hard to put down.',
   crossword: 'Read the clue, fill in the word, and let the letters that cross help you with the rest.',
   tippy: 'The folded paper from school. Pick a colour, pick a number, and lift the flap for a fortune, an answer or a dare.',
+  imposter: 'Everybody knows the secret word, except one. Say one word each, watch the faces, and find out who is making it up.',
   zindagi: 'College or a job, a wedding, a house, children, one very proud cat. Spin the wheel and see who ends up richest.'
 };

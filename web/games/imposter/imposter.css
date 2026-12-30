@@ -1,0 +1,86 @@
+.im{display:grid;justify-items:center;align-content:center;gap:min(.6em,2cqh);width:100%;max-height:100%;text-align:center}
+.im p{margin:0}
+.impawn{display:block;width:100%;height:100%;overflow:visible}
+.imbig{height:min(34cqh,9em,44cqw);aspect-ratio:50/68}
+.imsay b{display:block;font:var(--display-weight) min(1.9em,9cqw,13cqh)/1.1 var(--display)}
+.imsay span{display:block;max-width:26em;margin-top:.25em;font-size:max(15px,1em);font-weight:600;line-height:1.25}
+.imround{font-size:max(14px,.9em);font-weight:600;opacity:.85}
+.im khelo-match{width:min(80cqw,22em);margin-bottom:.4em}
+
+.imcrowd{display:flex;flex-wrap:wrap;justify-content:center;gap:.35em;max-width:min(92cqw,calc(var(--n)*3.3em))}
+.imcrowd span{position:relative;width:min(2.6em,9cqw,15cqh);aspect-ratio:50/68;opacity:.45;transition:opacity 200ms}
+.imcrowd .done{opacity:1}
+.imcrowd .done::after{content:'';position:absolute;right:-2px;bottom:0;width:.42em;height:.8em;border:solid var(--on-field);border-width:0 .24em .24em 0;transform:rotate(42deg)}
+
+.speaks{position:relative}
+.speaks::after{content:'\2026';position:absolute;top:-6%;left:92%;display:grid;place-items:center;width:1.9em;height:1.4em;border:3px solid var(--line);border-radius:1em 1em 1em 0;background:var(--paper);color:var(--ink);font-size:1.15em;font-weight:800;line-height:.5;animation:impop 380ms var(--bounce) backwards}
+.shakes{animation:imshake 260ms ease-in-out infinite}
+.immask{transform-box:fill-box;transform-origin:center;animation:immask 420ms var(--bounce) backwards}
+
+.imcount{display:flex;gap:.5em}
+.imcount b{display:grid;place-items:center;width:min(2em,17cqw,24cqh);aspect-ratio:1;border:3px solid var(--line);border-radius:50%;background:var(--paper);color:var(--ink);font:var(--display-weight) min(2em,17cqw,24cqh)/1 var(--display);font-size:min(2em,15cqw,20cqh);animation:impop 420ms var(--bounce) backwards}
+.imcount b:nth-child(2){animation-delay:240ms}
+.imcount b:nth-child(3){animation-delay:480ms}
+
+.imclues,.imwords,.imvotes{display:flex;flex-wrap:wrap;justify-content:center;gap:.4em;max-width:min(94cqw,40em);margin:0;padding:0;list-style:none}
+.imclues li,.imwords li,.imvotes li{padding:.15em .7em;border:2px solid var(--line);border-radius:var(--round-b);background:var(--paper);color:var(--ink);font-weight:700;line-height:1.25}
+.imclues li{border-left:.5em solid var(--c)}
+.imclues small{display:block;color:var(--muted);font-size:14px;font-weight:600}
+.imclues b{font-size:1.15em}
+.imclues.many li{padding:.05em .5em}
+.imclues.many small{font-size:13px}
+.imclues.many b{font-size:1em}
+.imvotes li{display:flex;align-items:center;gap:.4em;font-size:max(14px,.95em)}
+.imvotes li::before{content:'';width:.8em;height:.8em;border:2px solid var(--line);border-radius:50%;background:var(--c)}
+
+.imcrowd.all span{opacity:1}
+.imfound{display:flex;flex-wrap:wrap;justify-content:center;gap:.2em .8em;max-width:94cqw}
+.imfound span{display:grid;justify-items:center;width:min(6.5em,calc(80cqw/var(--n)),30cqh)}
+.imfound .impawn{height:auto}
+.imfound small{max-width:100%;overflow:hidden;font-size:max(14px,1em);font-weight:700;text-overflow:ellipsis;white-space:nowrap}
+.imword{padding:.25em 1.2em .35em;border:3px solid var(--line);border-radius:var(--round);background:var(--paper);color:var(--ink);animation:impop 420ms var(--bounce) 200ms backwards}
+.imword small{display:block;font-size:max(14px,.85em);font-weight:600}
+.imword b{font:var(--display-weight) min(1.8em,8cqw)/1.1 var(--display)}
+
+/* The panel keeps its height from the card to the vote. Wide: the players have their own column. */
+.tbl{grid-template-rows:auto minmax(0,1fr) min(22em,46cqh)}
+.panel{gap:max(9px,.55em)}
+.wpicks:has(> :nth-child(9)){grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px}
+.wpicks:has(> :nth-child(9)) .wpick{min-height:44px;gap:4px;padding:2px 4px;font-size:13px}
+.wpicks:has(> :nth-child(9)) .wpick::before{width:12px;height:12px}
+@container play (min-aspect-ratio:1/1){
+  .tbl{grid-template:"center seats" minmax(0,1fr) "panel seats" 13em/minmax(0,1fr) 15em}
+  .panel{--card-tall:6.4em}
+  .wpicks{max-width:none}
+}
+@container play (min-aspect-ratio:1/1) and (max-height:640px){
+  .tbl{grid-template-rows:minmax(0,1fr) 11.8em;grid-template-columns:minmax(0,1fr) 17em}
+  .panel{--card-tall:4.9em;gap:10px;padding:.3em .6em .4em}
+  .wpick{min-height:44px;font-size:16px}
+  .wsback{grid-auto-flow:column;gap:10px}
+  .wsback svg{width:26px;height:26px}
+  .wsecret > span{gap:0;padding:4px 12px}
+  .wsface b{font-size:25px}
+  .wsface b.long{font-size:21px}
+}
+@container play (max-width:379px){.seats:has(> :nth-child(9)) .seat{padding:.2em .25em}.seats:has(> :nth-child(9)) .seat b{font-size:12.5px;letter-spacing:-.02em}}
+/* A phone on its side: table, panel and players next to each other. */
+@container play (min-aspect-ratio:1/1) and (max-height:460px){
+  .tbl{grid-template:"center panel seats" minmax(0,1fr)/minmax(0,1fr) minmax(0,1.45fr) 13.5em}
+  .panel{--card-tall:7em}
+  .wpicks{grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px}
+  .wpick{padding:2px 6px;font-size:14px}
+}
+/* Many players on a small phone: the words matter more than the pawn. */
+@container table (max-height:120px){
+  .im .imbig:not(.shakes),.im .imcount,.im .imround{display:none}
+  .imsay b{font-size:20px}
+  .imsay span{font-size:14px}
+}
+
+:host(.online) .im{font-size:1.3em}
+
+@keyframes impop{from{transform:scale(.3);opacity:0}}
+@keyframes immask{from{transform:translateY(-30px) rotate(-20deg);opacity:0}}
+@keyframes imshake{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+@media (prefers-reduced-motion:reduce){.shakes,.immask,.imcount b,.imword,.speaks::after{animation:none}}

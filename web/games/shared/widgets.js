@@ -1,5 +1,6 @@
 import './match.js';
 import { REMOTE_KINDS, remoteHtml } from './remote.js';
+import { secretHtml } from './secret.js';
 import { esc } from './util.js';
 
 const drafts = {};
@@ -7,7 +8,7 @@ const sendTimers = {};
 let focusedField = '';
 let autofocused = '';
 
-export const WIDGET_KINDS = ['grid', 'dots', 'keys', 'form', 'text', 'role', ...REMOTE_KINDS];
+export const WIDGET_KINDS = ['grid', 'dots', 'keys', 'form', 'text', 'role', 'secret', 'picks', ...REMOTE_KINDS];
 
 export function widgetHtml(board, bind, send) {
   return timerHtml(board.timer) + bodyHtml(board, bind, send);
@@ -25,6 +26,9 @@ function bodyHtml(board, bind, send) {
   if (board.kind === 'form') return formHtml(board, bind, send);
   if (board.kind === 'text') return textHtml(board, bind, send);
   if (board.kind === 'role') return roleHtml(board);
+  if (board.kind === 'secret') return secretHtml(board);
+  if (board.kind === 'picks') return picksHtml(board, bind, send);
+  if (board.kind === 'stack') return board.parts.map(part => bodyHtml(part, bind, send)).join('');
   if (REMOTE_KINDS.includes(board.kind)) return remoteHtml(board, bind, send);
   return '';
 }
@@ -166,6 +170,12 @@ function textHtml(board, bind, send) {
 
 function roleHtml(board) {
   return `<div class="wrole" style="--c:${board.color}"><small>${esc(board.title)}</small><b>${esc(board.name)}</b><span>${esc(board.sub || '')}</span></div>`;
+}
+
+/* One of several names or words. */
+function picksHtml(board, bind, send) {
+  const cells = board.cells.map(({ label, color, act }) => `<button type="button" class="wpick${color ? ' named' : ''}"${color ? ` style="--c:${color}"` : ''} ${board.live ? bind(() => send(act)) : 'disabled'}><b>${esc(label)}</b></button>`);
+  return `<div class="wpicks" style="--n:${cells.length}">${cells.join('')}</div>`;
 }
 
 export function keepFocus(container) {

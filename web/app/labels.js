@@ -1,3 +1,5 @@
+import { maskArt } from '../games/imposter/art.js';
+
 const PAPER = 'var(--paper)';
 const INK = 'var(--ink)';
 const ACCENT = 'var(--accent)';
@@ -271,6 +273,11 @@ export const LABELS = {
       <path d="M50 58v17h23V58" fill="none" ${LINE}/>
       <path d="M100 66q8 2 10 9h-8q-3-4-2-9Z" fill="${PAPER}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>
       ${wheel(31)}${wheel(90)}</g>`
+  },
+  imposter: {
+    colour: 'teal',
+    art: `${pawn(25, 62, 1.15, PAPER)}${pawn(95, 62, 1.15, PAPER)}${pawn(60, 68, 1.75, RED)}
+      <g transform="translate(60 68) scale(1.75)">${maskArt}</g>`
   }
 };
 

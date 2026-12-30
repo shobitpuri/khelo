@@ -8,6 +8,7 @@ import { $o, LEVELS, PHONE_KEY, REACTIONS, RULES, app, esc, joinUrl, readJson, s
 import { LABELS, labelArt } from '../app/labels.js';
 
 import { SPEEDS } from '../engine/speeds.js';
+import { manyButtons, toggled } from '../games/shared/choices.js';
 import { createLink } from './link.js';
 import { boardHtml } from './boards.js';
 import { listHtml, openList, tabsHtml } from './pick.js';
@@ -428,6 +429,9 @@ export function watchToggle() {
 export function optionsHtml(s) {
   if (!s.options || !s.options.length) return '';
   const rows = s.options.map(o => {
+    if (o.many) {
+      return `<div class="phrow"><b>${esc(o.label)}</b></div><div class="phseg many">${manyButtons(o, o.value).map(([label, bit, on]) => `<button type="button" aria-pressed="${on}" ${handler(() => command('rule', { key: o.key, value: toggled(o, o.value, bit) }))}>${esc(label)}</button>`).join('')}</div>`;
+    }
     if (o.choices && o.choices[0][2]) {
       return `<div class="phrow"><b>${esc(o.label)}</b></div><div class="pictures">${o.choices.map(([label, value, { picture, note }]) => `<button type="button" aria-pressed="${o.value === value}" ${handler(() => command('rule', { key: o.key, value }))}><img src="${picture}" alt="" loading="lazy"><b>${esc(label)}</b>${note ? `<small>${esc(note)}</small>` : ''}</button>`).join('')}</div>`;
     }

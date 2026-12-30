@@ -136,3 +136,7 @@
 }
 @container lesson (max-width:350px){.lnav{grid-template-columns:44px 44px minmax(0,1fr) minmax(4.6em,auto);gap:.3em}.lnav > .lnext{padding:0 .5em}.ldots button{flex-basis:20px}.ldots i{width:11px;height:11px}}
 @media (prefers-reduced-motion:reduce){.l-stage,.lp,.lp > *{animation:none}}
+.l-imcard{display:grid;place-items:center;height:12cqw;border:.7cqw solid var(--line);border-radius:1.4cqw;background:var(--crd-back);color:var(--crd-paper);font-size:5cqw;font-weight:800;line-height:1}
+.lp > .l-imcard{display:grid}
+.l-imcard.up{background:var(--paper);color:var(--ink);font-size:4.2cqw}
+.l-impawn svg{display:block;width:100%;height:auto;overflow:visible}

@@ -33,7 +33,6 @@
 .soready p{margin:0;font-size:1.3em;font-weight:700}
 .soready b{font:var(--display-weight) min(14cqw,18cqh)/1.05 var(--display)}
 
-.people .kind{display:none}
 
 @container play (min-aspect-ratio:1/1){
   .tbl.solo{grid-template:"center seats" minmax(0,1fr) "center panel" auto/minmax(0,1fr) 15em;max-width:none}

@@ -30,7 +30,6 @@ export function remoteHtml(board, bind, send) {
   if (board.kind === 'wheel') return wheelHtml(board, bind, send);
   if (board.kind === 'offers') return offersHtml(board, bind, send);
   if (board.kind === 'car') return carHtml(board);
-  if (board.kind === 'stack') return board.parts.map(part => remoteHtml(part, bind, send)).join('');
   return '';
 }
 

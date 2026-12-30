@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOGS = "C:/tmp/khelo-tests" if os.name == "nt" else "/tmp/khelo-tests"
 STATE = "docs/redesign/STATE.md"
-GAMES = "ludo snakes business chess partychess wordtiles checkers connect4 clash bluff donkey tambola seep teendopaanch teenpatti poker npat tictactoe rmcs dots hangman atlas mahjong solitaire marbles sudoku queens crossword tippy zindagi".split()
+GAMES = "ludo snakes business chess partychess wordtiles checkers connect4 clash bluff donkey tambola seep teendopaanch teenpatti poker npat tictactoe rmcs dots hangman atlas mahjong solitaire marbles sudoku queens crossword tippy zindagi imposter".split()
 PARTY = "tictactoe dots rmcs hangman atlas npat".split()
 SCRIPTS = """offline/party_games online/bigpicture offline/game_feel offline/new_games offline/setup_screens offline/menu_single
 offline/chess_ui offline/business_scenarios online/loading online/back_button online/lobby_steady
@@ -66,6 +66,8 @@ def all_jobs():
     jobs["solo_rooms"] = python("online/solo_rooms")
     for part in ("alone", "big", "own", "goes_on"):
         jobs[f"zindagi-{part}"] = python("online/zindagi", part)
+    for part in ("one_screen", "keys", "own", "typed", "big", "many"):
+        jobs[f"imposter-{part}"] = python("online/imposter", part)
     jobs["tippy_rooms"] = python("online/tippy_rooms")
     for section in ("choosing", "no_flash", "broken_storage", "by_keys", "fits", "box_or_list", "fonts_differ"):
         jobs[f"looks-{section}"] = python("offline/looks", section)

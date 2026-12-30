@@ -36,6 +36,14 @@ const GAMES = {
   queens: contest(board => board.marks.flatMap((mark, i) => [{ a: 'set', i, mark: (mark + 1) % 3 }]).concat(board.answer.map(i => ({ a: 'set', i, mark: 2 })), { a: 'cross', squares: [0, 1, 2, 9] }, { a: 'clear' }, { a: 'help' }), { rules: seed => ({ size: 6 + seed % 4, rounds: 1 }) }),
   crossword: contest(board => board.letters.flatMap((letter, i) => (board.used[i] ? [{ a: 'put', i, letter: board.answer[i] }, { a: 'put', i, letter: board.answer[i] }, { a: 'put', i, letter: 'E' }, { a: 'help', i }] : [])).concat({ a: 'check' }), { rules: seed => ({ grid: 1 + seed % 3, rounds: 1 }) }),
   tippy: { players: [1, 2, 5, 8], patient: true, actions: G => [...offers(engines.tippy, G).filter(({ a }) => a !== 'stop'), ...(G.turns[0] > 3 ? [{ a: 'stop' }] : [])], rules: seed => ({ inside: 1 + seed % 3, turns: [1, 3, 5][seed % 3] }), wrong: G => G.podium.length !== G.players.length || G.inside.length !== 8 || G.stars.some(stars => stars < 0) },
+  imposter: {
+    players: [3, 5, 8, 12],
+    patient: true,
+    online: seed => seed % 2 === 0,
+    rules: seed => ({ imposters: 1 + seed % 3, hint: seed % 2, guess: seed % 4 ? 1 : 0, time: 0, surprise: seed % 3 ? 0 : 1, clues: seed % 4 < 2 ? 1 : 0, rounds: 3, kinds: seed % 5 ? 8191 : 4 }),
+    actions: G => [...offers(engines.imposter, G), ...G.players.flatMap((_, as) => [{ a: 'clue', text: `clue ${G.clues.length}`, as }, { a: 'vote', target: (as + 1) % G.players.length, as }, { a: 'seen', as }])],
+    wrong: G => G.podium.length !== G.players.length || G.round !== 3 || new Set(G.used).size !== 3 || G.totals.some(points => points < 0 || points > 6)
+  },
   zindagi: {
     players: [2, 3, 6],
     actions: (G, seat) => [...offers(engines.zindagi, G).filter(({ as }) => as === seat), ...(G.phase === 'bet' ? [{ a: 'bet', picks: [3, 8] }] : [])],
@@ -138,6 +146,15 @@ function leak(id, G, view, seat) {
   if (id === 'rmcs' && G.phase === 'deal' && view.roles.filter(role => role >= 0).length > 1) return 'roles';
   if (view.boards && G.players.length > 1 && view.boards.some((board, owner) => board && owner !== seat)) return 'boards';
   if (['sudoku', 'queens', 'crossword'].includes(id) && view.boards.some(board => board && board.answer.some(Boolean))) return 'the answer';
+  if (id === 'imposter' && !['result', 'over'].includes(G.phase)) {
+    const isImposter = G.imposters.includes(seat);
+    const card = seat >= 0 && (G.online || G.phase === 'look');
+    if (view.word && (!card || isImposter)) return 'the word';
+    if (view.imposters.some(who => who !== seat && !(G.phase === 'guess' && who === G.accused)) || (!card && G.phase !== 'guess' && view.imposters.length)) return 'who the imposter is';
+    if (view.everybody || (G.phase === 'vote' && view.votes.some((vote, voter) => voter !== seat && vote >= 0))) return 'the votes';
+    const telling = JSON.stringify([view.msg, view.kind >= 0 && !view.word && !G.rules.hint && G.phase !== 'guess']);
+    if (/true/.test(telling) || telling.includes(G.word)) return 'what it is about';
+  }
   if (id === 'tippy' && view.inside.some(Boolean)) return 'what is under the flaps';
   if (id === 'solitaire' && view.boards.some(board => board && [...board.stock, ...board.piles.flatMap(pile => pile.down)].some(slot => board.faces[slot]))) return 'face-down cards';
   if (id === 'npat' && G.phase !== 'review' && !G.over && view.answers.some((row, owner) => owner !== seat && Object.values(row).some(text => text && !/^(.)\1\1$/.test(text)))) return 'answers';

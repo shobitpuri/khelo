@@ -11,6 +11,7 @@ import { countUp } from '../shared/remote.js';
 import { WIDGET_KINDS, keepFocus, restoreFocus, watchInputs, widgetHtml } from '../shared/widgets.js';
 import { youGrammar } from '../shared/wording.js';
 import { showResults } from '../shared/results.js';
+import { manyButtons, toggled } from '../shared/choices.js';
 import { PALETTE, bindSeats, countTabsHtml, cpuName, seatRowsHtml } from '../shared/seats.js';
 
 const CARDS_IN_A_ROW = 9;
@@ -157,7 +158,9 @@ export function createKit(root, ctx, { engine, GAME, STORE_KEY, renderCenter, dr
   }
 
   /* A choice may have a picture and a note: [label, value, { picture, note }]. */
-  function choicesHtml({ key, choices }, value) {
+  function choicesHtml(option, value) {
+    const { key, choices, many } = option;
+    if (many) return `<div class="seg many">${manyButtons(option, value).map(([label, bit, on]) => `<button type="button" data-rule="${key}" data-value="${bit}" aria-pressed="${on}">${esc(label)}</button>`).join('')}</div>`;
     const attributes = each => `type="button" data-rule="${key}" data-value="${each}" aria-pressed="${value === each}"`;
     if (choices[0][2]) return `<div class="pictures">${choices.map(([label, each, { picture, note }]) => `<button ${attributes(each)}><img src="${picture}" alt="" loading="lazy"><b>${esc(label)}</b>${note ? `<small>${esc(note)}</small>` : ''}</button>`).join('')}</div>`;
     return `<div class="seg" style="grid-template-columns:repeat(${choices.length},1fr)">${choices.map(([label, each]) => `<button ${attributes(each)}>${esc(label)}</button>`).join('')}</div>`;
@@ -165,7 +168,7 @@ export function createKit(root, ctx, { engine, GAME, STORE_KEY, renderCenter, dr
 
   function renderOptions() {
     const rules = setupRules();
-    $('optionsBox').innerHTML = (GAME.options || []).map(option => `<fieldset class="field"><legend>${esc(option.label)}</legend>${choicesHtml(option, rules[option.key])}</fieldset>`).join('');
+    $('optionsBox').innerHTML = (GAME.options || []).filter(option => !option.rooms).map(option => `<fieldset class="field"><legend>${esc(option.label)}</legend>${choicesHtml(option, rules[option.key])}</fieldset>`).join('');
   }
 
   function visibleSeats() {
@@ -492,7 +495,10 @@ export function createKit(root, ctx, { engine, GAME, STORE_KEY, renderCenter, dr
     $('optionsBox').addEventListener('click', e => {
       const b = e.target.closest('[data-rule]');
       if (!b) return;
-      S.setup.rules = { ...setupRules(), [b.dataset.rule]: Number(b.dataset.value) };
+      const rules = setupRules();
+      const option = GAME.options.find(({ key }) => key === b.dataset.rule);
+      const value = Number(b.dataset.value);
+      S.setup.rules = { ...rules, [option.key]: option.many ? toggled(option, rules[option.key], value) : value };
       renderOptions();
       save();
     });

@@ -41,6 +41,7 @@ const GLANCES = {
   hangman: { see: G => [G.round], say: ([word]) => `Word ${word}` },
   atlas: { see: G => [G.chain.length], say: ([places]) => plural(places, 'place said', 'places said') },
   rmcs: round,
+  imposter: round,
   npat: round,
   tippy: { see: G => [sum(G.turns)], say: ([flaps]) => plural(flaps, 'flap opened', 'flaps opened') },
   zindagi: { see: G => [G.retired.length, G.players.length], say: ([home, all]) => `${home} of ${all} retired` },
@@ -71,6 +72,7 @@ export function glanceText(id, seen) {
 
 /* The seat that won, or -1 for a draw. */
 const WINNERS = {
+  imposter: G => (G.podium[0].note === G.podium[1].note ? -1 : G.podium[0].pi),
   ludo: G => G.players.findIndex(({ color }) => color === G.ranks[0]),
   snakes: G => G.players.findIndex(({ color }) => G.pos[color] === 100),
   business: G => G.ranking[0],
@@ -123,7 +125,8 @@ const PLACES = {
   wordtiles: G => byScore(G.players.map(({ score }) => score)),
   dots: tiedPodium,
   teendopaanch: tiedPodium,
-  seep: tiedPodium
+  seep: tiedPodium,
+  imposter: tiedPodium
 };
 
 export function placesOf(id, G) {

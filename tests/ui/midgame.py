@@ -95,6 +95,7 @@ SETUP = """async id => {
     queens(table, G) { if (go(table)) return; const board = G.boards[G.turn]; const i = board.answer.find(k => board.marks[k] !== 2); if (i !== undefined) table.act({ a: 'set', i, mark: 2 }); },
     crossword(table, G) { if (go(table)) return; const board = G.boards[G.turn]; const i = board.used.findIndex((used, k) => used && board.letters[k] !== board.answer[k]); if (i >= 0) table.act({ a: 'put', i, letter: board.answer[i] }); },
     tippy(table) { const seat = table.seat(); const offers = JSON.stringify(engineOf(id).remote(table.game, seat, false)).match(/"act":\\{[^{}]*\\}/g) || []; const acts = offers.map(text => JSON.parse(text.slice(6))).filter(({ a }) => a !== 'stop'); if (acts.length) table.act(any(acts)); },
+    imposter(table, G) { const seat = table.seat(); const cells = G.phase === 'vote' ? { a: 'vote', target: G.round % 2 ? G.imposters[0] : any([0, 1, 2, 3]) } : G.phase === 'guess' ? { a: 'guess', k: any([0, 1, 2]) } : { a: { look: 'seen', talk: 'ready' }[G.phase] || 'next' }; table.act(cells); },
     npat(table, G) { const seat = table.seat(); for (const cat of ['name', 'place', 'animal', 'thing']) table.act({ a: 'answer', cat, value: G.letter + 'abcdefghijkl' }); if (table.act({ a: 'stop' }) !== true) table.act({ a: 'ready' }); },
     tambola(table, G) { const seat = table.seat(); G.tickets[seat].filter(n => n && G.called.includes(n) && !G.marked[seat].includes(n)).forEach(n => table.act({ a: 'mark', n })); }
   };

@@ -1,4 +1,5 @@
 import { GAMES } from '../web/app/registry.js';
+import { allOf } from '../web/games/shared/choices.js';
 import { RULES } from '../web/online/rules.js';
 
 /* Who may play what, and with how many. */
@@ -21,6 +22,7 @@ export function withChoices(options, chosen = {}) {
 
 export function mayChoose(option, value) {
   if (!option) return false;
+  if (option.many) return Number.isInteger(value) && value > 0 && value <= allOf(option);
   if (option.choices) return option.choices.some(([, choice]) => choice === value);
   return typeof value === 'boolean';
 }

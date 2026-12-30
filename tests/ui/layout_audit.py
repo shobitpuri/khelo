@@ -19,7 +19,7 @@ AUDIT = (Path(__file__).parent / "audit.js").read_text()
 LOOK = os.environ.get("KHELO_LOOK", "")
 SIZES = {"phone-s": (360, 740), "phone": (390, 844), "tablet": (820, 1180), "laptop": (1280, 800), "tv": (1600, 900)}
 GAMES = ["ludo", "snakes", "business", "chess", "partychess", "checkers", "connect4", "wordtiles", "clash", "bluff", "donkey", "tambola", "seep", "teendopaanch", "teenpatti", "poker",
-         "npat", "tictactoe", "rmcs", "dots", "hangman", "atlas", "mahjong", "solitaire", "marbles", "sudoku", "queens", "crossword", "tippy", "zindagi"]
+         "npat", "tictactoe", "rmcs", "dots", "hangman", "atlas", "mahjong", "solitaire", "marbles", "sudoku", "queens", "crossword", "tippy", "zindagi", "imposter"]
 
 MARK = """issues => {
   for (const issue of issues) {
