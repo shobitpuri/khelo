@@ -35,7 +35,7 @@ HELPERS = """id => {
     seek: async time => { await lesson().film.seek(time); return window.__lesson.state(); },
     where: () => Number(root().querySelector('.lbar input').value),
     spots: () => JSON.stringify(all('.lp:not(.l-gone):not(.l-finger)').map(el => [el.dataset.name, el.style.transform]).sort()),
-    settled: () => Promise.all(root().querySelector('.l-stage').getAnimations({ subtree: true }).filter(({ effect }) => effect.getComputedTiming().endTime < 5000).map(({ finished }) => finished.catch(() => {}))).then(() => true),
+halfway: () => root().querySelector('.l-stage').getAnimations({ subtree: true }).filter(({ effect }) => effect.getComputedTiming().progress < 1 && effect.getComputedTiming().endTime < Infinity).length,
     measure() {
       const wrong = [];
       const card = boxOf(game.querySelector('.card.rules'));
@@ -85,7 +85,6 @@ def check(game, what, ok, detail=""):
 
 
 def measure(page, game, label):
-    page.evaluate("__lesson.settled()")
     for width, height in SIZES:
         page.set_viewport_size({"width": width, "height": height})
         page.wait_for_timeout(60)
@@ -102,6 +101,7 @@ def go_through(page, game):
     length = page.evaluate("__lesson.length()")
     for time in range(0, int(length), LOOK_EVERY_MS):
         state = page.evaluate("time => __lesson.seek(time)", time)
+        check(game, f"{time}ms: nothing is caught halfway", page.evaluate("__lesson.halfway()") == 0)
         new = (state["scene"], state["caption"], state["finger"])
         if state["scene"] not in scenes:
             scenes.append(state["scene"])
@@ -208,7 +208,7 @@ def see_lesson(browser, game):
     here = page.evaluate(f"(() => {{ const root = document.querySelector('#game-{game}').shadowRoot; return [root.getElementById('rules').hidden, root.getElementById('setup').hidden]; }})()")
     check(game, "Got it goes back to the setup", here == [True, False], here)
     page.close()
-    print(f"{game}: {count} scenes, {length / 1000:.0f} seconds, the finger shows {fingers} things")
+    print(f"{game}: {count} scenes, {length / 1000:.0f} seconds, the finger shows {fingers} things", flush=True)
 
 
 if __name__ == "__main__":

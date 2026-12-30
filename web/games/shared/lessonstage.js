@@ -182,6 +182,9 @@ export function createStage(box, caption, sounds, clock) {
 
   const cleanups = [];
 
+  const moving = () => box.getAnimations({ subtree: true });
+  const ends = each => each.effect.getComputedTiming().endTime < Infinity;
+
   /* While a scene hurries to a moment, nothing glides, fades or sounds. */
   function hurry(on) {
     hurrying = on;
@@ -193,9 +196,9 @@ export function createStage(box, caption, sounds, clock) {
     pieces.forEach(piece => piece.el.classList.add('l-old'));
     box.getBoundingClientRect();
     box.classList.remove('l-still');
+    moving().filter(ends).forEach(each => each.finish());
   }
 
-  const moving = () => box.getAnimations({ subtree: true });
   const freeze = on => moving().forEach(each => (on ? each.pause() : each.play()));
   const pace = speed => moving().filter(each => each.playbackRate !== speed).forEach(each => { each.playbackRate = speed; });
 
