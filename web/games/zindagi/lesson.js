@@ -18,10 +18,10 @@ async function choosing(s) {
   await s.say('This is the road through life, from school to your favourite chair. Whoever is <b>richest</b> at the end wins.');
   offer(s, 'college', 'cap', 'College', 'Pay \u20b91 lakh, earn more later', 27, 30);
   offer(s, 'work', 'office', 'Work', 'A job and a salary now', 73, 30);
-  const picked = await s.ask('The first choice is yours.', ['college', 'work']);
-  s.dim(picked === 'college' ? 'work' : 'college');
+  await s.tap('The first choice: college costs money now, but the jobs pay better later.', 'college');
+  s.dim('work');
   s.sound('good');
-  s.write(picked === 'college' ? 'Clever: it costs money and time, but the jobs pay better. You may become a doctor or a pilot.' : 'Money from the first day! You may open a chai stall or play at weddings.');
+  s.write('You may become a doctor or a pilot. Or you go straight to <b>work</b>, and earn from the first day.');
 }
 
 async function driving(s) {
@@ -30,7 +30,7 @@ async function driving(s) {
   const wheel = spins => wheelSvg({ key: 'lesson', n: spins ? 3 : 1, spins });
   s.add('wheel', `<span class="l-wheel">${wheel(0)}</span>`, 24, 19, { w: 33, label: 'The wheel' });
   await s.say('Spin the wheel, and drive that far.');
-  await s.ask('Tap the wheel.', 'wheel', { sound: 'tick' });
+  await s.tap('You spin a 3.', 'wheel', 'tick');
   s.html('wheel', `<span class="l-wheel">${wheel(1)}</span>`);
   await s.wait(WHEEL_MS + 150);
   for (const k of [1, 2, 3]) {
@@ -50,10 +50,9 @@ async function squaresOnTheRoad(s) {
   offer(s, 'clover', 'clover', 'Lucky wheel', '', 34, 45, 27);
   offer(s, 'ring', 'ring', 'Wedding', '', 66, 45, 27);
   await s.say('Every square brings something else.');
-  const wrong = { paw: 'A pet is worth \u20b91 lakh at the end, and good company.', bolt: 'An action card surprises you, and is worth \u20b91 lakh at the end.', house: 'You buy a house now and sell it later, for more or for less.', ring: 'At the wedding everyone gives you money.' };
-  await s.ask('Pick your numbers, and with luck you win \u20b92 lakh at once. Which one is that?', 'clover', { wrong });
+  await s.tap('The clover is the lucky wheel. Pick the right number, and you win ₹2 lakh at once.', 'clover');
   s.sound('good');
-  s.write('The clover: pick two numbers, everyone else gets one. Tap <b>\u21ba</b> if you want to look at the others.');
+  s.write('Everyone picks a number before it spins. A <b>pet</b> or an <b>action card</b> is worth \u20b91 lakh at the end.');
 }
 
 async function theEnd(s) {
@@ -64,9 +63,9 @@ async function theEnd(s) {
   await s.say('Retired at last! The <b>first</b> one there gets \u20b94 lakh. Then everything you own is counted.');
   offer(s, 'kids', 'pram', 'Two children', '\u20b950,000 each', 27, 21);
   offer(s, 'cards', 'bolt', 'Two action cards', '\u20b91 lakh each', 73, 21);
-  await s.ask('Which is worth more at the end?', 'cards', { wrong: { kids: 'Priceless, of course. But in this game it is \u20b91 lakh for both.' } });
+  await s.tap('Two children are worth ₹1 lakh together. Two action cards are worth ₹2 lakh.', 'cards');
   s.sound('good');
-  s.write('Two lakh. Houses are sold, and loans cost <b>\u20b960,000</b> each to pay back. The richest one wins, and everyone has a story to tell.');
+  s.write('Houses are sold, and loans cost <b>\u20b960,000</b> each to pay back. The richest one wins, and everyone has a story to tell.');
 }
 
 export const scenes = [choosing, driving, squaresOnTheRoad, theEnd];

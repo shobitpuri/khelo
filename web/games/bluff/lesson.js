@@ -7,12 +7,10 @@ const faceDown = (s, names) => Promise.all(names.map(name => s.flip(name, '')));
 async function claiming(s) {
   hand(s, ['H13', 'S13', 'D4', 'C9']);
   await s.say('Get rid of all your cards. You put them <b>face down</b> and say what they are.');
-  const wrong = { D4: 'That is a 4. This time let\u2019s be honest: tap a King.', C9: 'That is a 9. This time let\u2019s be honest: tap a King.' };
-  const first = await s.ask('Pick your two Kings.', ['H13', 'S13'], { wrong });
-  s.mark(first);
-  const second = first === 'H13' ? 'S13' : 'H13';
-  await s.ask('And the other one.', second, { wrong });
-  s.mark(first, false);
+  await s.tap('You have two Kings. Pick this one…', 'H13');
+  s.mark('H13');
+  await s.tap('…and the other one.', 'S13');
+  s.mark('H13', false);
   await faceDown(s, ['H13', 'S13']);
   await s.both(s.move('H13', 47, PILE[1], { turn: -6 }), s.move('S13', 54, PILE[1], { turn: 5, sound: 'card' }));
   s.note('claim', '\u201cTwo Kings\u201d', 82, 19, 'gold');
@@ -27,9 +25,8 @@ async function lying(s) {
   await s.say('Everybody after that must also say <b>Kings</b>, whatever they really play. Or they pass.');
   button(s, 'lie', 'Lie', 16, 13, 22);
   button(s, 'pass', 'Pass', 16, 26, 22);
-  const picked = await s.ask('You have no King at all. What do you do?', ['lie', 'pass']);
+  await s.tap('You have no King at all. You could pass. Or be brave, and <b>lie</b>.', 'lie');
   s.remove(['lie', 'pass']);
-  if (picked === 'pass') await s.say('Safe, but you keep all your cards. The brave ones do this:');
   await s.flip('D4', '');
   await s.move('D4', 50, PILE[1], { turn: 12, sound: 'card' });
   s.note('claim', '\u201cOne King!\u201d', 82, 19, 'gold');
@@ -44,7 +41,7 @@ async function calling(s) {
   await s.say('Chachu plays three cards and says they are 9s. There are only <b>four</b> of every number.');
   button(s, 'call', 'Bluff!', 88, 31);
   button(s, 'trust', 'I believe it', 16, 31);
-  await s.ask('Look at your own cards. Is that true?', 'call', { wrong: { trust: 'You hold two 9s yourself. Then he can\u2019t have three.' }, sound: 'stamp' });
+  await s.tap('But you hold two 9s yourself. So he can’t have three. Call him out!', 'call', 'stamp');
   s.remove(['call', 'trust']);
   for (const [name, id] of [['p1', 'D9'], ['p2', 'C4'], ['p3', 'H11']]) await s.flip(name, id);
   await s.stamp('Caught!', 50, 19);
@@ -61,9 +58,9 @@ async function honest(s) {
   await s.say('But careful. This time you call bluff, the cards turn over\u2026');
   await s.flip('p1', 'H7');
   await s.flip('p2', 'C7');
-  await s.ask('Both are 7s! Who picks up the pile now?', 'you', { wrong: { them: 'He told the truth. A wrong call costs the one who called.' } });
+  await s.tap('Both are 7s! He told the truth, so the one who called picks up the pile. That is you.', 'you');
   await s.move(['p1', 'p2'], 85, 40, { ms: 600, scale: 0.6, sound: 'card' });
-  s.write('You do. So call when you are fairly sure. The first one with <b>no cards left</b> wins, unless they are caught on their last play.');
+  s.write('So call when you are fairly sure. The first one with <b>no cards left</b> wins, unless they are caught on their last play.');
 }
 
 export const scenes = [claiming, lying, calling, honest];

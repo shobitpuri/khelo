@@ -29,7 +29,7 @@ async function across(s) {
   clue(s, '1 across: A big cat with stripes');
   await s.say('Read the clue and fill in the word. The number shows where it starts.');
   choices(s, ['TIGER', 'ZEBRA', 'LION']);
-  await s.ask('Five squares, a big cat with stripes. What is it?', 'tiger', { wrong: { zebra: 'It has stripes, but it is no cat.', lion: 'A cat, but no stripes, and only four letters.' }, sound: 'pencil' });
+  await s.tap('Five squares, a big cat with stripes. That is TIGER.', 'tiger', 'pencil');
   s.remove(['tiger', 'zebra', 'lion']);
   put('TIGER', ACROSS, 'l-right');
   s.sound('good');
@@ -42,7 +42,7 @@ async function down(s) {
   await s.say('Words <b>cross</b> each other, and share a letter. That is a big help.');
   s.mark('l20');
   choices(s, ['GOAT', 'DEER', 'COW']);
-  await s.ask('Four letters, and the first is a G.', 'goat', { wrong: { deer: 'It would have to start with a G, like the one in TIGER.', cow: 'It gives milk, but it has three letters and no beard.' }, sound: 'pencil' });
+  await s.tap('Four letters, and it starts with the G of TIGER. That is GOAT.', 'goat', 'pencil');
   s.remove(['goat', 'deer', 'cow']);
   s.mark('l20', false);
   put('GOAT', DOWN, 'l-right');
@@ -57,10 +57,10 @@ async function helping(s) {
   button(s, 'check', 'Check', 25, 54, 32);
   button(s, 'lamp', 'Lamp', 70, 54, 32);
   await s.say('Something is wrong here, but what?');
-  await s.ask('Find out which letters are wrong.', 'check', { wrong: { lamp: 'The lamp fills in one letter for you. First see what is wrong.' } });
+  await s.tap('<b>Check</b> shows you which letters are wrong.', 'check');
   for (const [k, ch] of [[1, 'I'], [2, 'F']]) s.add(`l2${k}`, `<span class="l-inked l-wrong">${ch}</span>`, ...at(2, k), { w: SIZE - 0.5, h: SIZE - 0.5 });
   s.sound('bad');
-  await s.ask('I and F are wrong. Now try the lamp.', 'lamp');
+  await s.tap('I and F are wrong. The <b>lamp</b> fills in one letter for you.', 'lamp');
   s.remove(['check', 'lamp']);
   put('GO', DOWN.slice(0, 2), '');
   s.sound('good');

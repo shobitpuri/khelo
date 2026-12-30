@@ -28,22 +28,21 @@ function board(s, rows = []) {
 async function dropping(s) {
   const { columns, drop } = board(s);
   await s.say('Take turns dropping a disc. It falls to the lowest empty place.');
-  const all = Array.from({ length: COLS }, (_, col) => col);
-  columns(all);
-  const picked = Number((await s.ask('You are red. Tap any column.', all.map(col => `c${col}`)))[1]);
-  s.remove(all.map(col => `c${col}`));
-  await drop('one', RED, picked, 5);
+  columns([3]);
+  await s.tap('You are red, and drop your first disc in the middle.', 'c3');
+  s.remove('c3');
+  await drop('one', RED, 3, 5);
   await s.wait(300);
-  await drop('two', YELLOW, picked, 4);
+  await drop('two', YELLOW, 3, 4);
   s.write('Yellow landed on top of yours. First with <b>four in a row</b> wins.');
 }
 
 async function four(s) {
   const { at, columns, drop } = board(s, ['..yy...', '.yrrr..']);
   await s.say('Four in a row can lie <b>across</b>, stand <b>upright</b> or go <b>slanting</b>.');
-  columns([2, 5]);
-  await s.ask('Where do you win?', 'c5', { wrong: { c2: 'That lands on top of yellow. Look at the bottom row.' } });
-  s.remove(['c2', 'c5']);
+  columns([5]);
+  await s.tap('Here red has three along the bottom. One more at the end makes four.', 'c5');
+  s.remove('c5');
   await drop('win', RED, 5, 5);
   s.mark(['d25', 'd35', 'd45', 'win']);
   s.sound('win');
@@ -54,9 +53,9 @@ async function four(s) {
 async function block(s) {
   const { columns, drop } = board(s, ['...y...', '...y...', '.rry...']);
   await s.say('Always look what the other one is up to.');
-  columns([0, 3, 5]);
-  await s.ask('Yellow is about to win. Stop them!', 'c3', { wrong: { c0: 'Then yellow drops a fourth disc in the middle and wins.', c5: 'Then yellow drops a fourth disc in the middle and wins.' } });
-  s.remove(['c0', 'c3', 'c5']);
+  columns([3]);
+  await s.tap('Yellow has three on top of each other. Block them!', 'c3');
+  s.remove('c3');
   await drop('stop', RED, 3, 2);
   s.write('Phew. Discs in the <b>middle</b> are worth the most: they fit into more rows.');
 }
@@ -64,13 +63,13 @@ async function block(s) {
 async function slanting(s) {
   const { columns, drop } = board(s, ['...ry..', '..ryr..', 'yryyr..']);
   await s.say('Slanting rows are easy to miss.');
-  columns([0, 4, 6]);
-  await s.ask('Red has a slanting row of three. Which column makes it four?', 'c4', { wrong: { c0: 'The row climbs to the right. Follow it upwards.', c6: 'Too far. Follow the red discs upwards, one step at a time.' } });
-  s.remove(['c0', 'c4', 'c6']);
+  columns([4]);
+  await s.tap('Red has three in a slanting row, going up. This column makes it four.', 'c4');
+  s.remove('c4');
   await drop('win', RED, 4, 2);
   s.mark(['d15', 'd24', 'd33', 'win']);
   s.sound('win');
-  s.write('Got it! If the board fills up without a four, it is a draw.');
+  s.write('If the board fills up without a four, it is a draw.');
 }
 
 export const scenes = [dropping, four, block, slanting];

@@ -28,7 +28,7 @@ async function firstWord(s) {
   await s.move('r0', ...at(2, 2), { ms: 420, sound: 'piece' });
   await s.move('r2', ...at(3, 2), { ms: 420, sound: 'piece' });
   await s.move('r4', ...at(4, 2), { ms: 420, sound: 'piece' });
-  await s.ask('T, E, A\u2026 Which letter makes <b>TEAM</b>?', 'r3', { wrong: { r1: 'TEAO is no word.', r5: 'TEAR is a word too! But this time we want TEAM.', r6: 'TEAS works as well. But we want TEAM.' }, sound: 'piece' });
+  await s.tap('T, E, A… and with an M it is <b>TEAM</b>.', 'r3', 'piece');
   await s.move('r3', ...at(5, 2), { ms: 420, sound: 'piece' });
   s.sound('good');
   s.write('The first word must lie on the <b>star</b>. The game checks every word as you place it.');
@@ -39,10 +39,9 @@ async function joining(s) {
   [...'TEAM'].forEach((text, k) => tile(s, `w${k}`, text, at(2 + k, 2)));
   rack(s, ['S', 'O', 'I', 'U', 'N']);
   spot(s, 'end', at(6, 2), TILE, 'Right behind the M');
-  spot(s, 'alone', at(1, 0), TILE, 'A square away from the other tiles');
   await s.say('Every new word must <b>join</b> the tiles that are already there.');
-  await s.ask('You want to use your S. Where can it go?', 'end', { wrong: { alone: 'All on its own? Every word has to join onto the others.' } });
-  s.remove(['end', 'alone']);
+  await s.tap('Your S can go right behind it.', 'end');
+  s.remove('end');
   await s.move('r0', ...at(6, 2), { ms: 420, sound: 'piece' });
   await s.say('TEAMS! And now the S can start a word going down.');
   await s.move('r1', ...at(6, 3), { ms: 420, sound: 'piece' });
@@ -61,7 +60,7 @@ async function scoring(s) {
   s.note('sum', '2 + 1 + 1 + 3 = 7', 50, 47);
   button(s, 'seven', '7 points', 30, 56.5);
   button(s, 'fourteen', '14 points', 70, 56.5);
-  await s.ask('T lies on 2L, so it counts 2. The A lies on <b>2W</b>. What is TEAM worth?', 'fourteen', { wrong: { seven: 'Almost! 2W doubles the whole word.' } });
+  await s.tap('T lies on 2L, so it counts 2. The A lies on <b>2W</b>, which doubles the whole word.', 'fourteen');
   s.remove('seven');
   s.sound('good');
   s.write('7 times 2 is 14. A coloured square only counts for the tile that <b>first</b> covers it. <b>3L</b> and <b>3W</b> are worth even more.');
@@ -72,7 +71,7 @@ async function otherMoves(s) {
   rack(s, ['I', 'I', 'U', 'O', 'V', 'W', 'U']);
   button(s, 'swap', 'Swap tiles', 50, 22);
   await s.say('Only bad letters? You can swap them with the bag instead of playing.');
-  await s.ask('Swap them.', 'swap', { sound: 'piece' });
+  await s.tap('So you swap them all.', 'swap', 'piece');
   s.remove('swap');
   const names = Array.from({ length: 7 }, (_, k) => `r${k}`);
   await s.move(names, 50, 70, { ms: 420 });

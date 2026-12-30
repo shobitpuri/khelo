@@ -21,10 +21,9 @@ async function guessing(s) {
   start(s, '', 0);
   await s.say('A word is hidden. You know what kind of word it is, and how many letters it has.');
   keys(s, ['A', 'Z', 'X', 'O']);
-  const no = 'Hardly any fruit has that one. Try a letter you see everywhere.';
-  const picked = await s.ask('Guess a letter. Start with a common one.', ['kA', 'kO'], { wrong: { kZ: no, kX: no } });
-  reveal(s, picked[1]);
-  s.remove(picked);
+  await s.tap('Start with a letter you see everywhere, like A.', 'kA');
+  reveal(s, 'A');
+  s.remove('kA');
   s.write('It is in the word! You get <b>10 points</b> for each time it appears, and you go again.');
 }
 
@@ -32,7 +31,7 @@ async function missing(s) {
   start(s, 'AO', 0);
   keys(s, ['E', 'T']);
   await s.say('Not every guess is lucky.');
-  await s.ask('Try one of these.', ['kE', 'kT']);
+  await s.tap('This time you try an E.', 'kE');
   s.remove(['kE', 'kT']);
   s.add('man', drawing(1, 0), 19, 31, { w: 30 });
   s.sound('pencil');
@@ -50,7 +49,7 @@ async function solving(s) {
   await s.say('Do you know it already? Then don\u2019t guess letter by letter. <b>Solve</b> it!');
   button(s, 'mango', 'Mango', 68, 40, 26);
   button(s, 'melon', 'Melon', 68, 53, 26);
-  await s.ask('M A _ _ O. Which fruit is it?', 'mango', { wrong: { melon: 'Look at the second letter.' } });
+  await s.tap('M, A, something, something, O. That must be a mango!', 'mango');
   s.remove(['mango', 'melon']);
   reveal(s, 'N');
   reveal(s, 'G');

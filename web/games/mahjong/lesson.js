@@ -22,12 +22,10 @@ async function pairs(s) {
   const faces = [9, 20, 31, 3, 20];
   faces.forEach((face, k) => tile(s, `t${k}`, face, 14 + k * 18, 31));
   await s.say('Take away two tiles that are <b>the same</b>, until the table is empty.');
-  const wrong = Object.fromEntries([0, 2, 3].map(k => [`t${k}`, 'That one has no partner here. Find two that look the same.']));
-  const first = await s.ask('Tap one of the two that match.', ['t1', 't4'], { wrong, sound: 'piece' });
-  s.mark(first);
-  const second = first === 't1' ? 't4' : 't1';
-  await s.ask('And now its partner.', second, { wrong, sound: 'piece' });
-  await away(s, [first, second]);
+  await s.tap('These two look the same. Tap the first…', 't1', 'piece');
+  s.mark('t1');
+  await s.tap('…and then its partner.', 't4', 'piece');
+  await away(s, ['t1', 't4']);
   s.write('Gone! That is the whole idea. But not every tile can be taken\u2026');
 }
 
@@ -35,15 +33,13 @@ async function free(s) {
   const y = 32;
   [27, 5, 12, 28].forEach((face, k) => tile(s, `t${k}`, face, 27 + k * 15.2, y, { free: k === 0 || k === 3 }));
   await s.say('A tile must be <b>free</b>: its left or its right side has to be open. Dark tiles are stuck.');
-  const stuck = 'It has a neighbour on both sides, so it is stuck.';
-  await s.ask('Which tiles are free here? Tap one.', ['t0', 't3'], { wrong: { t1: stuck, t2: stuck } });
+  await s.tap('Here the two at the ends are free. The two in the middle are stuck.', 't0');
   s.mark(['t0', 't3']);
-  await s.say('Only the two at the ends.');
   s.mark(['t0', 't3'], false);
   tile(s, 'top', 33, 27 + 15.2 * 2.92, y - 3);
   s.sound('piece');
   await s.say('And one more thing: nothing may lie <b>on top</b> of it.');
-  await s.ask('Now a tile lies on the right one. Which must go first?', 'top', { wrong: { t3: 'It is covered now. Take the one on top first.', t0: 'That one is free already.' } });
+  await s.tap('Now a tile lies on the right one. That one must go first.', 'top');
   s.remove('top');
   s.write('Open side, nothing on top. So work from the outside in, and from the top down.');
 }
@@ -53,7 +49,7 @@ async function stuck(s) {
   button(s, 'hint', 'Hint', 34, 51, 24);
   button(s, 'mix', 'Mix', 66, 51, 24);
   await s.say('Sometimes nothing matches any more.');
-  await s.ask('What helps when there is no pair left?', 'mix', { wrong: { hint: 'A hint shows a pair. But here there is none.' } });
+  await s.tap('Then you <b>mix</b> them.', 'mix');
   s.remove(['hint', 'mix']);
   await s.move(['t0', 't1', 't2', 't3'], 50, 23, { ms: 300 });
   [1, 14, 1, 14].forEach((face, k) => tile(s, `t${k}`, face, 50, 23));

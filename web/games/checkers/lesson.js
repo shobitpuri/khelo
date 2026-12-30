@@ -24,9 +24,11 @@ async function step(s) {
   const holes = NEIGHBORS[MIDDLE];
   await s.say('Bring your ten marbles across the star. On your turn you move <b>one</b> of them.');
   holes.forEach((i, k) => board.hole(`h${k}`, i, `Hole ${k + 1}`));
-  const picked = await s.ask('One step, to any empty hole beside it. Tap one.', holes.map((_, k) => `h${k}`));
-  s.remove(holes.map((_, k) => `h${k}`));
-  await s.move('mine', ...board.at(holes[Number(picked[1])]), { ms: 360, sound: 'piece' });
+  const names = holes.map((_, k) => `h${k}`);
+  s.mark(names);
+  await s.tap('One step goes to any empty hole beside it.', 'h1');
+  s.remove(names);
+  await s.move('mine', ...board.at(holes[1]), { ms: 360, sound: 'piece' });
   s.write('That is a step: slow but safe. Now the fast way.');
 }
 
@@ -37,9 +39,8 @@ async function jump(s) {
   board.marble('other', BLUE, over, 'Blue marble');
   await s.say('A marble next to yours is a <b>springboard</b>. Hop over it, into the empty hole straight behind.');
   board.hole('land', to, 'The hole behind the blue marble');
-  board.hole('far', holeAt(1, 0), 'One hole further');
-  await s.ask('Where does your marble land?', 'land', { wrong: { far: 'Too far. Right behind the marble you jump over.' } });
-  s.remove(['land', 'far']);
+  await s.tap('It lands in the hole right behind blue.', 'land');
+  s.remove('land');
   await s.move('mine', ...board.at(to), { ms: 420, sound: 'piece' });
   s.write('It doesn\u2019t matter whose marble it is, and it <b>stays</b> on the board. Nothing is ever taken.');
 }
@@ -52,9 +53,8 @@ async function chain(s) {
   board.marble('o2', YELLOW, holeAt(0, 0));
   await s.say('The best part: after a jump you may <b>jump again</b>, in any direction, as long as you find someone to hop over.');
   board.hole('end', c, 'Behind the yellow marble');
-  board.hole('half', b, 'Between blue and yellow');
-  await s.ask('How far can your marble get in one turn?', 'end', { wrong: { half: 'It can get there, but from there it can jump once more.' } });
-  s.remove(['end', 'half']);
+  await s.tap('First over blue, then over yellow as well.', 'end');
+  s.remove('end');
   await s.move('mine', ...board.at(b), { ms: 420, sound: 'piece' });
   await s.move('mine', ...board.at(c), { ms: 420, sound: 'piece' });
   s.write('Two jumps in one turn. Build bridges with your marbles, and long chains take you right across. You can\u2019t mix a step and a jump.');
@@ -69,7 +69,7 @@ async function goal(s) {
   board.marble('mine', RED, start, 'Your last marble');
   await s.say('Your home is the point <b>opposite</b> your start. Nine of your marbles are there already.');
   board.hole('home', last, 'The last empty hole');
-  await s.ask('Bring in the last one.', 'home', { sound: 'piece' });
+  await s.tap('Now the last one goes in.', 'home', 'piece');
   s.remove('home');
   await s.move('mine', ...board.at(last), { ms: 420, sound: 'piece' });
   s.sound('win');

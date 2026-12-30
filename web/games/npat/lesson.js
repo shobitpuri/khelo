@@ -17,7 +17,7 @@ async function writing(s) {
   button(s, 'monkey', 'Monkey', 20, 55, 27);
   button(s, 'tiger', 'Tiger', 50, 55, 27);
   button(s, 'mango', 'Mango', 80, 55, 27);
-  await s.ask('Which animal can you write?', 'monkey', { wrong: { tiger: 'A fine animal, but it doesn\u2019t start with M.', mango: 'It starts with M, but it is no animal.' } });
+  await s.tap('Which animal? Monkey! A tiger doesn’t start with M, and a mango is no animal.', 'monkey');
   s.remove(['monkey', 'tiger', 'mango']);
   s.html('r2', slip('Animal', 'Monkey'));
   s.sound('pencil');
@@ -28,7 +28,7 @@ async function stopping(s) {
   ROWS.forEach(([label, text], k) => s.add(`r${k}`, slip(label, text || 'Monkey'), 50, 8 + k * 11, { w: 70 }));
   button(s, 'stop', 'Stop!', 50, 55, 36);
   await s.say('First with four answers? Then don\u2019t wait for the others.');
-  await s.ask('Shout it!', 'stop', { sound: 'stamp' });
+  await s.tap('You shout it!', 'stop', 'stamp');
   s.remove('stop');
   await s.stamp('Stop!', 50, 25);
   for (const n of [5, 4, 3, 2, 1]) {
@@ -45,7 +45,7 @@ async function scoring(s) {
     s.add(`a${k}`, slip('Animal', text), 57, 11 + k * 17, { w: 44, label: `${name}: ${text}` });
   });
   await s.say('Now you compare. An answer <b>nobody else</b> wrote is worth 10. The same answer as somebody else, only 5.');
-  await s.ask('Which animal is worth 10?', 'a0', { wrong: { a1: 'Chachu wrote Monkey too, so it is only 5.', a2: 'Pinky wrote Monkey too, so it is only 5.' } });
+  await s.tap('Only you wrote Mongoose, so you get 10. The two monkeys get 5 each.', 'a0');
   s.note('s0', '10', 88, 11, 'big good');
   s.note('s1', '5', 88, 28, 'big');
   s.note('s2', '5', 88, 45, 'big');

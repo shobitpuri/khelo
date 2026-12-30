@@ -15,14 +15,14 @@ function corner(s) {
   };
 }
 
-/* Shows how a piece goes, then lets the player take something with it. */
-async function lines(s, { kind, from, prey, wrongPrey, say, ask, why, taken }) {
+/* Shows how a piece goes, and what it can take. */
+async function lines(s, { kind, from, prey, other, say, show, taken }) {
   const board = corner(s);
   board.piece('mine', 'w', kind, ...from, 'Your piece');
   board.piece('prey', 'b', 'n', ...prey, 'Black knight');
-  board.piece('other', 'b', 'p', ...wrongPrey, 'Black pawn');
+  board.piece('other', 'b', 'p', ...other, 'Black pawn');
   await s.say(say);
-  await s.ask(ask, 'prey', { wrong: { other: why }, sound: 'capture' });
+  await s.tap(show, 'prey', 'capture');
   await s.move('mine', ...board.at(...prey), { ms: 480 });
   s.remove('prey');
   s.sound('capture');
@@ -30,18 +30,16 @@ async function lines(s, { kind, from, prey, wrongPrey, say, ask, why, taken }) {
 }
 
 const rook = s => lines(s, {
-  kind: 'r', from: [0, 4], prey: [0, 1], wrongPrey: [3, 1],
+  kind: 'r', from: [0, 4], prey: [0, 1], other: [3, 1],
   say: 'The <b>rook</b> goes straight: up, down and sideways, as far as it likes.',
-  ask: 'What can the rook take?',
-  why: 'That one stands at a slant. The rook only goes straight.',
+  show: 'So it can take the knight. Not the pawn, which stands at a slant.',
   taken: 'To take a piece, you move onto its square. Nobody jumps over others, except the knight.'
 });
 
 const bishop = s => lines(s, {
-  kind: 'b', from: [0, 4], prey: [3, 1], wrongPrey: [0, 1],
+  kind: 'b', from: [0, 4], prey: [3, 1], other: [0, 1],
   say: 'The <b>bishop</b> goes slanting, as far as it likes.',
-  ask: 'What can the bishop take?',
-  why: 'That is straight ahead. The bishop only goes slanting.',
+  show: 'So it can take the knight. Not the pawn, which stands straight ahead.',
   taken: 'The <b>queen</b> can do both, straight and slanting. She is your strongest piece.'
 });
 
@@ -54,7 +52,7 @@ async function knight(s) {
   board.piece('prey', 'b', 'r', 3, 1, 'Black rook');
   board.piece('other', 'b', 'p', 2, 0, 'Black pawn');
   await s.say('The <b>knight</b> moves in an L: two squares one way, then one to the side. It jumps over everyone.');
-  await s.ask('What can the knight take?', 'prey', { wrong: { other: 'Three squares ahead is no L. Think two up, one to the side.' }, sound: 'capture' });
+  await s.tap('Two up, one to the side: it takes the rook, right over the pawns.', 'prey', 'capture');
   await s.move('mine', ...board.at(2, 1), { ms: 360 });
   await s.move('mine', ...board.at(3, 1), { ms: 280 });
   s.remove('prey');
@@ -70,7 +68,7 @@ async function pawn(s) {
   await s.say('A <b>pawn</b> walks one square forward. From its first place it may go two.');
   await s.move('mine', ...board.at(1, 2), { sound: 'piece' });
   await s.say('But it takes <b>slanting</b>, one square ahead.');
-  await s.ask('What can your pawn take?', 'prey', { wrong: { ahead: 'Straight ahead a pawn is only blocked. It takes to the side.' }, sound: 'capture' });
+  await s.tap('The pawn ahead only blocks the way. The bishop to the side can be taken.', 'prey', 'capture');
   await s.move('mine', ...board.at(2, 1), { ms: 420 });
   s.remove('prey');
   s.sound('capture');
@@ -90,9 +88,8 @@ async function mate(s) {
   await s.say('Everything is about the <b>king</b>. He walks one square at a time, and may never step into danger.');
   await s.say('This rook guards the whole second row, so he can\u2019t come down.');
   s.mark('r1');
-  board.spots([[4, 0], [4, 2]]);
-  await s.ask('Where must the other rook go, so the king is attacked and can\u2019t escape?', 'to0', { wrong: { to1: 'From there it doesn\u2019t attack the king.' } });
-  s.remove('to1');
+  board.spots([[4, 0]]);
+  await s.tap('Now the other rook comes up. The king is attacked, and has nowhere to go.', 'to0');
   await s.move('r2', ...board.at(4, 0), { ms: 520, sound: 'piece' });
   await s.stamp('Checkmate!');
   s.sound('win');
@@ -108,10 +105,9 @@ async function castling(s) {
   put('rook', 'r', 7, 1);
   put('queen', 'q', 3, 1);
   spot(s, 'far', at(6, 1), 10.8, 'Two squares to the side');
-  spot(s, 'near', at(5, 1), 10.8, 'One square to the side');
   await s.say('One special move keeps your king safe: <b>castling</b>. King and rook move together.');
-  await s.ask('Move the king <b>two</b> squares towards the rook.', 'far', { wrong: { near: 'One square is a normal step. Castling takes two.' } });
-  s.remove(['near', 'far']);
+  await s.tap('The king moves <b>two</b> squares towards the rook.', 'far');
+  s.remove('far');
   await s.both(s.move('king', ...at(6, 1), { ms: 600 }), s.move('rook', ...at(5, 1), { ms: 600, sound: 'piece' }));
   s.write('The rook hops over to his other side. It only works if both haven\u2019t moved yet, nothing stands between them, and no enemy attacks the king on his way.');
 }

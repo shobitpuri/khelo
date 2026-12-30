@@ -23,9 +23,9 @@ function board(s, cells = '.........') {
 async function winning(s) {
   const { write, offer, clear } = board(s, 'xo..x.o..');
   await s.say('Take turns writing <b>X</b> and <b>O</b>. Three of yours in a row wins: across, down or slanting.');
-  offer([2, 5, 8]);
-  await s.ask('You are X. Where do you win?', 's8', { wrong: { s2: 'That makes no row of three. Look along the slant.', s5: 'Only two in that row. Look along the slant.' } });
-  clear([2, 5, 8]);
+  offer([8]);
+  await s.tap('You are X. This corner gives you three in a row.', 's8');
+  clear([8]);
   write(8, 'x');
   await s.wait(500);
   s.mark(['m0', 'm4', 'm8']);
@@ -36,9 +36,9 @@ async function winning(s) {
 async function blocking(s) {
   const { write, offer, clear } = board(s, 'oo..x...x');
   await s.say('If you can\u2019t win yet, stop the other one.');
-  offer([2, 3, 7]);
-  await s.ask('Where must you go?', 's2', { wrong: { s3: 'Then O fills the top row and wins.', s7: 'Then O fills the top row and wins.' } });
-  clear([2, 3, 7]);
+  offer([2]);
+  await s.tap('O has two in the top row. Go in between!', 's2');
+  clear([2]);
   write(2, 'x');
   await s.wait(500);
   s.write('Well saved. And look: now you have two rows of your own waiting. A full board without a row is a <b>draw</b>.');
@@ -48,10 +48,10 @@ async function infinite(s) {
   const { write, offer, clear } = board(s, 'x.o.xo.x.');
   await s.say('Under Game options there is <b>Infinite</b>: you only ever have three marks.');
   s.dim('m0');
-  offer([1, 3, 6]);
-  const picked = Number((await s.ask('Your oldest X is fading. Write your next one anywhere.', ['s1', 's3', 's6']))[1]);
-  clear([1, 3, 6]);
-  write(picked, 'x');
+  offer([6]);
+  await s.tap('Your oldest X is fading. Now you write a fourth one.', 's6');
+  clear([6]);
+  write(6, 'x');
   await s.wait(350);
   s.remove('m0');
   s.sound('pencil');

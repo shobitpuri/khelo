@@ -16,7 +16,7 @@ async function targets(s) {
     s.sound('tick');
     await s.wait(380);
   }
-  await s.ask('2, 3 and 5: that is the name of the game. Who has the hardest job this time?', 'you', { wrong: { pinky: 'Pinky only needs 3.', chachu: 'Chachu dealt the cards, so he only needs 2.' } });
+  await s.tap('2, 3 and 5: that is the name of the game. This time you have the hardest job.', 'you');
   s.write('You need 5. The dealer needs 2, and the third player 3. The jobs move on with every deal.');
 }
 
@@ -26,12 +26,11 @@ async function trump(s) {
   button(s, 'H', '\u2665 Hearts', 20, 13, 27);
   button(s, 'C', '\u2663 Clubs', 50, 13, 27);
   button(s, 'D', '\u2666 Diamonds', 80, 13, 29);
-  const no = 'You only have one card of that suit.';
-  await s.ask('Which suit is best for you?', 'H', { wrong: { C: no, D: no } });
+  await s.tap('You have three hearts, two of them high. So hearts are best.', 'H');
   s.remove(['C', 'D']);
   await s.both(s.move('H', 50, 13, { scale: 1.2 }), s.wait(200));
   s.mark(['H1', 'H13', 'H9']);
-  s.write('Three hearts, two of them high. Now hearts are trump, and you play the first card.');
+  s.write('Now hearts are trump, and you play the first card.');
 }
 
 async function tricks(s) {
@@ -42,7 +41,7 @@ async function tricks(s) {
   s.note('trump', 'Trump \u2665', 86, 8, 'gold');
   hand(s, ['D1', 'H8', 'S9'], { y: 48 });
   await s.say('Pinky plays a club. If you have a club you must play it. You have <b>none</b>, so you may play anything.');
-  await s.ask('Which card beats the King of clubs?', 'H8', { wrong: { D1: 'An Ace of another suit wins nothing. Only a trump helps now.', S9: 'Not the suit that was led, and no trump. That can\u2019t win.' }, sound: 'card' });
+  await s.tap('The 8 of hearts is a trump. It beats even the King of clubs.', 'H8', 'card');
   await s.move('H8', 78, 22, { turn: 5, sound: 'card' });
   s.sound('good');
   await s.stamp('Your trick!', 54, 30);
@@ -55,7 +54,7 @@ async function debts(s) {
   s.note('b', 'needed 3, won 2', 20, 20, 'bad small');
   s.note('c', 'needed 2, won 2', 80, 20, 'small');
   await s.say('The sweet part comes in the next deal. You won one <b>more</b> than you needed. Pinky fell one <b>short</b>.');
-  await s.ask('From whom do you take a card?', 'pinky', { wrong: { chachu: 'Chachu won exactly what he needed.' } });
+  await s.tap('So you take a card from Pinky.', 'pinky');
   s.card('debt', '', 20, 20, { w: 13 });
   s.remove(['b', 'a']);
   await s.move('debt', 50, 38, { ms: 700, sound: 'card' });

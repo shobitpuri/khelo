@@ -16,13 +16,13 @@ async function chaining(s) {
   button(s, 'agra', 'Agra', 18, 53, 24);
   button(s, 'india', 'India', 50, 53, 24);
   button(s, 'dubai', 'Dubai', 82, 53, 24);
-  await s.ask('Delhi ends with an I. What can you say?', 'india', { wrong: { agra: 'Agra starts with an A. We need an I.', dubai: 'Dubai ends with an I, but it has to <b>start</b> with one.' } });
+  await s.tap('Delhi ends with an I. So the next place must start with an <b>I</b>: India.', 'india');
   s.remove(['agra', 'india', 'dubai']);
   person(s, 'b', 'You', RED, 50, 7);
   place(s, 'p2', lastLetter('India'), RED, 50, 17);
   next(s, 'A');
   s.sound('good');
-  s.write('India! It ends with an A, so the next player needs an A. Countries, Indian states and cities, and big cities of the world all count.');
+  s.write('India ends with an A, so the next player needs an A. Countries, Indian states and cities, and big cities of the world all count.');
 }
 
 async function noRepeats(s) {
@@ -32,8 +32,7 @@ async function noRepeats(s) {
   button(s, 'agra', 'Agra', 18, 53, 24);
   button(s, 'assam', 'Assam', 50, 53, 24);
   button(s, 'ankara', 'Ankara', 82, 53, 24);
-  const no = 'Somebody said that already. Look at the top.';
-  await s.ask('You need an A. Which one is still free?', 'assam', { wrong: { agra: no, ankara: no } });
+  await s.tap('You need an A. Agra and Ankara were said already, but Assam is still free.', 'assam');
   s.remove(['agra', 'assam', 'ankara']);
   next(s, 'M');
   s.sound('good');
@@ -48,7 +47,7 @@ async function lives(s) {
   await s.say('You only have a little time. The match burns down\u2026');
   button(s, 'give', 'Give up', 84, 32, 24);
   await s.wait(900);
-  await s.ask('A place with an X? Nothing comes to mind? Then give up.', 'give', { sound: 'bad' });
+  await s.tap('A place with an X? If nothing comes to mind, you can give up.', 'give', 'bad');
   s.remove(['give', 'match']);
   s.note('hearts', '\u2764\ufe0f\u2764\ufe0f', 50, 18, 'plain');
   s.write('Giving up or running out of time costs you a <b>life</b>. No lives left and you are out. The last one still in wins.');

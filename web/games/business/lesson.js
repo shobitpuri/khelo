@@ -4,7 +4,6 @@ import { deedHtml } from './deed.js';
 import { houseArt, placeArt } from './places.js';
 
 const me = { name: 'You', color: RED };
-const nameOf = i => SQUARES[i].name;
 
 /* A few squares of the board, in a row. */
 function street(s, squares, y = 17, w = 18.6) {
@@ -31,7 +30,7 @@ async function buying(s) {
   deed(s, 3);
   button(s, 'buy', `Buy for ${fmt(1200)}`, 80, 40, 34);
   button(s, 'leave', 'Don\u2019t buy', 80, 53, 34);
-  await s.ask('You land on Ranchi, and nobody owns it. Buy it!', 'buy', { wrong: { leave: 'Then it goes to an <b>auction</b> and somebody else may get it cheap. Try buying it.' }, sound: 'stamp' });
+  await s.tap('You land on Ranchi, and nobody owns it. So you buy it.', 'buy', 'stamp');
   s.remove(['buy', 'leave']);
   deed(s, 3, { owner: me });
   await s.stamp('Sold!', 76, 44);
@@ -46,7 +45,7 @@ async function rent(s) {
   token(s, 'rival', BLUE, at[1][0], 17, 7);
   await s.say('Now the good part. Chachu rolls, and lands on <b>your</b> city.');
   await s.hop('rival', [at[2], at[3]]);
-  await s.ask('Who gets the rent?', 'you', { wrong: { them: 'Chachu is the guest here, so Chachu pays.' } });
+  await s.tap('Chachu is your guest, so he pays you rent.', 'you');
   s.note('money', fmt(120), 69, 54, 'gold over');
   await s.move('money', 69, 40, { ms: 700, sound: 'chip' });
   s.remove('money');
@@ -61,11 +60,11 @@ async function sets(s) {
   s.note('n3', '?', 50, 37, 'small');
   s.note('n10', '?', 76, 37, 'small');
   await s.say('Cities come in colours. Own <b>every city of one colour</b>, and its rent doubles.');
-  await s.ask(`You own ${nameOf(1)}. Which city completes the brown set?`, 'sq3', { wrong: { sq10: 'Lucknow is pink. Look at the stripe on top.' } });
+  await s.tap('You own Patna. With Ranchi too, you have the whole brown set.', 'sq3');
   s.note('n3', 'Yours', 50, 37, 'good small');
   await s.stamp('Rent \u00d7 2', 50, 46);
   button(s, 'build', 'Build a house', 37, 51);
-  await s.ask('With a full set you can also build. Try it.', 'build', { sound: 'stamp' });
+  await s.tap('With a full set you can also build.', 'build', 'stamp');
   s.remove(['build', 'n1', 'n3', 'n10']);
   s.add('h1', houseArt(), 24, 38, { w: 9 });
   s.add('h3', houseArt(), 50, 38, { w: 9 });
@@ -87,8 +86,8 @@ async function winning(s) {
   button(s, 'trade', 'Trade', 24, 46);
   button(s, 'mortgage', 'Mortgage', 50, 46);
   button(s, 'cry', 'Cry', 76, 46);
-  await s.ask('Short of money? What can you do?', ['trade', 'mortgage'], { wrong: { cry: 'Understandable, but the bank doesn\u2019t care.' } });
-  s.write('You can <b>trade</b> with others or <b>mortgage</b> a city: the bank lends you half its price. Can\u2019t pay at all? You are out. The <b>last one left</b> wins.');
+  await s.tap('Short of money? Trade with the others, or mortgage a city.', 'mortgage');
+  s.write('For a <b>mortgage</b> the bank lends you half the city\u2019s price. Can\u2019t pay at all? You are out. The <b>last one left</b> wins.');
 }
 
 export const scenes = [buying, rent, sets, winning];

@@ -6,7 +6,6 @@ import { fromAbove, inHand, liftedPose, openedPose, shutPose } from './poses.js'
 
 const TOY = [40, 31];
 const PINCH_MS = 560;
-const CORNER = { red: [1, 1], green: [-1, 1], blue: [-1, -1], yellow: [1, -1] };
 
 /* The folded paper itself, the same as in the game. */
 function paper(s, pose) {
@@ -43,25 +42,22 @@ const place = (s, name, [x, y], size, label) => spot(s, name, [TOY[0] + x, TOY[1
 async function colour(s) {
   const model = paper(s, { ...shutPose(), ...inHand });
   await s.say('Tippy tippy top, what colour do you want? The folded paper from school.');
-  Object.entries(CORNER).forEach(([name, [x, y]]) => place(s, name, [x * 11, y * 11], 19, name));
-  const picked = await s.ask('Tap a colour.', Object.keys(CORNER));
-  s.remove(Object.keys(CORNER));
-  const letters = [...picked.toUpperCase()];
+  place(s, 'red', [11, 11], 19, 'Red');
+  await s.tap('You pick a colour: red.', 'red');
+  s.remove('red');
+  const letters = [...'RED'];
   await count(s, model, letters, 2);
   s.write(`${letters.join(', ')}: the paper opens and shuts <b>${letters.length} times</b>, once for every letter.`);
 }
 
-const SEEN = { 2: [10, 6], 3: [-10, 6], 6: [-10, -6], 7: [10, -6] };
-
 async function number(s) {
   const model = paper(s, { ...openedPose(1), ...fromAbove });
   await s.say('Now you see four numbers inside.');
-  Object.entries(SEEN).forEach(([n, spotAt]) => place(s, `n${n}`, spotAt, 15, `Number ${n}`));
-  const names = Object.keys(SEEN).map(n => `n${n}`);
-  const picked = Number((await s.ask('Pick one of them.', names))[1]);
-  s.remove(names);
-  await count(s, model, Array.from({ length: picked }, (_, k) => String(k + 1)), 1);
-  s.write(`It opens and shuts <b>${picked} times</b>, and other numbers may show up.`);
+  place(s, 'n3', [-10, 6], 15, 'Number 3');
+  await s.tap('You pick one of them: 3.', 'n3');
+  s.remove('n3');
+  await count(s, model, ['1', '2', '3'], 1);
+  s.write('It opens and shuts <b>3 times</b>, and other numbers may show up.');
 }
 
 const FLAP = 5;
@@ -69,8 +65,8 @@ const FLAP = 5;
 async function fortune(s) {
   const model = paper(s, { ...openedPose(2), ...fromAbove });
   await s.say('Pick a number once more. This time its <b>flap</b> is lifted.');
-  place(s, 'flap', [0, 0], 30, 'The middle of the paper');
-  await s.ask('Tap the paper.', 'flap');
+  place(s, 'flap', [-7, -7], 15, 'Number 5');
+  await s.tap('You pick the 5.', 'flap');
   s.remove('flap');
   model.to(liftedPose(FLAP));
   s.sound('open');

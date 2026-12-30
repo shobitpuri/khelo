@@ -1,31 +1,36 @@
 import { cardHtml } from './cards.js';
 import { stdFace } from './deck.js';
 import { createDie } from './die.js';
-import { shake } from './pieces.js';
 import { createSounds } from './sounds.js';
 import { REDUCED, esc } from './util.js';
 
 const MOVE_MS = 620;
 const HOP_MS = 260;
-const LETTER_MS = 26;
-const NUDGE_MS = 4500;
+/* As fast as subtitles in a film. */
+const LETTER_MS = 55;
+const BEAT_MS = 100;
+const FINGER = '<span aria-hidden="true">\u{1F446}</span>';
 const OVER = Symbol('this scene is over');
 
 const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+const PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4.4" height="14" rx="1.4"/><rect x="13.600" y="5" width="4.4" height="14" rx="1.4"/></svg>';
+const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.500v13a1 1 0 0 0 1.500.900l10.500-6.500a1 1 0 0 0 0-1.800L9.500 4.600A1 1 0 0 0 8 5.500Z"/></svg>';
 const AGAIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5"/></svg>';
 
 const listOf = names => (Array.isArray(names) ? names : [names]);
 
 /* The stage of one scene: 100 wide, 62 high. Everything on it has a name. */
-function createStage(box, caption, sounds) {
+function createStage(box, caption, sounds, running) {
   const pieces = new Map();
   let over = false;
-  let stopAsking = () => {};
 
-  function wait(ms) {
-    return new Promise((resolve, reject) => {
-      setTimeout(() => (over ? reject(OVER) : resolve()), ms);
-    });
+  /* In short beats, so a pause holds at once. */
+  async function wait(ms) {
+    for (let left = ms; left > 0; left -= BEAT_MS) {
+      await new Promise(resolve => { setTimeout(resolve, Math.min(left, BEAT_MS)); });
+      await running();
+      if (over) throw OVER;
+    }
   }
 
   function place({ el, x, y, turn, scale }) {
@@ -66,7 +71,7 @@ function createStage(box, caption, sounds) {
       piece.moves = (piece.moves || 0) + 1;
       Object.assign(piece, { x, y, turn: turn ?? piece.turn, scale: scale ?? piece.scale });
       piece.el.style.transitionDuration = REDUCED ? '1ms' : `${ms}ms`;
-      piece.el.style.zIndex = 5;
+      if (piece !== pieces.get('finger')) piece.el.style.zIndex = 5;
       place(piece);
     }
     const counts = moving.map(({ moves }) => moves);
@@ -120,9 +125,10 @@ function createStage(box, caption, sounds) {
 
   /* ---------- words ---------- */
 
-  function write(text, asking) {
+  const readingTime = () => 700 + caption.textContent.length * LETTER_MS;
+
+  function write(text) {
     caption.innerHTML = `<span>${text}</span>`;
-    caption.classList.toggle('l-asking', !!asking);
   }
 
   const face = (value, name = 'die') => dice[name].show(value);
@@ -130,7 +136,7 @@ function createStage(box, caption, sounds) {
   /* Gives people time to read before anything moves. */
   async function say(text) {
     write(text);
-    await wait(500 + text.replace(/<[^>]+>/g, '').length * LETTER_MS);
+    await wait(readingTime());
   }
 
   function note(name, text, x, y, cls = '') {
@@ -147,57 +153,21 @@ function createStage(box, caption, sounds) {
   const mark = (names, on = true) => listOf(names).forEach(name => el(name).classList.toggle('l-lit', on));
   const dim = (names, on = true) => listOf(names).forEach(name => el(name).classList.toggle('l-faded', on));
 
-  /* ---------- the player's turn ---------- */
+  /* ---------- the finger ---------- */
 
-  /* Waits for a tap on the right thing. A wrong tap says why. */
-  function ask(text, right, { wrong = {}, sound = 'tick' } = {}) {
-    const good = listOf(right);
-    const names = [...new Set([...good, ...Object.keys(wrong)])];
-    write(text, true);
-    return new Promise((resolve, reject) => {
-      const show = () => good.forEach(name => el(name).classList.add('l-here'));
-      const nudge = setTimeout(show, names.length > good.length ? NUDGE_MS : 0);
-      const finish = () => {
-        clearTimeout(nudge);
-        stopAsking = () => {};
-        for (const name of names) {
-          const target = pieces.get(name)?.el;
-          if (!target) continue;
-          target.classList.remove('l-can', 'l-here');
-          target.onclick = target.onkeydown = null;
-          ['role', 'tabindex', 'aria-label'].forEach(attribute => target.removeAttribute(attribute));
-        }
-      };
-      const tapped = name => {
-        if (!good.includes(name)) {
-          shake(el(name));
-          write(wrong[name], true);
-          show();
-          return;
-        }
-        finish();
-        sounds.play(sound, 0.7);
-        resolve(name);
-      };
-      stopAsking = () => {
-        finish();
-        reject(OVER);
-      };
-      for (const name of names) {
-        const target = el(name);
-        target.classList.add('l-can');
-        target.setAttribute('role', 'button');
-        target.setAttribute('tabindex', '0');
-        target.setAttribute('aria-label', target.dataset.label || target.textContent.trim() || name);
-        target.dataset.right = good.includes(name) ? 'yes' : '';
-        target.onclick = () => tapped(name);
-        target.onkeydown = event => {
-          if (event.key !== 'Enter' && event.key !== ' ') return;
-          event.preventDefault();
-          tapped(name);
-        };
-      }
-    });
+  /* Shows what a player would tap, once the words are read. */
+  async function tap(text, name, sound = 'tick') {
+    const { x, y } = pieces.get(name);
+    write(text);
+    if (!pieces.has('finger')) add('finger', FINGER, 88, 74, { cls: 'finger' });
+    el(name).classList.add('l-here');
+    await wait(readingTime());
+    await move('finger', x + 1, y + 6, { ms: 520 });
+    el('finger').firstElementChild.animate({ scale: ['1', '.8', '1'] }, { duration: 260, easing: 'ease-out' });
+    sounds.play(sound, 0.7);
+    await wait(240);
+    el(name).classList.remove('l-here');
+    remove('finger');
   }
 
   const cleanups = [];
@@ -206,12 +176,11 @@ function createStage(box, caption, sounds) {
     if (over) return;
     over = true;
     cleanups.forEach(clean => clean());
-    stopAsking();
     Object.values(dice).forEach(each => each.stop());
   }
 
   return {
-    add, remove, el, move, hop, card, flip, die, face, roll, write, say, note, stamp, mark, dim, ask, wait, stop, box,
+    add, remove, el, move, hop, card, flip, die, face, roll, write, say, note, stamp, mark, dim, tap, wait, stop, box, readingTime,
     atEnd: clean => cleanups.push(clean),
     html: (name, html) => { el(name).innerHTML = html; },
     sound: (name, volume = 0.7) => sounds.play(name, volume),
@@ -226,7 +195,8 @@ export function createLesson({ css, scenes, colour, quiet, onDone }) {
   const sounds = createSounds(() => !quiet);
   let at = 0;
   let stage = null;
-  let ready = false;
+  let paused = false;
+  let goOn = () => {};
 
   host.className = 'lesson';
   root.innerHTML = `<style>${css}</style>
@@ -235,14 +205,32 @@ export function createLesson({ css, scenes, colour, quiet, onDone }) {
       <p class="l-caption" aria-live="polite"></p>
       <nav class="lnav">
         <button class="lback" type="button" aria-label="Back">${BACK}</button>
-        <button class="lagain" type="button" aria-label="Show it again" disabled>${AGAIN}</button>
+        <button class="lpause" type="button"></button>
         <span class="ldots">${scenes.map((_, k) => `<button type="button" data-k="${k}" aria-label="Part ${k + 1} of ${scenes.length}"><i></i></button>`).join('')}</span>
         <button class="lnext" type="button"></button>
       </nav>
     </div>`;
   const find = selector => root.querySelector(selector);
   const next = find('.lnext');
+  const pause = find('.lpause');
 
+  /* Resolves at once, or when somebody taps play. */
+  const running = () => (paused ? new Promise(resolve => { goOn = resolve; }) : null);
+
+  function drawPause(state) {
+    const [icon, name] = { play: [PAUSE, 'Pause'], pause: [PLAY, 'Play'], end: [AGAIN, 'Show it again'] }[state];
+    pause.innerHTML = icon;
+    pause.setAttribute('aria-label', name);
+    host.dataset.state = state;
+  }
+
+  function setPaused(next) {
+    paused = next;
+    drawPause(paused ? 'pause' : 'play');
+    if (!paused) goOn();
+  }
+
+  /* Plays one part, and then the next by itself. */
   async function show(k) {
     stop();
     at = k;
@@ -250,35 +238,39 @@ export function createLesson({ css, scenes, colour, quiet, onDone }) {
     const box = document.createElement('div');
     box.className = 'l-stage';
     find('.l-stage').replaceWith(box);
-    find('.lagain').disabled = true;
     find('.lback').disabled = k === 0;
     next.textContent = last ? 'Got it' : 'Next';
     next.classList.remove('done');
     root.querySelectorAll('.ldots button').forEach((dot, i) => dot.setAttribute('aria-current', i === k ? 'step' : 'false'));
     host.dataset.scene = k;
     host.dataset.done = '';
-    const mine = createStage(box, find('.l-caption'), sounds);
+    setPaused(false);
+    const mine = createStage(box, find('.l-caption'), sounds, running);
     stage = mine;
     try {
       await scenes[k](mine);
+      host.dataset.done = 'yes';
+      await mine.wait(mine.readingTime());
     } catch (error) {
       if (error !== OVER) throw error;
       return;
     }
-    if (stage !== mine) return;
-    find('.lagain').disabled = false;
-    next.classList.add('done');
-    host.dataset.done = 'yes';
+    if (!last) show(k + 1);
+    else {
+      next.classList.add('done');
+      drawPause('end');
+    }
   }
 
   function stop() {
     if (stage) stage.stop();
     stage = null;
+    paused = false;
+    goOn();
   }
 
   function start() {
     if (stage) return;
-    ready = true;
     show(0);
     next.focus({ preventScroll: true });
   }
@@ -288,10 +280,13 @@ export function createLesson({ css, scenes, colour, quiet, onDone }) {
     else onDone();
   });
   find('.lback').addEventListener('click', () => show(at - 1));
-  find('.lagain').addEventListener('click', () => show(at));
+  pause.addEventListener('click', () => {
+    if (host.dataset.state === 'end') show(0);
+    else setPaused(!paused);
+  });
   find('.ldots').addEventListener('click', event => {
     const dot = event.target.closest('[data-k]');
     if (dot) show(Number(dot.dataset.k));
   });
-  return { el: host, start, stop, show, started: () => ready };
+  return { el: host, start, stop };
 }

@@ -24,7 +24,7 @@ function open(s, k, role) {
 async function chits(s) {
   deal(s);
   await s.say('Four folded chits: Raja, Mantri, Chor and Sipahi. The king, his minister, the thief and the soldier.');
-  await s.ask('Everyone takes one in secret. Open yours.', 'c0', { sound: 'card' });
+  await s.tap('Everyone takes one in secret. You open yours.', 'c0', 'card');
   open(s, 0, MANTRI);
   await s.say('You are the <b>Mantri</b>, worth 800 points. Now the Raja shows up:');
   open(s, 1, RAJA);
@@ -34,13 +34,12 @@ async function chits(s) {
 async function finding(s) {
   deal(s, { 0: MANTRI, 1: RAJA });
   await s.say('Bittu and Pinky hold the last two chits. One is the <b>Chor</b>, the thief. The other is the Sipahi.');
-  const picked = await s.ask('Look them in the eye. Who is the Chor?', ['c2', 'c3']);
-  const [chor, sipahi] = picked === 'c2' ? [2, 3] : [3, 2];
+  await s.tap('Who looks guilty? You pick Bittu.', 'c2');
   await s.wait(300);
-  open(s, chor, CHOR);
+  open(s, 2, CHOR);
   s.sound('good');
-  await s.stamp('Caught!', ...spotOf(chor));
-  open(s, sipahi, SIPAHI);
+  await s.stamp('Caught!', ...spotOf(2));
+  open(s, 3, SIPAHI);
   s.write('Got the thief! You keep your 800, the Sipahi gets 500 and the Chor nothing.');
 }
 
@@ -55,9 +54,9 @@ async function mistakes(s) {
   await s.say('Oh no, that was the Sipahi!');
   open(s, 2, CHOR);
   s.note('m', '800', ...spotOf(0), 'gold over');
-  await s.ask('Who gets your 800 points now?', 'c2', { wrong: { c1: 'The Raja always has 1000 and wants nothing more.', c3: 'The Sipahi always gets 500.' } });
+  await s.tap('Now the Chor gets your 800 points.', 'c2');
   await s.move('m', ...spotOf(2), { ms: 700, sound: 'chip' });
-  s.write('The Chor does, and you get nothing. So if you are the Chor, look innocent! The highest total after the last round wins.');
+  s.write('And you get nothing. So if you are the Chor, look innocent! The highest total after the last round wins.');
 }
 
 export const scenes = [chits, finding, mistakes];

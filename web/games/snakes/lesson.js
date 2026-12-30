@@ -29,10 +29,10 @@ async function startWithSix(s) {
   board.start([88.5, 52]);
   s.die(88.5, 27);
   await s.say('Be first to reach <b>100</b>. You wait beside the board until you roll a <b>6</b>.');
-  await s.ask('Tap the die.', 'die');
+  await s.tap('You roll the die.', 'die');
   await s.roll(6);
   await s.say('A 6! That lets you in, and you <b>roll again</b> to move.');
-  await s.ask('Roll again.', 'die');
+  await s.tap('You roll again.', 'die');
   await s.roll(3);
   await s.move('mine', ...board.at(1), { ms: 420, sound: 'piece' });
   await board.walk(1, 2);
@@ -44,7 +44,7 @@ async function ladder(s) {
   board.start(board.at(3));
   await s.say('Stop at the foot of a <b>ladder</b> and you climb it.');
   await choices(s, [1, 2, 5]);
-  await s.ask('You stand on 3. Which roll takes you to a ladder?', 'd1', { wrong: { d2: 'That is square 5. No ladder starts there.', d5: 'That is square 8. The next ladder starts on 9.' } });
+  await s.tap('You stand on 3. A <b>1</b> takes you to the ladder on 4.', 'd1');
   await board.walk(3, 1);
   s.sound('good');
   await s.move('mine', ...board.at(14), { ms: 700 });
@@ -56,7 +56,7 @@ async function snake(s) {
   board.start(board.at(12));
   await s.say('A <b>snake</b> works the other way: stop on its head and you slide down to its tail.');
   await choices(s, [2, 4, 6]);
-  await s.ask('You stand on 12. Which roll must you fear?', 'd4', { wrong: { d2: '14 is a safe square. Look for a snake\u2019s head.', d6: '18 is safe: you walk right past the snake.' } });
+  await s.tap('You stand on 12. A <b>4</b> would be bad: a snake waits on 16.', 'd4');
   await board.walk(12, 4);
   s.sound('bad');
   const path = SNAKE_PATHS[16].filter((_, i) => i % 6 === 0);
@@ -69,7 +69,7 @@ async function finish(s) {
   board.start(board.at(96));
   await s.say('To win you must land <b>exactly</b> on 100. If you roll too much, you stay where you are.');
   await choices(s, [2, 4, 5]);
-  await s.ask('You stand on 96. Which roll wins?', 'd4', { wrong: { d2: '98 is a snake\u2019s head. Down you would go!', d5: 'One too many. You would have to wait.' } });
+  await s.tap('You stand on 96, so you need a <b>4</b>. A 2 ends on a snake, and a 5 is too much.', 'd4');
   await board.walk(96, 4);
   s.sound('win');
   s.write('You win! Along the way every <b>6</b> gives you another roll, but a third 6 in a row doesn\u2019t count.');

@@ -174,11 +174,11 @@ The look is Indian matchbox labels; the design is `docs/superpowers/specs/2026-1
 
 ### Lessons
 
-The ? teaches a game by playing it: `docs/superpowers/specs/2026-12-30-lessons-design.md`. `games/<id>/lesson.js` exports `scenes`, 3 to 6 async functions that get a stage `s`, 100 wide and 62 high on every screen (`shared/lesson.js`).
+The ? shows a game as a short film that plays by itself, with nothing to tap: `docs/superpowers/specs/2026-12-30-lessons-design.md`. `games/<id>/lesson.js` exports `scenes`, 3 to 6 async functions that get a stage `s`, 100 wide and 62 high on every screen (`shared/lesson.js`).
 
-- `await s.say(text)`, then show it (`s.add`, `s.card`, `s.move`, `s.hop`, `s.roll`), then `await s.ask(text, right, { wrong: { name: why } })`: the player taps. End with `s.write(text)`. Pieces that several games use are in `shared/lessonparts.js`.
+- `await s.say(text)`, then show it (`s.add`, `s.card`, `s.move`, `s.hop`, `s.roll`), then `await s.tap(text, name)`: a finger taps that piece while the words say why. End with `s.write(text)`. Never make the viewer answer or tap. Pieces that several games use are in `shared/lessonparts.js`.
 - Draw with the game's own art: put drawings in a file of their own (`ludo/art.js`), so the game and the lesson share them.
-- When a rule changes, change the lesson too, and `tests/rules/lessons.mjs`. `python3 tests/ui/lessons.py [game]` plays every scene, wrong taps included, and measures it at 8 sizes.
+- When a rule changes, change the lesson too, and `tests/rules/lessons.mjs`. `python3 tests/ui/lessons.py [game]` watches a lesson to the end and measures it at 8 sizes.
 
 ### Themes and fonts
 

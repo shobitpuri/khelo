@@ -23,14 +23,14 @@ function board(s, queens = []) {
 
 async function oneEach(s) {
   const { queen, offer, clear } = board(s);
-  const choices = [[0, 0], [2, 1], [1, 4]];
+  const choices = [[0, 0]];
   await s.say('Put one queen in every <b>row</b>, every <b>column</b> and every <b>colour</b>. Five of each here, so five queens.');
   offer(choices);
-  await s.ask('One queen is certain already. Which colour has only one square?', 's00', { wrong: { s21: 'This colour has eight squares. You can\u2019t know yet.', s14: 'This colour has eight squares. You can\u2019t know yet.' } });
+  await s.tap('This corner is the only square of its colour. So a queen must stand here.', 's00');
   clear(choices);
   queen([0, 0]);
   await s.wait(300);
-  s.write('That colour needs a queen, and there is only one place for her. So she must stand there.');
+  s.write('So look at the small colours first. They leave the queen the least choice.');
 }
 
 async function noTouching(s) {
@@ -42,10 +42,10 @@ async function noTouching(s) {
     s.sound('tick');
     await s.wait(170);
   }
-  const choices = [[1, 1], [3, 2]];
+  const choices = [[1, 1]];
   await s.say('And two queens may <b>never touch</b>, not even at a corner.');
   offer(choices);
-  await s.ask('Which square is forbidden too?', 's11', { wrong: { s32: 'She is far away from there. Look right beside the queen.' } });
+  await s.tap('So this square beside her is forbidden too.', 's11');
   clear(choices);
   cross([1, 1]);
   s.write('In the game you tap once for a <b>cross</b>, and again for a queen. Slide your finger to cross out many.');
@@ -53,10 +53,10 @@ async function noTouching(s) {
 
 async function finishing(s) {
   const { queen, offer, clear } = board(s, [[0, 0], [2, 1], [4, 2], [1, 3]]);
-  const choices = [[3, 4], [4, 4], [2, 4]];
+  const choices = [[3, 4]];
   await s.say('Four queens stand. The last row is still empty.');
   offer(choices);
-  await s.ask('Where does the last one go?', 's34', { wrong: { s44: 'There is a queen in that column already.', s24: 'There is a queen in that column already.' } });
+  await s.tap('In the last row only this column is still free.', 's34');
   clear(choices);
   queen([3, 4]);
   await s.wait(300);

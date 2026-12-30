@@ -25,14 +25,14 @@ async function comingOut(s) {
   const board = closeUp(s, [0, 0.5]);
   YARD.red.forEach((spot, i) => board.place(`t${i}`, RED, board.at(spot), `Token ${i + 1}`));
   await s.say('Bring your four tokens round the board and home. They start in the yard, and only a <b>6</b> lets one out.');
-  await s.ask('Tap the die.', 'die');
+  await s.tap('You roll the die.', 'die');
   await s.roll(6);
-  const name = await s.ask('A 6! Pick a token to bring out.', ['t0', 't1', 't2', 't3']);
-  await s.move(name, ...board.red(0), { sound: 'piece' });
+  await s.tap('A 6! Now a token may come out.', 't0');
+  await s.move('t0', ...board.red(0), { sound: 'piece' });
   await s.say('Out it comes, onto your coloured star. And a 6 gives you <b>another roll</b>.');
-  await s.ask('Roll again.', 'die');
+  await s.tap('You roll again.', 'die');
   await s.roll(4);
-  await board.walk(name, 0, 4);
+  await board.walk('t0', 0, 4);
   s.write('Four squares, clockwise. One lap round, then home.');
 }
 
@@ -43,7 +43,7 @@ async function cutting(s) {
   board.place('rival', BLUE, board.red(4), 'Blue token');
   await s.say('Land exactly on a rival and you <b>cut</b> it.');
   await s.roll(3);
-  await s.ask('You rolled a 3. Which of your tokens can cut blue?', 'near', { wrong: { far: 'That one is already past blue. Count three squares from the other one.' } });
+  await s.tap('You rolled a 3, and blue is exactly three squares ahead.', 'near');
   await board.walk('near', 1, 3);
   s.sound('capture');
   await s.both(s.stamp('Cut!', 34, 20), s.move('rival', 40, 74, { ms: 800, turn: 360 }));
@@ -56,7 +56,7 @@ async function safeSquares(s) {
   board.place('safe', GREEN, board.red(8), 'Green token on a star');
   board.place('open', BLUE, board.red(9), 'Blue token on a plain square');
   await s.say('Stars and coloured start squares are <b>safe</b>. Nobody can be cut there.');
-  await s.ask('Which rival could you cut?', 'open', { wrong: { safe: 'Green sits on a star, so it is safe.' } });
+  await s.tap('Green sits on a star, so it is safe. Blue doesn’t, and a 5 takes you there.', 'open');
   await s.roll(5);
   await board.walk('mine', 4, 5);
   s.sound('capture');
@@ -73,7 +73,7 @@ async function home(s) {
     s.face(value, `d${value}`);
   });
   await s.say('After one lap you turn into your own coloured lane. You need the <b>exact</b> number to get home.');
-  await s.ask('Which roll brings this token home?', 'd3', { wrong: { d2: 'That stops one square short. Count again.', d5: 'Too many! Then this token can\u2019t move.' } });
+  await s.tap('It is three squares away, so it needs a <b>3</b>. A 2 is too short, and a 5 is too much.', 'd3');
   await board.walk('mine', HOME - 3, 3);
   s.sound('good');
   await s.stamp('Home!', 34, 14);

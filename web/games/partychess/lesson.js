@@ -18,7 +18,7 @@ async function armies(s) {
   await s.say('Chess for three or four, <b>everyone for themselves</b>. The pieces move just as they do in chess.');
   await s.say('Turns go round <b>clockwise</b>, like the hands of a clock.');
   s.mark('p0');
-  await s.ask('You have just moved. Who is next?', 'p1', { wrong: { p2: 'Bittu sits opposite you. Go round one place at a time.', p3: 'That is the wrong way round. Think of a clock.' } });
+  await s.tap('You have just moved. Then Chachu on your left is next.', 'p1');
   s.mark('p0', false);
   for (const k of [1, 2, 3, 0]) {
     s.mark(`p${k}`);
@@ -33,7 +33,7 @@ async function promotion(s) {
   const at = chessBoard(s, { cols: 9, rows: 3, size: 10.6 });
   piece(s, 'pawn', ME, 'p', at(1, 1), 'Your pawn');
   await s.say('Pawns walk away from their own side. The board is long, so a pawn becomes a queen <b>early</b>.');
-  await s.ask('Walk your pawn.', 'pawn', { sound: 'piece' });
+  await s.tap('Your pawn sets off.', 'pawn', 'piece');
   for (let step = 1; step <= 6; step++) {
     await s.move('pawn', ...at(1 + step, 1), { ms: 300, sound: 'piece' });
     s.add('count', `<span>${step}</span>`, ...at(1 + step, 0), { cls: 'note big plain' });
@@ -52,7 +52,7 @@ async function danger(s) {
   await s.say('Watch out for open lines. Bittu\u2019s knight stands between Pinky\u2019s rook and Chachu\u2019s king.');
   await s.say('Now Bittu moves the knight away.');
   await s.move('shield', ...at(4, 4), { ms: 520, sound: 'piece' });
-  await s.ask('Pinky is next. What can the rook take?', 'king', { wrong: { shield: 'A rook only goes straight.' }, sound: 'capture' });
+  await s.tap('Pinky is next, and now the rook can take the king!', 'king', 'capture');
   await s.move('rook', ...at(1, 2), { ms: 520 });
   s.remove('king');
   s.sound('capture');
@@ -72,7 +72,7 @@ async function lastKing(s) {
   piece(s, 'g2', grey, 'p', at(2, 2));
   button(s, 'no', 'No', 89, 24);
   button(s, 'yes', 'Yes', 89, 40);
-  await s.ask('Can a grey rook still attack you?', 'no', { wrong: { yes: 'No need to worry. Grey pieces never move or attack.' } });
+  await s.tap('Can a grey rook still attack you? No, never.', 'no');
   s.remove(['yes', 'no']);
   s.write('Grey pieces only stand in the way, and you may take them. The <b>last king</b> standing wins.');
 }

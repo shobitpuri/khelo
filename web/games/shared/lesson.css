@@ -5,14 +5,13 @@
 .l-stage{position:relative;height:62cqw;overflow:hidden;font-size:4cqw;animation:stagein 200ms ease}
 .l-caption{display:grid;align-self:center;place-items:center;min-height:5.2em;margin:0;padding:.35em .7em;border:3px solid transparent;border-radius:var(--round);font-size:var(--words);font-weight:600;line-height:1.28;text-align:center;text-wrap:balance}
 .l-caption b{font-weight:800}
-.l-caption.l-asking{border-color:var(--line);background:var(--gloss),var(--gold);color:var(--on-gold)}
 .lnav{display:grid;grid-template-columns:48px 48px minmax(0,1fr) minmax(5.4em,auto);align-items:center;gap:.4em}
 .lnav button{font-family:inherit;cursor:pointer;touch-action:manipulation}
 .lnav > button{min-height:50px;padding:0;border:var(--thick) solid var(--rim-b);border-radius:var(--round-b);background:var(--paper);color:var(--ink);font-size:1.15em;font-weight:800;line-height:1.1;transition:transform 160ms var(--arrive),background-color 200ms ease;box-shadow:var(--press)}
-:is(.lback,.lagain){display:grid;place-items:center}
+:is(.lback,.lpause){display:grid;place-items:center}
 .lnav > .lnext{padding:0 .8em}
-:is(.lback,.lagain) svg{width:24px;height:24px}
-:is(.lback,.lagain):disabled{visibility:hidden}
+:is(.lback,.lpause) svg{width:24px;height:24px}
+.lback:disabled{visibility:hidden}
 .lnext.done{background:var(--gloss),var(--gold);color:var(--on-gold)}
 .lnav > button:active{transform:scale(.97)}
 .ldots{display:flex;justify-content:center}
@@ -25,8 +24,6 @@
 :where(.lp) > *{display:block}
 .lp.l-gone{opacity:0}
 .lp.l-faded{opacity:.32}
-.lp.l-can{cursor:pointer;touch-action:manipulation}
-.lp.l-can::after{content:'';position:absolute;inset:-1.6cqw}
 .lp.l-lit > *{outline:.9cqw solid var(--gold);outline-offset:.2cqw}
 .lp.l-here > *{animation:herenow 900ms ease-in-out infinite;outline:.9cqw solid var(--gold);outline-offset:.2cqw}
 .lp.l-under{z-index:0}
@@ -43,6 +40,7 @@
 .lp.l-note.l-bad > *{background:var(--red);color:var(--on-red)}
 .lp.l-note.l-gold > *{background:var(--gloss),var(--gold);color:var(--on-gold)}
 .lp.l-btnlp > *{padding:.5em .9em;border:.7cqw solid var(--line);border-radius:1.8cqw;background:var(--paper);color:var(--ink);font-weight:800;line-height:1.1;text-align:center;white-space:nowrap}
+.lp.l-finger{z-index:45;font-size:11cqw;line-height:1;pointer-events:none;filter:drop-shadow(0 .5cqw .6cqw rgb(28 19 54/.35))}
 .lp.l-stampword{z-index:40}
 .lp.l-stampword > *{padding:.05em .4em;border:1cqw solid var(--red);border-radius:1.6cqw;animation:lstamp 220ms var(--arrive);background:var(--paper);color:var(--red);font:var(--display-weight) 8cqw/1.15 var(--display);white-space:nowrap}
 .lp.l-dielp{z-index:8;font-size:4.6cqw}
@@ -53,7 +51,8 @@
 .lp.l-who > *{display:flex;align-items:center;gap:.35em;padding:.1em .5em .1em .25em;border:.6cqw solid var(--line);border-radius:3cqw;background:var(--paper);white-space:nowrap}
 .lp.l-who i{width:1em;height:1em;border:.5cqw solid var(--line);border-radius:50%;background:var(--c)}
 .lp.l-spot > *{height:100%;border-radius:1cqw}
-.lp.l-spot.l-can > *{background:rgb(255 184 28/.4);box-shadow:inset 0 0 0 .7cqw var(--gold)}
+.lp.l-spot.l-lit > *{background:rgb(255 184 28/.4)}
+.lp.l-spot.l-here > *{background:rgb(255 184 28/.4);box-shadow:inset 0 0 0 .7cqw var(--gold)}
 .lp.l-spot.l-round > *{border-radius:50%}
 .lp.l-sheet > *{height:100%;border:.7cqw solid var(--line);border-radius:1.2cqw;background:var(--paper)}
 .lp.l-letter > *{display:grid;place-items:center;position:relative;width:100%;aspect-ratio:1;border:.7cqw solid var(--line);border-radius:12%;background:var(--paper);color:var(--ink);font-size:5.4cqw;font-weight:800;line-height:1}
@@ -63,10 +62,10 @@
 .lp.l-disc > *{height:100%;border:.8cqw solid var(--line);border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 .9cqw rgb(28 19 54/.2)}
 .lp.l-letter.l-red > *{background:var(--red);color:var(--on-red)}
 .lp.l-letter.l-small > *{font-size:4.2cqw}
-.lp.l-clear > *,.lp.l-clear.l-can > *,.lp.l-clear.l-here > *{outline:0;background:none;box-shadow:none}
+.lp.l-clear > *,.lp.l-clear.l-here > *{outline:0;background:none;box-shadow:none}
 .lp.l-tiny{font-size:max(9.5px,2.9cqw)}
 .lp .c4board{border-width:.6cqw}
-.lp.l-spot.l-under.l-can > *{box-shadow:inset 0 0 0 .5cqw var(--gold)}
+.lp.l-spot.l-under.l-here > *{box-shadow:inset 0 0 0 .5cqw var(--gold)}
 .lp .deedart{height:9cqw;padding:.6cqw}
 .lp .deedtext{padding:.3em .5em}
 .lgrid .sq{box-shadow:inset 0 0 0 .2cqw var(--faint)}

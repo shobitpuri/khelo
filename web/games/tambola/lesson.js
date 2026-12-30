@@ -28,10 +28,10 @@ async function marking(s) {
   const mark = ticket(s);
   await s.say('Tambola, or Housie. Everyone has a ticket with 15 numbers, and numbers are called out one by one.');
   await call(s, 88);
-  await s.ask('Two fat ladies: 88! Do you have it?', 'n88', { wrong: { n48: 'That is 48. Look in the last column.', n90: 'That is 90. Look a little higher.' } });
+  await s.tap('Two fat ladies: 88! You have it, so you mark it.', 'n88');
   mark(88);
   await call(s, 11);
-  await s.ask('Legs eleven!', 'n11', { wrong: { n7: 'That is 7. Look for 11.', n41: 'That is 41. Look for 11.' } });
+  await s.tap('Legs eleven! You have that one too.', 'n11');
   mark(11);
   s.write('Tap a number to mark it. The numbers have funny names, as they do in every tambola hall.');
 }
@@ -40,15 +40,15 @@ async function lines(s) {
   const mark = ticket(s, [4, 23, 41, 88, 11, 60]);
   await s.say('You win prizes for full rows. In the top row only <b>65</b> is missing.');
   await call(s, 65);
-  await s.ask('There it is!', 'n65', { wrong: { n60: 'That one is 60, and marked already.' } });
+  await s.tap('There it is!', 'n65');
   mark(65);
   s.remove(['ball', 'phrase']);
   button(s, 'top', 'Claim Top Line', 29, 14);
   button(s, 'house', 'Claim Full House', 73, 14);
-  await s.ask('Now be quick, before somebody else is!', 'top', { wrong: { house: 'BOGEY! For Full House you need all 15. Then everyone laughs at you.' }, sound: 'stamp' });
+  await s.tap('Now claim it quickly, before somebody else does.', 'top', 'stamp');
   s.sound('good');
   await s.stamp('Top Line!', 50, 14);
-  s.write('You must <b>claim</b> it yourself, and each prize goes to the first one who does.');
+  s.write('Each prize goes to the first one who <b>claims</b> it. But claim too early, and everyone sees a big BOGEY!');
 }
 
 async function prizes(s) {
