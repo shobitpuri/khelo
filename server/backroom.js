@@ -91,7 +91,7 @@ function cookieOf(req) {
 const isSecure = req => req.headers['x-forwarded-proto'] === 'https' || !!req.headers['cf-connecting-ip'];
 const addressOf = req => req.headers['cf-connecting-ip'] || req.socket.remoteAddress;
 
-export function createBackRoom({ counts, games, password = '', route = '/back-room' }) {
+export function createBackRoom({ counts, games, people = null, password = '', route = '/back-room' }) {
   const reports = createLimit(REPORTS_A_MINUTE, 60 * 1000);
   const tries = createLimit(TRIES, TRIES_MS);
   const isOpen = password.length >= SHORTEST_PASSWORD;
@@ -126,7 +126,40 @@ export function createBackRoom({ counts, games, password = '', route = '/back-ro
 
   const signOut = (req, res) => answer(res, 303, '', { Location: route, 'Set-Cookie': setCookie(req, '', 0) });
 
+  /* ---------- the people with an account ---------- */
+
+  const listPeople = async res => sendJson(res, { on: !!people, people: people ? await people.list() : [] });
+
+  const sameSite = ({ headers }) => {
+    try {
+      return new URL(headers.origin).host === headers.host;
+    } catch (error) {
+      return false;
+    }
+  };
+
+  async function changePeople(req, res) {
+    if (!sameSite(req)) return answer(res, 403);
+    const { id, make, rename, block, dismiss, remove } = JSON.parse(await bodyOf(req) || '{}');
+    if (!people || !Number.isInteger(id)) return answer(res, 400);
+    try {
+      if (make === 'code') return sendJson(res, { code: await people.makeResetCode(id) });
+      if (typeof rename === 'string') await people.rename(id, rename);
+      if (typeof block === 'boolean') await people.block(id, block);
+      if (dismiss) await people.dismiss(id);
+      if (remove === true) await people.remove(id);
+    } catch (error) {
+      if (!error.status) throw error;
+      return sendJson(res, { problem: error.message });
+    }
+    return listPeople(res);
+  }
+
   async function enter(req, res, page, search) {
+    if (page === '/people') {
+      if (!pass.accepts(cookieOf(req))) return answer(res, 401);
+      return req.method === 'POST' ? changePeople(req, res) : listPeople(res);
+    }
     if (req.method === 'POST') return page === '/out' ? signOut(req, res) : signIn(req, res);
     if (!pass.accepts(cookieOf(req))) return page ? answer(res, 401) : signInPage(res, 200);
     if (page === '/live') return sendJson(res, await counts.live());
