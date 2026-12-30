@@ -1,8 +1,8 @@
-.home{position:relative;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:12px;height:var(--screen);padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));overflow:hidden;background:var(--field-art),var(--field);color:var(--on-field);font:500 16px/1.35 var(--text);-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:background-color 200ms ease}
+.home{--tall:48px;position:relative;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:12px;height:var(--screen);padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));overflow:hidden;background:var(--field-art),var(--field);color:var(--on-field);font:500 16px/1.35 var(--text);-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:background-color 200ms ease}
 .home[hidden],.home [hidden]{display:none}
 .home button,.home a{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .home :focus-visible{outline:3px solid var(--on-field);outline-offset:3px}
-.home-top{--tall:48px;display:flex;align-items:center;justify-content:space-between;min-height:var(--tall)}
+.home-top{display:flex;align-items:center;justify-content:space-between;min-height:var(--tall)}
 .home-top h1{margin:0;color:var(--brand);font-size:36px;text-shadow:var(--title-shade)}
 .home-top .soundbtn{flex:none;width:var(--tall);height:var(--tall);margin-right:10px}
 .home-top .soundbtn svg{width:54%;height:54%}
@@ -91,11 +91,14 @@
 }
 
 @media (min-width:700px) and (min-aspect-ratio:1/1){
-  .home{grid-template:auto minmax(0,1fr) auto/minmax(260px,34%) minmax(0,1fr);gap:clamp(10px,2.4vh,30px) clamp(20px,3.4vw,72px);padding:clamp(12px,3vh,44px) max(clamp(20px,3vw,72px),calc(50vw - 84vh))}
-  .home-top{--tall:clamp(48px,5vh,68px);grid-area:1/1}
+  .home{--tall:clamp(48px,5vh,68px);--top:clamp(12px,3vh,44px);--side:max(clamp(20px,3vw,72px),calc(50vw - 84vh));grid-template:auto minmax(0,1fr) auto/minmax(260px,34%) minmax(0,1fr);gap:clamp(10px,2.4vh,30px) clamp(20px,3.4vw,72px);padding:var(--top) var(--side)}
+  .home-top{grid-area:1/1}
   .home-top h1{font-size:clamp(30px,5.6vh,76px)}
   .home-join{font-size:clamp(16px,2.1vh,28px)}
   .home-kinds{grid-area:1/2;gap:10px}
+  /* My picture stands in the corner of the screen, after the kinds. */
+  .home-top #homeMe{position:absolute;top:var(--top);right:var(--side);margin:0}
+  .home:has(#homeMe:not([hidden])) .home-kinds{padding-right:calc(var(--tall) + 14px)}
   .home-kinds h2,.home-kinds button{font-size:clamp(16px,2.1vh,28px)}
   .home .m-box{grid-area:2/1}
   .home-go{grid-area:3/1}
@@ -113,7 +116,7 @@
 }
 
 @media (min-width:700px) and (min-aspect-ratio:1/1) and (max-height:560px){
-  .home{gap:8px 20px;padding:8px max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  .home{--top:8px;--side:max(16px,env(safe-area-inset-right));gap:8px 20px;padding:8px max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
   .home-go{gap:8px}
   .home-go .m-go{padding:0 6px;font-size:17px}
   #fresh[hidden]~#together{flex:none;padding:0 12px;white-space:nowrap}

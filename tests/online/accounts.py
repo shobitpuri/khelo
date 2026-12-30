@@ -432,6 +432,8 @@ def layout(browser, part, parts):
         audit(page, f"{label} Home for a guest")
         tops = page.evaluate("[...document.querySelectorAll('.home-top :is(.soundbtn, .home-join)')].map(el => { const r = el.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)].join(); })")
         check(f"{label} the four buttons on Home are equally tall", len(tops) == 4 and len(set(tops)) == 1, tops)
+        corner = page.evaluate("(() => { const boxes = [...document.querySelectorAll('.home-top > *, .home-kinds > *')].filter(el => el.getClientRects().length).map(el => [el.id, el.getBoundingClientRect()]); const [, mine] = boxes.find(([id]) => id === 'homeMe'); return boxes.filter(([id, box]) => id !== 'homeMe' && (box.right > mine.left || box.top < mine.top - 40)).map(([id]) => id || 'something'); })()") if size[0] > size[1] else page.evaluate("[...document.querySelectorAll('.home-top > *')].at(-1).id === 'homeMe' ? [] : ['not last']")
+        check(f"{label} my picture is in the top right corner", corner == [], corner)
         for where, sign in (("me", ".megets"), ("me/join", "[data-form=join]"), ("me/in", "[data-form=in]"), ("me/forgot", "[data-form=help]")):
             open_part(page, where, sign)
             audit(page, f"{label} {where}")
