@@ -139,7 +139,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - Set up a Git Bash shell: `. tools/env.sh`. Start or restart the server on 8080: `sh tools/serve.sh`. Windows has no SIGHUP, so restart after changing `web/`.
 - Full suite, side by side, about 15 minutes: `python3 tools/run_parallel.py`. Part of it: `python3 tools/run_parallel.py parts labels`. Run the full one before handing over a step.
 - Phone on the same Wi-Fi: this PC's address, port 8080 (`ipconfig` shows it).
-- Last full run: 248 of 254 on 30 December, for 5.2.0; the other six were fixed and passed. A game running on this PC takes 8 cores and makes timing tests slip: check that before blaming the code.
+- Last full run: 248 of 254 on 30 December, for 5.2.0; the other six were fixed and passed. 5.2.1 and 5.3.0 ran the parts they touch. A game running on this PC takes 8 cores and makes timing tests slip: check that before blaming the code.
 
 ## Traps
 
@@ -160,7 +160,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - Phone browsers' bars come and go. On the owner's phone Brave has 730 px with its bars and 858 without, and once told us about 802 with both showing. Use `--screen` for full height and `--below` for things fixed to the bottom, never `100vh`, `100dvh` or `bottom:0`. Home must not scroll as a page: that moves the bars. Never guess a bar's size (4.3.1 did, and left a gap): `/screen.html` shows what a browser reports. A scrolling box as big as the screen counts as the page in Chrome on phones and slides its bars away, while fixed things stay behind: keep it 1px smaller, and put bars in rows, not `position: fixed` (4.8.1). `nitpicks.py nothing_moves_the_browser_bars`.
 - A container no longer traps `position: fixed` children by itself. `.gamebody` needs `contain: layout`. `minmax(0,100cqw - 1.5em)` is invalid without `calc()`, and the whole grid is dropped silently.
 - `.gamehost[hidden]` must stay `display:none` (`base.css`). Without it, a game left from its setup screen covers Home and blocks every tap.
-- Timing tests lie when many browsers start together. Test an animation's own duration, not the clock. A test that "crashes" the page after exactly your time limit was killed by it: look at the clock first.
+- Timing tests lie when many browsers start together. Test an animation's own duration, not the clock. A paused animation never finishes: don't wait for it (the lessons' player, 5.3.0). A test that "crashes" the page after exactly your time limit was killed by it: look at the clock first.
 - The first line-up is one person against CPUs. A test that needs two people calls `everyone_plays` from `tests/setup_help.py`. Dice are rolled on the server, so a test can't fix them. For a certain position use `editable_server()` and `edit_game()` in `tests/online/helpers.py`.
 - A database line that breaks in the middle of a transaction throws outside the promise and stops the server: `together()` in `database.js` listens for it. Two connections at once confuse the pretend database: `DATABASE_LINES=1`. A `MutationObserver` that sets the attribute it watches runs forever, even when the value is the same. Chrome changes how it draws a canvas after the first few pixel reads. `pixels()` in `tests/ui/parts.py` handles it.
 - Browser tests can fake a notch: `Emulation.setSafeAreaInsetsOverride` (`tests/offline/notch.py`). Restarting a test server ends the rooms of any test still using it. Room codes have no vowels, so they can't spell words.
