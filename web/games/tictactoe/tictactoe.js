@@ -3,6 +3,7 @@ import { colourOf } from '../shared/people.js';
 import { strikeHtml } from '../shared/strike.js';
 import { esc } from '../shared/util.js';
 import { MARKS, engine, fadingSquare, isEndless, target } from './engine.js';
+import { STROKES } from './marks.js';
 
 const INK_MS = 460;
 
@@ -31,8 +32,6 @@ export function mount(root, ctx) {
     const wins = G.wins[pi] === 1 ? '1 win' : `${G.wins[pi]} wins`;
     return { sub: `${MARKS[pi]} · ${wins}`, count: 0, on: !G.over && G.phase === 'play' && G.turn === pi };
   }
-
-  const STROKES = ['<path pathLength="1" d="M22 24C40 42 60 60 79 77"/><path pathLength="1" d="M78 22C62 40 40 61 21 79"/>', '<path pathLength="1" d="M53 17C22 14 12 44 21 64s44 24 57 2S76 18 45 19"/>'];
 
   function markHtml(who, square, fading) {
     const since = Math.round(performance.now() - (inkedAt[square] || -1e9));

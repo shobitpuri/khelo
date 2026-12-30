@@ -41,6 +41,7 @@
 #setupForm{display:flex;flex-direction:column;width:min(100%,35em);height:min(100%,54em);border-radius:6px;overflow:clip}
 .s-tray{display:flex;flex:0 1 auto;flex-direction:column;min-height:0;margin:0 .5em;border:5px solid var(--card-edge);border-bottom:0;border-radius:6px 6px 0 0;background:var(--card)}
 .s-head{display:flex;flex:none;align-items:center;gap:.3em;min-height:56px;padding:.3em .6em .45em .1em}
+.s-head h2{font-size:min(1.9em,6.7cqw)}
 .s-back{display:grid;flex:none;place-items:center;width:48px;height:48px;padding:0;border:0;background:none;color:inherit}
 .s-back svg{width:26px;height:26px}
 .s-body{min-height:0;padding:.3em .6em .6em;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--ink) transparent}
@@ -86,8 +87,16 @@
 #options[open] summary::after{transform:translateY(5px) rotate(225deg)}
 #options summary~*{margin-left:.8em;margin-right:.8em}
 
+.s-how{display:grid;flex:none;place-items:center;width:44px;height:44px;margin-left:auto;padding:0;border:3px solid var(--line);border-radius:50%;background:var(--gold);color:var(--on-gold);font-size:1.4em;font-weight:800;line-height:1}
+#rules.alone{background:var(--field)}
 .rules{overflow:hidden}
-.rules .s-body{flex:0 1 auto;margin:.5em -.6em .8em;padding:0 .6em}
+.card.rules{width:min(100%,44em);height:min(100%,48em,62cqw + 19.5em);gap:.6em;padding:.8em}
+.r-head{display:flex;align-items:center;justify-content:space-between;gap:.5em}
+.r-close{display:grid;flex:none;place-items:center;width:44px;height:44px;margin:-.3em -.3em -.3em 0;padding:0;border:0;background:none;color:inherit}
+.r-close svg{width:26px;height:26px}
+.card>.r-show{flex:1 1 0;min-height:0}
+.r-show > .lesson{height:100%}
+.card.rules>.s-body{flex:1 1 0;margin:0 -.2em;padding:.2em .4em}
 .rules .about{margin:0 0 .8em;font-size:1.15em;font-weight:700;line-height:1.3}
 .rules ul{margin:0;padding:0;list-style:none}
 .rules li{position:relative;margin-bottom:.45em;padding-left:1.2em}
@@ -121,6 +130,14 @@
 @media (hover:hover) and (pointer:fine){
   .overlay :is(.primary,.ghost,.ghostbtn):hover{transform:translateY(-2px)}
   .seg button:not([aria-pressed=true]):hover,.kind button:not([aria-pressed=true]):not(:disabled):hover,.swatch:not([aria-pressed=true]):hover{background:var(--paper2)}
+}
+@container play (max-height:700px) and (min-aspect-ratio:1/1){
+  .card.rules{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto auto;width:min(100%,58em);gap:.4em 1em;padding:.5em .7em}
+  .r-head{display:contents}
+  .r-head h2{align-self:center;font-size:min(1.9em,1em + 3.4cqh)}
+  .r-close{grid-area:1/3;margin:0}
+  .r-tabs{grid-area:1/2;align-self:center;width:15em}
+  .card.rules>:is(.r-show,.s-body){grid-area:2/1/3/4}
 }
 @container play (max-height:560px) and (min-aspect-ratio:1/1){
   #setupForm{flex-direction:row;width:min(100%,50em)}

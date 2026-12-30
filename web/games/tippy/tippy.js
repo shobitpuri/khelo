@@ -5,20 +5,16 @@ import { REDUCED, esc, sleep } from '../shared/util.js';
 import { currentTempo } from '../shared/tempo.js';
 import { ASK, COLOURS, engine, starsText } from './engine.js';
 import { SHUT, createModel } from './model.js';
-import { ACROSS, FLAPS, FLAT, UPRIGHT, flapOf, numbersSeen } from './paper.js';
+import { FLAPS, FLAT, numbersSeen } from './paper.js';
+import { allFlaps, fromAbove, inHand, lean, liftedPose, openedPose } from './poses.js';
 
 const MOST_STARS = 5;
 const SHUT_FOR = 0.34;
 const CORNER_MS = 170;
 const BEAT_MS = 190;
-const FLAP_OPEN = 2.55;
 const SHEET_OPEN = 3.05;
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.600l2.900 6 6.600.900-4.800 4.600 1.200 6.500-5.900-3.200-5.900 3.200 1.200-6.500L2.500 9.500l6.600-.900Z"/></svg>';
 
-const lean = ([right, down]) => ({ right, down });
-const allFlaps = angle => Object.fromEntries(FLAPS.map((_, k) => [`flap${k}`, angle]));
-const inHand = { tilt: 0.24, zoom: 1.16, panX: 0, panY: 0 };
-const fromAbove = { tilt: 0.12, zoom: 1.2, panX: 0, panY: 0 };
 
 export function mount(root, ctx) {
   const GAME = {
@@ -124,16 +120,9 @@ export function mount(root, ctx) {
 
   /* ---------- where the paper is ---------- */
 
-  const opened = way => lean(way === 1 ? ACROSS : way === 2 ? UPRIGHT : SHUT);
-
-  function lifted(n) {
-    const [x, y] = FLAPS[flapOf(n)];
-    return { ...lean(FLAT), ...allFlaps(0), [`flap${flapOf(n)}`]: FLAP_OPEN, tilt: 0.2, zoom: 0.84, panX: -x * 0.4, panY: -y * 0.42 };
-  }
-
   function poseOf(G) {
-    if (G.told) return lifted(G.told.n);
-    return { ...opened(G.way), ...allFlaps(0), ...(G.way ? fromAbove : inHand) };
+    if (G.told) return liftedPose(G.told.n);
+    return { ...openedPose(G.way), ...(G.way ? fromAbove : inHand) };
   }
 
   function offerPicks(G) {
@@ -210,7 +199,7 @@ export function mount(root, ctx) {
       say(says, k + 1);
       model.to({ ...lean(SHUT), ...allFlaps(0), ...inHand, tilt: 0.36 });
       model.push('hop', 1.1);
-      later(() => model.to({ ...opened(way), tilt: 0.3 }), ms * SHUT_FOR);
+      later(() => model.to({ ...openedPose(way), tilt: 0.3 }), ms * SHUT_FOR);
     },
     unfold() {
       model.offer({});
@@ -218,7 +207,7 @@ export function mount(root, ctx) {
     },
     lift({ n }) {
       model.mark(`number${n}`);
-      model.to(lifted(n));
+      model.to(liftedPose(n));
     },
     fold({ n }) {
       hideChit(n);

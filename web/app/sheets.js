@@ -1,5 +1,5 @@
 import { addPaceField } from '../games/shared/pace.js';
-import { ABOUT } from './about.js';
+import { dressRules } from './howto.js';
 import { LABELS, labelArt } from './labels.js';
 import { GAMES } from './registry.js';
 
@@ -11,6 +11,7 @@ const setupFrame = id => `
     <header class="s-head">
       <button class="s-back" type="button" data-home aria-label="All games">${BACK}</button>
       <h2>${GAMES[id].title}</h2>
+      <button class="s-how" type="button" aria-label="How to play">?</button>
     </header>
     <div class="s-body"></div>
   </div>
@@ -60,23 +61,9 @@ function hideEmptyOptions(form) {
   update();
 }
 
-function dressRules(root, id) {
-  const card = root.querySelector('#rules .card');
-  const title = card.querySelector('h2');
-  const close = card.querySelector('#closeRules');
-  const body = document.createElement('div');
-  const about = document.createElement('p');
-  title.textContent = GAMES[id].title;
-  about.className = 'about';
-  about.textContent = ABOUT[id];
-  body.className = 's-body';
-  body.append(about, ...[...card.children].filter(child => child !== title && child !== close));
-  title.after(body);
-}
-
-export function dressSheets(root, id) {
+export function dressSheets(root, id, createLesson) {
   dressSetup(root, id);
-  dressRules(root, id);
+  dressRules(root, id, createLesson);
   root.getElementById('setup').insertAdjacentHTML('afterend', resultsHtml(id));
   root.querySelectorAll('.gamebody, .overlay').forEach(el => el.classList.add(`on-${LABELS[id].colour}`));
 }

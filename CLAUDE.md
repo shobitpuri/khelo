@@ -47,6 +47,7 @@ web/
     count.js            tells the server what is played here and for how long; playing.js knows what that is
     look.js             this device's theme and font; settings.js, settings.css: the page
     sheets.js, about.js  dressSheets(root, id): the setup box, rules and results around every game's own fields
+    howto.js            the window behind the ?: the lesson, and all the rules
     base.css, fonts.css
     splash.css          splash screen: the page stays hidden (html.booting) until the server check and fonts are ready
     splash.js           showLoading(label) / hideLoading(): the same splash as a loading screen, counted, shown at least 0.7 s
@@ -76,6 +77,7 @@ web/
     <id>/engine.js      export const engine: the whole game without a screen
     <id>/<id>.html      markup (classic games); kit games share kit/kit.html
     <id>/<id>.css       styles, scoped by the game's shadow root
+    <id>/lesson.js      the lesson behind the ?: export const scenes
     <id>/*.js           pure logic split out: rules, ai, board data, word lists
     shared/pace.js      CPU speed on this device: the setup choice, and the button during a game
     shared/fit.js       remote: scale it to fit (keepInside)
@@ -170,6 +172,14 @@ The look is Indian matchbox labels; the design is `docs/superpowers/specs/2026-1
 - **Sound switch:** one per device, in `shared/mute.js`. Games only need `<button id="soundBtn">`; the loader wires it. Never add a sound setting to a game.
 - **Sounds** are recordings, listed in `shared/sounds.js`. Never make a sound with code.
 
+### Lessons
+
+The ? teaches a game by playing it: `docs/superpowers/specs/2026-12-30-lessons-design.md`. `games/<id>/lesson.js` exports `scenes`, 3 to 6 async functions that get a stage `s`, 100 wide and 62 high on every screen (`shared/lesson.js`).
+
+- `await s.say(text)`, then show it (`s.add`, `s.card`, `s.move`, `s.hop`, `s.roll`), then `await s.ask(text, right, { wrong: { name: why } })`: the player taps. End with `s.write(text)`. Pieces that several games use are in `shared/lessonparts.js`.
+- Draw with the game's own art: put drawings in a file of their own (`ludo/art.js`), so the game and the lesson share them.
+- When a rule changes, change the lesson too, and `tests/rules/lessons.mjs`. `python3 tests/ui/lessons.py [game]` plays every scene, wrong taps included, and measures it at 8 sizes.
+
 ### Themes and fonts
 
 Every player picks a theme (Matchbox, Kulfi, Slate) and a font under Settings, for their device only (`khelo-look` in localStorage). `index.html` puts `data-theme` and `data-font` on the page before the first paint.
@@ -226,7 +236,7 @@ The owner sees how Khelo is played on a private page (`server/backroom.js`), whi
 - Shared helpers live in `games/shared/`. Don't copy them into games.
 - Never use `document.*` inside a game except `createElement` and the keydown listener; use `root`.
 - Wording is plain and friendly, sentence case. "Colour" in UI text. Avoid trademarks: Word Tiles, Business, Colour Clash.
-- Adding a game: folder under `web/games/<id>/` with an engine, entry in `app/registry.js`, card in `index.html`, player counts in `RULES` in `online/rules.js`, tests.
+- Adding a game: folder under `web/games/<id>/` with an engine and a `lesson.js`, entry in `app/registry.js`, card in `index.html`, player counts in `RULES` in `online/rules.js`, tests.
 
 ## Quality bar
 

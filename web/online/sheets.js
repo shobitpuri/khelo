@@ -1,3 +1,6 @@
+import { lessonFor, loadGame } from '../app/loader.js';
+import { LABELS } from '../app/labels.js';
+import { GAMES } from '../app/registry.js';
 import { watchInputs } from '../games/shared/widgets.js';
 import { $o, esc } from './core.js';
 import { hasCpus } from '../engine/speeds.js';
@@ -11,12 +14,30 @@ export function sheet(html, bind) {
   el.innerHTML = `<div class="phcard" role="dialog" aria-modal="true">${html}</div>`;
   el.hidden = false;
   el.onclick = e => {
-    if (e.target === el) closeSheet();
+    if (e.target === el && !lesson) closeSheet();
   };
   bind(el);
 }
 
+let lesson = null;
+
+/* The lesson behind the ?, while you wait or play with a remote. */
+export async function openLesson(id) {
+  await loadGame(id);
+  closeSheet();
+  sheet(`<div class="phhead"><h2>${esc(GAMES[id].title)}</h2><button class="phclose" type="button" aria-label="Close">\u2715</button></div>`, el => {
+    const card = el.querySelector('.phcard');
+    lesson = lessonFor(id, { colour: LABELS[id].colour, quiet: !phone.state.table, onDone: closeSheet });
+    card.classList.add('phlesson');
+    card.append(lesson.el);
+    el.querySelector('.phclose').addEventListener('click', closeSheet);
+    lesson.start();
+  });
+}
+
 export function closeSheet() {
+  if (lesson) lesson.stop();
+  lesson = null;
   $o('phoneSheet').hidden = true;
   $o('phoneSheet').innerHTML = '';
   phone.trade = null;

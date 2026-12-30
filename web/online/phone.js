@@ -12,7 +12,7 @@ import { createLink } from './link.js';
 import { boardHtml } from './boards.js';
 import { listHtml, openList, tabsHtml } from './pick.js';
 import { deedHtml } from '../games/business/deed.js';
-import { confirmLeave, confirmSheet, openHostSheet, openTrade } from './sheets.js';
+import { closeSheet, confirmLeave, confirmSheet, openHostSheet, openLesson, openTrade } from './sheets.js';
 import { renewed } from './version.js';
 import { floatReaction } from './device.js';
 import { dressGame, followGame, isRemote, refused, remoteAct, remoteView, stopGame } from './play.js';
@@ -112,6 +112,7 @@ function noticeNote(view) {
 
 function onState(state, message) {
   if (renewed(message, joinUrl(state.code))) return;
+  if (phone.state && phone.state.phase !== state.phase) closeSheet();
   phone.state = state;
   if (phone.code !== state.code) {
     phone.code = state.code;
@@ -233,7 +234,7 @@ export function startTable() {
 }
 
 function renderTableStart() {
-  $o('phoneSheet').hidden = true;
+  closeSheet();
   $o('phoneMain').className = 'phmain';
   $o('phoneMain').innerHTML = `<div class="phtop"><button class="phicon" type="button" id="phBack">‹ Games</button></div>
     <form class="phcard" id="phTable">
@@ -292,7 +293,7 @@ async function shareInvite() {
 }
 
 export function renderJoin(code) {
-  $o('phoneSheet').hidden = true;
+  closeSheet();
   $o('phoneMain').className = 'phmain';
   $o('phoneMain').innerHTML = `<div class="phtop"><button class="phicon" type="button" id="phBack">‹ Games</button></div>
     <form class="phcard" id="phJoin">
@@ -335,6 +336,7 @@ export function renderPhone() {
   }
   const parts = [];
   parts.push(`<div class="phtop"><span class="phroom">${esc(phone.code)}</span><span class="grow"></span>
+    ${s && s.settings.game ? `<button class="phicon phhow" type="button" aria-label="How to play ${esc(GAMES[s.settings.game].title)}" ${handler(() => openLesson(s.settings.game))}>?</button>` : ''}
     ${s && s.host ? `<button class="phicon" type="button" ${handler(openHostSheet)}>👑 Host</button>` : ''}
     <button class="phicon" type="button" ${handler(confirmLeave)}>Leave</button></div>`);
   if (!s) {
@@ -425,7 +427,7 @@ export function lobbyHtml(s) {
   const title = s.settings.game ? GAMES[s.settings.game].title : '';
   if (!s.host) {
     const picking = s.hostName ? `${esc(s.hostName)} is the host and picks the game.` : 'Waiting for a player to host.';
-    return `<div class="phcard"><h1>You're in!</h1><p>${picking}</p>${title ? `<h2>${esc(title)}</h2>` : ''}${who}${watchToggle()}</div>`;
+    return `<div class="phcard"><h1>You're in!</h1><p>${picking}</p>${title ? `<h2>${esc(title)}</h2><div class="phbtns"><button class="phbtn" type="button" ${handler(() => openLesson(s.settings.game))}>Show me how to play</button></div>` : ''}${who}${watchToggle()}</div>`;
   }
   const games = filterHtml() + `<div class="phgames">${Object.keys(RULES).filter(id => s.games.includes(id)).filter(suitsCrowd).map(id => gameHtml(id, s)).join('')}</div>`;
   if (!s.rule) {

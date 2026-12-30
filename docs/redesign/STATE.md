@@ -19,7 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-4.10.1 is on `main` (30 December), with 30 games, themes, fonts, Settings and the back room, the owner's private page. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
+4.11.0 is on `main` (30 December), with 30 games, a playable lesson behind every ?, themes, fonts, Settings and the back room, the owner's private page. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
 
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
@@ -32,8 +32,8 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - **Tippy Tippy Top** (4.4.0): is it the one they remember, and are the fortunes and dares funny? Easy to change.
 - **Try the themes and fonts** (4.1.0) on a phone, a laptop and the TV, and say what looks off.
 - **Ideas from friends, not decided, don't build yet:** Pinball; and whether the default names (Chachu and the others) should stay.
+- **Try a few lessons** (4.11.0, the ? in the setup or a game): is the pace right, and is anything explained badly?
 - **Play Zindagi** (4.9.0) with friends: is it the right length (about 13 minutes with 3 CPU players), and which jokes fall flat? All texts are in `zindagi/texts.js`.
-- **Try the games for one:** Mahjong Tiles with its real tiles, Queens, Crossword, Solitaire, Marble Solitaire, Sudoku, and Hangman alone. Also together.
 
 ## The owner's bar
 
@@ -90,6 +90,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Poker and Teen Patti: chips and stakes are game options | They asked |
 | New games: only build when the rules are certain | Ask instead of guessing |
 | Teen Do Paanch built (Pagat's rules, 3, 6 or 9 deals) | One of seven games they asked for |
+| The ? teaches by playing: short scenes with the game's own pieces, where the player taps the answer. The written rules are the second tab. Design: `docs/superpowers/specs/2026-12-30-lessons-design.md` | They asked for illustrations or interactive buttons (30 December) |
 | This file is how sessions stay in step | Nothing may get lost between sessions |
 | Work in this repo goes ahead without asking, pushes included. Hosting belongs to the homelab session and lands in its repo | They said so on 26 December |
 | One site only, no test copy | Their call (26 December). They test on the live site and report glitches |

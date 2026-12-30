@@ -1,6 +1,7 @@
 import { createKit } from '../kit/kit.js';
 import { esc } from '../shared/util.js';
 import { engine, isAlone, pointsText, rounds, wordShown } from './engine.js';
+import { drawing } from './drawing.js';
 import { MAX_MISSES } from './rules.js';
 
 export function mount(root, ctx) {
@@ -25,20 +26,6 @@ export function mount(root, ctx) {
 
   let shown = { round: 0, misses: 0, letters: '' };
 
-  function drawing(misses) {
-    const parts = [
-      '<circle cx="70" cy="44" r="12"/>',
-      '<path d="M70 56v34"/>',
-      '<path d="M70 64l-16 14"/>',
-      '<path d="M70 64l16 14"/>',
-      '<path d="M70 90l-14 22"/>',
-      '<path d="M70 90l14 22"/>',
-      '<path class="face" d="M65 41h.1M75 41h.1M65 50q5-4 10 0"/>'
-    ];
-    const drawn = parts.slice(0, misses).map((part, k) => (k >= shown.misses ? `<g class="new">${part}</g>` : part));
-    return `<svg class="hang" viewBox="0 0 120 130" aria-label="${misses} of ${MAX_MISSES} wrong guesses"><path class="gallows" d="M14 124h60M30 124V8h40v24"/><g class="man">${drawn.join('')}</g></svg>`;
-  }
-
   function tilesHtml(G) {
     const letters = wordShown(G);
     return [...letters].map((ch, i) => {
@@ -57,7 +44,7 @@ export function mount(root, ctx) {
     const misses = Object.keys(G.guessed).filter(l => G.guessed[l] === 'miss').map(l => l.toUpperCase()).sort();
     if (shown.round !== G.round) shown = { round: G.round, misses: 0, letters: '' };
     const html = `<div class="hmtop"><span class="hmcat">${esc(G.category)}</span><span class="hmround">Word ${G.round}${isAlone(G) ? '' : ` of ${rounds(G)}`}</span></div>
-      <div class="hmbody">${drawing(G.misses)}<div class="hmright"><div class="hmword" style="--n:${G.word.length}">${tilesHtml(G)}</div>
+      <div class="hmbody">${drawing(G.misses, shown.misses)}<div class="hmright"><div class="hmword" style="--n:${G.word.length}">${tilesHtml(G)}</div>
       <p class="hmmiss">${misses.length ? `Wrong: ${misses.map(l => `<s>${l}</s>`).join(' ')}` : 'No wrong guesses yet'} · ${MAX_MISSES - G.misses} left</p></div></div>`;
     shown = { round: G.round, misses: G.misses, letters: wordShown(G) };
     return html;
