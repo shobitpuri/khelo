@@ -66,7 +66,7 @@ const GAMES = {
     rules: seed => ({ luckyDice: seed % 2 === 0, threeSixes: seed % 3 > 0, homeBonus: seed % 5 > 0, oneEnters: seed % 7 === 0 }),
     wrong: G => new Set(G.ranks).size !== G.players.length || Object.values(G.tokens).flat().some(p => p < -1 || p > 56)
   },
-  snakes: { players: [2, 3, 4], rules: seed => ({ drama: seed % 2 === 0, sixToStart: seed % 3 === 0, bounce: seed % 5 === 0, threeSixes: seed % 4 > 0 }), wrong: G => Object.values(G.pos).filter(square => square === 100).length !== 1 },
+  snakes: { players: [2, 3, 4], rules: seed => ({ drama: seed % 2 === 0, sixToStart: seed % 3 === 0, bounce: seed % 5 === 0, threeSixes: seed % 4 > 0 }), wrong: G => Object.values(G.pos).filter(square => square === 100).length !== G.ranks.length },
   checkers: { players: [2, 3, 4, 6], actions: (G, seat) => [thought('checkers', G, seat)], wrong: G => G.board.filter(owner => owner >= 0).length !== 10 * G.players.length },
   chess: { players: [2], rules: seed => ({ chess960: seed % 2 === 0, crazyhouse: seed % 3 === 0, clock: 5 }), actions: G => [...chessMoves(G.pos), ...(G.moves.length > 200 ? [{ a: 'resign' }] : []), { a: 'draw' }, { a: 'answer', yes: false, as: 0 }], over: G => !!G.result, patient: true },
   partychess: { players: [3, 4], actions: G => [...partyMoves(G.pos), ...(G.moves.length > 200 ? [{ a: 'resign' }] : [])], wrong: G => !G.pos.result },

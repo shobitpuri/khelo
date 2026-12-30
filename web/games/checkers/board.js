@@ -74,14 +74,16 @@ export function allMoves(board, p) {
   return moves;
 }
 
+/* After the first place a full corner is enough, whoever is in it: nobody waits for a marble that is shut in. */
 export function hasWon(G, p) {
   const goal = POINT_CELLS[G.players[p].goal];
+  const anybody = !!G.ranks && G.ranks.length > 0;
   let mine = 0;
   for (const i of goal) {
     const owner = G.board[i];
     if (owner === -1) return false;
     if (owner === p) mine++;
-    else if (G.players[owner].start !== G.players[p].goal) return false;
+    else if (!anybody && G.players[owner].start !== G.players[p].goal) return false;
   }
   return mine > 0;
 }
@@ -93,4 +95,32 @@ export function homeCount(G, p) {
 export function remaining(G, p) {
   const tip = TIPS[G.players[p].goal];
   return G.board.reduce((sum, owner, i) => sum + (owner === p ? distance(i, tip) : 0), 0);
+}
+
+/* Marbles of `fixed` players never move again. Can this one still leave where it is, whatever the others do? */
+function canLeave(G, from, fixed) {
+  const stuck = i => fixed.includes(G.board[i]);
+  const seen = new Set([from]);
+  const queue = [from];
+  while (queue.length) {
+    const at = queue.shift();
+    for (let d = 0; d < 6; d++) {
+      const next = NEIGHBORS[at][d];
+      if (next < 0) continue;
+      const beyond = NEIGHBORS[next][d];
+      for (const to of [next, beyond]) {
+        if (to < 0 || seen.has(to) || stuck(to)) continue;
+        if (CELLS[to].point < 0) return true;
+        seen.add(to);
+        queue.push(to);
+      }
+    }
+  }
+  return false;
+}
+
+/* False when a marble is shut in, in any corner but its own goal, behind players who are done. */
+export function canFinish(G, p, fixed) {
+  const { goal } = G.players[p];
+  return G.board.every((owner, i) => owner !== p || CELLS[i].point < 0 || CELLS[i].point === goal || canLeave(G, i, fixed));
 }

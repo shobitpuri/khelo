@@ -6,8 +6,9 @@ import { createSounds } from '../shared/sounds.js';
 import { createOverlays } from '../shared/overlays.js';
 import { showResults } from '../shared/results.js';
 import { bindSeats, colourRowsHtml, seatedPlayers } from '../shared/seats.js';
-import { CELLS, NEIGHBORS, POINT_CELLS, destinations, homeCount, remaining } from './board.js';
-import { COLORS, META, hopMs, jumpsIn } from './engine.js';
+import { placeOf } from '../shared/playon.js';
+import { CELLS, NEIGHBORS, POINT_CELLS, destinations, homeCount } from './board.js';
+import { COLORS, META, hopMs, jumpsIn, orderOf } from './engine.js';
 
 export function mount(root, ctx) {
   const { table } = ctx;
@@ -19,6 +20,7 @@ export function mount(root, ctx) {
   function defaultState() {
     return {
       setup: { count: 2, players: COLORS.map((color, i) => ({ name: '', color, cpu: i > 0 })) },
+      rules: { playOn: true },
       game: null
     };
   }
@@ -40,7 +42,7 @@ export function mount(root, ctx) {
 
   function startGame(players) {
     closeAll();
-    table.start({ players });
+    table.start({ players, rules: S.rules });
   }
 
   const canAct = () => !table.busy() && table.seat() === game().turn && !current().cpu;
@@ -184,7 +186,7 @@ export function mount(root, ctx) {
     $('players').innerHTML = G.players.map((p, i) => {
       const badge = badgeFor(p, table);
       const on = !G.over && i === G.turn;
-      return `<section class="player${on ? ' on' : ''}" style="--c:${META[p.color].c}"><span class="chip"></span><b class="pname">${esc(p.name)}</b>${badge ? `<span class="badge">${badge}</span>` : ''}<span class="info"><span class="sub">${homeCount(G, i)} of 10 home</span></span></section>`;
+      return `<section class="player${on ? ' on' : ''}" style="--c:${META[p.color].c}"><span class="chip"></span><b class="pname">${esc(p.name)}</b>${badge ? `<span class="badge">${badge}</span>` : ''}<span class="info"><span class="sub">${placeOf(G, i) || `${homeCount(G, i)} of 10 home`}</span></span></section>`;
     }).join('');
     const p = current();
     let text;
@@ -222,12 +224,12 @@ export function mount(root, ctx) {
     $('countSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.n === st.count)));
     const active = st.players.slice(0, st.count);
     $('rows').innerHTML = colourRowsHtml(active, COLORS, META);
+    $('rPlayOn').checked = S.rules.playOn;
   }
 
   function showOver() {
     const G = game();
-    const ranked = G.players.map((p, i) => i).sort((a, b) => (b === G.winner) - (a === G.winner) || homeCount(G, b) - homeCount(G, a) || remaining(G, a) - remaining(G, b));
-    const rows = ranked.map(pi => {
+    const rows = orderOf(G).map(pi => {
       const p = G.players[pi];
       return { name: p.name, colour: META[p.color].c, note: `${homeCount(G, pi)} of 10 home` };
     });
@@ -281,6 +283,10 @@ export function mount(root, ctx) {
       save();
     });
     bindSeats($('rows'), { players: () => S.setup.players, render: renderSetup, save });
+    $('rPlayOn').addEventListener('change', event => {
+      S.rules = { playOn: event.target.checked };
+      save();
+    });
     $('setupForm').addEventListener('submit', e => {
       e.preventDefault();
       sounds.wake();

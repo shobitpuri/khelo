@@ -8,6 +8,8 @@ const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 const move = { see: G => [G.moves.length], say: ([count]) => plural(count, 'move', 'moves') };
 const round = { see: G => [G.round], say: ([count]) => `Round ${count}` };
 const hand = { see: G => [G.round, G.rules.hands || 0], say: ([count, all]) => (all ? `Hand ${count} of ${all}` : `Hand ${count}`) };
+/* Of those who still have some. */
+const fewestCards = G => [Math.min(...G.hands.map(cards => cards.length).filter(Boolean))];
 const puzzle = {
   see: G => [Math.round(100 * Math.max(0, ...G.shown.map(shown => (shown ? shown.part : 0))))],
   say: ([percent]) => `${percent}% done`
@@ -28,8 +30,8 @@ const GLANCES = {
   wordtiles: { see: G => highestTwo(G.players.map(({ score }) => score)), say: ([first, second]) => `${first} to ${second}` },
   checkers: { see: G => [G.moves], say: move.say },
   connect4: move,
-  clash: { see: G => [Math.min(...G.hands.map(cards => cards.length))], say: ([cards]) => `The leader has ${plural(cards, 'card', 'cards')}` },
-  bluff: { see: G => [Math.min(...G.hands.map(cards => cards.length))], say: ([cards]) => `The leader has ${plural(cards, 'card', 'cards')}` },
+  clash: { see: fewestCards, say: ([cards]) => `The leader has ${plural(cards, 'card', 'cards')}` },
+  bluff: { see: fewestCards, say: ([cards]) => `The leader has ${plural(cards, 'card', 'cards')}` },
   donkey: { see: G => [G.out.length], say: ([safe]) => plural(safe, 'player safe', 'players safe') },
   tambola: { see: G => [G.called.length], say: ([called]) => plural(called, 'number called', 'numbers called') },
   seep: { see: G => [G.plays], say: ([plays]) => plural(plays, 'card played', 'cards played') },
@@ -74,7 +76,7 @@ export function glanceText(id, seen) {
 const WINNERS = {
   imposter: G => (G.podium[0].note === G.podium[1].note ? -1 : G.podium[0].pi),
   ludo: G => G.players.findIndex(({ color }) => color === G.ranks[0]),
-  snakes: G => G.players.findIndex(({ color }) => G.pos[color] === 100),
+  snakes: G => (G.ranks && G.ranks.length ? G.ranks[0] : G.players.findIndex(({ color }) => G.pos[color] === 100)),
   business: G => G.ranking[0],
   chess: G => ['w', 'b'].indexOf(G.result.winner),
   connect4: G => G.result.winner ?? -1,
@@ -114,13 +116,20 @@ function tiedPodium(G) {
   }, []);
 }
 
+/* Those who were done first, then the others by their score. */
+function afterRanks(G, scores) {
+  const ranks = G.ranks || [];
+  const others = scores.map((score, seat) => (ranks.includes(seat) ? -1 : score));
+  return byScore(others).map((place, seat) => (ranks.includes(seat) ? ranks.indexOf(seat) + 1 : ranks.length + place));
+}
+
 const PLACES = {
   ludo: G => G.players.map(({ color }) => G.ranks.indexOf(color) + 1),
-  snakes: G => byScore(G.players.map(({ color }) => G.pos[color])),
+  snakes: G => afterRanks(G, G.players.map(({ color }) => G.pos[color])),
   business: G => orderPlaces(G.ranking),
   chess: winnerFirst('chess'),
   connect4: winnerFirst('connect4'),
-  checkers: winnerFirst('checkers'),
+  checkers: G => afterRanks(G, G.players.map(() => 0)),
   partychess: winnerFirst('partychess'),
   wordtiles: G => byScore(G.players.map(({ score }) => score)),
   dots: tiedPodium,

@@ -1,6 +1,7 @@
 import { blank, cardName, fullDeck, rankOf, sortByRank, stdFace, watching } from '../shared/deck.js';
 import { finish, moment, winsText } from '../shared/ending.js';
 import { colourOf } from '../shared/people.js';
+import { PLAY_ON_CHOICE, arrives, finalOrder, donePrompt, isDone, placeOf, placeStep } from '../shared/playon.js';
 
 /* Bluff without a screen. */
 
@@ -84,15 +85,14 @@ function nobodyCalled(G, tools) {
   G.hunt = null;
   if (!G.hands[pi].length) {
     G.msg = `Nobody called bluff. ${nameOf(G, pi)} is out of cards and wins!`;
-    win(G, pi, tools);
-    return;
+    if (outOfCards(G, pi, tools)) return;
   }
   G.turn = nextWithCards(G, pi);
-  G.msg = `${nameOf(G, G.turn)}, play ${rankWord(G.claim, 2)} or pass.`;
+  G.msg = `${G.hands[pi].length ? '' : `${nameOf(G, pi)} is out of cards: ${placeOf(G, pi)}! `}${nameOf(G, G.turn)}, play ${rankWord(G.claim, 2)} or pass.`;
 }
 
 function callBluff(G, caller, tools) {
-  if (!G.timer || !G.last || caller === G.last.pi) return false;
+  if (!G.timer || !G.last || caller === G.last.pi || isDone(G, caller)) return false;
   tools.known(G.last.ids[0]);
   const { pi, ids } = G.last;
   const liar = ids.some(id => rankOf(id) !== G.claim);
@@ -106,10 +106,7 @@ function callBluff(G, caller, tools) {
   sortByRank(G.hands[loser]);
   clearPile(G);
   tellResult(G, { caller, pi, liar, picked }, tools);
-  if (!G.hands[pi].length) {
-    win(G, pi, tools);
-    return true;
-  }
+  if (!G.hands[pi].length && outOfCards(G, pi, tools)) return true;
   G.turn = G.hands[winner].length ? winner : nextWithCards(G, winner);
   G.msg += ` ${nameOf(G, G.turn)} starts a new pile.`;
   return true;
@@ -130,10 +127,21 @@ function tellResult(G, { caller, pi, liar, picked }, tools) {
   }
 }
 
+/* True when that was the end of the game. */
+function outOfCards(G, pi, tools) {
+  if (!arrives(G, pi)) {
+    win(G, G.ranks[0], tools);
+    return true;
+  }
+  tools.step(placeStep(G, pi, `${nameOf(G, pi)} got rid of every card`, colourOf(G, pi)));
+  return false;
+}
+
 function win(G, pi, tools) {
   const { id, name } = G.players[pi];
+  if (G.ranks.length > 1) G.msg = winsText(name);
   tools.step({ big: 'WINNER!', text: `${name} got rid of every card`, color: colourOf(G, pi), ids: [id], win: true });
-  const order = G.players.map((_, seat) => seat).sort((a, b) => G.hands[a].length - G.hands[b].length);
+  const order = finalOrder(G, (a, b) => G.hands[a].length - G.hands[b].length);
   finish(G, order, winsText(name), seat => (G.hands[seat].length ? `${G.hands[seat].length} cards left` : 'Out of cards'));
 }
 
@@ -182,7 +190,7 @@ function suspicion(G, pi) {
 function plan(G, tools) {
   const time = secondsToCall(G) * 1000;
   const hunters = G.players.flatMap((player, seat) => {
-    if (!player.cpu || seat === G.last.pi) return [];
+    if (!player.cpu || seat === G.last.pi || isDone(G, seat)) return [];
     if (tools.below(100) >= suspicion(G, seat)) return [];
     return [{ seat, left: time - 900 - tools.below(Math.min(time, 6000) - 1500) }];
   });
@@ -212,7 +220,7 @@ function controlsFor(G) {
 }
 
 function bluffAsk(G, seat) {
-  if (!G.timer || !G.last || G.last.pi === seat || G.players[seat].cpu) return undefined;
+  if (!G.timer || !G.last || G.last.pi === seat || G.players[seat].cpu || isDone(G, seat)) return undefined;
   return {
     title: `${nameOf(G, G.last.pi)} says ${claimText(G.last.n, G.claim)}`,
     text: 'Think they are lying?',
@@ -224,7 +232,7 @@ function bluffAsk(G, seat) {
 /* ---------- the engine ---------- */
 
 export const engine = {
-  options: [{ key: 'window', label: 'Time to call bluff', sub: 'Seconds after each play', choices: [['4 s', 4], ['8 s', 8], ['12 s', 12], ['20 s', 20]], value: 8 }],
+  options: [{ key: 'window', label: 'Time to call bluff', sub: 'Seconds after each play', choices: [['4 s', 4], ['8 s', 8], ['12 s', 12], ['20 s', 20]], value: 8 }, PLAY_ON_CHOICE],
   turnOf: G => (G.over ? -1 : G.turn),
   anytime: ({ a }) => a === 'bluff',
 
@@ -233,7 +241,7 @@ export const engine = {
     const hands = players.map((_, seat) => deck.filter((id, k) => k % players.length === seat));
     hands.forEach(sortByRank);
     tools.step({ sound: 'card' });
-    return { players, level, rules, turn: 0, over: false, hands, pile: [], claim: 0, last: null, passes: 0, timer: null, hunt: null, reveal: null, msg: `${players[0].name} starts. Play some cards and say what they are.` };
+    return { players, level, rules, turn: 0, over: false, ranks: [], hands, pile: [], claim: 0, last: null, passes: 0, timer: null, hunt: null, reveal: null, msg: `${players[0].name} starts. Play some cards and say what they are.` };
   },
 
   act(G, seat, action, tools) {
@@ -270,10 +278,10 @@ export const engine = {
     const { prompt, multi, buttons } = turn ? controlsFor(G) : { prompt: '', multi: [], buttons: [] };
     const cards = G.hands[seat].map(id => ({ ...stdFace(id), name: cardName(id) }));
     return {
-      me: { name: nameOf(G, seat), color: colourOf(G, seat), sub: `${G.hands[seat].length} cards` },
+      me: { name: nameOf(G, seat), color: colourOf(G, seat), sub: placeOf(G, seat) || `${G.hands[seat].length} cards` },
       turn,
       status: G.msg,
-      prompt,
+      prompt: prompt || donePrompt(G, seat),
       ask: bluffAsk(G, seat),
       board: { kind: 'cards', table: tableOf(G), hand: { pick: turn ? 'many' : 'none', max: MOST_CARDS, cards }, multi, multiCols: turn && !G.claim ? 7 : undefined },
       buttons

@@ -1,5 +1,6 @@
 import { finish, moment, winsText } from '../shared/ending.js';
 import { colourOf as playerColour } from '../shared/people.js';
+import { PLAY_ON_CHOICE, arrives, finalOrder, donePrompt, isDone, placeOf, placeStep } from '../shared/playon.js';
 
 /* Colour Clash without a screen. */
 
@@ -58,9 +59,18 @@ function canPlay(G, id) {
   return colourOf(id) === G.color || valueOf(id) === valueOf(topCard(G));
 }
 
+const playing = G => G.players.filter((_, seat) => !isDone(G, seat)).length;
+
+/* Goes round past everybody who is done. */
 function nextSeat(G, from, steps = 1) {
   const n = G.players.length;
-  return (((from + G.dir * steps) % n) + n) % n;
+  let seat = from;
+  for (let left = steps; left > 0; left--) {
+    do {
+      seat = (seat + G.dir + n) % n;
+    } while (isDone(G, seat));
+  }
+  return seat;
 }
 
 const penalty = G => (G.rules && G.rules.catch !== undefined ? G.rules.catch : 2);
@@ -94,7 +104,7 @@ function effectOf(G, pi, id, tools) {
   const next = nextSeat(G, pi);
   if (kind === 'R') {
     G.dir = -G.dir;
-    return { skip: G.players.length === 2 ? 2 : 1, text: ' Direction reversed!' };
+    return { skip: playing(G) === 2 ? 2 : 1, text: ' Direction reversed!' };
   }
   if (kind === 'S') {
     moment(G, next, 'Skip', 'bad');
@@ -125,7 +135,7 @@ function play(G, pi, { id, color, call }, tools) {
   const { name } = G.players[pi];
   const { skip, text } = effectOf(G, pi, id, tools);
   if (!hand.length) {
-    win(G, pi, tools);
+    outOfCards(G, pi, skip, text, tools);
     return true;
   }
   if (hand.length === 1 && penalty(G)) {
@@ -138,13 +148,25 @@ function play(G, pi, { id, color, call }, tools) {
   return true;
 }
 
+function outOfCards(G, pi, skip, text, tools) {
+  const { name } = G.players[pi];
+  if (!arrives(G, pi)) {
+    win(G, G.ranks[0], tools);
+    return;
+  }
+  protect(G);
+  tools.step(placeStep(G, pi, `${name} is out of cards`, playerColour(G, pi)));
+  G.turn = nextSeat(G, pi, skip);
+  G.msg = `${name} is out of cards: ${placeOf(G, pi)}!${text} ${G.players[G.turn].name}'s turn.`;
+}
+
 function win(G, pi, tools) {
   G.hands.flat().forEach(tools.known);
   const { id, name } = G.players[pi];
   const left = seat => G.hands[seat].reduce((sum, card) => sum + points(card), 0);
-  G.msg = `${name} played their last card and wins!`;
+  G.msg = G.ranks.length > 1 ? winsText(name) : `${name} played their last card and wins!`;
   tools.step({ big: 'WINNER!', text: `${name} wins Colour Clash`, color: playerColour(G, pi), ids: [id], win: true });
-  const order = G.players.map((_, seat) => seat).sort((a, b) => left(a) - left(b));
+  const order = finalOrder(G, (a, b) => left(a) - left(b));
   finish(G, order, winsText(name), seat => (G.hands[seat].length ? `${G.hands[seat].length} cards left` : 'Out of cards'));
 }
 
@@ -202,7 +224,7 @@ function callLastCard(G, pi, tools) {
 
 function catchLastCard(G, catcher, tools) {
   const pi = G.exposed;
-  if (pi === null || catcher === pi) return false;
+  if (pi === null || catcher === pi || isDone(G, catcher)) return false;
   const count = penalty(G);
   const caught = G.players[pi];
   const { id, name } = G.players[catcher];
@@ -219,7 +241,7 @@ function catchLastCard(G, catcher, tools) {
 function plan(G, tools) {
   const lucky = chances => tools.below(100) < chances[G.level];
   const hunters = G.players.flatMap((player, seat) => {
-    if (!player.cpu) return [];
+    if (!player.cpu || isDone(G, seat)) return [];
     if (seat === G.exposed) return lucky(CALL_CHANCE) ? [{ seat, a: 'call', wait: 400 + tools.below(800) }] : [];
     return lucky(CATCH_CHANCE) ? [{ seat, a: 'catch', wait: 700 + tools.below(1800) }] : [];
   });
@@ -264,7 +286,7 @@ function cardFor(G, id, mine) {
 }
 
 function lastCardAsk(G, seat) {
-  if (G.exposed === null || G.over) return undefined;
+  if (G.exposed === null || G.over || isDone(G, seat)) return undefined;
   if (G.exposed === seat) return { title: 'You have one card left!', text: 'Call it before someone catches you.', buttons: [{ label: 'Last card!', warn: true, act: { a: 'call' } }] };
   const { name } = G.players[G.exposed];
   return { title: `${name} didn't call last card!`, text: `Catch them and they draw ${penalty(G)}.`, buttons: [{ label: `Catch ${name}!`, warn: true, act: { a: 'catch' } }] };
@@ -282,7 +304,7 @@ function buttonsFor(G, seat) {
 
 export const engine = {
   turnOf,
-  options: [{ key: 'catch', label: 'Forgot "Last card!"', sub: 'Cards to draw when caught', choices: [['Off', 0], ['2 cards', 2], ['4 cards', 4]], value: 2 }],
+  options: [{ key: 'catch', label: 'Forgot "Last card!"', sub: 'Cards to draw when caught', choices: [['Off', 0], ['2 cards', 2], ['4 cards', 4]], value: 2 }, PLAY_ON_CHOICE],
   anytime: ({ a }) => a === 'call' || a === 'catch',
 
   setup({ players, level = 2, rules = {} }, tools) {
@@ -291,7 +313,7 @@ export const engine = {
     hands.forEach(sortHand);
     const discard = deck.splice(deck.findIndex(id => /[0-9]/.test(valueOf(id))), 1);
     tools.step({ sound: 'card' });
-    return { players, level, rules, turn: 0, over: false, deck, hands, discard, color: colourOf(discard[0]), dir: 1, drawn: null, called: {}, exposed: null, hunt: null, msg: `${players[0].name} goes first.` };
+    return { players, level, rules, turn: 0, over: false, ranks: [], deck, hands, discard, color: colourOf(discard[0]), dir: 1, drawn: null, called: {}, exposed: null, hunt: null, msg: `${players[0].name} goes first.` };
   },
 
   act(G, seat, action, tools) {
@@ -336,10 +358,10 @@ export const engine = {
     const turn = turnOf(G) === seat && !G.players[seat].cpu && !busy;
     const prompt = G.drawn ? 'You drew a card that fits. Play it or keep it.' : 'Your turn: play a card or draw';
     return {
-      me: { name: G.players[seat].name, color: playerColour(G, seat), sub: `${G.hands[seat].length} cards` },
+      me: { name: G.players[seat].name, color: playerColour(G, seat), sub: placeOf(G, seat) || `${G.hands[seat].length} cards` },
       turn,
       status: G.msg,
-      prompt: turn ? prompt : '',
+      prompt: turn ? prompt : donePrompt(G, seat),
       ask: lastCardAsk(G, seat),
       board: { kind: 'cards', table: tableOf(G), hand: { pick: 'one', quick: true, cards: G.hands[seat].map(id => cardFor(G, id, turn)) } },
       buttons: turn ? buttonsFor(G, seat) : []

@@ -152,6 +152,7 @@ const kit = createKit(root, ctx, { GAME, STORE_KEY, engine, renderCenter, seatIn
 - CPU speed is Normal (the default), Quick or Turbo (`engine/speeds.js`): `pace` multiplies every CPU wait, `hurry` shows the moves of CPU players faster. The loader adds the choice to every setup and the arrows to every header; in a room only the host has them. All of it is hidden while no CPU plays.
 - A button may have a `shape`: squares that show what it needs (`shapeHtml` in `shared/widgets.js`, Tambola's small tickets), with a `short` name.
 - The game with the id `donkey` is called Bhabhi.
+- A game where people are done one by one plays on for the next places with `shared/playon.js`: `G.ranks` holds the seats in order. `tests/rules/play_on.mjs` plays whole games to the last place.
 - `finish`, `moment` and `winsText` live in `shared/ending.js`. `moment(G, seat, text)` stamps the best moments.
 
 ### Games to play alone, or together

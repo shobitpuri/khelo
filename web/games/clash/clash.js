@@ -1,5 +1,6 @@
 import { deckHtml, pileHtml } from '../shared/cards.js';
 import { createKit } from '../kit/kit.js';
+import { isDone, placeOf } from '../shared/playon.js';
 import { COLOURS, COLOUR_NAMES, clashFace, engine } from './engine.js';
 
 export function mount(root, ctx) {
@@ -17,12 +18,12 @@ export function mount(root, ctx) {
       <li><b>Wild ★</b>: play it on anything and choose the colour. <b>Wild +4</b>: choose the colour, and the next player draws four and misses their turn.</li>
       <li>Can't or don't want to play? Draw a card. If it fits, you can play it straight away.</li>
       <li>When you're about to have one card left, tap <b>Last card!</b> (that's the famous call). Forget, and anyone who taps <b>Catch</b> before the next player moves makes you draw 2 (or 4, or nothing: it's a house rule you pick before the game).</li>
-      <li>First to empty their hand wins.</li>
+      <li>First to empty their hand wins. The others play on for 2nd and 3rd place, unless you switch that off.</li>
     </ul>`
   };
   function seatInfo(G, pi) {
     const count = G.hands[pi].length;
-    return { sub: count === 1 ? 'Last card!' : `${count} cards`, count, on: !G.over && G.turn === pi };
+    return { sub: placeOf(G, pi) || (count === 1 ? 'Last card!' : `${count} cards`), count, on: !G.over && G.turn === pi, out: isDone(G, pi) };
   }
 
   function renderCenter(G) {

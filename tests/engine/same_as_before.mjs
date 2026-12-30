@@ -146,7 +146,8 @@ function playBoth(id, engine, seed) {
   const counts = PLAYERS[id];
   const count = counts[seed % counts.length];
   const level = 1 + seed % 3;
-  const rules = Object.fromEntries((engine.options || []).map(({ key, choices }) => [key, choices[dice(choices.length)][1]]));
+  /* Playing on for the next places is new in 5.6.0. */
+  const rules = Object.fromEntries((engine.options || []).map(({ key, choices }) => [key, key === 'playOn' ? 0 : choices[dice(choices.length)][1]]));
   const cpus = dice(count + 1);
   const players = Array.from({ length: count }, (_, i) => ({ id: 'p' + i, name: 'Player ' + i, cpu: i >= count - cpus, color: undefined }));
   let G = null;

@@ -37,7 +37,7 @@ const GAMES = {
   snakes: {
     players: [2, 3, 4],
     /* Since then a 6 only opens, and gives no second roll when it can't be used: games without those two. */
-    rules: () => ({ drama: flag(), sixToStart: false, bounce: true, threeSixes: flag() }),
+    rules: () => ({ drama: flag(), sixToStart: false, bounce: true, threeSixes: flag(), playOn: false }),
     action: () => ({ a: 'roll' }),
     was: ({ game, lastRoll }) => ({ ...some(game, ['pos', 'turn', 'dice', 'over', 'msg', 'dry']), rolled: game.rolled || {}, events: game.events || {}, lastRoll }),
     is: G => some(G, ['pos', 'turn', 'dice', 'over', 'msg', 'dry', 'rolled', 'events', 'lastRoll']),
@@ -45,6 +45,7 @@ const GAMES = {
   },
   checkers: {
     players: [2, 3, 4, 6],
+    rules: () => ({ playOn: false }),
     most: 160,
     action: (G, seat, engine) => engine.think(G, seat),
     was: ({ game }) => some(game, ['board', 'turn', 'moves', 'over', 'winner', 'last', 'lastMove', 'msg']),

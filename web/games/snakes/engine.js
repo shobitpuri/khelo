@@ -1,3 +1,4 @@
+import { PLAY_ON, arrives, finalOrder, donePrompt, isDone, placeOf, placeStep } from '../shared/playon.js';
 import { COLORS, LADDERS, META, SNAKES } from './board.js';
 
 /* Snakes & Ladders without a screen: the rules and the dice. */
@@ -13,7 +14,7 @@ const THREE_SIXES_MS = 1400;
 const GOAL = 100;
 const GREEN = '#2f9e44';
 const SEATS = { 2: ['red', 'yellow'], 3: ['red', 'green', 'yellow'], 4: COLORS };
-export const FRESH_RULES = { drama: false, sixToStart: true, bounce: false, threeSixes: true };
+export const FRESH_RULES = { drama: false, sixToStart: true, bounce: false, threeSixes: true, playOn: true };
 
 const current = G => G.players[G.turn];
 const turnOf = G => (G.over ? -1 : G.turn);
@@ -84,7 +85,9 @@ function pause(tools, msg, ms) {
 function nextTurn(G) {
   G.sixes = 0;
   G.dice = null;
-  G.turn = (G.turn + 1) % G.players.length;
+  do {
+    G.turn = (G.turn + 1) % G.players.length;
+  } while (isDone(G, G.turn));
   G.msg = `${current(G).name}'s turn. Roll the dice.`;
 }
 
@@ -136,7 +139,7 @@ function letIn(G, tools) {
 }
 
 function walk(G, path, again, tools) {
-  const { id, name, color } = current(G);
+  const { name, color } = current(G);
   const landed = path[path.length - 1];
   const end = endOf(landed);
   G.pos[color] = end;
@@ -145,14 +148,28 @@ function walk(G, path, again, tools) {
   const event = tellLanding(G, landed, end, tools);
   G.dice = null;
   if (end === GOAL) {
-    G.over = true;
-    G.msg = `${name} wins!`;
-    tools.step({ big: 'WINNER!', text: `${name} reached 100`, color: META[color].c, ids: [id], win: true });
+    reachGoal(G, tools);
     return;
   }
   if (again) G.msg = `${event || `${name} moved to ${end}.`} Roll again.`;
   else nextTurn(G);
 }
+
+function reachGoal(G, tools) {
+  const { name, color } = current(G);
+  const seat = G.turn;
+  if (arrives(G, seat)) {
+    tools.step(placeStep(G, seat, `${name} reached 100`, META[color].c));
+    nextTurn(G);
+    return;
+  }
+  const winner = G.players[G.ranks[0]];
+  G.over = true;
+  G.msg = `${winner.name} wins!`;
+  tools.step({ big: 'WINNER!', text: `${winner.name} reached 100${G.ranks.length > 1 ? ' first' : ''}`, color: META[winner.color].c, ids: [winner.id], win: true });
+}
+
+export const orderOf = G => finalOrder(G, (a, b) => G.pos[G.players[b].color] - G.pos[G.players[a].color]);
 
 function tellLanding(G, landed, end, tools) {
   const { id, name, color } = current(G);
@@ -172,6 +189,8 @@ function tellLanding(G, landed, end, tools) {
 
 function placeText(G, color) {
   const square = G.pos[color];
+  const place = placeOf(G, G.players.findIndex(player => player.color === color));
+  if (place) return place;
   if (square) return `${GOAL - square} squares to 100`;
   return waitingToStart(G, color) ? 'Roll a 6 to start' : 'Ready to start';
 }
@@ -186,7 +205,8 @@ export const engine = {
     { key: 'drama', label: 'Drama dice', sub: 'More ladders and snakes', value: FRESH_RULES.drama },
     { key: 'sixToStart', label: 'Roll a 6 to start', sub: '', value: FRESH_RULES.sixToStart },
     { key: 'bounce', label: 'Bounce back from 100', sub: '', value: FRESH_RULES.bounce },
-    { key: 'threeSixes', label: 'Three 6s don\'t count', sub: '', value: FRESH_RULES.threeSixes }
+    { key: 'threeSixes', label: 'Three 6s don\'t count', sub: '', value: FRESH_RULES.threeSixes },
+    PLAY_ON
   ],
 
   setup({ players, rules = {}, last }) {
@@ -200,6 +220,7 @@ export const engine = {
       dice: null,
       sixes: 0,
       over: false,
+      ranks: [],
       dry: {},
       rolled: {},
       events: {},
@@ -229,7 +250,7 @@ export const engine = {
     const note = mine || G.over ? '' : `${current(G).name} is playing`;
     const dice = { kind: 'dice', key, roll: G.rolled[color] || 0, values: [rolled ? G.dice : G.lastRoll], live: turn, act: { a: 'roll' }, note };
     const journey = { kind: 'journey', key, color: META[color].c, title: 'Your square', square: G.pos[color], event: G.events[color] || null };
-    let prompt = turn ? 'Your turn!' : '';
+    let prompt = turn ? 'Your turn!' : donePrompt(G, seat);
     if (rolled) prompt = `You rolled a ${G.dice}!`;
     return {
       status: G.msg,

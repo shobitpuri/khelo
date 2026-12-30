@@ -19,7 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-5.5.0 (30 December): 31 games (the newest is Imposter), lessons, themes, the back room, and **accounts**, which are optional: friends, boards, achievements, games in rooms that go on another day, saves on every device, and a page for people in the back room (`/back-room/people`). Without a database (`DATABASE_URL`) they don't show at all; the homelab has one since 30 December, backed up every night. A push to `main` goes live by itself within minutes: test first.
+5.6.0 (30 December): 31 games (the newest is Imposter), lessons, themes, the back room, and **accounts**, which are optional: friends, boards, achievements, games in rooms that go on another day, saves on every device, and a page for people in the back room (`/back-room/people`). Without a database (`DATABASE_URL`) they don't show at all; the homelab has one since 30 December, backed up every night. A push to `main` goes live by itself within minutes: test first.
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
 ## Waiting for the owner
@@ -79,11 +79,11 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | In a hand, red and black suits take turns: ♠♥♣♦, and ♥♠♦ when one is missing. One place: `shared/deck.js` | A friend's rule for sorting cards (29 December) |
 | Zindagi: the classic board game about life, by the rules of its edition with pets and action cards, but an Indian life with our own name, road, cards and jokes. Design: `docs/superpowers/specs/2026-12-29-zindagi-design.md` | They asked for Life, picked the board game and the Indian version, and sent a picture of the edition (29 December) |
 | CPU speed: Normal (default), Quick, Turbo. A button in the game's header changes it at once, in rooms only for the host. Never shown while no CPU plays | They asked for it during the game, and for one faster than Quick (29 December) |
+| Somebody who is first doesn't end the game for the others: Snakes & Ladders, Chinese Checkers, Colour Clash and Bluff play on for the next places, like Ludo always did. A house rule, on by default. It ends when one is left, or only CPU players (5.6.0) | They asked (30 December) |
 | Little details matter: cards pile up, pencil lines are drawn, boards turn, the table never changes size | These make the experience |
 | Poker (Texas Hold'em) and Teen Patti use play chips, never money. Pagat's rules | They asked for both on 25 December |
 | One sound switch per device, shared by Home, every game and the big screen (`shared/mute.js`). M toggles it. Guests start quiet until they choose. The host can mute the big screen | So people can mute as they please |
-| Swiping through games is heard: a tick per label, a flick per game | They asked |
-| Poker and Teen Patti: chips and stakes are game options | They asked |
+| Swiping through games is heard: a tick per label, a flick per game. Poker and Teen Patti: chips and stakes are game options | They asked |
 | New games: only build when the rules are certain. Tambola has 14 prizes, those that at least two kitty party sites explain the same way; King's Corner, Bamboo and Lucky Seven mean something else on each (5.5.0) | Ask instead of guessing |
 | Teen Do Paanch built (Pagat's rules, 3, 6 or 9 deals) | One of seven games they asked for |
 | The ? shows a game as a short film: scenes with the game's own pieces that play by themselves, a finger that shows what to tap, in a real player: a bar to drag, pause, 5 seconds back or on, speed, no Next button (5.3.0). The written rules are the second tab. Design: `docs/superpowers/specs/2026-12-30-lessons-design.md` | They asked for illustrations or interactive buttons, then found the animation is enough, then that a film without a player is slow and confusing (30 December) |

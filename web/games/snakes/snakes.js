@@ -9,7 +9,8 @@ import { showResults } from '../shared/results.js';
 import { bindSeats, colourRowsHtml, seatedPlayers } from '../shared/seats.js';
 import { COLORS, LADDERS, META, SNAKES, cellXY } from './board.js';
 import { SNAKE_PATHS, boardArt } from './art.js';
-import { CLIMB_MS, FRESH_RULES, HOP_MS, OPEN_MS, SLIDE_MS, waitingToStart } from './engine.js';
+import { placeOf } from '../shared/playon.js';
+import { CLIMB_MS, FRESH_RULES, HOP_MS, OPEN_MS, SLIDE_MS, orderOf, waitingToStart } from './engine.js';
 
 export function mount(root, ctx) {
   const { table } = ctx;
@@ -170,6 +171,8 @@ export function mount(root, ctx) {
   }
 
   function placeText(G, color) {
+    const place = placeOf(G, G.players.findIndex(p => p.color === color));
+    if (place) return place;
     if (G.pos[color]) return `Square ${G.pos[color]}`;
     return waitingToStart(G, color) ? 'Needs a 6' : 'Ready to start';
   }
@@ -250,11 +253,12 @@ export function mount(root, ctx) {
     $('rStart').checked = S.rules.sixToStart;
     $('rBounce').checked = S.rules.bounce;
     $('rThree').checked = S.rules.threeSixes;
+    $('rPlayOn').checked = S.rules.playOn;
   }
 
   function showOver() {
     const G = game();
-    const ranked = [...G.players].sort((a, b) => G.pos[b.color] - G.pos[a.color]);
+    const ranked = orderOf(G).map(seat => G.players[seat]);
     const whereabouts = square => (square ? `square ${square}` : 'not started');
     showResults(root, {
       title: `${ranked[0].name} wins!`,
@@ -307,7 +311,7 @@ export function mount(root, ctx) {
       save();
     });
     bindSeats($('rows'), { players: () => S.setup.players, render: renderSetup, save });
-    const ruleInputs = { rDrama: 'drama', rStart: 'sixToStart', rBounce: 'bounce', rThree: 'threeSixes' };
+    const ruleInputs = { rDrama: 'drama', rStart: 'sixToStart', rBounce: 'bounce', rThree: 'threeSixes', rPlayOn: 'playOn' };
     for (const id in ruleInputs) {
       $(id).addEventListener('change', e => {
         S.rules[ruleInputs[id]] = e.target.checked;

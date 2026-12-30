@@ -1,6 +1,7 @@
 import { createKit } from '../kit/kit.js';
 import { cardHtml } from '../shared/cards.js';
 import { stdFace } from '../shared/deck.js';
+import { isDone, placeOf } from '../shared/playon.js';
 import { esc } from '../shared/util.js';
 import { claimText, engine, rankWord } from './engine.js';
 
@@ -19,14 +20,14 @@ export function mount(root, ctx) {
       <li>Going round, each player either adds 1 to 4 cards that they <b>say</b> are the same rank, or passes. They can lie.</li>
       <li>After every play there are a few seconds (8 unless you change it) when <b>anyone</b> can call <b>Bluff!</b> The cards are turned over. If any of them isn't the rank that was said, the liar picks up the whole pile. If they were honest, the caller picks it up.</li>
       <li>Whoever wins a bluff call starts a new pile with any rank. If everyone else passes, the pile is cleared away and the last player to play starts again.</li>
-      <li>First to get rid of all their cards, without being caught on their last play, wins.</li>
+      <li>First to get rid of all their cards, without being caught on their last play, wins. The others play on for 2nd and 3rd place, unless you switch that off.</li>
     </ul>`
   };
   const kit = createKit(root, ctx, { GAME, STORE_KEY: 'bluff-v1', engine, renderCenter, seatInfo });
 
   function seatInfo(G, pi) {
     const count = G.hands[pi].length;
-    return { sub: count ? `${count} cards` : 'Out of cards', count, on: !G.over && G.turn === pi && !G.timer };
+    return { sub: placeOf(G, pi) || (count ? `${count} cards` : 'Out of cards'), count, on: !G.over && G.turn === pi && !G.timer, out: isDone(G, pi) };
   }
 
   let revealed = '';
