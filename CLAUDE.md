@@ -230,6 +230,7 @@ The design is `docs/superpowers/specs/2026-12-30-accounts-design.md`. Optional f
 - A room only knows an account as a number on a person (`person.account`), and never sends it to anybody. It tells `onEnd` when a game ends and `onKeep` when it goes on another day.
 - A kept game (`keeps`) needs the same engine `version`: raising it ends kept games too. `placesOf` in `engine/glance.js` says who came where; a new game needs a line there unless it has a podium.
 - Results from one screen are a device's own word: they count for the person and friends, never on the board for everyone.
+- The owner looks after accounts at `/back-room/people` (`server/people/owner.js`, `server/backroom/people.*`). It never shows a password, or what somebody plays and with whom. Everything done there is written down.
 - `engine/awards.js` is the list of achievements, for the server and the pages.
 - Games keep reading and writing `localStorage`. `sync.js` copies it, and a game that changed elsewhere is mounted again (`forgetGame`).
 - Try it here: `node tests/server/pretend_database.mjs 5433`, then start the server with `DATABASE_URL` as printed and `DATABASE_LINES=1`. Tests: `tests/server/{accounts,together}.mjs`, `tests/online/accounts.py`.

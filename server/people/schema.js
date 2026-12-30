@@ -107,5 +107,15 @@ export const STEPS = [
     at timestamptz not null default now(),
     primary key (person, name)
   );
-  create sequence revs;`
+  create sequence revs;`,
+
+  `create table owner_log (
+    id bigint generated always as identity primary key,
+    at timestamptz not null default now(),
+    what text not null,
+    person bigint references people on delete cascade,
+    detail text not null default ''
+  );
+  create index owner_log_person on owner_log (person);
+  alter table resets alter column asked drop not null;`
 ];

@@ -27,10 +27,12 @@ const HEADERS = {
   'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 };
 const HTML = 'text/html; charset=utf-8';
+const PAGES = { '': 'index.html', '/people': 'people.html' };
 const FILES = {
   '/page.js': ['page.js', 'text/javascript; charset=utf-8'],
   '/charts.js': ['charts.js', 'text/javascript; charset=utf-8'],
   '/people.js': ['people.js', 'text/javascript; charset=utf-8'],
+  '/people.css': ['people.css', 'text/css; charset=utf-8'],
   '/page.css': ['page.css', 'text/css; charset=utf-8']
 };
 
@@ -112,24 +114,23 @@ export function createBackRoom({ counts, games, people = null, password = '', ro
 
   const setCookie = (req, value, seconds) => `${COOKIE}=${value}; Path=${route}; Max-Age=${seconds}; HttpOnly; SameSite=Strict${isSecure(req) ? '; Secure' : ''}`;
 
-  const signInPage = (res, status, note = '') => answer(res, status, read('signin.html').replace('{note}', note).replaceAll('{route}', route), { 'Content-Type': HTML });
+  const signInPage = (res, status, note = '', next = '') => answer(res, status, read('signin.html').replace('{note}', note).replace('{next}', next).replaceAll('{route}', route), { 'Content-Type': HTML });
 
   async function signIn(req, res) {
     const address = addressOf(req);
     if (tries.reached(address)) return signInPage(res, 429, 'Too many tries. Wait 15 minutes.');
-    const tried = new URLSearchParams(await bodyOf(req) || '').get('password') || '';
-    if (!pass.fits(tried)) {
+    const said = new URLSearchParams(await bodyOf(req) || '');
+    const next = Object.hasOwn(PAGES, said.get('next')) ? said.get('next') : '';
+    if (!pass.fits(said.get('password') || '')) {
       tries.add(address);
-      return signInPage(res, 401, 'That password is not right.');
+      return signInPage(res, 401, 'That password is not right.', next);
     }
-    return answer(res, 303, '', { Location: route, 'Set-Cookie': setCookie(req, pass.cookie(), SIGNED_IN_MS / 1000) });
+    return answer(res, 303, '', { Location: route + next, 'Set-Cookie': setCookie(req, pass.cookie(), SIGNED_IN_MS / 1000) });
   }
 
   const signOut = (req, res) => answer(res, 303, '', { Location: route, 'Set-Cookie': setCookie(req, '', 0) });
 
   /* ---------- the people with an account ---------- */
-
-  const listPeople = async res => sendJson(res, { on: !!people, people: people ? await people.list() : [] });
 
   const sameSite = ({ headers }) => {
     try {
@@ -139,36 +140,59 @@ export function createBackRoom({ counts, games, people = null, password = '', ro
     }
   };
 
+  const LOOK = {
+    '/people/list': said => people.list(said),
+    '/people/asking': async () => ({ people: await people.asking() }),
+    '/people/one': ({ id }) => people.one(Number(id) || 0),
+    '/people/log': async () => ({ log: await people.history() })
+  };
+
+  const DO = {
+    code: ({ id }) => people.makeCode(id),
+    create: ({ name }) => people.create(name),
+    rename: ({ id, name }) => people.rename(id, name),
+    block: ({ id }) => people.block(id, true),
+    unblock: ({ id }) => people.block(id, false),
+    logout: ({ id, device }) => people.logOut(id, Number(device) || 0),
+    dismiss: ({ id }) => people.dismiss(id),
+    delete: ({ id, name }) => people.remove(id, name)
+  };
+
   async function changePeople(req, res) {
     if (!sameSite(req)) return answer(res, 403);
-    const { id, make, rename, block, dismiss, remove } = JSON.parse(await bodyOf(req) || '{}');
-    if (!people || !Number.isInteger(id)) return answer(res, 400);
+    let said = null;
     try {
-      if (make === 'code') return sendJson(res, { code: await people.makeResetCode(id) });
-      if (typeof rename === 'string') await people.rename(id, rename);
-      if (typeof block === 'boolean') await people.block(id, block);
-      if (dismiss) await people.dismiss(id);
-      if (remove === true) await people.remove(id);
+      said = JSON.parse(await bodyOf(req));
+    } catch (error) {}
+    const fine = said && Object.hasOwn(DO, said.what) && (said.what === 'create' || Number.isSafeInteger(said.id));
+    if (!fine) return answer(res, 400);
+    return sendJson(res, await DO[said.what](said) || {});
+  }
+
+  /* No to something is an answer for the owner, not a failure. */
+  async function managePeople(req, res, page, search) {
+    if (!pass.accepts(cookieOf(req))) return answer(res, 401);
+    if (!people) return sendJson(res, { off: true });
+    try {
+      if (req.method === 'POST') return page === '/people/do' ? await changePeople(req, res) : answer(res, 404);
+      if (!Object.hasOwn(LOOK, page)) return answer(res, 404);
+      return sendJson(res, await LOOK[page](Object.fromEntries(new URLSearchParams(search))));
     } catch (error) {
       if (!error.status) throw error;
       return sendJson(res, { problem: error.message });
     }
-    return listPeople(res);
   }
 
   async function enter(req, res, page, search) {
-    if (page === '/people') {
-      if (!pass.accepts(cookieOf(req))) return answer(res, 401);
-      return req.method === 'POST' ? changePeople(req, res) : listPeople(res);
-    }
+    if (page.startsWith('/people/')) return managePeople(req, res, page, search);
     if (req.method === 'POST') return page === '/out' ? signOut(req, res) : signIn(req, res);
-    if (!pass.accepts(cookieOf(req))) return page ? answer(res, 401) : signInPage(res, 200);
+    if (!pass.accepts(cookieOf(req))) return Object.hasOwn(PAGES, page) ? signInPage(res, 200, '', page) : answer(res, 401);
     if (page === '/live') return sendJson(res, await counts.live());
     if (page === '/numbers') {
       const range = Number(new URLSearchParams(search).get('days'));
       return sendJson(res, await counts.numbers(RANGES.includes(range) ? range : 1));
     }
-    if (!page) return answer(res, 200, read('index.html').replaceAll('{route}', route), { 'Content-Type': HTML });
+    if (Object.hasOwn(PAGES, page)) return answer(res, 200, read(PAGES[page]).replaceAll('{route}', route), { 'Content-Type': HTML });
     if (!Object.hasOwn(FILES, page)) return answer(res, 404);
     const [name, type] = FILES[page];
     return answer(res, 200, read(name), { 'Content-Type': type });

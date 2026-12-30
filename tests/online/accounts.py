@@ -20,6 +20,7 @@ ASK = """async ([path, said]) => {
   return (await fetch('/me' + path, how)).json();
 }"""
 SEEN = "document.getElementById('splash').hidden"
+SHOTS = "/tmp/accounts"
 problems = 0
 
 
@@ -306,6 +307,89 @@ def big_screen(browser):
     check("and the game goes on there, with remotes", True)
 
 
+def back_room(browser):
+    """The owner's page for people: finding them, a code that works, and every window at every size."""
+    names = ["Venkatanarasimha", "Wilhelmina Wood.", "Asha", "Ravi"]
+    phones = {name: sign_up(browser, name) for name in names}
+    fill(phones["Asha"])
+    lost = device(browser, "lost")
+    ask(lost, "/help", {"name": "Venkatanarasimha"})
+    owner = browser.new_context(viewport={"width": 1366, "height": 768}, permissions=["clipboard-read", "clipboard-write"]).new_page()
+    owner.set_default_timeout(10000)
+    watch(owner, "owner")
+    owner.goto(BASE + "/back-room/people")
+    owner.fill("[name=password]", "only for testing")
+    owner.keyboard.press("Enter")
+    owner.wait_for_selector("#list [data-open]")
+    check("signing in leads to the page I wanted", owner.url.endswith("/back-room/people"))
+    check("who can't get in comes first, with a number", owner.inner_text("#asking") == "1" and "Venkatanarasimha" in owner.inner_text("#askersList"))
+    for width, height in ((360, 740), (390, 844), (820, 1180), (1366, 768), (2560, 1440)):
+        size = f"{width}x{height}"
+        owner.set_viewport_size({"width": width, "height": height})
+        audit(owner, f"{size} the list")
+        owner.screenshot(path=f"{SHOTS}/people-{size}.png")
+        owner.click("#askersList [data-open]")
+        owner.wait_for_selector("#person[open] dl")
+        audit(owner, f"{size} a person")
+        owner.screenshot(path=f"{SHOTS}/person-{size}.png")
+        owner.click("#person [data-do=delete]")
+        audit(owner, f"{size} deleting asks first")
+        owner.click("#ask [data-do=no]")
+        owner.click("#person [data-do=close]")
+    owner.set_viewport_size({"width": 1366, "height": 768})
+    owner.click("#askersList [data-open]")
+    owner.click("[data-do=code]")
+    code = owner.inner_text("#ask output")
+    audit(owner, "the code")
+    owner.screenshot(path=f"{SHOTS}/code.png")
+    owner.click("[data-do=copy]")
+    message = owner.evaluate("navigator.clipboard.readText()")
+    check("the message to pass on has all they need", code in message and "Venkatanarasimha" in message and "/#me/forgot" in message, message)
+    owner.click("#ask [data-do=no]")
+    lost.goto(BASE + "/#me/forgot")
+    lost.reload()
+    lost.wait_for_selector("[data-form=reset]")
+    lost.fill("[data-form=reset] [name=name]", "Venkatanarasimha")
+    lost.fill("[name=code]", code)
+    lost.fill("[data-form=reset] [name=password]", "seven green parrots")
+    lost.click("text=Set the new password")
+    lost.wait_for_selector(".mecode")
+    check("and the code works", ask(lost, "")["me"]["name"] == "Venkatanarasimha")
+    owner.reload()
+    owner.wait_for_selector("#list [data-open]")
+    check("then nobody waits any more", owner.locator("#askers").is_hidden() and owner.locator("#asking").is_hidden())
+    owner.fill("#find", "rav")
+    owner.wait_for_selector("#list li:only-child [data-open]")
+    owner.click("#list [data-open]")
+    owner.click("#person [data-do=block]")
+    owner.click("#ask .danger")
+    owner.wait_for_selector("#person .tag.bad")
+    check("blocking shows at once", ask(phones["Ravi"], "")["me"] is None and owner.locator("#ask").is_hidden())
+    owner.click("#person [data-do=unblock]")
+    owner.wait_for_selector("#person [data-do=block]")
+    owner.click("#person [data-do=delete]")
+    owner.fill("#ask input", "somebody")
+    owner.click("#ask .danger")
+    owner.wait_for_selector("#ask .problem:not([hidden])")
+    check("a wrong name deletes nobody", owner.locator("#person[open]").count() == 1)
+    owner.fill("#ask input", "Ravi")
+    owner.click("#ask .danger")
+    owner.wait_for_selector("dialog[open]", state="detached")
+    owner.wait_for_selector("#list .none")
+    check("the right one does", "deleted an account" in owner.inner_text("#log"))
+    owner.fill("#find", "")
+    owner.click("#add")
+    owner.fill("#ask input", "Nani")
+    owner.keyboard.press("Enter")
+    owner.wait_for_selector("#ask output")
+    check("a new account comes with a code", "Nani" in owner.inner_text("#askTitle"))
+    owner.click("#ask [data-do=no]")
+    owner.wait_for_selector("#list b:has-text('Nani')")
+    owner.click("nav a:has-text('Numbers')")
+    owner.wait_for_selector("#numbers .card")
+    audit(owner, "the numbers, with the way to people")
+
+
 def fill(page):
     """Enough play for full pages."""
     plays = [{"key": f"p{i}", "game": game, "seconds": 500 + 90 * i, "players": 1 if points else 4, "place": 1, "result": 1, **({"variant": kind, "points": points} if points else {})}
@@ -364,10 +448,11 @@ def layout(browser, part, parts):
         page.close()
 
 
-PARTS = {"signing_up": signing_up, "scores": scores, "every_device": every_device, "guests_keep_theirs": guests_keep_theirs, "another_day": another_day, "big_screen": big_screen}
+PARTS = {"signing_up": signing_up, "scores": scores, "every_device": every_device, "guests_keep_theirs": guests_keep_theirs, "another_day": another_day, "big_screen": big_screen, "back_room": back_room}
 
 if __name__ == "__main__":
     BASE = accounts_server()
+    os.makedirs(SHOTS, exist_ok=True)
     wanted = sys.argv[1:] or list(PARTS)
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))

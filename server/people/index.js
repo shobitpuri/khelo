@@ -6,6 +6,7 @@ import { createFriends } from './friends.js';
 import { createKeeps } from './keeps.js';
 import { createLater } from './later.js';
 import { createLimits } from './limits.js';
+import { createOwner } from './owner.js';
 import { createResults } from './results.js';
 import { createSaves } from './saves.js';
 
@@ -57,7 +58,7 @@ export function createPeople({ url, most, zone, places }) {
       const token = tokenOf(headers);
       return token ? accounts.whoIs(token).catch(() => null) : null;
     },
-    forOwner: accounts.forOwner,
+    forOwner: createOwner({ db }),
 
     /* ---------- what rooms tell ---------- */
 

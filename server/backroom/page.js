@@ -1,7 +1,6 @@
 import { LABELS, labelArt } from '/app/labels.js';
 import { GAMES } from '/app/registry.js';
 import { glanceText } from '/engine/glance.js';
-import { showPeople } from './people.js';
 import { daysPlot, esc, hoursPlot, nice } from './charts.js';
 
 /* The back room: what goes on now, every few seconds, and the numbers, every minute. */
@@ -252,4 +251,10 @@ try {
 
 every(LIVE_MS, showLive);
 every(NUMBERS_MS, showNumbers);
-every(NUMBERS_MS, showPeople);
+
+/* A number on the way to People: who can't get in. */
+every(NUMBERS_MS, async () => {
+  const { people = [] } = await fetchJson('/people/asking').catch(() => ({}));
+  $('asking').hidden = !people.length;
+  $('asking').textContent = people.length;
+});

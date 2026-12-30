@@ -118,7 +118,7 @@ def all_jobs():
     jobs["backroom"] = ["node", "tests/server/backroom.mjs"]
     jobs["accounts"] = ["node", "tests/server/accounts.mjs"]
     jobs["accounts_together"] = ["node", "tests/server/together.mjs"]
-    for part in ("signing_up", "scores", "every_device", "guests_keep_theirs", "another_day", "big_screen"):
+    for part in ("signing_up", "scores", "every_device", "guests_keep_theirs", "another_day", "big_screen", "back_room"):
         jobs[f"accounts-{part}"] = python("online/accounts", part)
     for n in range(5):
         jobs[f"accounts-layout-{n}"] = python("online/accounts", f"layout:{n}/5")

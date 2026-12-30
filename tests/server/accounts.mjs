@@ -104,7 +104,7 @@ check('a guest is nobody', (await browser().get('/me')).body.me === null);
 {
   const say = async (name, password = GOOD) => (await browser().post('/me/join', { name, password })).status;
   check('a name is taken, however it is written', (await Promise.all(['asha k', 'ASHAK', 'Asha.K', '\uFF21sha K'].map(name => say(name)))).every(status => status === 409));
-  const strange = ['', 'A', 'x'.repeat(17), '<b>Ravi</b>', 'Ra\u202Evi', '\u200B\u200B', '---', 'Khelo Team', 'admin', 'CPU 2', 'Chachu', null, { a: 1 }, ['Ravi']];
+  const strange = ['', 'A', 'x'.repeat(17), '<b>Ravi</b>', 'Ra\u202Evi', '\u200B\u200B', '---', 'Khelo Team', 'admin', 'CPU 2', null, { a: 1 }, ['Ravi']];
   const answers = await Promise.all(strange.map(name => say(name)));
   check('strange names stay out', answers.every(status => status === 400), answers);
   const weak = ['', 'short', '12345678', 'aaaaaaaaa', 'Password123', 'cricket123', 'x'.repeat(201), null, 12345678901];
@@ -191,38 +191,76 @@ check('and logs in on a second device, by any spelling', (await laptop.post('/me
 
 const owner = browser();
 await owner.ask('POST', '/back-room', 'password=' + encodeURIComponent(OWNER), { 'content-type': 'application/x-www-form-urlencoded' });
-const people = async () => (await owner.get('/back-room/people')).body.people;
+const look = async page => (await owner.get(`/back-room/people/${page}`)).body;
+const tell = (what, more = {}, headers = {}) => owner.post('/back-room/people/do', { what, ...more }, headers);
 {
   const lost = browser();
   const asked = [await lost.post('/me/help', { name: 'Asha Kumar' }), await lost.post('/me/help', { name: 'Not A Soul' })];
   check('asking for help says the same for any name', asked[0].status === 200 && JSON.stringify(asked[0].body) === JSON.stringify(asked[1].body), asked);
-  check('strangers can\u2019t see the list', (await browser().get('/back-room/people')).status === 401 && (await browser().post('/back-room/people', { id: 1, make: 'code' })).status === 401);
-  const list = await people();
-  const [first] = list;
-  check('the owner sees who asked, first', first.name === 'Asha Kumar' && !!first.asked && !JSON.stringify(list).includes('scrypt'), first);
-  const { body } = await owner.post('/back-room/people', { id: first.id, make: 'code' });
+  const strangers = await Promise.all(['list', 'asking', 'one?id=1', 'log'].map(page => browser().get(`/back-room/people/${page}`)));
+  check('strangers see nothing of it', strangers.every(({ status }) => status === 401) && (await browser().post('/back-room/people/do', { what: 'code', id: 1 })).status === 401 && /type="password"/.test((await browser().get('/back-room/people')).body));
+  const { people: [first] } = await look('asking');
+  check('the owner sees who asked', first.name === 'Asha Kumar' && !!first.asked, first);
+  const { body } = await tell('code', { id: first.id });
   check('and gets a code to pass on', /^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(body.code), body);
-  check('that nobody can read again', !JSON.stringify(await people()).includes(body.code) && (await people())[0].coded === true);
+  const pages = JSON.stringify([await look('list'), await look('asking'), await look(`one?id=${first.id}`), await look('log')]);
+  check('that nobody can read again, and no password shows anywhere', !pages.includes(body.code) && !/scrypt|recovery|token/.test(pages) && (await look('asking')).people[0].coded === true, pages);
   const reset = await lost.post('/me/reset', { name: 'Asha Kumar', code: body.code, password: 'words from the owner' });
   check('with it I am back', reset.status === 200 && reset.body.me.name === 'Asha Kumar', reset);
   check('once', (await browser().post('/me/reset', { name: 'Asha Kumar', code: body.code, password: 'words from a thief' })).status === 401);
-  check('and I am off the list', !(await people()).find(({ name }) => name === 'Asha Kumar').asked);
+  check('and I am off the list', (await look('asking')).people.length === 0);
   await database.db.query("delete from tries where key like 'reset%'");
-  const { body: second } = await owner.post('/back-room/people', { id: first.id, make: 'code' });
+  const { body: second } = await tell('code', { id: first.id });
+  check('a code that nobody asked for puts nobody on the list', (await look('asking')).people.length === 0);
   for (let k = 0; k < 5; k++) await browser().post('/me/reset', { name: 'Asha Kumar', code: `BBBB-BBB${k + 2}`, password: 'guess the code now' });
   check('five wrong guesses burn a code', (await browser().post('/me/reset', { name: 'Asha Kumar', code: second.code, password: 'guess the code now' })).status === 401);
-  const { body: third } = await owner.post('/back-room/people', { id: first.id, make: 'code' });
+  const { body: third } = await tell('code', { id: first.id });
   await database.db.query("update resets set until = now() - interval '1 minute'");
   await database.db.query("delete from tries where key like 'reset%'");
   check('a day later it is too old', (await browser().post('/me/reset', { name: 'Asha Kumar', code: third.code, password: 'too late for this' })).status === 401);
-  check('another site can\u2019t use the owner\u2019s login', (await owner.post('/back-room/people', { id: first.id, make: 'code' }, { origin: 'https://evil.example' })).status === 403);
+  check('another site can\u2019t use the owner\u2019s login', (await tell('code', { id: first.id }, { origin: 'https://evil.example' })).status === 403);
+  await tell('dismiss', { id: first.id });
 
-  await owner.post('/back-room/people', { id: first.id, rename: 'Asha New' });
+  await tell('rename', { id: first.id, name: 'Asha New' });
   check('the owner can rename somebody', (await lost.get('/me')).body.me.name === 'Asha New');
-  await owner.post('/back-room/people', { id: first.id, block: true });
+  check('not to a name that is taken or strange', !!(await tell('rename', { id: first.id, name: '\u0906\u0936\u093E' })).body.problem && !!(await tell('rename', { id: first.id, name: '<b>' })).body.problem);
+  await tell('block', { id: first.id });
   check('or close an account: out at once, and no way in', (await lost.get('/me')).body.me === null && (await browser().post('/me/in', { name: 'Asha New', password: 'words from the owner' })).status === 403);
-  await owner.post('/back-room/people', { id: first.id, block: false });
+  await tell('unblock', { id: first.id });
   check('and open it again', (await lost.post('/me/in', { name: 'Asha New', password: 'words from the owner' })).status === 200);
+  const tablet = browser();
+  await tablet.post('/me/in', { name: 'Asha New', password: 'words from the owner' });
+  const { devices, person } = await look(`one?id=${first.id}`);
+  check('one page has it all about a person', devices.length === 2 && person.name === 'Asha New' && person.plays === 0 && person.friends === 0 && person.sees === 'friends', [person, devices]);
+  await tell('logout', { id: first.id, device: devices[0].id });
+  check('the owner logs out one device', (await look(`one?id=${first.id}`)).devices.length === 1);
+  await tell('logout', { id: first.id });
+  check('or all of them', (await lost.get('/me')).body.me === null && (await tablet.get('/me')).body.me === null);
+  check('what the owner did is written down', (await look('log')).log.map(({ what }) => what).join() === 'logout,logoutone,unblock,block,rename,dismiss,code,code,code', (await look('log')).log);
+
+  const { body: made } = await tell('create', { name: 'Nani' });
+  check('the owner makes an account for somebody', made.name === 'Nani' && /^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(made.code), made);
+  check('nobody gets in without the code', (await Promise.all(['', 'none', 'undefined', made.code].map(password => browser().post('/me/in', { name: 'Nani', password })))).every(({ status }) => status === 401));
+  const nani = browser();
+  check('she picks her password with it', (await nani.post('/me/reset', { name: 'Nani', code: made.code, password: 'sunday morning chai' })).body.me?.name === 'Nani');
+  check('a name that is taken stays taken', !!(await tell('create', { name: 'nani' })).body.problem);
+
+  for (let k = 1; k <= 30; k++) await database.db.query("insert into people (name, key, password, joined, seen) values ($1, $2, 'x', now() - make_interval(days => $3), now() - make_interval(days => $3))", [`Guest ${k}`, `guest${k}`, k * 3]);
+  const [one, two] = [await look('list?sort=joined'), await look('list?sort=joined&page=1')];
+  const names = [...one.people, ...two.people].map(({ name }) => name);
+  check('many people come in pages, each of them once', one.people.length === 25 && one.total === names.length && new Set(names).size === names.length, [one.total, names.length]);
+  check('and are found by a part of the name', (await look('list?find=EST%2012')).people.map(({ name }) => name).join() === 'Guest 12' && (await look('list?find=%25')).people.length === 0 && (await look('list?find=zzz')).people.length === 0);
+  check('the filters work', (await look('list?show=away')).total === one.counts.away && one.counts.away === 11 && (await look('list?show=blocked')).total === 0 && (await look('list?show=new')).total === one.counts.fresh, one.counts);
+  const odd = await Promise.all(['list?page=-5', 'list?page=1e99', 'list?sort=constructor&show=__proto__', 'one?id=abc', 'one', 'nothing'].map(page => owner.get(`/back-room/people/${page}`)));
+  check('odd questions get calm answers', odd.every(({ status }) => status === 200 || status === 404), odd.map(({ status }) => status));
+  const junk = await Promise.all([{ what: 'constructor', id: 1 }, { what: 'code' }, { what: 'code', id: '1; drop table people' }, { what: 'delete', id: 1.5 }, []].map(said => owner.post('/back-room/people/do', said)));
+  check('and odd orders are refused', junk.every(({ status }) => status === 400), junk.map(({ status }) => status));
+
+  const { people: [gone] } = await look('list?find=guest30');
+  check('deleting needs the name', !!(await tell('delete', { id: gone.id, name: 'Guest 3' })).body.problem && (await look('list?find=guest30')).total === 1);
+  await tell('delete', { id: gone.id, name: 'guest 30' });
+  check('then the account is gone, its name too', (await look('list?find=guest30')).total === 0 && !JSON.stringify(await look('log')).includes('Guest 30') && (await look('log')).log[0].what === 'delete');
+  check('and who is gone can\u2019t be changed', !!(await tell('block', { id: gone.id })).body.problem);
 }
 
 /* ---------- the database goes away ---------- */

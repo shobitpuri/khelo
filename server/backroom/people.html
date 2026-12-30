@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="matchbox" data-font="painted">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>People, the back room</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/app/themes.css">
+<link rel="stylesheet" href="/app/fonts.css">
+<link rel="stylesheet" href="{route}/page.css">
+<link rel="stylesheet" href="{route}/people.css">
+<script type="module" src="{route}/people.js"></script>
+</head>
+<body data-route="{route}">
+<main>
+  <header>
+    <h1>The back room</h1>
+    <nav aria-label="Pages"><a href="{route}">Numbers</a><a href="{route}/people" aria-current="page">People <b id="asking" hidden></b></a></nav>
+    <form method="post" action="{route}/out"><button class="out">Sign out</button></form>
+  </header>
+  <p class="warning" id="warning" role="alert" hidden></p>
+  <div id="all" hidden>
+    <ul class="tiles" id="tiles"></ul>
+    <section class="card" id="askers" aria-labelledby="askersTitle" hidden>
+      <h2 id="askersTitle">Can’t get in</h2>
+      <p>Make sure it is really them, for example with a call. Then make a code and pass it on.</p>
+      <ul class="folk" id="askersList"></ul>
+    </section>
+    <section class="card" aria-labelledby="listTitle">
+      <div class="top"><h2 id="listTitle">Accounts</h2><button type="button" class="main" id="add">New account</button></div>
+      <div class="tools">
+        <input type="search" id="find" placeholder="Find a name" aria-label="Find a name" autocomplete="off" spellcheck="false" maxlength="40">
+        <select id="show" aria-label="Which accounts"><option value="all">Everybody</option><option value="new">New this week</option><option value="away">Not here for 60 days</option><option value="blocked">Blocked</option><option value="asking">Can’t get in</option></select>
+        <select id="sort" aria-label="Order"><option value="seen">Last here</option><option value="joined">Newest</option><option value="name">Name</option><option value="plays">Most games</option></select>
+      </div>
+      <ul class="folk" id="list" aria-live="polite"></ul>
+      <div class="pages" id="pages"></div>
+    </section>
+    <section class="card" aria-labelledby="logTitle"><h2 id="logTitle">What you did</h2><ol class="log" id="log"></ol></section>
+  </div>
+</main>
+<dialog id="person" aria-labelledby="personName"></dialog>
+<dialog id="ask" class="small" aria-labelledby="askTitle"></dialog>
+</body>
+</html>

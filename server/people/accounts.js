@@ -1,18 +1,15 @@
 import { FACES } from '../../web/app/faces.js';
-import { cpuName } from '../../web/games/shared/people.js';
 import { codeDigest, digest, fitsPassword, hashPassword, newCode, newToken, passwordProblem, same } from './passwords.js';
 
 /* Who has an account: signing up, logging in, and getting back in. */
 
 const NAME = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._-]{0,14}[\p{L}\p{M}\p{N}.]$/u;
-const TAKEN = new Set(['khelo', 'admin', 'owner', 'moderator', 'support', 'help', 'cpu', 'computer', 'player', 'you', 'guest', 'host', 'nobody', 'everyone', ...Array.from({ length: 12 }, (_, k) => cpuName(k).toLowerCase())]);
+const TAKEN = new Set(['khelo', 'admin', 'owner', 'moderator', 'support', 'help', 'cpu', 'computer', 'player', 'you', 'guest', 'host', 'nobody', 'everyone']);
 const SEES = ['everyone', 'friends', 'me'];
 const SESSION_DAYS = 180;
-const RESET_HOURS = 24;
 const MOST_CODE_TRIES = 5;
 const MOST_DEVICES = 30;
 const RECOVERY_GROUPS = 4;
-const RESET_GROUPS = 2;
 
 /* Something a person did that can't be. The text is for them. */
 export class Refusal extends Error {
@@ -106,14 +103,6 @@ export function createAccounts({ db }) {
     await db.query('insert into resets (person) select id from people where key = $1 and not blocked on conflict (person) do update set asked = now()', [keyOf(name ?? '')]);
   }
 
-  /* For the owner, who passes it on. */
-  async function makeResetCode(id) {
-    const code = newCode(RESET_GROUPS);
-    const made = await db.one(`insert into resets (person, code, until, tries) select id, $2, now() + make_interval(hours => $3), 0 from people where id = $1
-      on conflict (person) do update set code = excluded.code, until = excluded.until, tries = 0 returning person`, [id, codeDigest(code), RESET_HOURS]);
-    return made ? code : '';
-  }
-
   /* The owner's code: one use, a day, five tries. */
   async function fitsReset(person, tried) {
     const reset = await db.one('update resets set tries = tries + 1 where person = $1 and code is not null and until > now() and tries < $2 returning code', [person.id, MOST_CODE_TRIES]);
@@ -179,25 +168,5 @@ export function createAccounts({ db }) {
     await db.query('delete from people where id = $1', [person.id]);
   }
 
-  /* ---------- for the owner ---------- */
-
-  const forOwner = {
-    list: () => db.query(`select p.id, p.name, p.face, p.blocked, p.joined, p.seen, r.asked, (r.code is not null and r.until > now()) as coded
-      from people p left join resets r on r.person = p.id order by r.asked desc nulls last, p.seen desc limit 500`),
-    makeResetCode,
-    async rename(id, name) {
-      const clean = cleanName(name);
-      const taken = await db.one('select 1 as taken from people where key = $1 and id <> $2', [keyOf(clean), id]);
-      if (taken) throw new Refusal('Somebody has that name already.', 409);
-      await db.query('update people set name = $2, key = $3 where id = $1', [id, clean, keyOf(clean)]);
-    },
-    async block(id, blocked) {
-      await db.query('update people set blocked = $2 where id = $1', [id, !!blocked]);
-      if (blocked) await db.query('delete from sessions where person = $1', [id]);
-    },
-    dismiss: id => db.query('delete from resets where person = $1', [id]),
-    remove: id => db.query('delete from people where id = $1', [id])
-  };
-
-  return { join, logIn, logOut, whoIs, askForHelp, reset, change, changePassword, newRecovery, devices, logOutDevice, logOutOthers, remove, forOwner };
+  return { join, logIn, logOut, whoIs, askForHelp, reset, change, changePassword, newRecovery, devices, logOutDevice, logOutOthers, remove };
 }

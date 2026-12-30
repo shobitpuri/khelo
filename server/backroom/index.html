@@ -15,6 +15,7 @@
 <main>
   <header>
     <h1>The back room</h1>
+    <nav aria-label="Pages"><a href="{route}" aria-current="page">Numbers</a><a href="{route}/people">People <b id="asking" hidden></b></a></nav>
     <p id="since"></p>
     <div class="ranges" role="group" aria-label="Time">
       <button type="button" data-days="1" aria-pressed="true">Today</button>
@@ -27,7 +28,6 @@
   <section class="card live" id="live" aria-label="Playing right now"></section>
   <div class="grid" id="numbers"></div>
   <p class="note">Counts only: no names, no messages, no addresses. A city or a country is the closest it gets.</p>
-  <section class="card people" id="people" hidden></section>
 </main>
 <div id="tip" role="status" hidden></div>
 </body>
