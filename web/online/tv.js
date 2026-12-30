@@ -168,6 +168,7 @@ function statusText(state) {
   const { hostName, players, settings, problem } = state;
   if (!hostName && players.some(player => player.online)) return 'Everyone is watching. Someone needs to join to play.';
   if (!hostName) return 'Scan the code to join. The first one in is the host.';
+  if (state.waiting) return `A game from another day. ${hostName} starts when everyone is here.`;
   if (!settings.game) return `${hostName} is the host and picks the game on their device.`;
   return problem || `Ready! ${hostName} starts the game from their device.`;
 }
@@ -178,10 +179,12 @@ function noteOf(player, seated) {
   return seated ? '' : '<small>watching</small>';
 }
 
-function playersHtml({ players, settings }) {
+function playersHtml({ players, settings, waiting }) {
   if (!players.length) return '<li class="empty">Nobody here yet</li>';
   const most = settings.game ? RULES[settings.game].max : players.length;
-  const seated = players.filter(player => player.online && !player.watch).slice(0, most);
+  const seated = waiting
+    ? players.filter(player => waiting.seats.some(({ id }) => id === player.id))
+    : players.filter(player => player.online && !player.watch).slice(0, most);
   return players.map((player, i) => {
     const sits = seated.includes(player);
     const classes = [player.online ? '' : 'off', player.online && !sits ? 'watch' : '', tv.seen[player.id] ? '' : 'fresh'].join(' ').trim();

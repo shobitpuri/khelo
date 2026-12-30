@@ -169,6 +169,14 @@
 .phwho{display:flex;flex-wrap:wrap;gap:8px 20px;margin:8px 0;padding:0;list-style:none}
 .phwho li{position:relative;padding:1px 14px 1px 10px;border:2px solid var(--line);border-radius:3px 0 0 3px;background:var(--card);font-weight:700}
 .phwho li::after{content:'';position:absolute;top:-3px;right:-10px;bottom:-3px;width:17px;border:2px solid var(--line);border-radius:50%;background:var(--red)}
+.phseats{display:grid;margin:8px 0 12px;padding:0;list-style:none}
+.phseats li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:4px 0}
+.phseats li + li{border-top:2px solid var(--rule)}
+.phseats span{min-width:0}
+.phseats :is(span b,span small){display:block;overflow-wrap:anywhere}
+.phseats small{color:var(--muted);font-size:15px}
+.phseats .off b{color:var(--muted)}
+.phmini{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:var(--round-b);box-shadow:var(--press);background:var(--gloss),var(--main);color:var(--on-main);font:700 16px/1 var(--text);cursor:pointer}
 .phwho li.off{background:var(--faint-2)}
 .phwho li.off::after{background:var(--faint-3)}
 .phinvite{display:grid;justify-items:center;gap:2px;text-align:center}

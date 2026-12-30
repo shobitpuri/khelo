@@ -2,8 +2,10 @@ import { esc } from '../../games/shared/util.js';
 import { accountsOn, checkAccount, me } from '../account.js';
 import { bySteps } from '../arrows.js';
 import { code, forgot, join, logIn, newCode, welcome } from './door.js';
+import { boards } from './boards.js';
+import { friends } from './friends.js';
 import { account } from './mine.js';
-import { faceHtml } from './parts.js';
+import { games, scores } from './scores.js';
 
 /*
  * The pages behind the face on Home. Each part gives its title and its html, and what its forms and buttons do.
@@ -11,7 +13,8 @@ import { faceHtml } from './parts.js';
  */
 
 const DOOR = { '': welcome, join, in: logIn, forgot };
-const INSIDE = { '': account };
+const INSIDE = { '': scores, boards, friends, account };
+const DEEPER = { games };
 const SLOW_MS = 250;
 
 const page = document.getElementById('me');
@@ -22,14 +25,14 @@ let asked = 0;
 
 function partFor(address) {
   if (newCode()) return code;
-  const parts = me() ? INSIDE : DOOR;
+  const parts = me() ? { ...INSIDE, ...DEEPER } : DOOR;
   return parts[address] || parts[''];
 }
 
 function frame(part) {
   page.querySelector('h1').textContent = part.title;
   document.title = part.title;
-  const tabs = me() && part !== code && Object.keys(INSIDE).length > 1;
+  const tabs = me() && part !== code;
   page.querySelector('.metabs').hidden = !tabs;
   page.querySelector('.metabs').innerHTML = tabs ? Object.entries(INSIDE).map(([address, { tab }]) => `<a href="#me${address && `/${address}`}"${INSIDE[address] === part ? ' aria-current="page"' : ''}>${tab}</a>`).join('') : '';
 }
@@ -102,6 +105,12 @@ async function send(event) {
   }
 }
 
+/* A choice from a list. */
+async function pick({ target }) {
+  if (!target.matches('select')) return;
+  await go(open.choices[target.name](target.value));
+}
+
 function peek(button) {
   const input = button.previousElementSibling;
   const shown = input.type === 'text';
@@ -136,19 +145,7 @@ function byKeys(event) {
 }
 
 page.addEventListener('submit', send);
+page.addEventListener('change', pick);
 page.addEventListener('click', tap);
 page.addEventListener('click', () => { page.querySelector('.menote').hidden = true; }, true);
 document.addEventListener('keydown', byKeys);
-
-/* ---------- the face on Home ---------- */
-
-const DOOR_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.6-4.4 3.6-7 8-7s7.4 2.6 8 7"/></svg>';
-
-export function dressHomeButton() {
-  const button = document.getElementById('homeMe');
-  const person = me();
-  button.hidden = !accountsOn();
-  button.classList.toggle('worn', !!person);
-  button.innerHTML = person ? faceHtml(person.face) : DOOR_ICON;
-  button.setAttribute('aria-label', person ? `${person.name}, your account` : 'Log in or make an account');
-}

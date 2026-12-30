@@ -34,7 +34,7 @@ export function cleanName(name) {
   return clean;
 }
 
-const asMe = ({ name, face, sees, joined }) => ({ name, face, sees, joined });
+export const asMe = ({ id, name, face, sees, joined }) => ({ id, name, face, sees, joined });
 
 export function createAccounts({ db }) {
   const byName = name => db.one('select * from people where key = $1', [keyOf(name)]);

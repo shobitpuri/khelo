@@ -1,20 +1,36 @@
 import { app } from '../online/core.js';
 import { checked, route } from '../online/routing.js';
-import { checkAccount, followAccount } from './account.js';
+import { checkAccount } from './account.js';
 import { askBigPicture, shouldAsk } from './bigscreen.js';
 import { startCounting } from './count.js';
-import { startHome } from './home.js';
+import { readLayout, refreshHome, startHome } from './home.js';
 import { loadAllGames } from './loader.js';
 import { watchKeyboard } from './keyboard.js';
-import { dressHomeButton } from './me/page.js';
+import { askNews, startNews } from './me/news.js';
 import { registerOffline, saveForOffline } from './offline.js';
+import { readLook } from './look.js';
 import { playingNow } from './playing.js';
+import { startPlays } from './plays.js';
 import { hideLoading } from './splash.js';
-import { contextFor, currentView, setHash, showView } from './view.js';
+import { startSync } from './sync.js';
+import { contextFor, currentView, forgetGame, gameHere, setHash, showView } from './view.js';
 
 watchKeyboard();
-followAccount(dressHomeButton);
-dressHomeButton();
+startNews();
+
+/* A game or a setting that changed on another of my devices. */
+const elsewhere = {
+  calm: () => !app.mode && !currentView(),
+  changing: id => forgetGame(id),
+  changed(id, name) {
+    if (name === 'khelo-look') readLook();
+    if (name === 'khelo-home') readLayout();
+    if (id && id === currentView()) showView(id);
+    if (!currentView() && !app.mode) refreshHome();
+  }
+};
+
+const known = window.parent === window ? checkAccount().then(() => startSync(elsewhere)).then(() => askNews()) : null;
 
 function openGame(id, fresh) {
   showView(id, fresh);
@@ -31,7 +47,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 function revealWhenReady() {
   const asking = shouldAsk();
-  const ready = Promise.all([checked, checkAccount(), document.fonts.ready, wait(700)]);
+  const ready = Promise.all([checked, known, document.fonts.ready, wait(700)]);
   Promise.race([ready, wait(asking ? 8000 : 2500)]).then(() => {
     if (asking) askBigPicture();
     hideLoading();
@@ -64,3 +80,4 @@ if (!route()) showView(location.hash.slice(1));
 if (new URLSearchParams(location.search).has('test')) exposeTestHook();
 registerOffline();
 startCounting(playingNow);
+startPlays(playingNow, () => (gameHere() || {}).engine);

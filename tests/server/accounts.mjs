@@ -80,7 +80,7 @@ bare.kill();
 /* ---------- a database that comes later ---------- */
 
 const complaints = [];
-const server = run(PORT, { DATABASE_URL: `postgres://postgres:postgres@127.0.0.1:${DB_PORT}/postgres` });
+const server = run(PORT, { DATABASE_LINES: '1', DATABASE_URL: `postgres://postgres:postgres@127.0.0.1:${DB_PORT}/postgres` });
 server.stderr.on('data', data => complaints.push(String(data)));
 await until(() => fetch(`${HERE}/healthz`).then(r => r.ok, () => false));
 {

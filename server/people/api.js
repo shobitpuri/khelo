@@ -1,4 +1,4 @@
-import { Refusal } from './accounts.js';
+import { Refusal, asMe } from './accounts.js';
 import { Away } from './database.js';
 import { createRoutes } from './routes.js';
 
@@ -130,7 +130,7 @@ export function createApi({ accounts, limits, more, log = console }) {
     const token = tokenOf(req.headers);
     if (name === 'GET /me') {
       const person = await accounts.whoIs(token);
-      return answer(res, 200, { on: true, me: person && { name: person.name, face: person.face, sees: person.sees, joined: person.joined } });
+      return answer(res, 200, { on: true, me: person && asMe(person) });
     }
     const work = Object.hasOwn(OPEN, name) ? OPEN[name] : Object.hasOwn(MINE, name) ? MINE[name] : null;
     if (!work) return answer(res, 404, { problem: 'There is nothing here.' });

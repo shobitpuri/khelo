@@ -1,4 +1,5 @@
-/* A real Postgres inside this process, for tests and for trying things out: node tests/server/pretend_database.mjs 5433 [folder] */
+/* A real Postgres inside this process, for tests and for trying things out. It hears one line at a time: DATABASE_LINES=1.
+   node tests/server/pretend_database.mjs 5433 [folder] */
 import { PGlite } from '@electric-sql/pglite';
 import { PGLiteSocketServer } from '@electric-sql/pglite-socket';
 

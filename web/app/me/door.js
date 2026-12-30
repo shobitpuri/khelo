@@ -22,7 +22,7 @@ export const showCode = code => { recovery = code; };
 
 export const welcome = {
   title: 'Your Khelo',
-  html: () => panel('', `<ul class="megets"><li>Go on with a game another day</li><li>Achievements and leaderboards</li><li>Your games on every device</li></ul>
+  html: () => panel('', `<ul class="megets"><li>Go on with a game another day</li><li>Your scores, achievements and friends</li><li>Your games on every device</li></ul>
     <p>Everything works without an account too.</p>
     <div class="mebuttons">${link('join', 'Make an account', 'm-go')}${link('in', 'Log in', 'm-go quiet')}</div>`)
 };

@@ -75,6 +75,7 @@ export function openHostSheet() {
     ${seatRows ? `<div class="phlist">${seatRows}</div>` : ''}
     ${speeds}
     <div class="phbtns" style="margin-top:12px">
+      ${s.mayKeep ? '<button class="phbtn" type="button" data-c="later">Go on another day</button>' : ''}
       ${inGame ? '<button class="phbtn" type="button" data-c="again">Restart this game</button><button class="phbtn alt" type="button" data-c="lobby">Back to the lobby</button>' : ''}
       ${s.table ? '' : `<button class="phbtn alt" type="button" data-c="mute">${s.muted ? 'Unmute' : 'Mute'} the big screen</button>`}
       <button class="phbtn alt" type="button" data-c="close">Close</button></div>`, el => {
@@ -89,7 +90,7 @@ export function openHostSheet() {
     el.querySelectorAll('[data-c]').forEach(b => b.addEventListener('click', () => {
       const cmd = b.dataset.c;
       if (cmd === 'close') return closeSheet();
-      if (cmd === 'mute') {
+      if (cmd === 'mute' || cmd === 'later') {
         closeSheet();
         return command(cmd);
       }

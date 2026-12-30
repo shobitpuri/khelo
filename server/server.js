@@ -17,7 +17,7 @@ const PORT = Number(process.env.PORT) || 8080;
 const PUBLIC_DIR = process.env.PUBLIC_DIR || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
 /* Where other servers reach this one, and the store that keeps rooms. Without a store, one server does everything. */
 const ADDRESS = process.env.ADDRESS || `127.0.0.1:${PORT}`;
-const { STORE_URL, DATABASE_URL, BACK_ROOM_PASSWORD, BACK_ROOM_PATH } = process.env;
+const { STORE_URL, DATABASE_URL, DATABASE_LINES, BACK_ROOM_PASSWORD, BACK_ROOM_PATH } = process.env;
 const TIME_ZONE = process.env.TIME_ZONE || 'Asia/Kolkata';
 
 /* A kept game is played now, or could be: accounts ask. */
@@ -26,7 +26,7 @@ const places = {
   goesOn: (game, version) => !!engines[game] && (engines[game].version || 1) === version
 };
 
-const people = createPeople({ url: DATABASE_URL, zone: TIME_ZONE, places });
+const people = createPeople({ url: DATABASE_URL, most: Number(DATABASE_LINES) || undefined, zone: TIME_ZONE, places });
 const store = STORE_URL ? createStore({ url: STORE_URL, address: ADDRESS, id: crypto.randomUUID() }) : null;
 let site = loadSite(PUBLIC_DIR);
 const rooms = createRooms({ engines, think, store, people, version: () => site.version });

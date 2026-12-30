@@ -29,9 +29,9 @@ const NOTHING = {
 const isMine = url => /^\/me(\/|\?|$)/.test(url);
 
 /* places tells about rooms: isPlayed(code, keep) and goesOn(game, version). */
-export function createPeople({ url, zone, places }) {
+export function createPeople({ url, most, zone, places }) {
   if (!url) return { ...NOTHING, takes: (req, res) => isMine(req.url) && (noAccounts.handle(req, res), true) };
-  const db = createDatabase({ url });
+  const db = createDatabase({ url, most });
   const accounts = createAccounts({ db });
   const limits = createLimits({ db });
   const results = createResults({ db, zone });

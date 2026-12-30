@@ -47,8 +47,9 @@ export function changeLook(change) {
   wear();
 }
 
-addEventListener('storage', event => {
-  if (event.key !== KEY) return;
+export function readLook() {
   look = saved();
   wear();
-});
+}
+
+addEventListener('storage', event => event.key === KEY && readLook());

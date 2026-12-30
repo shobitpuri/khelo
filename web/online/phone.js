@@ -17,6 +17,9 @@ import { renewed } from './version.js';
 import { floatReaction } from './device.js';
 import { dressGame, followGame, isRemote, refused, remoteAct, remoteView, stopGame } from './play.js';
 import { leave } from './routing.js';
+import { ask, me } from '../app/account.js';
+import { askNews } from '../app/me/news.js';
+import { whenText } from '../app/me/parts.js';
 
 /* ---------- phone ---------- */
 
@@ -46,6 +49,8 @@ export function randomId() {
   crypto.getRandomValues(bytes);
   return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
 }
+
+const myName = () => (me() ? me().name : '');
 
 export function savePhone() {
   writeJson(PHONE_KEY, { id: phone.id, name: phone.name, code: phone.code, watch: phone.watch, loud: phone.loud });
@@ -89,7 +94,36 @@ export function flash(event) {
   if ((event.ids || []).includes(phone.id) && canVibrate()) navigator.vibrate([90, 50, 90, 50, 160]);
 }
 
+/* Games from another day, for a host with an account. */
+let kept = [];
+
+function fetchKept() {
+  kept = [];
+  if (!me()) return;
+  ask('/keeps').then(({ keeps }) => {
+    kept = keeps.filter(({ old, live }) => !old && !live);
+    renderPhone();
+  }, () => {});
+}
+
+const KEPT = {
+  kept: () => (me() ? 'Kept. The game waits on your page.' : 'The game is kept for another day.'),
+  failed: () => 'The game can\u2019t be kept right now. Try again in a minute.',
+  gone: () => 'That game isn\u2019t there any more.',
+  old: () => 'Khelo changed since then, so that game can\u2019t go on.',
+  live: ({ code }) => `They play it now in room ${code}.`
+};
+
+function hearKept(event) {
+  if (Object.hasOwn(KEPT, event.how)) toast(KEPT[event.how](event));
+  fetchKept();
+}
+
 function startWithWantedGame() {
+  if (app.wantedKeep && phone.state.host) {
+    command('bringBack', { id: app.wantedKeep });
+    app.wantedKeep = '';
+  }
   if (!app.wanted || !phone.state.host) return;
   if (!phone.state.settings.game) command('game', { game: app.wanted });
   app.wanted = '';
@@ -112,7 +146,10 @@ function noticeNote(view) {
 
 function onState(state, message) {
   if (renewed(message, joinUrl(state.code))) return;
-  if (phone.state && phone.state.phase !== state.phase) closeSheet();
+  const before = phone.state;
+  if (before && before.phase !== state.phase) closeSheet();
+  if (state.phase === 'lobby' && (!before || before.phase !== 'lobby')) fetchKept();
+  if (state.over && before && !before.over) setTimeout(askNews, 2500, true);
   phone.state = state;
   if (phone.code !== state.code) {
     phone.code = state.code;
@@ -143,6 +180,7 @@ function backToJoin(error) {
 function onEvent(event) {
   if (event.t === 'react') floatReaction(event);
   if (event.t === 'no') refused(event.n, phone.state);
+  if (event.t === 'kept') hearKept(event);
   if (event.t === 'elsewhere') backToJoin('You opened this game in another tab, so this one stopped.');
   if (event.t === 'error') backToJoin(REASONS[event.reason] || `There's no room with the code ${phone.code}. Check the code with the host.`);
 }
@@ -215,7 +253,7 @@ export function startPhone(code) {
   show('phone');
   const saved = readJson(PHONE_KEY) || {};
   phone.id = saved.id || randomId();
-  phone.name = saved.name || '';
+  phone.name = saved.name || myName();
   phone.watch = !!saved.watch;
   const target = (code || saved.code || '').toUpperCase();
   savePhone();
@@ -227,10 +265,11 @@ export function startTable() {
   show('phone');
   const saved = readJson(PHONE_KEY) || {};
   phone.id = saved.id || randomId();
-  phone.name = saved.name || '';
+  phone.name = saved.name || myName();
   phone.watch = false;
   savePhone();
-  renderTableStart();
+  if (app.wantedKeep && phone.name) hostTable();
+  else renderTableStart();
 }
 
 function renderTableStart() {
@@ -422,7 +461,30 @@ function gameHtml(id, s) {
   return `<button class="phgame on-${LABELS[id].colour}" type="button" aria-pressed="${id === s.settings.game}" ${handler(() => command('game', { game: id }))}>${labelArt(id)}<span>${esc(GAMES[id].title)}</span></button>`;
 }
 
+/* A game from another day: who is here, and whose seat is still free. */
+function waitingHtml(s) {
+  const { game, seats } = s.waiting;
+  const { title } = GAMES[game];
+  const seated = seats.some(({ id }) => id === s.me);
+  const rows = seats.map(({ id, name, cpu, here, free }) => {
+    const mine = free && !seated ? `<button class="phmini" type="button" aria-label="I am ${esc(name)}" ${handler(() => phone.link.tell({ c: 'sit', id }))}>That\u2019s me</button>` : '';
+    return `<li class="${cpu || here ? '' : 'off'}"><b>${esc(name)}</b>${mine || `<small>${cpu ? 'CPU' : here ? 'Here' : 'Not here yet'}</small>`}</li>`;
+  }).join('');
+  const missing = seats.some(({ cpu, here }) => !cpu && !here);
+  const stand = s.rule && s.rule.people ? 'The game goes on without whoever is missing.' : 'The CPU plays for whoever is missing.';
+  const wait = s.host ? '' : `<p>${esc(s.hostName)} starts when you\u2019re ready.</p>`;
+  const buttons = s.host ? `<div class="phbtns"><button class="phbtn go" type="button" ${handler(() => command('goOn'))}>Go on</button><button class="phbtn alt" type="button" ${handler(() => command('lobby'))}>Play something else</button></div>` : '';
+  return `<div class="phcard"><h1>Go on with ${esc(title)}</h1><ul class="phseats">${rows}</ul>${missing ? `<p>${stand} They can take their seat back any time.</p>` : ''}${wait}${buttons}</div>`;
+}
+
+function keptHtml() {
+  if (!kept.length) return '';
+  const rows = kept.slice(0, 5).map(({ id, game, seats, saved }) => `<li><span><b>${esc(GAMES[game].title)}</b><small>${esc(seats.filter(seat => !seat.me).map(({ name }) => name).join(', '))}, ${whenText(saved)}</small></span><button class="phmini" type="button" aria-label="Go on with ${esc(GAMES[game].title)}" ${handler(() => command('bringBack', { id }))}>Go on</button></li>`);
+  return `<h2>From another day</h2><ul class="phseats">${rows.join('')}</ul>`;
+}
+
 export function lobbyHtml(s) {
+  if (s.waiting) return waitingHtml(s);
   const who = `<ul class="phwho">${s.players.map(p => `<li class="${p.online ? '' : 'off'}">${esc(p.name)}${p.host ? ' 👑' : ''}</li>`).join('')}</ul>`;
   const title = s.settings.game ? GAMES[s.settings.game].title : '';
   if (!s.host) {
@@ -431,7 +493,7 @@ export function lobbyHtml(s) {
   }
   const games = filterHtml() + `<div class="phgames">${Object.keys(RULES).filter(id => s.games.includes(id)).filter(suitsCrowd).map(id => gameHtml(id, s)).join('')}</div>`;
   if (!s.rule) {
-    return `<div class="phcard"><h1>You're the host</h1><p>Pick a game.</p>${games}<h2>Players</h2>${who}${watchToggle()}</div>`;
+    return `<div class="phcard"><h1>You're the host</h1><p>Pick a game.</p>${keptHtml()}${games}<h2>Players</h2>${who}${watchToggle()}</div>`;
   }
   const room = s.rule.max - s.humans;
   const levels = s.rule.levels ? `<div class="phrow"><b>CPU strength</b></div><div class="phseg">${LEVELS.map(([label, level]) => `<button type="button" aria-pressed="${s.settings.level === level}" ${handler(() => command('level', { level }))}>${label}</button>`).join('')}</div>` : '';

@@ -236,10 +236,14 @@ export function refreshHome() {
   startAtChosen();
 }
 
-export function startHome(open) {
-  openGame = open;
+export function readLayout() {
   listed = localStorage.getItem(LAYOUT) === 'list';
   showLayout();
+}
+
+export function startHome(open) {
+  openGame = open;
+  readLayout();
   strip.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button) return;

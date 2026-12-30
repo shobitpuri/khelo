@@ -21,7 +21,7 @@ export async function saveForOffline() {
   await Promise.all([loadFonts(), ...SOUND_URLS.map(url => fetch(url))]);
   const urls = performance.getEntriesByType('resource')
     .map(entry => entry.name)
-    .filter(url => url.startsWith(location.origin));
+    .filter(url => url.startsWith(location.origin) && !/^\/(me|tally)(\/|$)/.test(new URL(url).pathname));
   const cache = await caches.open('khelo');
   await Promise.all([location.origin + '/', ...urls].map(url => cache.add(url).catch(() => {})));
 }

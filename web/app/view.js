@@ -3,6 +3,7 @@ import { refreshHome } from './home.js';
 import { forgetFinished, remember } from './progress.js';
 import { GAMES } from './registry.js';
 import { engineOf, isLoaded, loadGame, mountGame } from './loader.js';
+import { askNews } from './me/news.js';
 import { showMe } from './me/page.js';
 import { showSettings } from './settings.js';
 import { hideLoading, showLoading } from './splash.js';
@@ -35,7 +36,7 @@ export function mountLocal(id) {
   host.hidden = current !== id;
   document.getElementById('stage').appendChild(host);
   contexts[id] = {
-    active: () => current === id,
+    active: () => current === id && hosts[id] === host,
     home: () => {
       showView('');
       setHash('');
@@ -44,6 +45,15 @@ export function mountLocal(id) {
   hosts[id] = host;
   mountGame(host, id, contexts[id]);
   return contexts[id];
+}
+
+/* The saved game changed elsewhere: this one makes room for it. */
+export function forgetGame(id) {
+  if (!hosts[id]) return;
+  contexts[id].table.pause();
+  hosts[id].remove();
+  delete hosts[id];
+  delete contexts[id];
 }
 
 /* Continue goes to the game, even when its setup was left open. */
@@ -103,6 +113,7 @@ export function showView(id, fresh = false) {
   } else {
     document.title = 'Khelo';
     refreshHome();
+    askNews();
   }
   matchBars();
 }

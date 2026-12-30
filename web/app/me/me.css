@@ -71,6 +71,42 @@ details.mepanel > * + *{margin-top:4px}
 
 .home-top .soundbtn.worn{border-color:transparent}
 .home-top .meface{--face:var(--tall);border-color:currentColor}
+.home-top #homeMe{position:relative}
+.menews{position:absolute;top:-6px;right:-6px;display:grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border:2px solid var(--line);border-radius:11px;background:var(--main);color:var(--on-main);font-size:14px;font-weight:800;line-height:1}
+.home .m-box.keeps[data-tray=together]{--open:300px}
+
+.mepanel h2 small{margin-left:6px;color:var(--muted);font-size:16px;font-weight:600}
+.mehead{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px}
+.metiles{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:0;list-style:none}
+.metiles b{display:block;font-size:25px;font-weight:800;line-height:1.1}
+.metiles small{color:var(--muted);font-size:15px}
+.meawards{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;padding:0;list-style:none}
+.meawards li{--pic:46px;position:relative;display:grid;justify-items:center;align-content:start;gap:3px;padding:12px 8px;border:2px solid var(--rule);border-radius:var(--round-b);text-align:center;line-height:1.2}
+.meawards .got{border-color:var(--line);background:var(--glow)}
+.meawards li:not(.got) .zpic{filter:grayscale(1);opacity:.5}
+.meawards small{color:var(--muted);font-size:15px}
+.meawards .got small{color:inherit}
+.mebar{width:100%;height:8px;margin-top:4px;overflow:hidden;border-radius:4px;background:var(--rule)}
+.mebar::before{content:'';display:block;width:var(--part);height:100%;background:var(--leaf)}
+.melist li{--face:44px}
+.melist li > span:not(.meface,.melabel){min-width:0}
+.melist li > span:nth-child(2){flex:1}
+.melabel{display:grid;place-items:center;flex:none;width:44px;height:44px;overflow:hidden;border-radius:var(--round-s);background:var(--label-art),var(--label)}
+.melabel svg{width:86%;height:86%}
+.melist .mevalue{flex:none;text-align:right}
+.mevalue b{font-size:18px;font-weight:800}
+.mevalue .won{color:var(--leaf)}
+.melist .mine{margin:0 -8px;padding-inline:8px;border-radius:var(--round-b);background:var(--glow)}
+.settings .mesmall.main{border-color:transparent;background:var(--gloss),var(--main);color:var(--on-main)}
+.mequiet{color:var(--muted)}
+.mepanel select{width:100%;height:50px;padding:0 10px;border:2px solid var(--line);border-radius:var(--round-b);background:var(--paper);color:var(--ink);font:700 18px var(--text)}
+
+.metoast{--pic:40px;position:fixed;z-index:60;top:max(10px,env(safe-area-inset-top));left:50%;display:flex;align-items:center;gap:12px;max-width:92vw;padding:8px 18px 8px 10px;border:var(--thick) solid var(--rim);border-radius:var(--round);box-shadow:var(--raise);background:var(--sheen),var(--paper);color:var(--ink);font:500 16px/1.2 var(--text);pointer-events:none;visibility:hidden;transform:translate(-50%,-140%);transition:transform 380ms var(--arrive),visibility 0s 380ms}
+.metoast.shown{visibility:visible;transform:translate(-50%,0);transition:transform 380ms var(--arrive),visibility 0s}
+.metoast :is(b,small){display:block}
+.metoast b{font-size:18px;font-weight:800}
+.metoast small{color:var(--muted);font-size:15px}
+@media (prefers-reduced-motion:reduce){.metoast,.metoast.shown{transition:none}}
 @media (max-width:399px) and (max-aspect-ratio:1/1){
   .home-top:has(#homeMe:not([hidden])){--tall:44px}
   .home-top:has(#homeMe:not([hidden])) h1{font-size:clamp(23px,7.4vw,30px)}

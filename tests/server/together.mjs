@@ -86,7 +86,7 @@ async function startConnect4(host) {
 }
 
 const database = await pretendDatabase(DB_PORT);
-const run = () => spawn('node', ['server/server.js'], { cwd: ROOT, env: { ...process.env, PORT: String(PORT), DATABASE_URL: database.url }, stdio: ['ignore', 'ignore', 'inherit'] });
+const run = () => spawn('node', ['server/server.js'], { cwd: ROOT, env: { ...process.env, PORT: String(PORT), DATABASE_LINES: '1', DATABASE_URL: database.url }, stdio: ['ignore', 'ignore', 'inherit'] });
 let server = run();
 const isUp = () => until(async () => (await fetch(`${HERE}/me`).then(r => r.json(), () => ({}))).on === true);
 await isUp();

@@ -1,5 +1,6 @@
 import { esc } from '../../games/shared/util.js';
 import { ask, me } from '../account.js';
+import { leaveNothing } from '../sync.js';
 import { showCode } from './door.js';
 import { faceHtml, facesHtml, field, folded, form, panel, passwordField, segHtml, whenText } from './parts.js';
 
@@ -16,6 +17,7 @@ function devicesHtml(devices) {
 }
 
 export const account = {
+  tab: 'Account',
   title: 'Account',
   load: () => ask('/devices'),
   html: ({ devices }) => panel('', form('change', `<div class="mewho">${faceHtml(me().face)}${field({ label: 'Name', name: 'name', value: me().name, most: 16, auto: 'username' })}</div>${facesHtml(me().face)}`, saved ? 'Saved' : 'Save', 'quiet'))
@@ -24,7 +26,7 @@ export const account = {
     + folded('Change my password', form('password', passwordField({ label: 'Password now', name: 'old' }) + passwordField({ label: 'New password', note: 'Your other devices are logged out.', fresh: true }), 'Change it', 'quiet'))
     + folded('New recovery code', form('recovery', '<p>Your old code stops working.</p>' + passwordField({ label: 'Password', name: 'check' }), 'Make a new code', 'quiet'))
     + folded('My data', '<p>Everything Khelo keeps about you, in one file.</p><a class="m-go quiet" href="/me/copy" download="khelo.json">Get a copy</a>')
-    + folded('Delete my account', form('delete', '<p>Your name, scores, friends and kept games go for good. This can\u2019t be undone.</p>' + passwordField({ label: 'Password', name: 'last' }), 'Delete for good', 'danger'))
+    + folded('Delete my account', form('delete', '<p>Your name, scores, friends and kept games go for good. Games you kept with others stay with them. This can\u2019t be undone.</p>' + passwordField({ label: 'Password', name: 'last' }), 'Delete for good', 'danger'))
     + '<button type="button" class="m-go meout" data-do="out">Log out</button>',
   left: () => { saved = false; },
   forms: {
@@ -61,7 +63,9 @@ export const account = {
       return null;
     },
     async out() {
+      const forget = await leaveNothing();
       await ask('/out', {});
+      forget();
       return '';
     }
   }

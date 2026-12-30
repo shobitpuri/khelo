@@ -21,10 +21,13 @@ export function createBoards({ db, friends, zone = 'Asia/Kolkata' }) {
 
   async function board(person, { game = '', variant = '', who, time }, puzzles) {
     const isPuzzle = puzzles.has(game);
+    const known = isPuzzle ? await db.query(`select distinct y.variant from plays y join people p on p.id = y.person where y.game = $2 and y.points is not null and ${FRIENDS} order by 1`, [person.id, game]) : [];
+    const variants = known.map(row => row.variant);
+    const kind = variants.includes(variant) ? variant : variants[0] || '';
     const since = time === 'all' ? '' : `and y.at >= ${WEEK}`;
-    const [text, values] = isPuzzle ? points(since, game, variant) : wins(who === 'everyone' ? EVERYONE : FRIENDS, since, game);
+    const [text, values] = isPuzzle ? points(since, game, kind) : wins(who === 'everyone' ? EVERYONE : FRIENDS, since, game);
     const rows = await db.query(`select * from (${text}) r order by value desc, more ${isPuzzle ? '' : 'desc'}, name limit ${MOST}`, [person.id, ...values]);
-    return { kind: isPuzzle ? 'points' : 'wins', rows: rows.map(({ id, name, face, value, more }) => ({ name, face, value, more, me: id === person.id })) };
+    return { kind: isPuzzle ? 'points' : 'wins', variants, variant: kind, rows: rows.map(({ id, name, face, value, more }) => ({ name, face, value, more, me: id === person.id })) };
   }
 
   return { board };

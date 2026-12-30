@@ -32,3 +32,20 @@ export function whenText(at) {
   if (days < 7) return `${days} days ago`;
   return new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: days > 300 ? 'numeric' : undefined });
 }
+
+export const clockText = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+
+export function timeText(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  return minutes < 120 ? `${minutes} min` : `${Math.round(minutes / 60)} h`;
+}
+
+const VARIANTS = {
+  solitaire: { 1: 'Draw one card', 3: 'Draw three cards' },
+  marbles: { 1: 'Easy board', 2: 'Medium board', 3: 'Full board' }
+};
+
+export function variantText(game, variant) {
+  if (game === 'queens') return `${variant} by ${variant}`;
+  return (VARIANTS[game] && VARIANTS[game][variant]) || esc(variant);
+}
