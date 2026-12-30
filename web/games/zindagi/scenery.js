@@ -1,4 +1,4 @@
-import { pictureSvg } from './pictures.js';
+import { pictureDefs, pictureSvg } from './pictures.js';
 import { HEIGHT, SQUARES, WIDTH, isStop } from './road.js';
 import { SQUARE_NAMES, STORIES } from './texts.js';
 
@@ -7,14 +7,14 @@ import { SQUARE_NAMES, STORIES } from './texts.js';
 const HALF = 27;
 const COLOURS = {
   payday: 'var(--p-green)', action: 'var(--gold)', house: 'var(--p-orange)', pet: 'var(--area-6)', baby: 'var(--area-7)', twins: 'var(--area-7)',
-  lucky: 'var(--area-5)', story: 'var(--paper)', risky: 'var(--area-1)'
+  lucky: 'var(--area-5)', story: 'var(--piece-paper)', risky: 'var(--area-1)'
 };
 
 /* picture, x, y, size */
 const PLACES = [
   ['school', 255, 790, 96], ['mountain', 1270, 235, 78], ['pine', 1110, 215, 62], ['pine', 1165, 145, 52], ['mountain', 1430, 290, 84],
   ['palm', 60, 640, 76], ['palm', 75, 545, 62], ['beach', 65, 740, 70], ['sail', 50, 300, 64], ['whale', 45, 180, 56],
-  ['tent', 900, 780, 92], ['heart', 1195, 625, 46], ['city', 1330, 610, 118], ['office', 1420, 640, 74], ['bridge', 1240, 610, 70],
+  ['tent', 900, 780, 92], ['heart', 1195, 625, 46], ['city', 1330, 610, 118], ['office', 1420, 640, 74], ['temple', 1238, 602, 76],
   ['school', 900, 595, 78], ['moon', 985, 575, 42], ['lotus', 420, 495, 44], ['boat', 330, 480, 62], ['elephant', 640, 610, 84], ['camel', 560, 660, 60],
   ['hospital', 300, 285, 82], ['heart', 235, 250, 34], ['tulip', 180, 300, 36], ['sunflower', 610, 390, 50], ['wheel', 740, 270, 108], ['fort', 860, 300, 88],
   ['peacock', 655, 325, 50], ['tea', 1085, 440, 54], ['train', 1215, 430, 60], ['stadium', 1330, 440, 70], ['tree', 450, 200, 62], ['tree', 510, 140, 74], ['tree', 80, 90, 70],
@@ -86,7 +86,7 @@ function sign({ x, y, type }) {
     const angle = Math.PI / 8 + k * Math.PI / 4;
     return `${(x + 43 * Math.cos(angle)).toFixed(1)},${(y + 43 * Math.sin(angle)).toFixed(1)}`;
   }).join(' ');
-  return `<polygon points="${points}" fill="var(--red)" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/><circle cx="${x}" cy="${y}" r="30" fill="var(--paper)" stroke="var(--ink)" stroke-width="3"/>${pictureSvg(SQUARE_NAMES[type][1], x, y, 46)}`;
+  return `<polygon points="${points}" fill="var(--red)" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/><circle cx="${x}" cy="${y}" r="30" fill="var(--piece-paper)" stroke="var(--ink)" stroke-width="3"/>${pictureSvg(SQUARE_NAMES[type][1], x, y, 46)}`;
 }
 
 function startSign({ x, y }) {
@@ -96,10 +96,11 @@ function startSign({ x, y }) {
 export function boardSvg() {
   const road = SQUARES.map((_, at) => at).slice(1);
   const plain = road.filter(at => !isStop(at));
-  return `<svg class="zland" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="The road through life">${land()}
+  const pictures = ['flag', ...PLACES.map(([art]) => art), ...road.map(at => artOf(SQUARES[at]))];
+  return `<svg class="zland" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="The road through life">${pictureDefs(pictures)}${land()}
     <path d="${road.map(under).join('')}" fill="none" stroke="var(--ink)" stroke-opacity=".22" stroke-width="${HALF * 2 + 16}" stroke-linecap="round" transform="translate(0 7)"/>
     ${PLACES.map(([art, x, y, size]) => pictureSvg(art, x, y, size)).join('')}
     ${road.map(tile).join('')}
-    ${plain.map(at => pictureSvg(artOf(SQUARES[at]), SQUARES[at].x, SQUARES[at].y, 40)).join('')}
+    ${plain.map(at => pictureSvg(artOf(SQUARES[at]), SQUARES[at].x, SQUARES[at].y, 44)).join('')}
     ${startSign(SQUARES[0])}${road.filter(isStop).map(at => sign(SQUARES[at])).join('')}</svg>`;
 }

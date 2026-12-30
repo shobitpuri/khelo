@@ -19,7 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-5.3.0 (30 December): 31 games (the newest is Imposter), lessons, themes, the back room, and **accounts**, which are optional: friends, boards, achievements, games in rooms that go on another day, saves on every device, and a page for people in the back room (`/back-room/people`). Without a database (`DATABASE_URL`) they don't show at all; the homelab has one since 30 December, backed up every night. A push to `main` goes live by itself within minutes: test first.
+5.4.0 (30 December): 31 games (the newest is Imposter), lessons, themes, the back room, and **accounts**, which are optional: friends, boards, achievements, games in rooms that go on another day, saves on every device, and a page for people in the back room (`/back-room/people`). Without a database (`DATABASE_URL`) they don't show at all; the homelab has one since 30 December, backed up every night. A push to `main` goes live by itself within minutes: test first.
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
 ## Waiting for the owner
@@ -65,7 +65,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Three themes: Matchbox (today's), Kulfi (soft and light), Slate (dark). Each has its own font: Painted, Round, Clean. Players can also pick Arial, Segoe or Easy to read | Some players find the colours too bold and the lettering hard to like; the owner likes them (27 December) |
 | Kulfi is an ice cream parlour and Slate is Bidri, brass laid into black metal. A theme is a material with its own corners, edges, light and ornament, not Matchbox in other colours | They said both lacked the polish and wow of the default (30 December) |
 | Games to play alone have no CPU players. Together: the same challenge at once on own devices, in turns with a fresh one on one screen, most points win | Their idea was turns and points; the rest was left to us (27 December) |
-| Home on a phone is a box or a list, and the button for it stays on Home, not in Settings | Nobody would look for it in Settings (27 December) |
+| Home on a phone is a box or a list, and the button for it stays on Home, not in Settings. My account picture stands in the top right corner of Home, on every screen (30 December) | Nobody would look for it in Settings (27 December) |
 | Real assets, never stand-ins: Mahjong uses the full 42 tiles drawn by Cangjie6 (CC BY-SA 4.0, credited in the rules) | They saw made-up tiles and borrowed pictures and called it a shortcut (27 December) |
 | Queens and Crossword, with our own clues (`crossword/clues.js`) | A friend's ideas, which they then asked for |
 | Tippy Tippy Top: the folded paper from school, in real geometry (`tippy/paper.js`: nothing stretches, a test checks). Fortunes, answers or dares, with stars. The texts are ours (`tippy/texts.js`) | They asked for it, animated beautifully (27 December). The daily puzzle and Cows and Bulls were only ideas: not asked for |
@@ -88,7 +88,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Teen Do Paanch built (Pagat's rules, 3, 6 or 9 deals) | One of seven games they asked for |
 | The ? shows a game as a short film: scenes with the game's own pieces that play by themselves, a finger that shows what to tap, in a real player: a bar to drag, pause, 5 seconds back or on, speed, no Next button (5.3.0). The written rules are the second tab. Design: `docs/superpowers/specs/2026-12-30-lessons-design.md` | They asked for illustrations or interactive buttons, then found the animation is enough, then that a film without a player is slow and confusing (30 December) |
 | Imposter: the party game from an app they showed, by its own rules, with our words. The vote, the points and the last guess are ours, from how such games are usually played. Passed round on one screen, or on own devices | They asked for it (30 December) |
-| Pictures are our own: 18 animals and 23 characters in the matchbox style (`web/app/portraits.js`), for accounts and achievements | They asked for exactly this (30 December). New pictures follow it: ink 3.6 wide, flat colours by name, one big shape |
+| Pictures are our own: 18 animals and 23 characters in the matchbox style (`web/app/portraits.js`), for accounts and achievements | They asked for exactly this (30 December). Zindagi's 97 are OpenMoji drawings (flat, ink outline) in our colours: `tools/zindagi_pictures.py` (5.4.0). New pictures follow it: ink 3.6 wide, flat colours by name, one big shape |
 | Accounts are optional and only add things. Every game works without one, and without the database | Their first condition (30 December). No email: the owner passes on a code from the back room, which has a proper page to manage people, as they asked |
 | Leaderboards stay light: wins of the week, friends first, puzzles only among friends | Casual, not sweaty (30 December) |
 | This file is how sessions stay in step | Nothing may get lost between sessions |
@@ -111,7 +111,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | One colour for all games, in Settings | They want the colours varied |
 | Lessons that wait for the player to tap the answer | It forces people to interact (30 December) |
 | Elo, ratings, ranks and matchmaking | They make people try too hard; it is a family site (30 December) |
-| Glossy emoji (Microsoft's Fluent set) as pictures; old zoology engravings; game labels as account pictures | The emoji look bad beside the labels and the engraved tiles, the engravings are academic, and reusing the labels was a shortcut: they come last in the list (30 December). Zindagi still has the emoji |
+| Glossy emoji (Microsoft's Fluent set) as pictures; old zoology engravings; game labels as account pictures | The emoji look bad beside the labels and the engraved tiles, the engravings are academic, and reusing the labels was a shortcut: they come last in the list (30 December). |
 | Our own drawings, or emoji, on the Mahjong tiles | They look bad beside the real tiles; the themes themselves should stay (30 December) |
 | Marbles that jump by themselves when tapped | Felt wild. A tap shows where it can go |
 | Video games (Snake, falling blocks, brick breaker) | Khelo stays with indoor games: boards, cards, pen and paper (26 December) |
@@ -139,7 +139,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - Set up a Git Bash shell: `. tools/env.sh`. Start or restart the server on 8080: `sh tools/serve.sh`. Windows has no SIGHUP, so restart after changing `web/`.
 - Full suite, side by side, about 15 minutes: `python3 tools/run_parallel.py`. Part of it: `python3 tools/run_parallel.py parts labels`. Run the full one before handing over a step.
 - Phone on the same Wi-Fi: this PC's address, port 8080 (`ipconfig` shows it).
-- Last full run: 248 of 254 on 30 December, for 5.2.0; the other six were fixed and passed. 5.2.1 and 5.3.0 ran the parts they touch. A game running on this PC takes 8 cores and makes timing tests slip: check that before blaming the code.
+- Last full run: 248 of 254 on 30 December, for 5.2.0; the other six were fixed and passed. 5.2.1 to 5.4.0 ran the parts they touch. A game running on this PC takes 8 cores and makes timing tests slip: check that before blaming the code.
 
 ## Traps
 

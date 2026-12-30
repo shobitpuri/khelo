@@ -38,7 +38,7 @@ const GAME = {
     </ul>
     <h3>The end</h3>
     <p>The first to retire gets ₹4 lakh, then ₹3, ₹2 and ₹1 lakh. When everyone has, houses are sold and everything is counted.</p>
-    <p class="credit">Pictures: Microsoft Fluent Emoji (MIT).</p>`
+    <p class="credit">Pictures: <a href="https://openmoji.org" target="_blank" rel="noopener">OpenMoji</a>, in our own colours, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>`
 };
 
 const CAR = 78;
