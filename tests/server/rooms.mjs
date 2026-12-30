@@ -86,6 +86,7 @@ try {
   trips.sort((a, b) => a - b);
   const usual = trips[Math.floor(trips.length / 2)];
   check(`the other player sees a move after two trips (${Math.round(usual)} ms with ${ONE_WAY} ms each way)`, usual < ONE_WAY * 2 * 1.4 + 30, trips);
+  await until(() => both.every(one => one.drops.length === columns.length));
   check('every double tap counted once', asha.drops.length === columns.length && ravi.drops.length === columns.length && asha.state.game.view.moves.length === columns.length, asha.state.game.view.moves);
 
   const back = [];
