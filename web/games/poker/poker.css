@@ -4,7 +4,7 @@
 .slot.used .crd{outline:4px solid var(--gold)}
 .center:has(.shown) .boardcards{--cw:min(12cqw,19cqh)}
 @container play (max-aspect-ratio:1/1){.hand{--cw:clamp(64px,min(25cqw,12.4cqh),190px)}}
-:host(:not(.online)) .tag:not(.cpu){position:absolute;top:-1.15em;left:.4em;background:var(--gold);color:var(--on-gold)}
+:host(:not(.online)) .tag:not(.cpu){position:absolute;top:-1.15em;right:auto;bottom:auto;left:.4em;background:var(--gold);color:var(--on-gold)}
 @container play (min-aspect-ratio:1/1){:host(:not(.online)) .tag:not(.cpu){position:static;margin-left:.4em}}
 @container play (min-aspect-ratio:1/1) and (max-height:460px){
   .acts:has(:nth-child(4)){display:grid;grid-template-columns:repeat(3,auto);gap:.3em}
