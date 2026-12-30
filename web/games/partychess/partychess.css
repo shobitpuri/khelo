@@ -25,6 +25,7 @@
 .pc .ds{fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round}
 .pboard > .stamped{font-size:clamp(26px,9cqw,84px)}
 
+@container play (max-aspect-ratio:1/1) and (max-height:700px){.dock{gap:.35em .9em;padding:.3em .9em}.dock .status{font-size:1em;line-height:1.15}}
 @container play (min-aspect-ratio:1/1){
   .table{grid-template:"board side" minmax(0,1fr)/min(100cqh - 4.6em,100cqw - 17em) minmax(14em,22em)}
   .players{display:grid;gap:.55em}

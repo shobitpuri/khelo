@@ -177,7 +177,8 @@
         if (out > (el.id === 'stext' ? 6 : 3) && (isControl(el) || textual.includes(el))) report('out-of-its-box', el, `${Math.round(out)}px outside`, box);
       }
     }
-    /* Nothing may lie on a player's name. */
+    /* Nothing may lie on a player's name. A card flying past is fine. */
+    const isMoving = el => !!el && (el.getAnimations().length > 0 || isMoving(el.parentElement));
     for (const name of all.filter(el => el.matches('.seat b, .pname'))) {
       const words = [...name.childNodes].find(node => node.nodeType === 3 && node.textContent.trim());
       if (!words) continue;
@@ -185,7 +186,7 @@
       letters.selectNodeContents(words);
       const box = letters.getBoundingClientRect();
       const top = name.getRootNode().elementFromPoint(box.left + Math.min(box.width, 40) / 2, box.top + box.height / 2);
-      if (box.width && top && top !== name && !top.contains(name)) report('name-covered', name, `by ${top.className || top.tagName}`);
+      if (box.width && top && top !== name && !top.contains(name) && !isMoving(top)) report('name-covered', name, `by ${top.className || top.tagName}`);
     }
     /* Numbers in a grid may touch, but not run into each other. */
     for (const cell of all.filter(el => el.matches('.nums span'))) {
