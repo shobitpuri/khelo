@@ -7,7 +7,8 @@ AUTOPLAY = """() => {
   const main = document.getElementById('phoneMain');
   const clickable = sel => [...main.querySelectorAll(sel)].filter(b => !b.disabled);
   const ask = clickable('.phask .phbtn')[0];
-  if (ask && !/Bluff/.test(ask.textContent)) { ask.click(); return 'ask'; }
+  /* Two random players who always catch each other never get out of cards. */
+  if (ask && !/Bluff|Catch/.test(ask.textContent)) { ask.click(); return 'ask'; }
   const ticket = clickable('.phticket .tc.cl:not(.mk)')[0];
   if (ticket) { ticket.click(); return 'mark'; }
   const claim = clickable('.phbtns .phbtn:not(.alt)').find(b => /^Claim/.test(b.textContent));
