@@ -45,6 +45,13 @@ with sync_playwright() as p:
     page.wait_for_function("""caches.open('khelo').then(c => Promise.all(['/games/ludo/ludo.js', '/games/wordtiles/words.txt', '/games/kit/kit.js', '/'].map(u => c.match(u))))
       .then(found => window.__ready = found.every(Boolean)) && window.__ready""", timeout=20000, polling=500)
     check("the first visit saves every game for offline", True)
+    missing = page.evaluate("""async () => {
+      const cache = await caches.open('khelo');
+      const urls = performance.getEntriesByType('resource').map(entry => entry.name).filter(url => url.startsWith(location.origin) && !/\\/(me|tally|sw\\.js)(\\/|$)/.test(new URL(url).pathname));
+      const found = await Promise.all(urls.map(url => cache.match(url, { ignoreSearch: true })));
+      return [urls.length, urls.filter((_, k) => !found[k])];
+    }""")
+    check("every file it loaded is saved, however many there are", missing[0] > 250 and missing[1] == [], missing)
 
     cdp = context.new_cdp_session(page)
     problems = cdp.send("Page.getInstallabilityErrors")["installabilityErrors"]

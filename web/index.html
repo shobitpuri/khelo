@@ -10,6 +10,8 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#871f1f">
 <script>
+/* offline.js saves what was loaded: the list stops at 250 files. */
+performance.setResourceTimingBufferSize(2000);
 (function () {
   var fonts = { matchbox: 'painted', kulfi: 'round', slate: 'clean' };
   var bars = { kulfi: '#ffe3ea', slate: '#191316' };

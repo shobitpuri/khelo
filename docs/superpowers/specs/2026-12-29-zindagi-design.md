@@ -18,7 +18,7 @@ Asked for on 29 December 2026: the classic board game about life, in the edition
 
 ## How it looks
 
-- One winding road through a flat, matchbox-coloured country: sea, hills, lake, city. Squares carry a picture, never small text. Pictures are Microsoft's Fluent Emoji (MIT), like the Mahjong themes.
+- One winding road through a flat, matchbox-coloured country: sea, hills, lake, city. Squares carry a picture, never small text. Pictures are drawings from OpenMoji (CC BY-SA 4.0), flat with an ink outline, in Khelo's own colours (`tools/zindagi_pictures.py`). Until 5.4.0 they were Microsoft's Fluent Emoji: shiny, and out of place.
 - Cars seen from above, with a peg for everyone in the family.
 - A big screen shows the whole road and the wheel. A small screen follows the car that moves. A tap shows the whole road, another goes back.
 - The wheel, the cards to pick and the wallet are widgets, so the panel on one screen and a remote show the same.
