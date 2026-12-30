@@ -1,23 +1,35 @@
 :host{display:block;container:lesson/size;min-height:0}
 .lesson,.lesson *{box-sizing:border-box}
-.lesson{--words:clamp(17px,min(3.4cqw,2.9cqh),25px);display:grid;grid-template:auto minmax(5em,1fr) auto/minmax(0,1fr);gap:.6em;height:100%;color:var(--ink);font-family:var(--text);line-height:1.3;-webkit-user-select:none;user-select:none}
-.l-stagebox{position:relative;justify-self:center;width:min(100cqw,(100cqh - 76px - 5.6*var(--words))/.62);border:var(--thick) solid var(--rim);border-radius:var(--round);overflow:hidden;background:var(--paper-2);container-type:inline-size;box-shadow:var(--raise)}
+.lesson{--words:clamp(17px,min(3.4cqw,2.9cqh),25px);display:grid;grid-template:auto minmax(5em,1fr) auto auto/minmax(0,1fr);gap:.5em;height:100%;color:var(--ink);font-family:var(--text);line-height:1.3;-webkit-user-select:none;user-select:none}
+.l-stagebox{position:relative;justify-self:center;width:min(100cqw,(100cqh - 114px - 5.6*var(--words))/.62);border:var(--thick) solid var(--rim);border-radius:var(--round);overflow:hidden;background:var(--paper-2);container-type:inline-size;box-shadow:var(--raise)}
 .l-stage{position:relative;height:62cqw;overflow:hidden;font-size:4cqw;animation:stagein 200ms ease}
 .l-caption{display:grid;align-self:center;place-items:center;min-height:5.2em;margin:0;padding:.35em .7em;border:3px solid transparent;border-radius:var(--round);font-size:var(--words);font-weight:600;line-height:1.28;text-align:center;text-wrap:balance}
 .l-caption b{font-weight:800}
-.lnav{display:grid;grid-template-columns:48px 48px minmax(0,1fr) minmax(5.4em,auto);align-items:center;gap:.4em}
-.lnav button{font-family:inherit;cursor:pointer;touch-action:manipulation}
-.lnav > button{min-height:50px;padding:0;border:var(--thick) solid var(--rim-b);border-radius:var(--round-b);background:var(--paper);color:var(--ink);font-size:1.15em;font-weight:800;line-height:1.1;transition:transform 160ms var(--arrive),background-color 200ms ease;box-shadow:var(--press)}
-:is(.lback,.lpause){display:grid;place-items:center}
-.lnav > .lnext{padding:0 .8em}
-:is(.lback,.lpause) svg{width:24px;height:24px}
-.lback:disabled{visibility:hidden}
-.lnext.done{background:var(--gloss),var(--gold);color:var(--on-gold)}
-.lnav > button:active{transform:scale(.97)}
-.ldots{display:flex;justify-content:center}
-.ldots button{display:grid;place-items:center;flex:0 1 26px;min-width:0;height:44px;padding:0;border:0;background:none}
-.ldots i{width:12px;height:12px;border:2.5px solid var(--ink);border-radius:50%;transition:background-color 160ms ease,transform 160ms var(--arrive)}
-.ldots [aria-current=step] i{background:var(--ink);transform:scale(1.25)}
+.l-stagebox > button{font-family:inherit}
+.lscreen{position:absolute;inset:0;z-index:50;display:grid;place-items:center;width:100%;padding:0;border:0;background:none;color:var(--on-gold);cursor:pointer;touch-action:manipulation}
+.lscreen span{display:grid;place-items:center;width:clamp(56px,17cqw,96px);aspect-ratio:1;border:var(--thick) solid var(--line);border-radius:50%;background:var(--gloss),var(--gold);opacity:0}
+.lscreen svg{width:52%;height:52%}
+:host([data-state=pause]) .lscreen span{animation:lflash 800ms ease}
+.lend{position:absolute;inset:0;z-index:51;display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:center;gap:12px;padding:12px;background:rgb(28 19 54/.4);animation:stagein 240ms ease}
+.lend[hidden]{display:none}
+.lend button{display:flex;align-items:center;gap:.4em;min-height:52px;padding:0 1em;border:var(--thick) solid var(--line);border-radius:var(--round-b);background:var(--paper);color:var(--ink);font:800 18px/1.1 var(--text);cursor:pointer;touch-action:manipulation;transition:transform 160ms var(--arrive)}
+.lend svg{width:22px;height:22px}
+.lend .ldone{background:var(--gloss),var(--gold);color:var(--on-gold)}
+
+/* The bar has a part for every scene. All of its height takes the finger. */
+.lbar{position:relative;display:grid;align-items:center;height:36px;margin:0 9px;cursor:pointer;touch-action:none}
+.lparts{display:flex;gap:4px;margin:0 -9px}
+.lparts i{height:12px;min-width:0;flex-basis:0;border:2.5px solid var(--line);border-radius:6px;background:linear-gradient(var(--gold) 0 0) 0/calc(var(--done,0)*100%) 100% no-repeat,var(--paper)}
+.lknob{position:absolute;top:50%;left:calc(var(--at,0)*100%);width:24px;height:24px;margin:-12px;border:3px solid var(--line);border-radius:50%;background:var(--gloss),var(--gold);pointer-events:none;transition:scale 140ms var(--arrive)}
+.lbar:active .lknob{scale:1.25}
+.lbar input{position:absolute;inset:0;width:100%;margin:0;opacity:0;pointer-events:none}
+.lbar:has(input:focus-visible){outline:3px solid var(--ink);outline-offset:0;border-radius:8px}
+.lnav{display:grid;grid-template-columns:56px 48px 48px minmax(0,1fr) minmax(3.4em,auto);align-items:center;gap:.4em}
+.lnav button{display:grid;place-items:center;min-height:48px;padding:0;border:var(--thick) solid var(--rim-b);border-radius:var(--round-b);background:var(--paper);color:var(--ink);font:800 1.1em/1.1 var(--text);cursor:pointer;touch-action:manipulation;transition:transform 160ms var(--arrive),background-color 200ms ease;box-shadow:var(--press)}
+.lnav .lplay{background:var(--gloss),var(--gold);color:var(--on-gold)}
+.lnav svg{width:28px;height:28px}
+.lnav button:active,.lend button:active{transform:scale(.97)}
+.ltime{text-align:center;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .lesson button:focus-visible,.lp:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 
 .lp{position:absolute;top:0;left:0;z-index:1;transition:transform 0ms cubic-bezier(.77,0,.175,1),opacity 220ms ease,filter 220ms ease;animation:lpin 220ms ease}
@@ -121,21 +133,24 @@
 .l-wheel{--wheel:33cqw}
 
 @keyframes stagein{from{opacity:0}}
+@keyframes lflash{0%{opacity:0;scale:.7}20%,60%{opacity:1;scale:1}}
 @keyframes lpin{from{opacity:0}}
 @keyframes lstamp{from{opacity:0;scale:1.5}}
 @keyframes herenow{50%{scale:1.07}}
-@media (hover:hover) and (pointer:fine){.lnav > button:hover{transform:translateY(-2px)}}
+@media (hover:hover) and (pointer:fine){.lnav button:hover,.lend button:hover{transform:translateY(-2px)}}
 /* Wide and low: the words stand beside the stage. */
 @container lesson (min-aspect-ratio:3/2){
-  .lesson{grid-template:minmax(0,1fr) auto/auto minmax(13em,1fr);gap:.6em .9em}
-  .l-stagebox{grid-row:1/3;align-self:center;width:min(100cqw - 14em,(100cqh - 8px)/.62)}
-  .lnav{grid-template:"dots dots dots" auto "back again next" auto/48px 48px minmax(0,1fr)}
-  .ldots{grid-area:dots}
+  .lesson{grid-template:minmax(0,1fr) auto auto/auto minmax(20em,1fr);gap:.4em .9em}
+  .l-stagebox{grid-row:1/4;align-self:center;width:min(100cqw - 21em,(100cqh - 8px)/.62)}
   .l-caption{font-size:max(17px,1.15em)}
-  .ldots button{height:36px;flex-basis:32px}
+  .lnav{grid-template-columns:52px 44px 44px minmax(0,1fr) auto}
+  .lnav .lspeed{min-width:52px;padding:0 .4em}
 }
-@container lesson (max-width:350px){.lnav{grid-template-columns:44px 44px minmax(0,1fr) minmax(4.6em,auto);gap:.3em}.lnav > .lnext{padding:0 .5em}.ldots button{flex-basis:20px}.ldots i{width:11px;height:11px}}
+@container lesson (max-width:350px){.lnav{grid-template-columns:50px 44px 44px minmax(0,1fr) 3em;gap:.3em}.ltime{font-size:.92em}}
 @media (prefers-reduced-motion:reduce){.l-stage,.lp,.lp > *{animation:none}}
+/* On the way to another moment nothing glides or fades. */
+.l-still,.l-still *{animation:none!important;transition:none!important}
+.l-old{animation:none}
 .l-imcard{display:grid;place-items:center;height:12cqw;border:.7cqw solid var(--line);border-radius:1.4cqw;background:var(--crd-back);color:var(--crd-paper);font-size:5cqw;font-weight:800;line-height:1}
 .lp > .l-imcard{display:grid}
 .l-imcard.up{background:var(--paper);color:var(--ink);font-size:4.2cqw}

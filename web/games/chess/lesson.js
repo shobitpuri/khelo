@@ -109,7 +109,7 @@ async function castling(s) {
   await s.tap('The king moves <b>two</b> squares towards the rook.', 'far');
   s.remove('far');
   await s.both(s.move('king', ...at(6, 1), { ms: 600 }), s.move('rook', ...at(5, 1), { ms: 600, sound: 'piece' }));
-  s.write('The rook hops over to his other side. It only works if both haven\u2019t moved yet, nothing stands between them, and no enemy attacks the king on his way.');
+  s.write('The rook hops over him. Only if neither has moved, nothing stands between them, and no enemy attacks the king on his way.');
 }
 
 export const scenes = [rook, bishop, knight, pawn, mate, castling];

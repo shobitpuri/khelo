@@ -8,7 +8,7 @@ const CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const FRAME = `
   <header class="r-head"><h2></h2></header>
   <div class="seg r-tabs" role="group" aria-label="How to play">
-    <button type="button" data-tab="show" aria-pressed="true">Show me</button>
+    <button type="button" data-tab="show" aria-pressed="true">Watch</button>
     <button type="button" data-tab="read" aria-pressed="false">All rules</button>
   </div>
   <div class="r-show"></div>

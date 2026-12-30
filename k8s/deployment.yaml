@@ -24,7 +24,7 @@ spec:
       terminationGracePeriodSeconds: 20
       containers:
         - name: khelo
-          image: REGISTRY/khelo:5.2.1
+          image: REGISTRY/khelo:5.3.0
           env:
             - name: STORE_URL
               value: redis://khelo-valkey:6379

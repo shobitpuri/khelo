@@ -26,9 +26,9 @@ def fits(page):
       const box = el => el.getBoundingClientRect();
       const card = document.querySelector('#phoneSheet .phcard');
       const root = {PLACE}.shadowRoot;
-      const [outer, stage, next, words] = [card, ...['.l-stagebox', '.lnext', '.l-caption'].map(s => root.querySelector(s))].map(box);
+      const [outer, stage, bar, buttons, words] = [card, ...['.l-stagebox', '.lbar', '.lnav', '.l-caption'].map(s => root.querySelector(s))].map(box);
       const inside = b => b.left >= outer.left && b.right <= outer.right + 1 && b.top >= outer.top && b.bottom <= outer.bottom + 1;
-      return card.scrollHeight <= card.clientHeight + 1 && outer.top >= 0 && outer.bottom <= innerHeight + 1 && [stage, next, words].every(inside) && stage.width > 250 && words.bottom <= next.top + 1;
+      return card.scrollHeight <= card.clientHeight + 1 && outer.top >= 0 && outer.bottom <= innerHeight + 1 && [stage, bar, buttons, words].every(inside) && stage.width > 250 && words.bottom <= bar.top + 1 && bar.bottom <= buttons.top + 1;
     }}""")
 
 

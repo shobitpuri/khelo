@@ -103,6 +103,7 @@ def all_jobs():
     jobs["wording"] = ["node", "tests/engine/wording.js"]
     jobs["labels"] = ["node", "tests/engine/labels.js"]
     jobs["themes"] = ["node", "tests/engine/themes.mjs"]
+    jobs["film"] = ["node", "tests/engine/film.mjs"]
     jobs["bigscreen"] = ["node", "tests/engine/bigscreen.mjs"]
     for name in ("table", "clash", "ludo-same"):
         jobs[f"engine-{name}"] = ["node", f"tests/engine/{name}.mjs"]
