@@ -342,6 +342,8 @@ def layout(browser, part, parts):
         label = f"{size[0]}x{size[1]} {look[0]} {look[1]}"
         page = device(browser, label, size=size, look=look, touch=size[0] < 900)
         audit(page, f"{label} Home for a guest")
+        tops = page.evaluate("[...document.querySelectorAll('.home-top :is(.soundbtn, .home-join)')].map(el => { const r = el.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)].join(); })")
+        check(f"{label} the four buttons on Home are equally tall", len(tops) == 4 and len(set(tops)) == 1, tops)
         for where, sign in (("me", ".megets"), ("me/join", "[data-form=join]"), ("me/in", "[data-form=in]"), ("me/forgot", "[data-form=help]")):
             open_part(page, where, sign)
             audit(page, f"{label} {where}")

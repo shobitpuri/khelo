@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { engines } from '../../server/engines.js';
 import { createGateway } from '../../server/gateway.js';
+import { createPeople } from '../../server/people/index.js';
 import { createRooms } from '../../server/rooms.js';
 import { loadSite, serveSite } from '../../server/site.js';
 import { think } from '../../server/thinkers.js';
@@ -20,5 +21,5 @@ async function edit(req, res) {
 }
 
 const server = http.createServer((req, res) => (req.method === 'POST' ? edit(req, res) : serveSite(req, res, site, { leaving: false })));
-createGateway({ server, rooms });
+createGateway({ server, rooms, people: createPeople({}) });
 server.listen(Number(process.argv[2]));

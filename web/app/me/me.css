@@ -65,6 +65,7 @@ details.mepanel > * + *{margin-top:12px}
 details.mepanel > summary + *{margin-top:2px}
 .settings .meout{justify-self:center;min-width:12em;box-shadow:inset 0 0 0 2px currentColor;background:none;color:var(--on-field);font-size:18px}
 
+@media (min-width:900px){.mefield{gap:.75em}}
 .metabs{display:flex;gap:4px}
 .metabs[hidden]{display:none}
 .metabs a{display:grid;flex:1;place-items:center;min-height:46px;border-bottom:4px solid transparent;color:inherit;font-weight:700;text-decoration:none}
