@@ -33,6 +33,15 @@ function tile(x, y, turn, fill, letter) {
   </g>`;
 }
 
+/* Somebody in a car, down to the waist. */
+function rider(x, y, size, fill) {
+  return `<path d="M${x - size} 64v-${64 - y - size * 1.7}q0-${size} ${size}-${size}t${size} ${size}v${64 - y - size * 1.7}Z" fill="${fill}" ${LINE}/><circle cx="${x}" cy="${y}" r="${size}" fill="${fill}" ${LINE}/>`;
+}
+
+function wheel(x) {
+  return `<circle cx="${x}" cy="84" r="11.5" fill="${INK}"/><circle cx="${x}" cy="84" r="4.6" fill="${PAPER}"/>`;
+}
+
 function starPoints(outer, inner) {
   const points = spread(12, i => {
     const radius = i % 2 ? inner : outer;
@@ -145,7 +154,7 @@ export const LABELS = {
     art: `<path d="M96 12 60 58" stroke="${INK}" stroke-width="13" stroke-linecap="round"/>
       <path d="M96 12 60 58" stroke="${PAPER}" stroke-width="7" stroke-linecap="round"/>
       <path d="M52 48 70 63 60 112 8 88Z" fill="${ACCENT}" ${LINE}/>
-      <path d="M56 58 24 92M61 62 40 102M48 54l26 21" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`
+      <path d="M54 58 26 94M61.5 63.5 43 102M47 53l22 16" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`
   },
   npat: {
     colour: 'rani',
@@ -254,11 +263,14 @@ export const LABELS = {
   },
   zindagi: {
     colour: 'gold',
-    art: `<path d="M22 122C6 92 104 92 88 66S30 52 46 30 76 14 78 2" fill="none" stroke="${INK}" stroke-width="35"/>
-      <path d="M22 122C6 92 104 92 88 66S30 52 46 30 76 14 78 2" fill="none" stroke="${PAPER}" stroke-width="28"/>
-      <path d="M22 122C6 92 104 92 88 66S30 52 46 30 76 14 78 2" fill="none" stroke="${INK}" stroke-width="3" stroke-dasharray="9 8"/>
-      <g transform="translate(66 73) rotate(-14)"><path d="M-22-19v-5h12v5M10-19v-5h12v5M-22 19v5h12v-5M10 19v5h12v-5" ${LINE} fill="${INK}"/><rect x="-37" y="-19" width="74" height="38" rx="12" fill="${RED}" ${LINE}/>
-        <circle cx="15" cy="-8" r="6.5" fill="${PAPER}" ${LINE}/><circle cx="15" cy="9" r="6.5" fill="${ACCENT}" ${LINE}/><circle cx="-7" cy="-8" r="5" fill="${PAPER}" ${LINE}/><circle cx="-7" cy="9" r="5" fill="${PAPER}" ${LINE}/></g>`
+    art: `<g transform="translate(0 -8)"><path d="M8 113C15 97 33 91 60 91s45 6 52 22Z" fill="${PAPER}" ${LINE}/>
+      <path d="M27 105q33-9 66 0" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="9 10.500"/>
+      ${rider(21, 48, 6.5, PAPER)}${rider(40, 38, 9, TEAL)}${rider(63, 36, 9.5, PAPER)}
+      <path d="M88 58 79 33" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
+      <path d="M9 64q0-7 7-7h70c15 1 25 6 25 17v5q0 5-5 5H14q-5 0-5-5Z" fill="${RED}" ${LINE}/>
+      <path d="M50 58v17h23V58" fill="none" ${LINE}/>
+      <path d="M100 66q8 2 10 9h-8q-3-4-2-9Z" fill="${PAPER}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>
+      ${wheel(31)}${wheel(90)}</g>`
   }
 };
 
