@@ -37,6 +37,3 @@ export function tileName(tile) {
   const n = tile % 9 + 1;
   return `${n} ${SUITS[Math.floor(tile / 9)]}${n > 1 ? 's' : ''}`;
 }
-
-/* Where a tile's picture is on tiles.webp, and what it is called. */
-export const faceOf = tile => ({ column: tile % 7, row: Math.floor(tile / 7), name: tileName(tile) });

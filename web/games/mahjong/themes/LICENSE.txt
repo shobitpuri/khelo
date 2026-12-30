@@ -1,0 +1,5 @@
+jungle.webp, pirates.webp, stoneage.webp and their labels: drawings from https://game-icons.net
+by Lorc, Delapouite, Skoll, Caro Asercion and DarkZaitzev, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).
+Changed: coloured in the three inks of the classic tiles, and printed on blank tiles.
+The blank tiles are from the set by Cangjie6, CC BY-SA 4.0: see ../TILES.txt.
+tools/mahjong_themes.py lists every drawing and prints the sheets.

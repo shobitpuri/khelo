@@ -64,7 +64,7 @@
   .wsface b.long{font-size:21px}
 }
 @container play (max-width:379px){.seats:has(> :nth-child(9)) .seat{padding:.2em .25em}.seats:has(> :nth-child(9)) .seat b{font-size:12.5px;letter-spacing:-.02em}}
-@container play (max-width:379px){.seats:has(> :nth-child(4)) .seat b{font-size:13px;letter-spacing:-.01em}}
+@container play (max-width:379px){.seats:has(> :nth-child(4)) .seat b{font-size:12.5px;letter-spacing:-.03em}}
 @container table (max-height:200px){.im[data-phase=result] .imround{display:none}}
 /* A phone on its side: table, panel and players next to each other. */
 @container play (min-aspect-ratio:1/1) and (max-height:460px){
