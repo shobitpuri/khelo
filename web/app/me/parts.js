@@ -1,10 +1,19 @@
 import { esc } from '../../games/shared/util.js';
-import { pictureHtml } from '../../games/zindagi/pictures.js';
-import { FACES } from '../faces.js';
+import { FACES, faceOf } from '../faces.js';
+import { LABELS, labelArt } from '../labels.js';
+import { PORTRAITS, colourOfPortrait, portraitArt } from '../portraits.js';
+import { GAMES } from '../registry.js';
 
 /* What the account pages are made of. */
 
-export const faceHtml = face => `<span class="meface">${pictureHtml(FACES.includes(face) ? face : FACES[0])}</span>`;
+/* A small matchbox label, of a game or with an animal or a character on it. */
+export function labelHtml(name, extra = '') {
+  const drawn = PORTRAITS.includes(name);
+  const colour = drawn ? colourOfPortrait(name) : LABELS[name].colour;
+  return `<span class="melabel on-${colour} ${drawn ? 'drawn' : ''} ${extra}">${drawn ? portraitArt(name) : labelArt(name)}</span>`;
+}
+
+export const faceHtml = face => labelHtml(faceOf(face), 'meface');
 
 export const panel = (title, inside, extra = '') => `<section class="mepanel ${extra}">${title ? `<h2>${title}</h2>` : ''}${inside}</section>`;
 
@@ -18,7 +27,7 @@ export const field = ({ label, name, value = '', note = '', auto = 'off', most =
 
 export const passwordField = ({ label, name = 'password', note = '', fresh = false }) => `<div class="mefield"><label for="me-${name}"><b>${label}</b></label><span class="mesecret"><input id="me-${name}" name="${name}" type="password" maxlength="200" autocomplete="${fresh ? 'new-password' : 'current-password'}" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" data-do="peek" aria-pressed="false" aria-label="Show ${label.toLowerCase()}">Show</button></span>${note ? `<small>${note}</small>` : ''}</div>`;
 
-export const facesHtml = chosen => `<fieldset class="mefield"><legend><b>Picture</b></legend><div class="mefaces">${FACES.map(face => `<label><input type="radio" name="face" value="${face}" aria-label="${face}"${face === chosen ? ' checked' : ''}>${pictureHtml(face)}</label>`).join('')}</div></fieldset>`;
+export const facesHtml = chosen => `<fieldset class="mefield"><legend><b>Picture</b></legend><div class="mefaces" tabindex="-1">${FACES.map(face => `<label><input type="radio" name="face" value="${face}" aria-label="${GAMES[face] ? GAMES[face].title : face}"${face === faceOf(chosen) ? ' checked' : ''}>${labelHtml(face)}</label>`).join('')}</div></fieldset>`;
 
 export const segHtml = (what, choices, chosen) => `<div class="meseg" role="group">${choices.map(([value, text]) => `<button type="button" data-do="${what}" data-value="${value}" aria-pressed="${value === chosen}">${text}</button>`).join('')}</div>`;
 

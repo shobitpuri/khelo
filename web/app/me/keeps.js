@@ -1,13 +1,10 @@
 import { app } from '../../online/core.js';
 import { esc } from '../../games/shared/util.js';
 import { ask } from '../account.js';
-import { LABELS, labelArt } from '../labels.js';
 import { GAMES } from '../registry.js';
-import { whenText } from './parts.js';
+import { labelHtml, whenText } from './parts.js';
 
 /* Games in rooms that wait for another day. */
-
-export const labelHtml = game => `<span class="melabel on-${LABELS[game].colour}">${labelArt(game)}</span>`;
 
 const others = seats => seats.filter(({ me }) => !me).map(({ name }) => name);
 

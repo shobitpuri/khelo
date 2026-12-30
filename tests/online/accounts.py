@@ -47,7 +47,7 @@ def ask(page, path, said=None):
 
 def sign_up(browser, name, **more):
     page = device(browser, name, **more)
-    ask(page, "/join", {"name": name, "password": WORDS, "face": "cat"})
+    ask(page, "/join", {"name": name, "password": WORDS, "face": "tiger"})
     page.reload()
     page.wait_for_function(SEEN)
     return page
@@ -86,6 +86,10 @@ def signing_up(browser):
     page.click("[data-value=friends][data-do=sees]")
     page.wait_for_selector("[data-value=friends][aria-pressed=true]")
     check("who sees me changes with a tap", ask(page, "")["me"]["sees"] == "friends")
+    order = page.evaluate("[...document.querySelectorAll('.mefaces input')].map(input => input.value)")
+    check("animals and characters come first, the labels of the games last", order[0] == "tiger" and order[36] == "ludo" and len(order) == 67, order[:3])
+    page.check(".mefaces [value=astronaut]", force=True)
+    check("a picture shows as soon as I tap it", "drawn" in page.get_attribute(".mewho .meface", "class") and page.evaluate("document.querySelector('.mewho .meface svg').innerHTML === document.querySelector('.mefaces [value=astronaut] + .melabel svg').innerHTML"))
     page.click("text=Delete my account")
     page.fill("[name=last]", "not my password")
     page.click("text=Delete for good")

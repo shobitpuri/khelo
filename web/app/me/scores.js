@@ -1,10 +1,9 @@
 import { AWARDS, progressOf } from '../../engine/awards.js';
 import { esc } from '../../games/shared/util.js';
-import { pictureHtml } from '../../games/zindagi/pictures.js';
 import { ask, me } from '../account.js';
 import { GAMES } from '../registry.js';
-import { keepActions, keepsHtml, labelHtml } from './keeps.js';
-import { clockText, faceHtml, panel, timeText, variantText, whenText } from './parts.js';
+import { keepActions, keepsHtml } from './keeps.js';
+import { clockText, faceHtml, labelHtml, panel, timeText, variantText, whenText } from './parts.js';
 
 /* My page: games that wait, my numbers, achievements, best points, and what I played last. */
 
@@ -15,10 +14,10 @@ const tile = (value, name) => `<li><b>${value}</b><small>${name}</small></li>`;
 
 const tilesHtml = ({ plays, wins, seconds, today }) => `<ul class="metiles">${tile(plays, plays === 1 ? 'game' : 'games')}${tile(wins, wins === 1 ? 'win' : 'wins')}${tile(timeText(seconds), 'played')}${tile(today, today === 1 ? 'day in a row' : 'days in a row')}</ul>`;
 
-function awardHtml({ id, title, text, picture }, progress, got) {
+function awardHtml({ id, title, text, label }, progress, got) {
   const { now, goal } = progress.find(entry => entry.id === id);
   const left = got ? '' : `<span class="mebar" style="--part:${(100 * now / goal).toFixed(0)}%" role="img" aria-label="${now} of ${goal}"></span>`;
-  return `<li class="${got ? 'got' : ''}">${pictureHtml(picture)}<b>${title}</b><small>${text}</small>${left}</li>`;
+  return `<li class="${got ? 'got' : ''}">${labelHtml(label)}<b>${title}</b><small>${text}</small>${left}</li>`;
 }
 
 function awardsHtml(numbers, awards) {

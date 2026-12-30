@@ -1,17 +1,18 @@
 import { kindOf, tileName } from './tiles.js';
 
-/* What is drawn on the tiles. The pictures of a theme are in the order of its names, six in a row. */
+/* What is drawn on the tiles. The pictures of a theme are in the order of its names, six in a row. tools/mahjong_theme.py prints them. */
 
 const inOrder = names => names.split(', ');
 
+const FACES = 2;
+
 export const THEMES = [
   { id: 1, file: 'classic', title: 'Classic' },
-  { id: 2, file: 'jungle', title: 'Jungle', names: inOrder('Parrot, Tiger, Elephant, Gorilla, Monkey, Orangutan, Snake, Crocodile, Butterfly, Frog, Sloth, Peacock, Flamingo, Hippopotamus, Giraffe, Zebra, Lion, Palm tree, Hibiscus, Banana, Coconut, Pineapple, Mango, Ladybird, Spider, Bat, Honeybee, Leaves, Mushroom, Otter, Turtle, Snail, Beetle, Lotus, Kiwi, Owl') },
-  { id: 3, file: 'pirates', title: 'Pirates', names: inOrder('Pirate flag, Skull and bones, Anchor, Coin, Crossed swords, Bomb, Desert island, Compass, World map, Gem, Crown, Key, Scroll, Octopus, Shark, Whale, Crab, Tropical fish, Shell, Dagger, Sailboat, Wave, Ring, Blowfish, Lifebuoy, Hourglass, Telescope, Crescent moon, Candle, Knot, Hook, Money bag, Coral, Dolphin, Wheel, Parrot') },
-  { id: 4, file: 'stoneage', title: 'Stone Age', names: inOrder('Mammoth, T. rex, Sauropod, Bone, Meat on bone, Fire, Hut, Axe, Bow and arrow, Rock, Log, Volcano, Mountain, Footprints, Paw prints, Feather, Bison, Boar, Deer, Wolf, Bear, Ram, Dodo, Egg, Chestnut, Grapes, Corn, Sun, Full moon, Storm, Snowflake, Fir tree, Fallen leaf, Stone head, Skull, Eagle') }
+  { id: FACES, file: 'faces', title: 'Faces', names: inOrder('Tiger, Lion, Elephant, Peacock, Parrot, Owl, Cat, Dog, Rabbit, Cow, Monkey, Panda, Fox, Frog, Bear, Clownfish, Turtle, Rooster, Nani, Dada, Meera, Kabir, Cricketer, Astronaut, Pirate, Raja, Rani, Wizard, Ninja, Chef, Detective, Robot, Alien, DJ, Superhero, Ghost') }
 ];
 
-export const themeOf = id => THEMES.find(theme => theme.id === id) || THEMES[0];
+/* Games with a theme that is gone, Pirates or Stone Age, go on with the faces. */
+export const themeOf = id => THEMES.find(theme => theme.id === id) || THEMES[id > FACES ? 1 : 0];
 
 /* Where a tile's picture is, and what it is called. */
 export function faceOf(theme, tile) {

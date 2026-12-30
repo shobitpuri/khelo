@@ -139,7 +139,7 @@ def every_tile_can_be_tapped(browser):
 
 def themes(browser):
     page = open_game(browser, "mahjong")
-    for theme, file, some in ((2, "jungle", "Tiger"), (3, "pirates", "Anchor"), (4, "stoneage", "Mammoth"), (1, "tiles", "Red dragon")):
+    for theme, file, some in ((2, "faces", "Tiger"), (1, "tiles", "Red dragon")):
         page.locator("#game-mahjong #newBtn").click()
         page.locator("#game-mahjong #askBtns button").first.click()
         page.evaluate("theme => document.getElementById('game-mahjong').shadowRoot.querySelector(`[data-rule='theme'][data-value='${theme}']`).click()", theme)

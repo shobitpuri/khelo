@@ -1,7 +1,7 @@
 import { createSounds } from '../../games/shared/sounds.js';
 import { esc } from '../../games/shared/util.js';
-import { pictureHtml } from '../../games/zindagi/pictures.js';
 import { AWARDS } from '../../engine/awards.js';
+import { labelHtml } from './parts.js';
 
 /* A small label comes down from the top: an achievement, one after another. Nothing waits for it. */
 
@@ -17,8 +17,8 @@ async function show() {
   if (showing) return;
   showing = true;
   while (line.length) {
-    const [{ title, picture }, ...more] = line.splice(0);
-    box.innerHTML = `${pictureHtml(picture)}<span><small>${more.length ? `${more.length + 1} achievements` : 'Achievement'}</small><b>${esc(title)}${more.length ? ' and more' : ''}</b></span>`;
+    const [{ title, label }, ...more] = line.splice(0);
+    box.innerHTML = `${labelHtml(label)}<span><small>${more.length ? `${more.length + 1} achievements` : 'Achievement'}</small><b>${esc(title)}${more.length ? ' and more' : ''}</b></span>`;
     box.classList.add('shown');
     sounds.play('stamp', 0.7);
     await wait(SHOWN_MS);

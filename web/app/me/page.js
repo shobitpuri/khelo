@@ -5,6 +5,7 @@ import { code, forgot, join, logIn, newCode, welcome } from './door.js';
 import { boards } from './boards.js';
 import { friends } from './friends.js';
 import { account } from './mine.js';
+import { faceHtml } from './parts.js';
 import { games, scores } from './scores.js';
 
 /*
@@ -58,7 +59,14 @@ async function draw() {
   frame(part);
   body.innerHTML = html;
   body.classList.remove('waiting');
+  showWorn();
   if (!same) page.scrollTop = 0;
+}
+
+/* The pictures scroll in a box of their own: it opens at mine. */
+function showWorn() {
+  const worn = body.querySelector('.mefaces :checked');
+  if (worn) worn.closest('.mefaces').scrollTop = worn.parentElement.offsetTop - 70;
 }
 
 function go(next) {
@@ -105,8 +113,10 @@ async function send(event) {
   }
 }
 
-/* A choice from a list. */
+/* A choice from a list. A picture shows at once, also before it is saved. */
 async function pick({ target }) {
+  const worn = page.querySelector('.mewho .meface');
+  if (target.name === 'face' && worn) worn.outerHTML = faceHtml(target.value);
   if (!target.matches('select')) return;
   await go(open.choices[target.name](target.value));
 }

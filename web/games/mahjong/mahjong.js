@@ -44,7 +44,7 @@ export function mount(root, ctx) {
       <li>Every deal can be cleared, but not every way of playing it. No pairs left? Mix the tiles.</li>
     </ul>${contestRules(['10 for each pair, 100 for clearing the table, and more the faster you are.', 'A hint costs 5, mixing costs 20.'], 'Play without a time limit, or choose 10 or 15 minutes under Game options.', 'with the time limit you chose')}
     <h3>The tiles</h3><ul><li>A full set, drawn by <a href="https://commons.wikimedia.org/wiki/User:Cangjie6" target="_blank" rel="noopener">Cangjie6</a>. The circles are remade from drawings by Jerry Crimson Mann, vectorised by Dewclouds. Made smaller and laid on one picture for Khelo. <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</li>
-      <li>Jungle, Pirates and Stone Age: the same tiles with pictures from <a href="https://github.com/microsoft/fluentui-emoji" target="_blank" rel="noopener">Fluent Emoji</a>, copyright Microsoft Corporation, <a href="games/mahjong/themes/LICENSE.txt" target="_blank" rel="noopener">MIT licence</a>.</li></ul>`
+      <li>Faces: animals and characters of our own, printed on blank tiles from the same set, so under the same licence.</li></ul>`
   };
   let kit = null;
   let pieces = null;

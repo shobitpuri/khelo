@@ -8,6 +8,7 @@ import { kindOf, tileName } from '../../web/games/mahjong/tiles.js';
 import { LAYOUTS, sizeOf, spotsOf } from '../../web/games/mahjong/layouts.js';
 import { deal, isFree, mix, pairsIn } from '../../web/games/mahjong/rules.js';
 import { THEMES, faceOf, themeOf } from '../../web/games/mahjong/themes.js';
+import { PORTRAITS } from '../../web/app/portraits.js';
 import { pictureOf } from '../../tools/mahjong_pictures.mjs';
 import { readFileSync } from 'node:fs';
 import { anyJump, engine as marbles, jumpsFrom } from '../../web/games/marbles/engine.js';
@@ -46,7 +47,8 @@ for (const theme of THEMES) {
   const wanted = theme.names ? 36 : 42;
   check(`mahjong ${theme.title}: ${wanted} pictures, each with its own name and place`, new Set(faces.map(({ name }) => name)).size === wanted && new Set(faces.map(({ column, row }) => `${column} ${row}`)).size === wanted && faces.every(({ name, row }) => name && row < 6), faces.length);
 }
-check('mahjong: a game keeps its theme, and an older one has the classic tiles', start(mahjong, 1, { theme: 3 }).boards[0].theme === 3 && themeOf(undefined).title === 'Classic');
+check('mahjong: a game keeps its theme, and an older one has the classic tiles', start(mahjong, 1, { theme: 2 }).boards[0].theme === 2 && themeOf(undefined).title === 'Classic');
+check('mahjong: the drawings fit the 36 kinds, and a theme that is gone becomes the faces', THEMES[1].names.length === PORTRAITS.length && PORTRAITS.length === 36 && [3, 4].every(id => themeOf(id).title === 'Faces'));
 
 function canClear(tiles, depth = 0) {
   if (!tiles.some(Boolean)) return true;

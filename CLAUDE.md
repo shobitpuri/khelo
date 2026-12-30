@@ -43,6 +43,7 @@ web/
     home.js, home.css    the menu: shelves of matchbox labels; progress.js reads saved games
     bigscreen.js        asks a TV whether to start big picture mode; arrows.js moves the focus with a TV remote
     labels.js           LABELS: colour and drawing per game; labelArt(id)
+    portraits.js        animals and characters in the same style, for accounts, achievements and Mahjong; faces.js is the list to pick from
     themes.css          every colour and font by name, for each theme
     count.js            tells the server what is played here and for how long; playing.js knows what that is
     look.js             this device's theme and font; settings.js, settings.css: the page

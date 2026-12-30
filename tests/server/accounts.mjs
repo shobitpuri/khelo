@@ -95,9 +95,9 @@ check('it complained once, not every time', complaints.join('').split('does not 
 /* ---------- signing up ---------- */
 
 const asha = browser();
-const joined = await asha.post('/me/join', { name: '  Asha   K ', password: GOOD, face: 'cat' }, { 'x-forwarded-proto': 'https' });
+const joined = await asha.post('/me/join', { name: '  Asha   K ', password: GOOD, face: 'tiger' }, { 'x-forwarded-proto': 'https' });
 const { recovery } = joined.body;
-check('somebody signs up', joined.status === 200 && joined.body.me.name === 'Asha K' && joined.body.me.face === 'cat' && /^[A-Z2-9]{4}(-[A-Z2-9]{4}){3}$/.test(recovery), joined);
+check('somebody signs up', joined.status === 200 && joined.body.me.name === 'Asha K' && joined.body.me.face === 'tiger' && /^[A-Z2-9]{4}(-[A-Z2-9]{4}){3}$/.test(recovery), joined);
 check('the cookie can\u2019t be read by a page or sent by another site', /HttpOnly/.test(asha.set) && /SameSite=Lax/.test(asha.set) && /Secure/.test(asha.set) && /Path=\//.test(asha.set), asha.set);
 check('and is remembered', (await asha.get('/me')).body.me.name === 'Asha K');
 check('a guest is nobody', (await browser().get('/me')).body.me === null);
@@ -168,10 +168,10 @@ check('and logs in on a second device, by any spelling', (await laptop.post('/me
 {
   const { body } = await asha.get('/me/devices');
   check('I see my devices, and which one this is', body.devices.length === 2 && body.devices.filter(({ here }) => here).length === 1 && body.devices.some(({ device }) => device === 'Chrome on Windows') && !JSON.stringify(body).includes('token'), body);
-  const changed = await asha.post('/me/change', { name: 'Asha Kumar', face: 'moon', sees: 'friends' });
-  check('I change my name, picture and who sees me', changed.body.me.name === 'Asha Kumar' && changed.body.me.face === 'moon' && changed.body.me.sees === 'friends', changed);
+  const changed = await asha.post('/me/change', { name: 'Asha Kumar', face: 'nani', sees: 'friends' });
+  check('I change my name, picture and who sees me', changed.body.me.name === 'Asha Kumar' && changed.body.me.face === 'nani' && changed.body.me.sees === 'friends', changed);
   const odd = await asha.post('/me/change', { face: '<img>', sees: 'nobody', id: 1, blocked: true });
-  check('odd wishes change nothing', odd.body.me.face === 'moon' && odd.body.me.sees === 'friends', odd);
+  check('odd wishes change nothing', odd.body.me.face === 'nani' && odd.body.me.sees === 'friends', odd);
   check('a new password needs the old one', (await asha.post('/me/password', { old: 'wrong', password: 'three blind mice run' })).status === 403);
   check('then it works', (await asha.post('/me/password', { old: GOOD, password: 'three blind mice run' })).status === 200);
   check('and other devices are out, this one is not', (await laptop.get('/me')).body.me === null && (await asha.get('/me')).body.me.name === 'Asha Kumar');

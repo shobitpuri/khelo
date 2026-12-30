@@ -1,4 +1,6 @@
-import { pictureHtml } from '/games/zindagi/pictures.js';
+import { faceOf } from '/app/faces.js';
+import { LABELS, labelArt } from '/app/labels.js';
+import { PORTRAITS, colourOfPortrait, portraitArt } from '/app/portraits.js';
 import { esc, nice } from './charts.js';
 
 /* The people with an account: finding them, helping them back in, and looking after the list. */
@@ -28,7 +30,12 @@ function since(at) {
 const dateText = at => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const timeText = at => new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
-const faceHtml = face => `<span class="face">${pictureHtml(face)}</span>`;
+function faceHtml(face) {
+  const name = faceOf(face);
+  const drawn = PORTRAITS.includes(name);
+  const colour = drawn ? colourOfPortrait(name) : LABELS[name].colour;
+  return `<span class="face${drawn ? ' drawn' : ''}" style="--label:var(--label-${colour});--accent:var(--${colour === 'gold' ? 'accent-gold' : 'gold'})">${drawn ? portraitArt(name) : labelArt(name)}</span>`;
+}
 const button = (what, text, extra = '', more = '') => `<button type="button" class="${extra}" data-do="${what}" ${more}>${text}</button>`;
 
 const DEEDS = {

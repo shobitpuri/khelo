@@ -27,8 +27,9 @@ input,select{width:100%;height:48px;padding:0 12px;border:2px solid var(--line);
 .folk small,.devices small{display:block;color:var(--muted);font-size:15px;line-height:1.35}
 .folk em{color:var(--muted);font-style:normal;white-space:nowrap}
 .folk .go{padding:7px 14px;border-radius:6px;background:var(--gold);color:var(--on-gold);font-weight:700}
-.face{display:grid;place-items:center;flex:none;width:46px;height:46px;border:2px solid var(--line);border-radius:50%;background:var(--paper)}
-.face .zpic{display:block;width:76%;aspect-ratio:1;background-size:1000% auto;background-repeat:no-repeat}
+.face{display:grid;place-items:center;flex:none;width:46px;height:46px;overflow:hidden;border-radius:6px;background:var(--label)}
+.face svg{width:84%;height:84%}
+.face.drawn svg{width:100%;height:100%}
 .tag{padding:1px 8px;border-radius:4px;background:var(--glow);font-size:14px;font-style:normal;font-weight:700}
 .tag.bad{background:var(--tint-red)}
 .none{padding:14px 6px;color:var(--muted)}

@@ -32,19 +32,18 @@
 .mesecret{display:flex;align-items:center;border:2px solid var(--line);border-radius:var(--round-b)}
 .mesecret input:not([type=radio]){flex:1;height:46px;border:0;background:none}
 .mesecret button{flex:none;min-width:64px;height:46px;border:0;background:none;color:var(--ink);font-size:16px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
-.mefaces{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
-.mefaces label{position:relative;display:grid;place-items:center;aspect-ratio:1;border:3px solid transparent;border-radius:var(--round-b);cursor:pointer}
+.mefaces{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:8px;max-height:286px;margin:0 -6px;padding:6px;overflow-y:auto;overscroll-behavior:contain;border-radius:var(--round-b);background:var(--paper-2)}
+.mefaces label{position:relative;display:grid;border-radius:var(--round-t);cursor:pointer}
 .mefaces input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.mefaces .zpic{width:84%;height:auto;aspect-ratio:1}
-.mefaces label:has(:checked){border-color:var(--ink);background:var(--glow)}
-.mefaces label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:1px}
+.mefaces .melabel{width:100%;height:auto;aspect-ratio:1}
+.mefaces label:has(:checked){outline:4px solid var(--ink);outline-offset:2px}
+.mefaces label:has(:focus-visible){outline:4px solid var(--p-blue);outline-offset:2px}
 .meproblem{padding:9px 12px;border-radius:var(--round-b);background:var(--tint-red);font-weight:700}
 .menote{padding:10px 14px;border-radius:var(--round);background:var(--paper);color:var(--ink);font-weight:700}
 .meproblem[hidden],.menote[hidden]{display:none}
 .mecode{display:block;padding:16px 6px;border:2px dashed var(--line);border-radius:var(--round-b);background:var(--glow-2);font:800 clamp(17px,5.4vw,26px)/1.2 var(--text);letter-spacing:.04em;text-align:center;-webkit-user-select:all;user-select:all}
 
-.meface{display:grid;place-items:center;flex:none;width:var(--face,64px);height:var(--face,64px);overflow:hidden;border:2px solid var(--line);border-radius:50%;background:var(--paper)}
-.meface .zpic{width:76%;height:auto;aspect-ratio:1}
+.melabel.meface{width:var(--face,64px);height:var(--face,64px);border-radius:var(--round)}
 .mewho{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end;gap:14px}
 .meseg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:4px;border-radius:var(--round-b);background:var(--paper-3)}
 .meseg button{min-height:46px;padding:0 4px;border:0;border-radius:var(--round-b);background:none;font-size:16px;font-weight:700}
@@ -72,7 +71,7 @@ details.mepanel > summary + *{margin-top:2px}
 .metabs a[aria-current]{border-color:var(--pick)}
 
 .home-top .soundbtn.worn{border:0}
-.home-top .meface{--face:var(--tall);border-color:currentColor}
+.home-top .melabel.meface{--face:var(--tall);border:2px solid var(--on-field)}
 .home-top #homeMe{position:relative}
 .menews{position:absolute;top:-6px;right:-6px;display:grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border:2px solid var(--line);border-radius:11px;background:var(--main);color:var(--on-main);font-size:14px;font-weight:800;line-height:1}
 .home .m-box.keeps[data-tray=together]{--open:300px}
@@ -83,9 +82,10 @@ details.mepanel > summary + *{margin-top:2px}
 .metiles b{display:block;font-size:25px;font-weight:800;line-height:1.1}
 .metiles small{color:var(--muted);font-size:15px}
 .meawards{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;padding:0;list-style:none}
-.meawards li{--pic:46px;position:relative;display:grid;justify-items:center;align-content:start;gap:3px;padding:12px 8px;border:2px solid var(--rule);border-radius:var(--round-b);text-align:center;line-height:1.2}
+.meawards li{position:relative;display:grid;justify-items:center;align-content:start;gap:3px;padding:12px 8px;border:2px solid var(--rule);border-radius:var(--round-b);text-align:center;line-height:1.2}
 .meawards .got{border-color:var(--line);background:var(--glow)}
-.meawards li:not(.got) .zpic{filter:grayscale(1);opacity:.5}
+.meawards .melabel{width:54px;height:54px}
+.meawards li:not(.got) .melabel{filter:grayscale(1);opacity:.45}
 .meawards small{color:var(--muted);font-size:15px}
 .meawards .got small{color:inherit}
 .mebar{width:100%;height:8px;margin-top:7px;overflow:hidden;border-radius:4px;background:var(--rule)}
@@ -95,6 +95,7 @@ details.mepanel > summary + *{margin-top:2px}
 .melist li > span:nth-child(2){flex:1}
 .melabel{display:grid;place-items:center;flex:none;width:44px;height:44px;overflow:hidden;border-radius:var(--round-s);background:var(--label-art),var(--label)}
 .melabel svg{width:86%;height:86%}
+.melabel.drawn svg{width:100%;height:100%}
 .melist .mevalue{flex:none;text-align:right}
 .mevalue b{font-size:18px;font-weight:800}
 .mevalue .won{color:var(--leaf)}
@@ -103,7 +104,7 @@ details.mepanel > summary + *{margin-top:2px}
 .mequiet{color:var(--muted)}
 .mepanel select{width:100%;height:50px;padding:0 10px;border:2px solid var(--line);border-radius:var(--round-b);background:var(--paper);color:var(--ink);font:700 18px var(--text)}
 
-.metoast{--pic:40px;position:fixed;z-index:60;top:max(10px,env(safe-area-inset-top));left:50%;display:flex;align-items:center;gap:12px;max-width:92vw;padding:8px 18px 8px 10px;border:var(--thick) solid var(--rim);border-radius:var(--round);box-shadow:var(--raise);background:var(--sheen),var(--paper);color:var(--ink);font:500 16px/1.2 var(--text);pointer-events:none;visibility:hidden;transform:translate(-50%,-140%);transition:transform 380ms var(--arrive),visibility 0s 380ms}
+.metoast{position:fixed;z-index:60;top:max(10px,env(safe-area-inset-top));left:50%;display:flex;align-items:center;gap:12px;max-width:92vw;padding:8px 18px 8px 10px;border:var(--thick) solid var(--rim);border-radius:var(--round);box-shadow:var(--raise);background:var(--sheen),var(--paper);color:var(--ink);font:500 16px/1.2 var(--text);pointer-events:none;visibility:hidden;transform:translate(-50%,-140%);transition:transform 380ms var(--arrive),visibility 0s 380ms}
 .metoast.shown{visibility:visible;transform:translate(-50%,0);transition:transform 380ms var(--arrive),visibility 0s}
 .metoast :is(b,small){display:block}
 .metoast b{font-size:18px;font-weight:800}
