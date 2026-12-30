@@ -33,7 +33,7 @@ for (const { file, text } of files) {
   for (const [, name] of text.matchAll(/var\(--([a-z][\w-]*)\)/g)) assert.ok(defined.has(name), `${file}: --${name} has no value`);
   if (OWN_COLOURS.includes(path.basename(file))) continue;
   for (const line of text.split('\n')) {
-    if (/theme-color|tooOld|fbe9e8/.test(line)) continue;
+    if (/theme-color|tooOld|var bars/.test(line)) continue;
     for (const [hex] of line.matchAll(/#[0-9a-f]{6}\b/gi)) assert.ok(!shared.has(hex.toLowerCase()), `${file}: write var(--${shared.get(hex.toLowerCase())}) for ${hex}`);
   }
 }
@@ -64,5 +64,9 @@ for (const theme in themes) {
   assert.ok(contrast(themes[theme]['qr-ink'], themes[theme]['qr-paper']) > 12, `${theme}: a camera can read the code`);
   assert.ok(brightness(themes[theme]['qr-ink']) < brightness(themes[theme]['qr-paper']), `${theme}: the code is dark on light`);
 }
+
+/* The phone's bars have their colour before any stylesheet is there. */
+const [, bars] = fs.readFileSync(path.join(WEB, 'index.html'), 'utf8').match(/var bars = \{(.*)\}/);
+for (const theme of ['kulfi', 'slate']) assert.ok(bars.includes(`${theme}: '${themes[theme]['field-red']}'`), `${theme}: the first colour of the bars is the page's`);
 
 console.log(`PASS ${names.length} colours, three themes, ${PAIRS.length} pairs easy to read in each`);

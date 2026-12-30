@@ -15,7 +15,7 @@
 .cell.last::before,.cell.sel::before{content:'';position:absolute;inset:0;background:var(--t);opacity:.45}
 .cell.sel::before{background:var(--leaf);opacity:.55}
 .cell.check{background:var(--danger)}
-.cell.dot::after{content:'';position:absolute;z-index:3;width:36%;height:36%;border:2px solid var(--line);border-radius:50%;background:var(--gold);pointer-events:none;color:var(--on-gold)}
+.cell.dot::after{content:'';position:absolute;z-index:3;width:36%;height:36%;border:2px solid var(--line);border-radius:50%;background:var(--gloss),var(--gold);pointer-events:none;color:var(--on-gold)}
 .cell.ring::after{content:'';position:absolute;inset:2%;z-index:3;border:max(2px,.5cqmin) solid var(--red);border-radius:50%;pointer-events:none}
 .pw{position:absolute;inset:0;z-index:2;display:grid;place-items:center;pointer-events:none}
 .pw.arrive{z-index:4;animation:slide 260ms var(--slide)}

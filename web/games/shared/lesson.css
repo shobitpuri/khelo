@@ -1,19 +1,19 @@
 :host{display:block;container:lesson/size;min-height:0}
 .lesson,.lesson *{box-sizing:border-box}
-.lesson{display:grid;grid-template:auto minmax(5em,1fr) auto/minmax(0,1fr);gap:.6em;height:100%;color:var(--ink);font-family:var(--text);line-height:1.3;-webkit-user-select:none;user-select:none}
-.l-stagebox{position:relative;justify-self:center;width:min(100cqw,(100cqh - 10.2em)/.62);border:3px solid var(--line);border-radius:6px;overflow:hidden;background:var(--paper-2);container-type:inline-size}
+.lesson{--words:clamp(17px,min(3.4cqw,2.9cqh),25px);display:grid;grid-template:auto minmax(5em,1fr) auto/minmax(0,1fr);gap:.6em;height:100%;color:var(--ink);font-family:var(--text);line-height:1.3;-webkit-user-select:none;user-select:none}
+.l-stagebox{position:relative;justify-self:center;width:min(100cqw,(100cqh - 76px - 5.6*var(--words))/.62);border:var(--thick) solid var(--rim);border-radius:var(--round);overflow:hidden;background:var(--paper-2);container-type:inline-size;box-shadow:var(--raise)}
 .l-stage{position:relative;height:62cqw;overflow:hidden;font-size:4cqw;animation:stagein 200ms ease}
-.l-caption{display:grid;align-self:center;place-items:center;min-height:5.2em;margin:0;padding:.35em .7em;border:3px solid transparent;border-radius:6px;font-size:clamp(17px,3.4cqw,25px);font-weight:600;line-height:1.28;text-align:center;text-wrap:balance}
+.l-caption{display:grid;align-self:center;place-items:center;min-height:5.2em;margin:0;padding:.35em .7em;border:3px solid transparent;border-radius:var(--round);font-size:var(--words);font-weight:600;line-height:1.28;text-align:center;text-wrap:balance}
 .l-caption b{font-weight:800}
-.l-caption.l-asking{border-color:var(--line);background:var(--gold);color:var(--on-gold)}
+.l-caption.l-asking{border-color:var(--line);background:var(--gloss),var(--gold);color:var(--on-gold)}
 .lnav{display:grid;grid-template-columns:48px 48px minmax(0,1fr) minmax(5.4em,auto);align-items:center;gap:.4em}
 .lnav button{font-family:inherit;cursor:pointer;touch-action:manipulation}
-.lnav > button{min-height:50px;padding:0;border:3px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font-size:1.15em;font-weight:800;line-height:1.1;transition:transform 160ms var(--arrive),background-color 200ms ease}
+.lnav > button{min-height:50px;padding:0;border:var(--thick) solid var(--rim-b);border-radius:var(--round-b);background:var(--paper);color:var(--ink);font-size:1.15em;font-weight:800;line-height:1.1;transition:transform 160ms var(--arrive),background-color 200ms ease;box-shadow:var(--press)}
 :is(.lback,.lagain){display:grid;place-items:center}
 .lnav > .lnext{padding:0 .8em}
 :is(.lback,.lagain) svg{width:24px;height:24px}
 :is(.lback,.lagain):disabled{visibility:hidden}
-.lnext.done{background:var(--gold);color:var(--on-gold)}
+.lnext.done{background:var(--gloss),var(--gold);color:var(--on-gold)}
 .lnav > button:active{transform:scale(.97)}
 .ldots{display:flex;justify-content:center}
 .ldots button{display:grid;place-items:center;flex:0 1 26px;min-width:0;height:44px;padding:0;border:0;background:none}
@@ -33,7 +33,7 @@
 .lp.l-over{z-index:9}
 .lp .pawn{position:static;width:100%;height:auto;transform:none;overflow:visible}
 .lp.l-token > *{border-radius:50%}
-.lp.l-token svg{display:block;width:100%;fill:var(--c);stroke:var(--ink);stroke-width:4;stroke-linejoin:round}
+.lp.l-token svg{display:block;width:100%;fill:var(--c);stroke:var(--piece-ink);stroke-width:4;stroke-linejoin:round}
 .lp.l-note{z-index:7;font-weight:700;line-height:1.15;text-align:center;white-space:nowrap}
 .lp.l-note > *{padding:.12em .5em;border:.6cqw solid var(--line);border-radius:1.2cqw;background:var(--paper);color:var(--ink)}
 .lp.l-note.l-plain > *{padding:0;border:0;background:none}
@@ -41,7 +41,7 @@
 .lp.l-note.l-big{font:var(--display-weight) 7cqw/1 var(--display)}
 .lp.l-note.l-good > *{background:var(--leaf);color:var(--on-red)}
 .lp.l-note.l-bad > *{background:var(--red);color:var(--on-red)}
-.lp.l-note.l-gold > *{background:var(--gold);color:var(--on-gold)}
+.lp.l-note.l-gold > *{background:var(--gloss),var(--gold);color:var(--on-gold)}
 .lp.l-btnlp > *{padding:.5em .9em;border:.7cqw solid var(--line);border-radius:1.8cqw;background:var(--paper);color:var(--ink);font-weight:800;line-height:1.1;text-align:center;white-space:nowrap}
 .lp.l-stampword{z-index:40}
 .lp.l-stampword > *{padding:.05em .4em;border:1cqw solid var(--red);border-radius:1.6cqw;animation:lstamp 220ms var(--arrive);background:var(--paper);color:var(--red);font:var(--display-weight) 8cqw/1.15 var(--display);white-space:nowrap}
@@ -58,7 +58,7 @@
 .lp.l-sheet > *{height:100%;border:.7cqw solid var(--line);border-radius:1.2cqw;background:var(--paper)}
 .lp.l-letter > *{display:grid;place-items:center;position:relative;width:100%;aspect-ratio:1;border:.7cqw solid var(--line);border-radius:12%;background:var(--paper);color:var(--ink);font-size:5.4cqw;font-weight:800;line-height:1}
 .lp.l-letter sub{position:absolute;right:7%;bottom:5%;font-size:max(9px,2.6cqw)}
-.lp.l-letter.l-gold > *{background:var(--gold);color:var(--on-gold)}
+.lp.l-letter.l-gold > *{background:var(--gloss),var(--gold);color:var(--on-gold)}
 .lp.l-letter.l-green > *{background:var(--ten)}
 .lp.l-disc > *{height:100%;border:.8cqw solid var(--line);border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 .9cqw rgb(28 19 54/.2)}
 .lp.l-letter.l-red > *{background:var(--red);color:var(--on-red)}

@@ -12,12 +12,12 @@
 .tpsay.chant span:first-child{font:var(--display-weight) 2em/1.05 var(--display)}
 .tpsay i{display:inline-block;font-style:normal}
 .tpsay.new i{animation:tpword 300ms var(--arrive) backwards;animation-delay:calc(var(--beat)*120ms + 1.35s*var(--late,0))}
-.tpsay b{display:grid;place-items:center;min-width:1.45em;height:1.75em;border:3px solid var(--line);border-radius:6px;background:var(--paper-2);color:var(--ink);font-size:min(1.55em,7.2cqw);font-weight:800;line-height:1;opacity:.5;transition:background-color 140ms ease,color 140ms ease,opacity 140ms ease,transform 260ms var(--bounce)}
-.tpsay .lit{background:var(--gold);color:var(--on-gold);opacity:1}
+.tpsay b{display:grid;place-items:center;min-width:1.45em;height:1.75em;border:var(--thick) solid var(--rim);border-radius:var(--round);background:var(--paper-2);color:var(--ink);font-size:min(1.55em,7.2cqw);font-weight:800;line-height:1;opacity:.5;transition:background-color 140ms ease,color 140ms ease,opacity 140ms ease,transform 260ms var(--bounce);box-shadow:var(--raise)}
+.tpsay .lit{background:var(--gloss),var(--gold);color:var(--on-gold);opacity:1}
 .tpsay .now{transform:translateY(-.16em) scale(1.12)}
-.tpchit{position:absolute;top:50%;left:50%;display:grid;justify-items:center;gap:.7em;width:min(88%,24em);margin:0;padding:1.1em 1.2em 1em;border:3px solid var(--piece-ink);border-radius:6px;background:var(--piece-paper);color:var(--piece-ink);translate:-50% -50%;text-align:center}
+.tpchit{position:absolute;top:50%;left:50%;display:grid;justify-items:center;gap:.7em;width:min(88%,24em);margin:0;padding:1.1em 1.2em 1em;border:3px solid var(--piece-ink);border-radius:var(--round);background:var(--piece-paper);color:var(--piece-ink);translate:-50% -50%;text-align:center}
 .tpchit[hidden]{display:none}
-.tpchit small{position:absolute;top:-1em;left:-.6em;display:grid;place-items:center;width:2.1em;height:2.1em;border:3px solid var(--piece-ink);border-radius:50%;background:var(--gold);color:var(--on-gold);font-size:1em;font-weight:800;line-height:1}
+.tpchit small{position:absolute;top:-1em;left:-.6em;display:grid;place-items:center;width:2.1em;height:2.1em;border:3px solid var(--piece-ink);border-radius:50%;background:var(--gloss),var(--gold);color:var(--on-gold);font-size:1em;font-weight:800;line-height:1}
 .tpchit p{margin:0;background:repeating-linear-gradient(transparent 0 1.2em,var(--piece-rule) 1.2em 1.28em);font-size:1.5em;font-weight:800;line-height:1.28;text-wrap:balance}
 .tpchit span{display:flex;gap:.15em}
 .tpchit svg{display:block;width:1.75em;height:1.75em;fill:none;stroke:var(--piece-ink);stroke-width:1.8;stroke-linejoin:round;opacity:.35}

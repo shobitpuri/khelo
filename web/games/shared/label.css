@@ -13,14 +13,14 @@
 .m-display{font-family:var(--display);font-weight:var(--display-weight);line-height:1}
 
 .m-box *,.m-page,.m-page *,.home *{box-sizing:border-box;min-width:0}
-.m-label{position:relative;container-type:inline-size;display:grid;grid-template-rows:minmax(0,1fr) auto;border:max(4px,.4em) solid var(--label-edge);border-radius:6px;background:var(--label);color:var(--on-label);text-align:center}
-.m-label::before,.m-label::after{content:'';position:absolute;border:solid currentColor;pointer-events:none}
+.m-label{position:relative;container-type:inline-size;display:grid;grid-template-rows:minmax(0,1fr) auto;border:max(4px,.4em) solid var(--label-edge);border-radius:var(--round-l);background:var(--label-top),var(--label-art),var(--label);color:var(--on-label);text-align:center}
+.m-label::before,.m-label::after{content:'';position:absolute;border:solid var(--keyline);pointer-events:none}
 .m-label::before{inset:4px;border-width:2px;border-radius:12px}
-.m-label::after{inset:9px;border-width:1px;border-radius:8px}
+.m-label::after{inset:9px;border-width:1px;border-radius:var(--round-b)}
 .m-pic{position:relative;min-height:0;margin:16px 16px 0}
 .m-pic svg{position:absolute;inset:0;width:100%;height:100%}
 .m-words{padding:6px 14px 20px}
-.m-name{display:block;margin:0;font:var(--display-weight) 13cqw/1 var(--display);text-wrap:balance}
+.m-name{display:block;margin:0;text-shadow:var(--title-shade);font:var(--display-weight) 13cqw/1 var(--display);text-wrap:balance}
 .m-name.long{font-size:10.4cqw}
 .m-meta{display:block;margin-top:6px;font-size:max(14px,4.6cqw);font-weight:600;line-height:1.2}
 
@@ -28,10 +28,10 @@
 .m-sleeve,.m-tray{grid-area:1/1}
 .m-sleeve{position:relative;display:grid;transition:transform 420ms var(--slide)}
 .m-sleeve .m-label{border-width:10px}
-.m-tray{margin:0 14px;padding:8px;border:5px solid var(--card-edge);border-radius:6px;background:var(--card);color:var(--ink)}
+.m-tray{margin:0 14px;padding:8px;border:5px solid var(--card-edge);border-radius:var(--round);background:var(--card);color:var(--ink)}
 .m-box.open .m-sleeve{transform:translateY(var(--open,68px))}
 
-.m-sheet{padding:16px;border:3px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+.m-sheet{padding:16px;border:var(--thick) solid var(--rim);border-radius:var(--round);background:var(--paper);color:var(--ink);box-shadow:var(--raise)}
 .m-piece{display:inline-grid;place-items:center;width:44px;height:44px;border:3px solid var(--line);border-radius:50%;background:var(--c)}
 
 khelo-match{position:relative;display:block;height:10px}
@@ -39,8 +39,8 @@ khelo-match{position:relative;display:block;height:10px}
 .m-stamp{display:inline-grid;place-items:center;min-width:44px;height:44px;padding:0 8px;border:3px solid;border-radius:22px;color:var(--leaf);font:800 20px/1 var(--text);transform:rotate(-9deg)}
 .m-stamp.low{color:var(--red)}
 
-.m-go{min-height:56px;padding:0 24px;border:0;border-radius:8px;background:var(--go);color:var(--on-go);font:800 21px/1.1 var(--text);cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:transform 160ms var(--arrive)}
-.m-go.quiet{box-shadow:inset 0 0 0 2px var(--quiet-edge);background:var(--paper);color:var(--ink);font-size:18px}
+.m-go{min-height:56px;padding:0 24px;border:0;border-radius:var(--round-b);box-shadow:var(--press);background:var(--gloss),var(--go);color:var(--on-go);font:800 21px/1.1 var(--text);cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:transform 160ms var(--arrive)}
+.m-go.quiet{box-shadow:inset 0 0 0 2px var(--quiet-edge),var(--raise-quiet);background:var(--paper);color:var(--ink);font-size:18px}
 .m-go:active{transform:scale(.97)}
 .m-go:focus-visible{outline:3px solid var(--on-label);outline-offset:3px}
 
@@ -52,6 +52,6 @@ khelo-match{position:relative;display:block;height:10px}
   .m-sleeve,.m-go{transition:none}
 }
 
-.soundbtn{display:grid;place-items:center;width:48px;height:48px;padding:0;border:2px solid;border-radius:6px;background:none;color:inherit;cursor:pointer;touch-action:manipulation}
+.soundbtn{display:grid;place-items:center;width:48px;height:48px;padding:0;border:2px solid;border-radius:var(--round);background:none;color:inherit;cursor:pointer;touch-action:manipulation}
 .soundbtn svg{width:26px;height:26px}
 .soundbtn[aria-pressed=false] .waves,.soundbtn[aria-pressed=true] .cross{display:none}

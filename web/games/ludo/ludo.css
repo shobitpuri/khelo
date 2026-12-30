@@ -6,7 +6,7 @@
 .tok.sent{z-index:35;transition:left .8s var(--slide),top .8s var(--slide),transform .2s}
 .tok.sent .pawn{animation:flick .8s var(--slide)}
 .tok.can{z-index:30;cursor:pointer}
-.tok.can::before{content:'';position:absolute;inset:-14%;border:2px solid var(--line);border-radius:50%;background:var(--gold);animation:ring .7s ease-in-out infinite alternate;color:var(--on-gold)}
+.tok.can::before{content:'';position:absolute;inset:-14%;border:2px solid var(--line);border-radius:50%;background:var(--gloss),var(--gold);animation:ring .7s ease-in-out infinite alternate;color:var(--on-gold)}
 .tok.can::after{content:'';position:absolute;inset:-45%;border-radius:50%}
 .tok:focus-visible{outline:3px solid var(--line);outline-offset:3px;border-radius:50%}
 .tnum{display:none;position:absolute;top:-30%;right:-24%;z-index:1;place-items:center;min-width:62%;height:62%;border:2px solid var(--line);border-radius:50%;background:var(--paper);color:var(--ink);font-size:clamp(11px,2cqh,22px);font-weight:800;line-height:1}

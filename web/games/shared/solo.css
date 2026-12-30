@@ -22,7 +22,7 @@
 .solo .panel:not(:has(.acts)) .prompt{text-align:center}
 
 .sorows{display:grid;align-content:center;gap:.55em;width:min(100%,38em);margin:0;padding:0;list-style:none}
-.sorows li{display:grid;grid-template:"name bar points" auto "name note points" auto/minmax(4.5em,8em) minmax(0,1fr) auto;align-items:center;gap:.1em .8em;padding:.4em .7em;border:3px solid var(--line);border-radius:6px;background:var(--paper)}
+.sorows li{display:grid;grid-template:"name bar points" auto "name note points" auto/minmax(4.5em,8em) minmax(0,1fr) auto;align-items:center;gap:.1em .8em;padding:.4em .7em;border:var(--thick) solid var(--rim);border-radius:var(--round);background:var(--paper);box-shadow:var(--raise)}
 .sorows b{grid-area:name;overflow:hidden;font-weight:700;text-overflow:ellipsis;white-space:nowrap}
 .sorows b::before{content:'';display:inline-block;width:.7em;height:.7em;margin-right:.35em;border:2px solid var(--ink);border-radius:50%;background:var(--c)}
 .sorows small{grid-area:note;font-size:max(13px,.82em);font-weight:600}

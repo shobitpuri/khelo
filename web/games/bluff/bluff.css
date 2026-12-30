@@ -8,7 +8,7 @@
 .pilebox{display:grid;justify-items:center;gap:.4em}
 .heap{--cw:min(17cqw,24cqh);position:relative;width:calc(var(--cw)*1.7);height:calc(var(--cw)*1.6)}
 .heap span:not(.crd){position:absolute;inset:0;display:grid;place-items:center;transform:rotate(var(--turn))}
-.heap:empty::after{content:'';position:absolute;inset:8% 22%;border:3px dashed var(--ink);border-radius:8px;opacity:.4}
+.heap:empty::after{content:'';position:absolute;inset:8% 22%;border:3px dashed var(--ink);border-radius:var(--round-b);opacity:.4}
 .claim{margin:0;font:var(--display-weight) min(9cqw,15cqh)/1.05 var(--display);text-align:center;text-wrap:balance}
 .claim small{display:block;margin-bottom:.3em;font:600 max(15px,.4em)/1.2 var(--text)}
 .center khelo-match{grid-column:1/-1}

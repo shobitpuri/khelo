@@ -5,6 +5,6 @@
 .askbig p{margin:0;font-size:1.3em;text-wrap:balance}
 .askbig div{display:flex;justify-content:center;gap:1.6em;margin-top:1.4vh}
 .askbig button{min-width:9.5em;padding:.6em 1.2em;border:.18em solid var(--line);border-radius:.4em;background:var(--paper);color:var(--ink);font:800 1.45em/1.2 var(--text);cursor:pointer;transition:transform 160ms var(--arrive)}
-.askbig #askYes{background:var(--gold);color:var(--on-gold)}
+.askbig #askYes{background:var(--gloss),var(--gold);color:var(--on-gold)}
 .askbig button:focus{outline:.24em solid var(--on-field);outline-offset:.2em;transform:scale(1.06)}
 .askbig button:active{transform:scale(1.02)}

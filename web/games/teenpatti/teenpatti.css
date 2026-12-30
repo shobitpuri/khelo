@@ -1,5 +1,5 @@
 .stakes{display:flex;gap:.5em;margin:0;font-weight:600}
-.stakes span{padding:.1em .7em;border:3px solid var(--line);border-radius:4px}
+.stakes span{padding:.1em .7em;border:3px solid var(--line);border-radius:var(--round-s)}
 .stakes b{font-weight:800}
 @container play (max-aspect-ratio:1/1){.hand{--cw:clamp(64px,min(25cqw,12.4cqh),190px)}}
 @container play (min-aspect-ratio:1/1) and (max-height:460px){
