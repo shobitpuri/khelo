@@ -1,9 +1,6 @@
 .mjboard{--tile:min(100cqw/var(--wide),100cqh/var(--tall)/1.2148);position:relative;width:calc(var(--tile)*var(--wide));height:calc(var(--tile)*1.2148*var(--tall))}
 .mj{position:absolute;width:var(--tile);height:calc(var(--tile)*1.2148);padding:0;border:0;background:none;cursor:pointer;transition:transform 160ms var(--arrive)}
 .mj span{position:relative;display:block;width:100%;height:100%;background:url(games/mahjong/tiles.webp) calc(var(--x)*100%/6) calc(var(--y)*100%/5)/700% 600%}
-.mjboard[data-theme=faces] span{background:url(games/mahjong/themes/faces.webp) calc(var(--x)*20%) calc(var(--y)*20%)/600% 600%}
-.mjboard{transition:opacity 200ms ease}
-.mjboard.waiting{opacity:0}
 .mj span::after{content:'';position:absolute;top:10%;right:14%;bottom:4%;left:5%;border-radius:12%}
 .mj:not(.free) span::after{background:rgb(20 28 40/.36)}
 .mj.sel{transform:translate(-7%,6%)}

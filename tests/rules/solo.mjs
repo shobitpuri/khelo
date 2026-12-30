@@ -7,8 +7,7 @@ import { engine as mahjong } from '../../web/games/mahjong/engine.js';
 import { kindOf, tileName } from '../../web/games/mahjong/tiles.js';
 import { LAYOUTS, sizeOf, spotsOf } from '../../web/games/mahjong/layouts.js';
 import { deal, isFree, mix, pairsIn } from '../../web/games/mahjong/rules.js';
-import { THEMES, faceOf, themeOf } from '../../web/games/mahjong/themes.js';
-import { PORTRAITS } from '../../web/app/portraits.js';
+import { faceOf } from '../../web/games/mahjong/tiles.js';
 import { pictureOf } from '../../tools/mahjong_pictures.mjs';
 import { readFileSync } from 'node:fs';
 import { anyJump, engine as marbles, jumpsFrom } from '../../web/games/marbles/engine.js';
@@ -42,13 +41,10 @@ for (const { id, name, shapes } of LAYOUTS) {
   check(`mahjong ${name}: its picture is up to date`, readFileSync(new URL(`../../web/games/mahjong/layouts/${id}.svg`, import.meta.url), 'utf8') === pictureOf(tables.at(-1)));
 }
 
-for (const theme of THEMES) {
-  const faces = Array.from({ length: 42 }, (_, tile) => faceOf(theme, tile));
-  const wanted = theme.names ? 36 : 42;
-  check(`mahjong ${theme.title}: ${wanted} pictures, each with its own name and place`, new Set(faces.map(({ name }) => name)).size === wanted && new Set(faces.map(({ column, row }) => `${column} ${row}`)).size === wanted && faces.every(({ name, row }) => name && row < 6), faces.length);
+{
+  const faces = Array.from({ length: 42 }, (_, tile) => faceOf(tile));
+  check('mahjong: 42 pictures, each with its own name and place', new Set(faces.map(({ name }) => name)).size === 42 && new Set(faces.map(({ column, row }) => `${column} ${row}`)).size === 42 && faces.every(({ name, row }) => name && row < 6));
 }
-check('mahjong: a game keeps its theme, and an older one has the classic tiles', start(mahjong, 1, { theme: 2 }).boards[0].theme === 2 && themeOf(undefined).title === 'Classic');
-check('mahjong: the drawings fit the 36 kinds, and a theme that is gone becomes the faces', THEMES[1].names.length === PORTRAITS.length && PORTRAITS.length === 36 && [3, 4].every(id => themeOf(id).title === 'Faces'));
 
 function canClear(tiles, depth = 0) {
   if (!tiles.some(Boolean)) return true;

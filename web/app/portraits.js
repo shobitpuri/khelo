@@ -7,6 +7,7 @@ const TEAL = 'var(--art-teal)';
 const NAVY = 'var(--art-navy)';
 const RANI = 'var(--art-rani)';
 const GOLD = 'var(--art-gold)';
+const SEA = 'var(--art-sea)';
 const ORANGE = 'var(--art-orange)';
 const GREEN = 'var(--art-green)';
 const BROWN = 'var(--art-brown)';
@@ -116,6 +117,14 @@ const face = (mouth = smile, y = 55) => eyes(11, y, 4) + brows(y - 10) + nose + 
 const cheeks = both(spot(42, 66, 4.6, PINK));
 const moustache = (fill, d = 'M60 65c-5-5-18-4-24 5 8 5 19 5 24-1Z') => both(shape(d, fill));
 
+/* A grown-up face with a jaw, half of it in the shade. */
+const jaw = 'M36 44c0 14 0 22 3 29 4 9 13 16 21 19 8-3 17-10 21-19 3-7 3-15 3-29Z';
+const shade = colour => ink('M64 44h18c0 14 0 22-2 28-4 9-12 15-19 18 6-8 8-14 7-22 4-6 1-14-4-24Z', colour);
+const chiselled = (skin, shadow) => both(round(34, 62, 5.5, skin, 8)) + ink('M36 46c0-16 10-22 24-22s24 6 24 22Z', skin) + ink(jaw, skin) + shade(shadow) + `<path d="${jaw.slice(0, -1)}" fill="none" ${LINE}/>`;
+const glare = iris => both(ink('M38 57l18 5c-2 8-15 8-18-5Z', PAPER)) + spot(50, 63.2, 3.3, iris) + spot(70, 63.2, 3.3, iris) + spot(50, 63.2, 1.4) + spot(70, 63.2, 1.4) + both(line('M38 57l18 5', 2.8));
+const scowl = both(ink('M37 50l20 7v-5L41 45Z'));
+const strongNose = line('M61 61l-4 11 6 1', 2.6);
+
 const CHARACTERS = {
   nani: ['rani', round(60, 17, 14, GREY, 12) + bust(WHEAT, GOLD) + shape('M10 122c1-24 18-33 38-33l30 33Z', TEAL) + line('M44 91l28 31', 3.6, GOLD) + head(WHEAT)
     + shape('M34 54c-4-24 8-36 26-36s30 12 26 36c-4-12-12-22-26-26-14 4-22 14-26 26Z', GREY) + face(line('M50 73c5 5 15 5 20 0', 3.4)) + both(round(48, 55, 9.5, 'none')) + line('M57 54c2-1 4-1 6 0', 3) + spot(60, 38, 3.4, RED) + both(spot(35, 68, 3.6, GOLD))],
@@ -138,8 +147,12 @@ const CHARACTERS = {
     + line('M60 20v14', 3, GOLD) + round(60, 37, 4.4, RED) + both(round(34, 68, 4, GOLD) + shape('M34 72l-5 9h10Z', GOLD)) + shape('M38 20 34 4l14 8L60 0l12 12 14-8-4 16c-12-6-32-6-44 0Z', TEAL), 0.93)],
   wizard: ['rani', smaller(bust(FAIR, NAVY) + head(FAIR) + face('') + shape('M34 62c-2 34 14 54 26 58 12-4 28-24 26-58-6 8-14 10-26 10s-20-2-26-10Z', PAPER) + line('M50 92c2 8 6 14 10 18M70 90c-1 6-3 10-6 14', 3) + moustache(PAPER) + shape('M14 44c10-10 22-10 28-12L70-2l10 32c8 4 18 6 26 14-22 10-70 10-92 0Z', NAVY) + shape('M41 33c12 4 28 3 39-2l2 9c-14 5-32 6-44 2Z', GOLD)
     + ink('M62 8l2 5 5 1-4 3 1 6-4-3-5 3 2-6-4-3 5-1Z', GOLD) + spot(25, 42, 2.4, GOLD) + spot(95, 41, 2.4, GOLD), 0.94)],
-  ninja: ['red', shape('M92 32c12-8 20-4 22 4-6 0-8 2-10 6 4 2 6 6 4 12-8 0-16-6-18-14Z', GOLD) + shape('M10 122c1-24 18-33 50-33s49 9 50 33Z', INK) + shape('M60 14c24 0 34 16 34 40 0 26-14 40-34 40S26 80 26 54c0-24 10-40 34-40Z', INK)
-    + shape('M32 48c16-6 40-6 56 0 2 6 2 12-1 18-16-6-38-6-54 0-3-6-3-12-1-18Z', WHEAT) + eyes(13, 56, 4.8) + both(line('M38 47l14 4', 3.4)) + shape('M27 38c18-8 48-8 66 0l-1 9c-18-7-46-7-64 0Z', GOLD) + line('M40 98l20 16 20-16', 3, GREY)],
+  ninja: ['red', `<circle cx="60" cy="50" r="44" fill="${GOLD}"/>` + `<g transform="rotate(38 96 40)">${shape('M91 0h10v44H91Z', NAVY)}${line('M91 10l10 7M101 10l-10 7M91 24l10 7M101 24l-10 7', 2.2, GREY)}${shape('M84 43h24v7H84Z', GOLD)}</g>`
+    + shape('M30 34C18 28 8 30 2 40c8 0 10 3 9 8 8-4 15-6 21-4ZM30 40c-9 2-15 9-16 19 6-4 10-3 13 1 1-7 4-12 9-15Z', RED)
+    + shape('M4 124c3-22 18-32 40-35h32c22 3 37 13 40 35Z', NAVY) + shape('M60 10c25 0 34 17 33 40-1 24-13 43-33 46-20-3-32-22-33-46-1-23 8-40 33-40Z', NAVY) + ink('M66 12c20 3 27 18 26 38-1 22-11 38-27 44 10-12 15-26 15-42 0-17-4-30-14-40Z')
+    + shape('M33 50c17-6 37-6 54 0 1 6 0 12-3 17-15-5-33-5-48 0-3-5-4-11-3-17Z', WHEAT) + ink('M70 47c6 0 12 1 17 3 1 6 0 12-3 17-4-1-8-2-13-3 3-5 3-11-1-17Z', DARK) + scowl + glare(BROWN) + line('M57 53v5M63 53v5', 2)
+    + shape('M29 35c18-8 44-8 62 0l-1 11c-18-7-42-7-60 0Z', RED) + shape('M48 31c8-2 16-2 24 0v11c-8-2-16-2-24 0Z', GREY) + ink('M60 31.5l2 3.2 3.6 1.3-3.6 1.3-2 3.2-2-3.2-3.6-1.3 3.6-1.3Z')
+    + line('M38 76c14 5 30 5 44 0M44 85c10 4 22 4 32 0', 2.4, GREY) + shape('M34 92l26 20 26-20 10 5-36 27-36-27Z', INK) + line('M40 97l20 15 20-15', 2.4, GREY)],
   chef: ['teal', smaller(bust(FAIR, PAPER) + shape('M44 90l16 12 16-12 4 8-20 14-20-14Z', RED) + head(FAIR) + face('') + cheeks + line('M53 77c4 4 10 4 14 0', 3) + moustache(INK) + shape('M36 42c-4-6-4-10-2-14-16-2-16-22 2-22 4-10 20-10 24-3 6-7 20-6 24 3 18 0 18 20 2 22 2 4 2 8-2 14-14-5-34-5-48 0Z', PAPER) + line('M36 32c15-5 33-5 48 0M48 26V14M72 26V14', 3), 0.95)],
   detective: ['gold', bust(DARK, BROWN) + shape('M46 89l14 18 14-18-14 5Z', PAPER) + shape('M57 100h6l4 20H53Z', RED) + head(DARK) + face() + shape('M12 42c10 0 18-4 20-10 2-16 8-24 18-22 6 2 14 2 20 0 10-2 16 6 18 22 2 6 10 10 20 10-16 10-80 10-96 0Z', NAVY) + shape('M32 30c18 5 38 5 56 0l1 8c-19 6-39 6-58 0Z', GOLD)
     + line('M90 88l12 16', 7) + round(82, 76, 13, 'none') + spot(82, 76, 11, 'rgb(255 255 255/.45)')],
@@ -154,11 +167,50 @@ const CHARACTERS = {
   ghost: ['teal', shape('M60 12c26 0 40 18 40 46v50c-6 6-12 6-18-1-7 7-14 7-22 0-8 7-15 7-22 0-6 7-12 7-18 1V58c0-28 14-46 40-46Z', PAPER) + both(round(44, 50, 7, INK, 10)) + spot(46, 46, 2.6, PAPER) + spot(78, 46, 2.6, PAPER) + shape('M44 70c8 5 24 5 32 0 0 14-6 22-16 22S44 84 44 70Z', INK) + ink('M52 84c4-5 12-5 16 0-2 4-5 6-8 6s-6-2-8-6Z', RED) + both(spot(32, 66, 6, PINK))]
 };
 
-const ALL = { ...ANIMALS, ...CHARACTERS };
+/* ---------- a wink to friends: they will know ---------- */
 
-export const ANIMAL_NAMES = Object.keys(ANIMALS);
-export const CHARACTER_NAMES = Object.keys(CHARACTERS);
-export const PORTRAITS = Object.keys(ALL);
+const chainLink = (x, y, turn) => `<g transform="rotate(${turn} ${x} ${y})"><ellipse cx="${x}" cy="${y}" rx="5.4" ry="3.6" fill="none" stroke="${INK}" stroke-width="5.2"/><ellipse cx="${x}" cy="${y}" rx="5.4" ry="3.6" fill="none" stroke="${GOLD}" stroke-width="2.4"/></g>`;
+const plate = (x, y, scale, turn) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${scale})">${shape('M-9 8l-9-6 5-5-7-8 9 0-2-11 8 5 5-13 5 13 8-5-2 11 9 0-7 8 5 5-9 6Z', SEA)}${line('M0-9v13M-6-3l3 5M6-3l-3 5', 2)}</g>`;
+
+const WINKS = {
+  student: ['gold', both(ink('M37 40 21 50l9 3-10 11 10 0-6 12 14-3Z')) + shape('M44 82h32v24H44Z', FAIR) + ink('M46 90c8 6 20 6 28 0v8H46Z', WHEAT) + chiselled(FAIR, WHEAT)
+    + shape('M46 98l14 9 14-9 6 26H40Z', RANI)
+    + both(shape('M41 80C30 82 20 86 16 94L6 124h48l-6-22c-1-8-3-14-7-22Z', NAVY) + line('M41 81c-2 10-2 18 4 30', 2.6) + line('M22 104l-4 20', 2.4))
+    + chainLink(82, 97, 60) + chainLink(80, 106, 100) + chainLink(74, 113, 140) + chainLink(66, 117, 165)
+    + ink('M37 44h46v8c-15-5-31-5-46 0Z', BROWN) + scowl + glare(TEAL) + strongNose + line('M51 80c6-3 12-3 18 0', 3.2) + line('M56 84.5h9', 2.2) + line('M42 69l5 9', 2)
+    + ink('M88 12l16-3-8 9 15 4-11 6 12 9-14 2 7 10-15-4Z') + shape('M30 38C22 18 36 5 62 5c24 0 36 8 34 18-6 2-4 6-8 8 2 3-2 6-4 8Z', NAVY)
+    + shape('M31 31c16-7 38-8 56-3l-3 10c-16-3-34-3-51 0Z', INK) + line('M36 34c14-4 30-5 46-2', 2.4, GOLD) + round(51, 19, 4.4, GOLD) + round(64, 17, 4.4, GOLD)
+    + shape('M27 42c12-10 54-10 66 0-1 7-7 8-12 6-13-5-29-5-42 0-5 2-11 1-12-6Z', NAVY) + line('M34 42c14-5 38-5 52 0', 2, GREY)],
+  count: ['navy', both(ink('M37 42 22 52l9 2-8 13 11-3-3 13 11-7Z', GOLD) + line('M37 42 22 52l9 2-8 13 11-3-3 13 11-7')) + shape('M44 80h32v30H44Z', FAIR) + ink('M46 90c8 7 20 7 28 0v9H46Z', WHEAT) + chiselled(FAIR, WHEAT)
+    + shape('M46 100c8 6 20 6 28 0l10 24H36Z', INK) + both(shape('M43 88C28 90 14 94 4 124h42l6-14Z', GOLD) + shape('M43 88l-13 14 9 4-4 7 17-3Z', ORANGE))
+    + scowl + glare(RED) + both(line('M41 67c4 2 8 2 12 0', 1.8)) + strongNose + shape('M46 76c9 3 19 2 28-4 0 9-7 14-14 14s-12-4-14-10Z', INK) + ink('M50 77.5l3 6 3-5.5ZM66 76l2.5 5 3-6.5Z', PAPER) + ink('M55 85c4-3 8-3 11-1-3 3-8 3-11 1Z', RED)
+    + shape('M35 50C24 32 32 12 46 10c2-7 14-10 20-6 10-4 20 2 21 9 12 6 10 24-2 37l-3-12c-14-7-30-7-44 0Z', GOLD) + line('M42 34c0-10 4-17 12-22M52 32c1-9 6-16 14-20M64 32c2-8 6-14 14-17M75 34c2-6 5-10 9-13', 2.6) + ink('M37 38c2-8 5-12 9-15-3 6-4 10-4 14ZM80 37c3-5 6-9 9-10-1 6-3 10-7 13Z', ORANGE)
+    + shape('M35 40c16-7 34-7 50 0l-1 9c-16-6-32-6-48 0Z', GREEN) + shape('M60 32c8 0 11 6 11 11 0 6-6 9-11 13-5-4-11-7-11-13 0-5 3-11 11-11Z', GREEN) + round(60, 43, 4.6, RED) + spot(58.5, 41.5, 1.3, PAPER)
+    + both(spot(33, 71, 2.6, GREEN) + spot(32, 77, 2, GREEN))],
+  greysuit: ['teal', shape('M42 80h36v28H42Z', WHEAT) + ink('M44 90c10 7 22 7 32 0v10H44Z', DARK) + ink('M36 96h48v28H36Z', WHEAT) + line('M60 108v16M50 113c4 2 7 2 10 0 3 2 6 2 10 0', 2.2) + chiselled(WHEAT, DARK)
+    + both(shape('M42 86C26 88 6 92 1 124h50Z', GREY) + shape('M42 84l-12 6 16 34h12L46 98Z', RED) + shape('M33 88 22 100l9 5-6 6 22 13-10-22Z', PAPER) + line('M12 108l-3 16', 2.4)) + ink('M89 104l3 3 4-1-2 4 2 4-4-1-3 3-1-4-4-2 4-2Z', GOLD)
+    + scowl + glare(BROWN) + line('M57 52v5M63 52v5', 2) + strongNose + line('M50 79h20', 3.4) + ink('M54 84h12l-2 7h-8Z') + both(line('M42 68l6 9', 2.2)) + both(ink('M35 44h5l-1 16-4-2Z'))
+    + ink('M34 50c-3-8-4-16-1-23l-5-5 8-1 0-9 8 4 4-10 7 7 8-9 4 9 10-6 1 9 8-2-2 8 6 3-4 5c2 7 1 13-2 20l-4-9-6-7-6 5-8-8-8 6-9-3-5 8Z') + line('M44 27c2-6 5-9 9-11M56 28c1-6 4-10 8-13M68 28c1-5 4-8 7-10', 2.2, GREY)],
+  biglizard: ['red', `<circle cx="66" cy="54" r="45" fill="${GOLD}"/>` + ink('M66 9v90M21 54h90', 'none') + plate(58, 27, 0.55, -8) + plate(39, 39, 0.8, -34) + plate(23, 62, 1.05, -52) + plate(11, 92, 1.05, -68)
+    + shape('M8 124c3-24 12-44 25-60 7-14 14-26 28-31 14-4 28-1 40 9 4 3 5 7 3 10-6 5-14 5-22 6-6 1-12 2-17 4 4 6 16 9 28 9 2 7-4 12-13 12-8 0-15 2-18 8-3 9 3 20 11 33Z', GREY)
+    + shape('M65 62c5-2 11-3 17-4 8-1 16-1 21-5l2 5-10 13c-13 0-26-3-30-9Z', RANI) + ink('M72 60l3 8 4-9ZM81 58l3 8 4-8ZM90 57l3 8 4-9ZM98 55l3 7 3-9Z', PAPER) + ink('M74 68l3-5 4 6.5ZM83 70l3-5 3 5.5ZM90 71l3-6 3 5.5Z', PAPER) + line('M65 62c5-2 11-3 17-4 8-1 16-1 21-5', 3)
+    + ink('M72 45l17 1c-3 6-12 7-17-1Z', GOLD) + spot(81, 47.5, 2.3) + line('M69 41l20 4', 4.6) + ink('M97 45l4 1-2 2Z') + line('M57 44c-3 3-3 7 0 10M48 58c-3 3-3 7 0 10M40 74c-3 3-3 7 0 10M52 80c-3 3-3 7 0 10M31 92c-3 3-3 7 0 10M44 98c-3 3-3 7 0 10', 2.2)
+    + shape('M58 98c8-2 16 0 22 5l8-2-2 5 7 1-5 4 4 4-9-1c-9 1-18-2-23-7Z', GREY) + line('M64 90c5 0 9 0 12-2', 2.2)
+    + shape('M92 124v-14h12v-8h14v22Z', INK) + ink('M96 114h3v3h-3ZM108 106h3v3h-3ZM113 106h3v3h-3ZM108 113h3v3h-3Z', GOLD)],
+  twintails: ['rani', both(shape('M28 26C4 26-8 52-4 84c1 16-2 28-4 40h30c10-16 6-30 4-44-2-14 2-26 8-38Z', SEA) + ink('M8 124c8-16 3-30 2-46C9 60 12 46 22 38c-7 12-7 24-5 40 2 18 3 32-2 46Z', TEAL) + line('M-1 124c5-14 3-26 2-40'))
+    + shape('M30 60C22 24 36 8 60 8s38 16 30 52c-1 12-6 20-14 24H44c-8-4-13-12-14-24Z', TEAL) + shape('M53 80h14v18H53Z', FAIR) + ink('M54 86c4 3 8 3 12 0v6H54Z', WHEAT) + shape('M24 124c2-20 14-27 27-29l9 8 9-8c13 2 25 9 27 29Z', GREY) + both(shape('M24 124c2-20 12-26 20-28l-6 28Z', FAIR)) + shape('M50 93l10 9 10-9 4 7-9 7H55l-9-7Z', PAPER) + shape('M56 104h8l5 20H51Z', SEA)
+    + shape('M60 26c20 0 27 13 27 29 0 17-13 29-27 31-14-2-27-14-27-31 0-16 7-29 27-29Z', FAIR)
+    + both(shape('M39 54c0-9 15-9 15 0 0 14-15 14-15 0Z', PAPER) + ink('M41 54c0-7 12-7 12 0 0 12-12 12-12 0Z', SEA) + ink('M44 55c0-4 7-4 7 0 0 7-7 7-7 0Z')) + spot(49.5, 51.5, 2.5, PAPER) + spot(75.5, 51.5, 2.5, PAPER) + spot(45, 60, 1.4, PAPER) + spot(71, 60, 1.4, PAPER)
+    + both(line('M37 53c3-7 13-9 18-3M37 53l-3-3', 3.4) + line('M41 42c4-2 8-2 11 0', 2.2, TEAL)) + both(spot(39, 69, 4.4, PINK)) + shape('M53 71h14c0 12-14 12-14 0Z', RED) + ink('M55 73h10v2.5H55Z', PAPER) + line('M60 65.5h.1', 2.4)
+    + shape('M31 62C22 26 38 9 60 9s38 17 29 53c-4-6-7-12-8-20l-6 8-5-13-6 17-6-3-9-10-4 9-5-9c-2 8-5 15-9 21Z', SEA) + line('M46 15c-7 6-11 13-12 22M60 11c-3 8-4 14-3 21M76 16c6 5 10 12 11 20', 2.4) + ink('M58 14c10 0 17 4 22 11-8-4-15-5-22-5Z', PAPER)
+    + both(shape('M19 22l13-9 9 12-13 9Z', INK) + line('M25 22l8 10', 2.8, RANI)) + shape('M27 54h9v17h-9c-5 0-5-17 0-17Z', INK) + shape('M93 54h-9v17h9c5 0 5-17 0-17Z', INK) + line('M30 57v11', 2.4, SEA) + line('M90 57v11', 2.4, SEA) + line('M31 71c1 8 7 11 15 9', 2.6) + round(48, 79, 3.4, INK)
+    + `<g transform="translate(101 98) scale(.8)">${line('M0 12V-6l12-3V8', 3.4, GOLD)}${spot(-4, 12, 4.4, GOLD)}${spot(8, 8, 4.4, GOLD)}</g>`]
+};
+
+const ALL = { ...ANIMALS, ...CHARACTERS, ...WINKS };
+
+/* The winks stand between the others, not in a row. */
+export const PORTRAITS = [...Object.keys(ANIMALS), ...Object.keys(CHARACTERS).flatMap((name, k) => (k % 4 === 3 ? [name, Object.keys(WINKS)[(k - 3) / 4]] : [name])), 'twintails'].filter((name, k, all) => name && all.indexOf(name) === k);
 
 export const colourOfPortrait = name => ALL[name][0];
 export const portraitArt = name => `<svg class="art" viewBox="0 0 120 120" aria-hidden="true">${ALL[name][1]}</svg>`;

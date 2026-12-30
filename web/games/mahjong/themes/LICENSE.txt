@@ -1,4 +1,0 @@
-faces.webp and faces-label.webp: Khelo's own drawings (web/app/portraits.js), printed on blank Mahjong tiles.
-The blank tiles are from the set by Cangjie6, CC BY-SA 4.0, so these finished tiles are under CC BY-SA 4.0 too:
-see ../TILES.txt.
-https://creativecommons.org/licenses/by-sa/4.0/

@@ -70,7 +70,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Queens and Crossword, with our own clues (`crossword/clues.js`) | A friend's ideas, which they then asked for |
 | Tippy Tippy Top: the folded paper from school, in real geometry (`tippy/paper.js`: nothing stretches, a test checks). Fortunes, answers or dares, with stars. The texts are ours (`tippy/texts.js`) | They asked for it, animated beautifully (27 December). The daily puzzle and Cows and Bulls were only ideas: not asked for |
 | Home's tabs are kinds of games: All, Board, Cards, Paper (pen and paper), Puzzles. Solitaire is under two | They said the old ones, by number of players, didn't make sense (27 December). Each game says how many can play |
-| Mahjong: pairs always look exactly the same (one flower and one season picture per game). Time limit none, 10 or 15 minutes. 15 layouts of our own (`layouts.js`; after a change run `node tools/mahjong_pictures.mjs`). Tiles Classic or Faces: our 36 drawings on Cangjie6's blank tiles (`tools/mahjong_theme.py` prints them); Jungle, Pirates and Stone Age are gone since 5.2.1 | Each asked for on 27 December. In the real rules any flower matches any flower: they saw that as a bug. Real artwork only |
+| Mahjong: pairs always look exactly the same (one flower and one season picture per game). Time limit none, 10 or 15 minutes. 15 layouts of our own (`layouts.js`; after a change run `node tools/mahjong_pictures.mjs`). One set of tiles, the real one | Each asked for on 27 December. In the real rules any flower matches any flower: they saw that as a bug. Real artwork only |
 | Clean: Josefin Sans titles with Poppins text. Easy to read: Literata, a book font. They replace Poppins and Lexend | Those two looked the same, and like Arial (27 December). `looks.py fonts_differ` measures it |
 | Word Tiles: CPU players know about 7,600 everyday words (`wordtiles/common.js`) and aim for a person's score: about 6, 9 and 16 points a turn. People may still play any word | A friend found it far too hard: Medium made 29 a turn with tournament words (27 December) |
 | Every game has a fixed place on Home. The box opens on the game played last, but nothing moves | People find games by habit (29 December) |
@@ -88,7 +88,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Teen Do Paanch built (Pagat's rules, 3, 6 or 9 deals) | One of seven games they asked for |
 | The ? shows a game as a short film: scenes with the game's own pieces that play by themselves, a finger that shows what to tap, and a pause button. The written rules are the second tab. Design: `docs/superpowers/specs/2026-12-30-lessons-design.md` | They asked for illustrations or interactive buttons, and then found the animation is enough (30 December) |
 | Imposter: the party game from an app they showed, by its own rules, with our words. The vote, the points and the last guess are ours, from how such games are usually played. Passed round on one screen, or on own devices | They asked for it (30 December) |
-| Pictures are our own: 18 animals and 18 characters in the matchbox style (`web/app/portraits.js`), for accounts, achievements and Mahjong | They asked for exactly this (30 December). New pictures follow it: ink 3.6 wide, flat colours by name, one big shape |
+| Pictures are our own: 18 animals and 23 characters in the matchbox style (`web/app/portraits.js`), for accounts and achievements | They asked for exactly this (30 December). New pictures follow it: ink 3.6 wide, flat colours by name, one big shape |
 | Accounts are optional and only add things. Every game works without one, and without the database | Their first condition (30 December). No email: the owner passes on a code from the back room, which has a proper page to manage people, as they asked |
 | Leaderboards stay light: wins of the week, friends first, puzzles only among friends | Casual, not sweaty (30 December) |
 | This file is how sessions stay in step | Nothing may get lost between sessions |
@@ -103,8 +103,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Any sound made by code | Sounds like an old arcade game |
 | A brown striking strip under the label, or the matchbox drawn in 3D | Didn't look like a matchbox; flat looks better |
 | The fonts Poster (Rozha One) and Chalk (Kalam) | They didn't like them |
-| Flat icon flame | Not good-looking enough |
-| Score bars drawn as a line with a dot | They didn't look like matches |
+| Flat icon flame, and score bars drawn as a line with a dot | Not good-looking enough; the bars didn't look like matches |
 | Matchbox handling and shaking, match strikes, dhol for wins, tabla, cheering, rocket, sparkler, crackers, party popper, coins, pots and pans, applause, and six symphony finales (Musopen) | Passed over by ear |
 | Keeping the host's phone as the brain, with direct connections between phones | A bandage on a design that can't do what they want |
 | Carrom | They said no when it was suggested |
@@ -113,6 +112,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Lessons that wait for the player to tap the answer | It forces people to interact (30 December) |
 | Elo, ratings, ranks and matchmaking | They make people try too hard; it is a family site (30 December) |
 | Glossy emoji (Microsoft's Fluent set) as pictures; old zoology engravings; game labels as account pictures | The emoji look bad beside the labels and the engraved tiles, the engravings are academic, and reusing the labels was a shortcut: they come last in the list (30 December). Zindagi still has the emoji |
+| Our own drawings, or any other pictures, on the Mahjong tiles | They look bad beside the real tiles (30 December) |
 | Marbles that jump by themselves when tapped | Felt wild. A tap shows where it can go |
 | Video games (Snake, falling blocks, brick breaker) | Khelo stays with indoor games: boards, cards, pen and paper (26 December) |
 | Sections on the menu | From the first live test, before the redesign |

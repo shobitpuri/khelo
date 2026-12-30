@@ -137,23 +137,6 @@ def every_tile_can_be_tapped(browser):
         page.close()
 
 
-def themes(browser):
-    page = open_game(browser, "mahjong")
-    for theme, file, some in ((2, "faces", "Tiger"), (1, "tiles", "Red dragon")):
-        page.locator("#game-mahjong #newBtn").click()
-        page.locator("#game-mahjong #askBtns button").first.click()
-        page.evaluate("theme => document.getElementById('game-mahjong').shadowRoot.querySelector(`[data-rule='theme'][data-value='${theme}']`).click()", theme)
-        page.evaluate("document.getElementById('game-mahjong').shadowRoot.querySelector(`[data-rule='layout'][data-value='3']`).click()")
-        page.locator("#game-mahjong #setup .primary").click()
-        page.wait_for_function("(() => { const board = document.getElementById('game-mahjong').shadowRoot.querySelector('.mjboard'); return board && !board.classList.contains('waiting'); })()")
-        page.wait_for_timeout(300)
-        seen = page.evaluate("[...document.getElementById('game-mahjong').shadowRoot.querySelectorAll('.mj:not(.gone)')].map(el => [getComputedStyle(el.firstElementChild).backgroundImage, el.getAttribute('aria-label')])")
-        names = {name for _, name in seen}
-        check(f"themes: {file} has its own pictures and names", len(seen) == 144 and all(f"{file}.webp" in picture for picture, _ in seen) and some in names and len(names) == 36, [seen[0], len(names)])
-        page.screenshot(path=f"/tmp/khelo-theme-{file}.png")
-    page.close()
-
-
 def time_limit(browser):
     page = open_game(browser, "mahjong")
     clock = lambda: page.inner_text("#game-mahjong .soclock")
@@ -513,7 +496,7 @@ def tippy(browser):
     page.close()
 
 
-SECTIONS = {"mahjong": mahjong, "time_limit": time_limit, "layouts": layouts, "themes": themes, "every_tile_can_be_tapped": every_tile_can_be_tapped, "marbles": marbles, "sudoku": sudoku, "solitaire": solitaire, "queens": queens, "crossword": crossword, "tippy": tippy, "hangman": hangman, "best": best, "goes_on": goes_on, "in_turns": in_turns}
+SECTIONS = {"mahjong": mahjong, "time_limit": time_limit, "layouts": layouts, "every_tile_can_be_tapped": every_tile_can_be_tapped, "marbles": marbles, "sudoku": sudoku, "solitaire": solitaire, "queens": queens, "crossword": crossword, "tippy": tippy, "hangman": hangman, "best": best, "goes_on": goes_on, "in_turns": in_turns}
 
 with sync_playwright() as p:
     browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
