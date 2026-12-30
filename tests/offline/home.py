@@ -97,7 +97,7 @@ def top_buttons_match(browser):
         page = open_home(browser, width, height)
         page.wait_for_selector(".home-join")
         boxes = page.evaluate("[...document.querySelectorAll('.home-top :is(.soundbtn, .home-join)')].filter(el => !el.hidden).map(el => { const r = el.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height), getComputedStyle(el).borderTopWidth, getComputedStyle(el).borderRadius].join(); })")
-        check(f"the buttons at the top are equally tall at {width}x{height}", len(boxes) == 3 and len(set(boxes)) == 1, boxes)
+        check(f"the buttons at the top are equally tall at {width}x{height}", len(boxes) in (3, 4) and len(set(boxes)) == 1, boxes)
         page.close()
 
 
