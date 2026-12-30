@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { placesOf, resultOf } from '../web/engine/glance.js';
 import { diff } from '../web/engine/patch.js';
 import { createTable } from '../web/engine/table.js';
 import { SPEEDS, isSpeed } from '../web/engine/speeds.js';
@@ -17,10 +18,11 @@ const MOST_PEOPLE = 12;
 const MOVING_MS = 15000;
 const MOVED = 1012;
 const COMES_BACK_MS = 20000;
+const MOST_SECONDS = 12 * 60 * 60;
 
 const plain = value => JSON.parse(JSON.stringify(value));
 
-export function createRoom({ code, engines, think, version = () => '', saved = null, onChange = () => {} }) {
+export function createRoom({ code, engines, think, version = () => '', saved = null, people: accounts = null, findKeep = async () => null, onChange = () => {} }) {
   const key = saved ? saved.key : crypto.randomBytes(16).toString('hex');
   const people = [];
   const screens = new Map();
@@ -35,6 +37,12 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
   let lastPid = 0;
   let lastActive = Date.now();
   let emptyTimer = 0;
+  /* For accounts: the last game that was counted, and a game that goes on another day. */
+  let counted = 0;
+  let keepId = '';
+  let spent = 0;
+  let since = 0;
+  let waiting = null;
 
   /* ---------- who is here ---------- */
 
@@ -74,6 +82,8 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
       humans: humansFor(settings.game).length,
       problem: problem()
     };
+    state.mayKeep = state.host && mayKeep();
+    if (waiting) state.waiting = { game: waiting.game, seats: waiting.seats.map(({ id, name, cpu, account }) => ({ id, name, cpu, here: isHere(id), free: !cpu && !account && !ownerOf(id) })) };
     if (phase !== 'game') return state;
     state.playing = playing;
     state.seated = !!seat;
@@ -136,16 +146,48 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
 
   const newWindow = () => ({ socket: null, page: '', k: 0, state: null, log: [] });
 
+  /* ---------- who sits where, on another day too ---------- */
+
+  const mark = id => crypto.createHash('sha256').update(id).digest('hex').slice(0, 24);
+  const ownerOf = pid => people.find(person => person.pid === pid && !person.left);
+  const isHere = pid => !!ownerOf(pid) && ownerOf(pid).online;
+  const sameName = (one, other) => one.trim().toLowerCase() === other.trim().toLowerCase();
+
+  /* My seat from another day: by account, then by device, then guests by name. */
+  function claim(person) {
+    const free = (waiting ? waiting.seats : seats).filter(({ id, cpu, mark: known }) => !cpu && known && !ownerOf(id));
+    const seat = free.find(({ account }) => account && account === person.account)
+      || free.find(entry => entry.mark === mark(person.id))
+      || free.find(({ account, name }) => !account && sameName(name, person.name));
+    if (seat) person.pid = seat.id;
+  }
+
+  function sit(person, pid) {
+    const seat = waiting && waiting.seats.find(({ id }) => id === pid);
+    if (seat && !seat.cpu && !seat.account && !ownerOf(pid)) person.pid = pid;
+  }
+
   /* ---------- coming and going ---------- */
 
-  function enter(socket, { id, name, watch, page, k = 0 }) {
+  function enter(socket, { id, name, watch, page, k = 0, account = null, guest = false }) {
     let person = people.find(entry => entry.id === id);
+    if (!person && account) {
+      person = people.find(entry => entry.account === account.id && !entry.online && !entry.left);
+      if (person) person.id = id;
+    }
     if (!person) {
       if (people.filter(entry => !entry.left).length >= MOST_PEOPLE) return null;
       lastPid += 1;
-      person = { id, pid: 'p' + lastPid, name, watch, online: false, left: false, done: 0, away: 0, lastReact: 0, window: newWindow() };
+      person = { id, pid: 'p' + lastPid, name, watch, online: false, left: false, done: 0, away: 0, lastReact: 0, account: account ? account.id : 0, window: newWindow() };
+      claim(person);
       people.push(person);
     }
+    if (person.left && ownerOf(person.pid)) {
+      lastPid += 1;
+      person.pid = 'p' + lastPid;
+      claim(person);
+    }
+    if (account || guest) person.account = account ? account.id : 0;
     clearTimeout(person.away);
     clearTimeout(person.givenUp);
     const { window } = person;
@@ -168,6 +210,8 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
   /* Nobody left to play: the next people find a lobby. */
   function endIfEmpty() {
     if (phase !== 'game' || people.some(person => person.online)) return;
+    if (keepId) accounts.onKeepAt(keepId, '');
+    keepId = '';
     backToLobby();
     tell();
   }
@@ -182,6 +226,7 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
     clearTimeout(emptyTimer);
     emptyTimer = setTimeout(endIfEmpty, EMPTY_GAME_MS);
     if (phase === 'lobby') fitCpus();
+    if (!people.some(entry => entry.online)) everyoneLeft();
     tell();
   }
 
@@ -225,6 +270,10 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
 
   function startGame() {
     if (problem()) return;
+    forgetKeep();
+    waiting = null;
+    spent = 0;
+    since = Date.now();
     const humans = humansFor(settings.game);
     const first = round % humans.length;
     const order = [...humans.slice(first), ...humans.slice(0, first)];
@@ -247,7 +296,10 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
       pace: () => SPEEDS[settings.speed].pace,
       hurry: () => SPEEDS[settings.speed].hurry,
       think: (G, seat) => think(game, G, seat),
-      onChange: ({ steps, seat, n, fresh, hurry }) => tell(steps, { seat, n, fresh, hurry })
+      onChange({ steps, seat, n, fresh, hurry }) {
+        tell(steps, { seat, n, fresh, hurry });
+        countEnd();
+      }
     });
   }
 
@@ -277,9 +329,133 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
     tell();
   }
 
+  /* ---------- for accounts: games that end, and games that go on another day ---------- */
+
+  const isOver = () => engines[playing].turnOf(table.state) < 0;
+  const secondsPlayed = () => Math.min(MOST_SECONDS, Math.round((spent + Date.now() - since) / 1000));
+  const accountOf = pid => (ownerOf(pid) ? ownerOf(pid).account || 0 : 0);
+  const mayKeep = () => phase === 'game' && !isOver() && seats.some(({ id, cpu }) => !cpu && accountOf(id));
+
+  function countEnd() {
+    if (!accounts || phase !== 'game' || counted === round || !isOver()) return;
+    counted = round;
+    forgetKeep();
+    try {
+      tellEnd(placesOf(playing, table.state));
+    } catch (error) {
+      console.error('a result was lost:', playing, error);
+    }
+  }
+
+  function tellEnd(places) {
+    accounts.onEnd({
+      room: key,
+      round,
+      game: playing,
+      seconds: secondsPlayed(),
+      level: settings.level,
+      seats: seats.map(({ id, name, cpu, cpuFor }, k) => ({ account: accountOf(id), name, cpu, left: cpuFor, place: places[k], result: resultOf(places, k) }))
+    });
+  }
+
+  function forgetKeep() {
+    if (keepId) accounts.onKeepGone(keepId);
+    keepId = '';
+  }
+
+  function keepGame() {
+    keepId = keepId || crypto.randomUUID();
+    const { level, speed, rules } = settings;
+    return accounts.onKeep({
+      id: keepId,
+      game: playing,
+      version: versionOf(playing),
+      code,
+      state: plain({ G: table.kept, spent: spent + Date.now() - since, level, speed, rules: rules[playing] || {} }),
+      seats: seats.map(({ id, name, cpu, account, mark: known }) => ({ id, name, cpu, account: accountOf(id) || account || 0, mark: ownerOf(id) ? mark(ownerOf(id).id) : known || '' }))
+    });
+  }
+
+  function everyoneLeft() {
+    if (waiting) stopWaiting();
+    if (accounts && mayKeep()) keepGame();
+  }
+
+  /* The host stops for today. */
+  async function keepForLater(leader) {
+    if (!accounts || !mayKeep()) return;
+    const id = keepId;
+    const kept = await keepGame();
+    if (phase !== 'game' || (id && id !== keepId)) return;
+    if (!kept) {
+      post(leader.window, { t: 'kept', how: 'failed' });
+      return;
+    }
+    accounts.onKeepAt(keepId, '');
+    keepId = '';
+    backToLobby();
+    for (const [window] of windows()) post(window, { t: 'kept', how: 'kept' });
+    tell();
+  }
+
+  /* A game from another day: its people gather, then the host goes on. */
+  async function bringBack(leader, id) {
+    if (!accounts || phase !== 'lobby') return;
+    const kept = await findKeep(present().map(({ account }) => account).filter(Boolean), String(id), code);
+    if (phase !== 'lobby' || leader !== host()) return;
+    const say = (how, more = {}) => post(leader.window, { t: 'kept', how, ...more });
+    if (!kept) return say('gone');
+    if (kept.live) return say('live', { code: kept.live });
+    if (!engines[kept.game] || kept.version !== versionOf(kept.game)) return say('old');
+    if (waiting) stopWaiting();
+    waiting = { id: kept.id, game: kept.game, seats: kept.seats, state: kept.state };
+    settings.game = kept.game;
+    fitCpus();
+    lastPid = Math.max(lastPid, ...kept.seats.map(seat => Number(seat.id.slice(1)) || 0));
+    people.forEach(person => {
+      lastPid += 1;
+      person.pid = 'p' + lastPid;
+    });
+    [...present(), ...people.filter(person => !person.left && !person.online)].forEach(claim);
+    accounts.onKeepAt(kept.id, code);
+    tell();
+    return undefined;
+  }
+
+  function stopWaiting() {
+    accounts.onKeepAt(waiting.id, '');
+    waiting = null;
+  }
+
+  /* Whoever isn't here is played by the CPU, and can take the seat back. */
+  function goOn() {
+    if (!waiting || !waiting.seats.some(({ id }) => isHere(id))) return;
+    const { state } = waiting;
+    keepId = waiting.id;
+    seats = waiting.seats.map((seat, k) => ({ ...seat, cpuFor: !seat.cpu && !!state.G.players[k].cpu }));
+    settings.level = state.level;
+    settings.speed = isSpeed(state.speed) ? state.speed : 'slow';
+    settings.rules[waiting.game] = state.rules;
+    spent = state.spent;
+    since = Date.now();
+    round += 1;
+    phase = 'game';
+    openTable(waiting.game);
+    waiting = null;
+    table.restore(state.G);
+    seats.filter(({ cpu }) => !cpu).forEach(({ id }) => letCpuPlay(id, !isHere(id)));
+    table.resume();
+  }
+
   const COMMANDS = {
+    later: (message, leader) => { keepForLater(leader); },
+    bringBack: ({ id }, leader) => { bringBack(leader, id); },
+    goOn() {
+      if (phase === 'lobby') goOn();
+    },
     game({ game }) {
       if (phase !== 'lobby' || !engines[game]) return;
+      if (waiting) stopWaiting();
       settings.game = game;
       fitCpus();
     },
@@ -306,14 +482,18 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
       muted = !muted;
     },
     start() {
-      if (phase === 'lobby') startGame();
+      if (phase === 'lobby' && !waiting) startGame();
     },
     again() {
       if (phase !== 'game') return;
-      if (problem()) backToLobby();
+      if (problem()) COMMANDS.lobby();
       else startGame();
     },
-    lobby: backToLobby,
+    lobby() {
+      forgetKeep();
+      if (waiting) stopWaiting();
+      backToLobby();
+    },
     cpuFor({ id }) {
       if (phase === 'game') letCpuPlay(id, true);
     }
@@ -335,8 +515,9 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
     if (message.c === 'act') dontWait();
     if (message.c === 'watch') person.watch = !!message.on;
     if (message.c === 'watch' && phase === 'lobby') fitCpus();
+    if (message.c === 'sit') sit(person, message.id);
     if (message.c === 'reclaim' && phase === 'game') letCpuPlay(person.pid, false);
-    if (message.c === 'host' && person === host() && Object.hasOwn(COMMANDS, message.cmd)) COMMANDS[message.cmd](message);
+    if (message.c === 'host' && person === host() && Object.hasOwn(COMMANDS, message.cmd)) COMMANDS[message.cmd](message, person);
     tell();
   }
 
@@ -354,7 +535,8 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
       seats,
       muted,
       lastPid,
-      people: people.map(({ id, pid, name, watch, online, left, done }) => ({ id, pid, name, watch, online, left, done })),
+      people: people.map(({ id, pid, name, watch, online, left, done, account }) => ({ id, pid, name, watch, online, left, done, account })),
+      accounts: { counted, keepId, spent, since, waiting },
       screens: [...screens.keys()],
       game: table && table.state,
       version: playing ? versionOf(playing) : 0
@@ -367,6 +549,7 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
     if (!isSpeed(settings.speed)) settings.speed = 'slow';
     if (!engines[settings.game]) settings.game = '';
     ({ round, muted, lastPid } = rest);
+    ({ counted = 0, keepId = '', spent = 0, since = Date.now(), waiting = null } = rest.accounts || {});
     for (const entry of before) {
       const person = { ...entry, away: 0, givenUp: 0, goneAt: 0, lastReact: 0, window: newWindow() };
       if (person.online) person.away = setTimeout(() => goOffline(person), MOVING_MS);
@@ -400,6 +583,12 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
     hear,
     react,
     get table() { return table; },
+    recognise(person, account) {
+      person.account = account;
+      if (waiting && !waiting.seats.some(({ id }) => id === person.pid)) claim(person);
+      tell();
+    },
+    hasKeep: id => (phase === 'game' && keepId === id) || (!!waiting && waiting.id === id),
     snapshot,
     connected: () => windows().some(([window]) => window.socket),
     get lastActive() { return lastActive; },

@@ -5,8 +5,8 @@ import WebSocket from 'ws';
 export const PIPED = 'x-khelo-piped';
 const AGAIN = 1012;
 
-export function pipe(socket, address, hello) {
-  const there = new WebSocket(`ws://${address}/ws`, { headers: { [PIPED]: '1' }, handshakeTimeout: 2000 });
+export function pipe(socket, address, hello, cookie = '') {
+  const there = new WebSocket(`ws://${address}/ws`, { headers: { [PIPED]: '1', ...(cookie && { cookie }) }, handshakeTimeout: 2000 });
   const early = [hello];
   const close = () => {
     if (socket.readyState === socket.OPEN) socket.close(AGAIN, 'moved');

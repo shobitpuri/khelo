@@ -54,17 +54,20 @@ export function createDatabase({ url, most = MOST_LINES, log = console }) {
   async function together(work) {
     const line = await pool.connect();
     let broken = null;
+    const onBreak = error => { broken = error; };
+    line.on('error', onBreak);
     try {
       await line.query('begin');
       const result = await work(async (text, values = []) => (await line.query(text, values)).rows);
       await line.query('commit');
       return result;
     } catch (error) {
-      broken = isAway(error) ? error : null;
+      broken = broken || (isAway(error) ? error : null);
       await line.query('rollback').catch(problem => { broken = problem; });
       throw error;
     } finally {
       line.release(broken || undefined);
+      line.off('error', onBreak);
     }
   }
 

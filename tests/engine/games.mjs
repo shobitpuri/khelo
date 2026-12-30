@@ -3,7 +3,7 @@
  * no player is sent a secret, and a move shown before the server answers is the move the server makes.
  */
 import { isDeepStrictEqual } from 'node:util';
-import { glance, glanceText, winnerOf } from '../../web/engine/glance.js';
+import { glance, glanceText, placesOf, winnerOf } from '../../web/engine/glance.js';
 import { diff, patch } from '../../web/engine/patch.js';
 import { Unsure, createSureTools, createTools } from '../../web/engine/tools.js';
 import { legalMoves } from '../../web/games/chess/rules.js';
@@ -189,6 +189,14 @@ function wrongGlance(id, engine, G) {
   return winners.every(seat => seat === winners[0] && Number.isInteger(seat) && seat >= -1 && seat < G.players.length) ? '' : winners;
 }
 
+/* Everybody gets a place, and whoever won is first. */
+function wrongPlaces(id, G) {
+  const places = placesOf(id, G);
+  const winner = winnerOf(id, G);
+  const fine = places.length === G.players.length && Array.from(places).every(place => Number.isInteger(place) && place >= 1 && place <= G.players.length) && places.includes(1);
+  return fine && (winner < 0 ? places.filter(place => place === 1).length > 1 : places[winner] === 1) ? '' : `places ${places}, winner ${winner}`;
+}
+
 /* ---------- one random game ---------- */
 
 const isOver = (game, G) => (game.over ? game.over(G) : G.over);
@@ -263,6 +271,8 @@ for (const id of only.length ? only : Object.keys(GAMES)) {
     const end = playOut(id, engine, game, game.players[seed % game.players.length], seed);
     const told = end.bad ? '' : wrongGlance(id, engine, end.G);
     if (told) bad.push([seed, 'the back room is told', told]);
+    const placed = end.bad || engine.turnOf(end.G) >= 0 ? '' : wrongPlaces(id, end.G);
+    if (placed) bad.push([seed, placed]);
     if (end.bad || (game.wrong && game.wrong(end.G))) bad.push([seed, end.turn, end.bad || 'a wrong end', end.options]);
     turns += Number(end.turn) || 0;
     sure += end.sure || 0;

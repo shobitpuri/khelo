@@ -20,11 +20,16 @@ const ADDRESS = process.env.ADDRESS || `127.0.0.1:${PORT}`;
 const { STORE_URL, DATABASE_URL, BACK_ROOM_PASSWORD, BACK_ROOM_PATH } = process.env;
 const TIME_ZONE = process.env.TIME_ZONE || 'Asia/Kolkata';
 
+/* A kept game is played now, or could be: accounts ask. */
+const places = {
+  isPlayed: (code, keep) => rooms.isPlayed(code, keep),
+  goesOn: (game, version) => !!engines[game] && (engines[game].version || 1) === version
+};
+
+const people = createPeople({ url: DATABASE_URL, zone: TIME_ZONE, places });
 const store = STORE_URL ? createStore({ url: STORE_URL, address: ADDRESS, id: crypto.randomUUID() }) : null;
 let site = loadSite(PUBLIC_DIR);
-const rooms = createRooms({ engines, think, store, version: () => site.version });
-
-const people = createPeople({ url: DATABASE_URL });
+const rooms = createRooms({ engines, think, store, people, version: () => site.version });
 
 const games = Object.keys(engines);
 const counts = createCounts({ shelf: store ? store.shelf : createShelf(), zone: TIME_ZONE, games });
@@ -34,7 +39,7 @@ const server = http.createServer((req, res) => {
   if (people.takes(req, res) || backRoom.takes(req, res)) return;
   serveSite(req, res, site, { leaving: rooms.leaving });
 });
-const gateway = createGateway({ server, rooms });
+const gateway = createGateway({ server, rooms, people });
 
 process.on('SIGHUP', () => {
   site = loadSite(PUBLIC_DIR);

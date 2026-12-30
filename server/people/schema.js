@@ -33,5 +33,79 @@ export const STEPS = [
     key text primary key,
     count int not null,
     until timestamptz not null
-  );`
+  );`,
+
+  `create table matches (
+    id bigint generated always as identity primary key,
+    room text not null,
+    round int not null,
+    game text not null,
+    ended timestamptz not null default now(),
+    seconds int not null,
+    seats jsonb not null,
+    unique (room, round)
+  );
+  create table plays (
+    id bigint generated always as identity primary key,
+    person bigint not null references people on delete cascade,
+    match bigint references matches on delete set null,
+    key text not null,
+    game text not null,
+    how text not null check (how in ('room', 'own')),
+    at timestamptz not null default now(),
+    seconds int not null,
+    players int not null,
+    accounts int not null default 1,
+    level int not null default 0,
+    place int not null default 0,
+    result int check (result in (-1, 0, 1)),
+    variant text not null default '',
+    points int,
+    unique (person, key)
+  );
+  create index plays_person on plays (person, at desc);
+  create index plays_match on plays (match);
+  create index plays_week on plays (at) where how = 'room';
+  create index plays_puzzles on plays (game, variant, points desc) where points is not null;
+  create table awards (
+    person bigint not null references people on delete cascade,
+    award text not null,
+    at timestamptz not null default now(),
+    seen boolean not null default false,
+    primary key (person, award)
+  );
+  create table friends (
+    asker bigint not null references people on delete cascade,
+    friend bigint not null references people on delete cascade,
+    asked timestamptz not null default now(),
+    agreed timestamptz,
+    primary key (asker, friend),
+    check (asker <> friend)
+  );
+  create index friends_friend on friends (friend);`,
+
+  `create table keeps (
+    id uuid primary key,
+    game text not null,
+    version int not null,
+    state jsonb not null,
+    seats jsonb not null,
+    code text,
+    saved timestamptz not null default now()
+  );
+  create table keepers (
+    keep uuid not null references keeps on delete cascade,
+    person bigint not null references people on delete cascade,
+    primary key (keep, person)
+  );
+  create index keepers_person on keepers (person);
+  create table saves (
+    person bigint not null references people on delete cascade,
+    name text not null,
+    value text,
+    rev bigint not null,
+    at timestamptz not null default now(),
+    primary key (person, name)
+  );
+  create sequence revs;`
 ];

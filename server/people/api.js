@@ -1,5 +1,6 @@
 import { Refusal } from './accounts.js';
 import { Away } from './database.js';
+import { createRoutes } from './routes.js';
 
 /* Everything under /me: small JSON questions from Khelo's own pages. */
 
@@ -57,7 +58,7 @@ export function deviceName(agent = '') {
   return [pick(BROWSERS), pick(SYSTEMS)].filter(Boolean).join(' on ') || 'A device';
 }
 
-export function createApi({ accounts, limits, routes = {}, log = console }) {
+export function createApi({ accounts, limits, more, log = console }) {
   const cookie = (req, token, seconds) => `${COOKIE}=${token}; Path=/; Max-Age=${seconds}; HttpOnly; SameSite=Lax${isSecure(req) ? '; Secure' : ''}`;
 
   async function allow(key, most, minutes) {
@@ -120,7 +121,7 @@ export function createApi({ accounts, limits, routes = {}, log = console }) {
       await accounts.remove(person, said);
       return signedOut(req);
     },
-    ...routes
+    ...createRoutes({ allow, ...more })
   };
 
   async function handle(req, res) {

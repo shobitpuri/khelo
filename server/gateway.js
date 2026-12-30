@@ -10,8 +10,9 @@ const BURST = 120;
 const ROOMS_AN_ADDRESS = 40;
 const AN_HOUR_MS = 60 * 60 * 1000;
 const AGAIN = 1012;
+const WHO_MS = 1500;
 
-export function createGateway({ server, rooms }) {
+export function createGateway({ server, rooms, people }) {
   const opened = new Map();
   const wss = new WebSocketServer({ server, path: '/ws', maxPayload: MOST_BYTES });
 
@@ -24,6 +25,19 @@ export function createGateway({ server, rooms }) {
   }
 
   const newRoom = async line => (mayOpen(line) ? rooms.create() : null);
+
+  /* Whose device this is. Another site's page can't use the cookie, and nobody waits long for the database. */
+  function cookieOf({ headers }) {
+    if (!people.hasToken(headers)) return '';
+    if (headers[PIPED]) return headers.cookie;
+    try {
+      return new URL(headers.origin).host === headers.host ? headers.cookie : '';
+    } catch (error) {
+      return '';
+    }
+  }
+
+  const soon = answer => Promise.race([answer, new Promise(done => { setTimeout(done, WHO_MS, null).unref(); })]);
 
   function refuse(line, reason) {
     line.post({ t: 'error', reason });
@@ -38,7 +52,7 @@ export function createGateway({ server, rooms }) {
   /* A room on another server: this line only passes messages on. */
   function passOn(line, address, raw) {
     if (line.piped) line.socket.close(AGAIN, 'try again');
-    else line.pass = pipe(line.socket, address, raw);
+    else line.pass = pipe(line.socket, address, raw, line.cookie);
   }
 
   async function findRoom(line, message, raw) {
@@ -50,14 +64,18 @@ export function createGateway({ server, rooms }) {
 
   async function helloPerson(line, message, raw) {
     const { room, elsewhere, again } = message.open ? { room: await newRoom(line) } : await findRoom(line, message, raw);
-    if (elsewhere || again || line.closed) return;
+    if (elsewhere || again || line.closed) return undefined;
     const id = text(message.id, 64);
     if (!room) return refuse(line, message.open ? 'busy' : 'no-room');
     if (!id) return refuse(line, 'bad-id');
-    const person = room.enter(line, { id, name: text(message.name, 16) || 'Player', watch: !!message.watch, page: text(message.page, 32), k: message.k || 0 });
+    const account = await soon(line.account);
+    if (line.closed) return undefined;
+    const person = room.enter(line, { id, account, guest: !line.cookie, name: text(message.name, 16) || 'Player', watch: !!message.watch, page: text(message.page, 32), k: message.k || 0 });
     if (!person) return refuse(line, 'room-full');
     line.room = room;
     line.person = person;
+    if (!account) line.account.then(late => late && !line.closed && room.recognise(person, late.id));
+    return undefined;
   }
 
   async function helloScreen(line, message, raw) {
@@ -129,8 +147,11 @@ export function createGateway({ server, rooms }) {
   }
 
   wss.on('connection', (socket, request) => {
+    const cookie = cookieOf(request);
     const line = {
       socket,
+      cookie,
+      account: cookie ? people.whoIs({ cookie }) : Promise.resolve(null),
       address: request.headers['cf-connecting-ip'],
       piped: !!request.headers[PIPED],
       heard: Date.now(),

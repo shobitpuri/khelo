@@ -11,7 +11,7 @@ const CODE_LETTERS = 'BCDFGHJKLMNPQRSTVWXZ';
 
 const randomCode = () => Array.from({ length: 4 }, () => CODE_LETTERS[crypto.randomInt(CODE_LETTERS.length)]).join('');
 
-export function createRooms({ engines, think, store = null, version = () => '' }) {
+export function createRooms({ engines, think, store = null, people = null, version = () => '' }) {
   const rooms = new Map();
   const oops = error => { if (store.working()) console.error('the store refused:', error.message); };
   const saving = new Map();
@@ -50,10 +50,25 @@ export function createRooms({ engines, think, store = null, version = () => '' }
     room.moveOut();
   }
 
+  /* ---------- games that go on another day ---------- */
+
+  async function isPlayed(code, id) {
+    const { room, elsewhere } = await find(code);
+    return !!elsewhere || !!(room && room.hasKeep(id));
+  }
+
+  /* A kept game for these accounts, or the code of the room that plays it already. */
+  async function findKeep(accounts, id, here) {
+    const kept = await people.findKeep(accounts, id);
+    if (!kept) return null;
+    const live = kept.code && kept.code !== here && await isPlayed(kept.code, id);
+    return live ? { live: kept.code } : kept;
+  }
+
   /* ---------- finding and opening ---------- */
 
   function open(code, saved = null) {
-    const room = createRoom({ code, engines, think, version, saved, onChange: () => save(room) });
+    const room = createRoom({ code, engines, think, version, saved, people, findKeep, onChange: () => save(room) });
     rooms.set(code, room);
     return room;
   }
@@ -110,6 +125,7 @@ export function createRooms({ engines, think, store = null, version = () => '' }
     rooms,
     create,
     find,
+    isPlayed,
     get leaving() { return leaving; },
 
     /* The server stops: every room is saved and free for the next server. */

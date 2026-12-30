@@ -89,3 +89,50 @@ export function winnerOf(id, G) {
   const find = WINNERS[id] || (() => G.podium[0].pi);
   return find(G);
 }
+
+/* ---------- every seat's place, for scores between people: 1 is best, a tie shares it ---------- */
+
+const orderPlaces = order => order.reduce((places, seat, k) => {
+  places[seat] = k + 1;
+  return places;
+}, []);
+const byScore = scores => scores.map(score => 1 + scores.filter(other => other > score).length);
+const winnerFirst = id => G => {
+  const winner = winnerOf(id, G);
+  return G.players.map((_, seat) => (winner < 0 || seat === winner ? 1 : 2));
+};
+const scoresIn = notes => notes.map(({ note }) => parseInt(note, 10) || 0);
+
+/* These can end in a tie, and partners share their points. */
+function tiedPodium(G) {
+  const scores = byScore(scoresIn(G.podium));
+  return G.podium.reduce((places, { pi }, k) => {
+    places[pi] = scores[k];
+    return places;
+  }, []);
+}
+
+const PLACES = {
+  ludo: G => G.players.map(({ color }) => G.ranks.indexOf(color) + 1),
+  snakes: G => byScore(G.players.map(({ color }) => G.pos[color])),
+  business: G => orderPlaces(G.ranking),
+  chess: winnerFirst('chess'),
+  connect4: winnerFirst('connect4'),
+  checkers: winnerFirst('checkers'),
+  partychess: winnerFirst('partychess'),
+  wordtiles: G => byScore(G.players.map(({ score }) => score)),
+  dots: tiedPodium,
+  teendopaanch: tiedPodium,
+  seep: tiedPodium
+};
+
+export function placesOf(id, G) {
+  const find = PLACES[id] || (() => orderPlaces(G.podium.map(({ pi }) => pi)));
+  return find(G);
+}
+
+/* 1 for a win, 0 for a draw, -1 for the others. A win can be shared by partners, not by everybody. */
+export function resultOf(places, seat) {
+  if (places.every(place => place === 1)) return 0;
+  return places[seat] === 1 ? 1 : -1;
+}
