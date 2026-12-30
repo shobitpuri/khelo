@@ -4,7 +4,7 @@
 .mebody.waiting{opacity:.45}
 .mebody > *{min-width:0}
 .me :is(h2,p,ul,ol,fieldset){margin:0}
-.me #meBack{display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;background:none}
+.me #meBack{display:grid;flex:none;place-items:center;width:48px;height:48px;padding:0;border:0;background:none}
 .me #meBack svg{width:28px;height:28px}
 
 .mepanel{display:grid;gap:12px;padding:16px;border:var(--thick) solid var(--rim);border-radius:var(--round);box-shadow:var(--raise);background:var(--sheen),var(--paper);color:var(--ink)}
@@ -25,13 +25,13 @@
 .megets li{display:flex;gap:10px}
 .megets li::before{content:'';flex:none;width:9px;height:15px;margin:2px 4px 0;border:solid var(--leaf);border-width:0 4px 4px 0;transform:rotate(42deg)}
 
-.mefield{display:grid;gap:5px;min-width:0;padding:0;border:0}
+.mefield{display:grid;gap:10px;min-width:0;padding:0;border:0}
 .mefield b{font-weight:700}
 .mefield small{color:var(--muted);font-size:15px;line-height:1.3}
 .mefield input:not([type=radio]){width:100%;min-width:0;height:50px;padding:0 12px;border:2px solid var(--line);border-radius:var(--round-b);background:var(--paper);color:var(--ink);font:600 18px var(--text)}
-.mesecret{position:relative;display:block}
-.mesecret input:not([type=radio]){padding-right:76px}
-.mesecret button{position:absolute;top:3px;right:3px;min-width:64px;height:44px;border:0;background:none;color:var(--ink);font-size:16px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.mesecret{display:flex;align-items:center;border:2px solid var(--line);border-radius:var(--round-b)}
+.mesecret input:not([type=radio]){flex:1;height:46px;border:0;background:none}
+.mesecret button{flex:none;min-width:64px;height:46px;border:0;background:none;color:var(--ink);font-size:16px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .mefaces{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
 .mefaces label{position:relative;display:grid;place-items:center;aspect-ratio:1;border:3px solid transparent;border-radius:var(--round-b);cursor:pointer}
 .mefaces input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
@@ -50,7 +50,7 @@
 .meseg button{min-height:46px;padding:0 4px;border:0;border-radius:var(--round-b);background:none;font-size:16px;font-weight:700}
 .meseg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .melist{display:grid;padding:0;list-style:none}
-.melist li{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:6px 0}
+.melist li{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:9px 0}
 .melist li + li{border-top:2px solid var(--rule)}
 .melist :is(b,small){display:block;overflow-wrap:anywhere}
 .melist small{color:var(--muted);font-size:15px}
@@ -61,7 +61,8 @@ details.mepanel[open]{padding-bottom:16px}
 .mepanel summary::-webkit-details-marker{display:none}
 .mepanel summary::after{content:'';width:9px;height:9px;margin-right:4px;border:solid;border-width:0 3px 3px 0;transform:rotate(45deg);transition:transform 160ms}
 .mepanel[open] summary::after{transform:rotate(225deg)}
-details.mepanel > * + *{margin-top:4px}
+details.mepanel > * + *{margin-top:12px}
+details.mepanel > summary + *{margin-top:2px}
 .settings .meout{justify-self:center;min-width:12em;box-shadow:inset 0 0 0 2px currentColor;background:none;color:var(--on-field);font-size:18px}
 
 .metabs{display:flex;gap:4px}
@@ -69,7 +70,7 @@ details.mepanel > * + *{margin-top:4px}
 .metabs a{display:grid;flex:1;place-items:center;min-height:46px;border-bottom:4px solid transparent;color:inherit;font-weight:700;text-decoration:none}
 .metabs a[aria-current]{border-color:var(--pick)}
 
-.home-top .soundbtn.worn{border-color:transparent}
+.home-top .soundbtn.worn{border:0}
 .home-top .meface{--face:var(--tall);border-color:currentColor}
 .home-top #homeMe{position:relative}
 .menews{position:absolute;top:-6px;right:-6px;display:grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border:2px solid var(--line);border-radius:11px;background:var(--main);color:var(--on-main);font-size:14px;font-weight:800;line-height:1}
@@ -86,7 +87,7 @@ details.mepanel > * + *{margin-top:4px}
 .meawards li:not(.got) .zpic{filter:grayscale(1);opacity:.5}
 .meawards small{color:var(--muted);font-size:15px}
 .meawards .got small{color:inherit}
-.mebar{width:100%;height:8px;margin-top:4px;overflow:hidden;border-radius:4px;background:var(--rule)}
+.mebar{width:100%;height:8px;margin-top:7px;overflow:hidden;border-radius:4px;background:var(--rule)}
 .mebar::before{content:'';display:block;width:var(--part);height:100%;background:var(--leaf)}
 .melist li{--face:44px}
 .melist li > span:not(.meface,.melabel){min-width:0}

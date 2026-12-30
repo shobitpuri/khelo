@@ -16,7 +16,7 @@ export const form = (name, inside, button, extra = '') => `<form data-form="${na
 
 export const field = ({ label, name, value = '', note = '', auto = 'off', most = 100 }) => `<label class="mefield"><b>${label}</b><input name="${name}" value="${esc(value)}" maxlength="${most}" autocomplete="${auto}" autocapitalize="off" autocorrect="off" spellcheck="false">${note ? `<small>${note}</small>` : ''}</label>`;
 
-export const passwordField = ({ label, name = 'password', note = '', fresh = false }) => `<div class="mefield"><label for="me-${name}"><b>${label}</b></label><span class="mesecret"><input id="me-${name}" name="${name}" type="password" maxlength="200" autocomplete="${fresh ? 'new-password' : 'current-password'}" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" data-do="peek" aria-pressed="false">Show</button></span>${note ? `<small>${note}</small>` : ''}</div>`;
+export const passwordField = ({ label, name = 'password', note = '', fresh = false }) => `<div class="mefield"><label for="me-${name}"><b>${label}</b></label><span class="mesecret"><input id="me-${name}" name="${name}" type="password" maxlength="200" autocomplete="${fresh ? 'new-password' : 'current-password'}" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" data-do="peek" aria-pressed="false" aria-label="Show ${label.toLowerCase()}">Show</button></span>${note ? `<small>${note}</small>` : ''}</div>`;
 
 export const facesHtml = chosen => `<fieldset class="mefield"><legend><b>Picture</b></legend><div class="mefaces">${FACES.map(face => `<label><input type="radio" name="face" value="${face}" aria-label="${face}"${face === chosen ? ' checked' : ''}>${pictureHtml(face)}</label>`).join('')}</div></fieldset>`;
 

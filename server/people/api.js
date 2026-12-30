@@ -146,6 +146,7 @@ export function createApi({ accounts, limits, more, log = console }) {
     if (res.headersSent) return res.destroy();
     if (error instanceof Refusal) return answer(res, error.status, { problem: error.message });
     if (error instanceof Away) return answer(res, 503, { on: false, problem: RESTING });
+    if (error.code === 'ECONNRESET') return res.destroy();
     log.error('accounts:', error);
     return answer(res, 500, { problem: 'That didn\u2019t work. Try again.' });
   }

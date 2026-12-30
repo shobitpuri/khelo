@@ -498,7 +498,7 @@ export function lobbyHtml(s) {
   const room = s.rule.max - s.humans;
   const levels = s.rule.levels ? `<div class="phrow"><b>CPU strength</b></div><div class="phseg">${LEVELS.map(([label, level]) => `<button type="button" aria-pressed="${s.settings.level === level}" ${handler(() => command('level', { level }))}>${label}</button>`).join('')}</div>` : '';
   return `<div class="phcard"><h1>You're the host</h1><p>Pick a game${s.rule.people ? '' : ', add computer players if you need them,'} then start.</p>
-    ${games}
+    ${keptHtml()}${games}
     ${s.rule.people ? '' : `<div class="phrow"><b>CPU players</b><div class="phstep">
       <button type="button" aria-label="One less CPU player" ${s.settings.cpus <= 0 ? 'disabled' : ''} ${handler(() => command('cpus', { count: s.settings.cpus - 1 }))}>−</button>
       <output>${s.settings.cpus}</output>

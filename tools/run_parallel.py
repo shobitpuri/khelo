@@ -116,6 +116,12 @@ def all_jobs():
     for part in ("one_screen", "leaving", "switched_off", "rooms"):
         jobs[f"counting-{part}"] = python("online/counting", part)
     jobs["backroom"] = ["node", "tests/server/backroom.mjs"]
+    jobs["accounts"] = ["node", "tests/server/accounts.mjs"]
+    jobs["accounts_together"] = ["node", "tests/server/together.mjs"]
+    for part in ("signing_up", "scores", "every_device", "guests_keep_theirs", "another_day", "big_screen"):
+        jobs[f"accounts-{part}"] = python("online/accounts", part)
+    for n in range(5):
+        jobs[f"accounts-layout-{n}"] = python("online/accounts", f"layout:{n}/5")
     jobs["rooms"] = ["node", "tests/server/rooms.mjs"]
     jobs["old_rooms"] = ["node", "tests/server/old_rooms.mjs"]
     jobs["many_servers"] = ["node", "tests/server/many_servers.mjs"]

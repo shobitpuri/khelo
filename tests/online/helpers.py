@@ -55,6 +55,38 @@ def editable_server():
     return f"http://127.0.0.1:{port}"
 
 
+def free_port():
+    with socket.socket() as free:
+        free.bind(("127.0.0.1", 0))
+        return free.getsockname()[1]
+
+
+def accounts_server():
+    """A server of its own with accounts, on an empty pretend database."""
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
+    port, lines = free_port(), free_port()
+    database = subprocess.Popen(["node", "tests/server/pretend_database.mjs", str(lines)], cwd=root, stdout=subprocess.PIPE, text=True)
+    atexit.register(database.kill)
+    url = database.stdout.readline().strip()
+    env = {**os.environ, "PORT": str(port), "DATABASE_URL": url, "DATABASE_LINES": "1", "BACK_ROOM_PASSWORD": "only for testing"}
+    server = subprocess.Popen(["node", "server/server.js"], cwd=root, env=env, stdout=subprocess.DEVNULL)
+    atexit.register(server.kill)
+    address = f"http://127.0.0.1:{port}"
+    wait_for_server(address)
+    for _ in range(100):
+        if b'"on":true' in answer_of(address + "/me"):
+            return address
+        time.sleep(0.1)
+    raise RuntimeError("no accounts")
+
+
+def answer_of(url):
+    try:
+        return urllib.request.urlopen(url).read()
+    except OSError:
+        return b""
+
+
 def edit_game(code, script):
     urllib.request.urlopen(f"{BASE}/edit/{code}", script.encode())
 

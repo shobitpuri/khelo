@@ -5,7 +5,7 @@ import { clockText, faceHtml, panel, segHtml, variantText } from './parts.js';
 
 /* This week among friends, or everyone. For fun: no ratings, no ranks. */
 
-const WHO = [['friends', 'Friends'], ['everyone', 'Everyone']];
+const WHO = [['friends', 'My friends'], ['everyone', 'Everyone']];
 const TIME = [['week', 'This week'], ['all', 'All time']];
 const chosen = { who: 'friends', time: 'week', game: '', variant: '' };
 

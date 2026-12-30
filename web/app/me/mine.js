@@ -6,7 +6,7 @@ import { faceHtml, facesHtml, field, folded, form, panel, passwordField, segHtml
 
 /* My account: name, picture, who sees me, password, devices, and leaving. */
 
-const SEES = [['everyone', 'Everyone'], ['friends', 'Friends'], ['me', 'Nobody']];
+const SEES = [['everyone', 'Everyone'], ['friends', 'My friends'], ['me', 'Nobody']];
 let saved = false;
 
 const deviceHtml = ({ id, device, seen, here }) => `<li><span><b>${esc(device)}</b><small>${here ? 'This device' : `Used ${whenText(seen)}`}</small></span>${here ? '' : `<button type="button" class="mesmall" data-do="outDevice" data-id="${id}" aria-label="Log out ${esc(device)}">Log out</button>`}</li>`;
