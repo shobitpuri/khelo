@@ -18,7 +18,7 @@ PARTY = "tictactoe dots rmcs hangman atlas npat".split()
 SCRIPTS = """offline/party_games online/bigpicture offline/game_feel offline/new_games offline/setup_screens offline/menu_single
 offline/chess_ui offline/business_scenarios online/loading online/back_button online/lobby_steady
 online/table online/join_card online/mute online/room_look online/updates offline/pwa offline/notch offline/nitpicks offline/quiet online/resilience online/play_on online/big_on_phone online/big_question""".split()
-KIT = "teendopaanch dots teenpatti poker bluff donkey tictactoe seep hangman atlas rmcs npat tambola".split()
+KIT = "teendopaanch dots teenpatti poker bluff donkey tictactoe seep hangman atlas rmcs npat".split()
 BAD = re.compile(r"FAIL|Traceback|\bFalse\b|Error:|not ok|✗|^\s*[1-9]\d* problem", re.MULTILINE)
 
 

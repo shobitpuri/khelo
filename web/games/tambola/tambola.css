@@ -18,7 +18,7 @@
 .ticket .tc.mk{box-shadow:none;background:var(--red);color:var(--on-red)}
 .panel .acts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.3em}
 .panel .act{display:grid;align-content:center;justify-items:center;gap:3px;min-height:46px;padding:2px 1px;font-size:max(13px,.82em);line-height:1.05}
-@container play (max-aspect-ratio:1/1){.prizes{display:none}:host(:not(.online)) .nums{width:min(94cqw,215cqh)}:host(:not(.online)) .nums span{aspect-ratio:1.8}}
+@container play (max-aspect-ratio:1/1){.prizes{display:none}.center .nums{width:min(94cqw,190cqh)}.center .nums span{aspect-ratio:1.8}}
 @container play (max-aspect-ratio:1/1) and (max-height:800px){.nums{width:94cqw}.nums span{aspect-ratio:1.9}.ball{width:min(18cqw,24cqh)}}
 @container play (min-aspect-ratio:1/1){.panel .acts{grid-template-columns:repeat(7,minmax(0,1fr));width:min(100%,56em);margin:0 auto}.nums{width:min(92cqw,120cqh)}.nums span{aspect-ratio:1.5}}
 /* On a laptop the numbers stand beside the ball. */
@@ -44,5 +44,6 @@
 }
 /* Your own claims are in the panel. A low screen has no room to say it twice. */
 @container play (max-height:600px){.prizes.own{display:none}}
-@container play (max-width:379px){.panel .act{font-size:calc(12.5px*var(--narrow));letter-spacing:-.03em}:host(:not(.online)) .nums span{aspect-ratio:1.9;font-size:11px;letter-spacing:-.04em}}
+@container play (max-width:379px) and (max-height:620px){.center{padding-top:2.1em;gap:.25em}.center .ball{width:19cqh;border-width:3px;font-size:9cqh}}
+@container play (max-width:379px){.panel .act{font-size:calc(12.5px*var(--narrow));letter-spacing:-.03em}.center .nums span{aspect-ratio:1.9;font-size:11px;letter-spacing:-.04em}}
 @keyframes drop{from{opacity:0;transform:translateY(-60%) rotate(-140deg)}}
