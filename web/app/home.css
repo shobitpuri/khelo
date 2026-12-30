@@ -85,7 +85,7 @@
   .home{gap:20px;padding:28px 32px 32px}
   .home-top h1{font-size:48px}
   .home .m-box{width:min(100%,520px);justify-self:center}
-  .home-strip{display:grid;grid-template-columns:repeat(6,1fr);margin:0;padding:4px;overflow:visible}
+  .home-strip{display:grid;grid-template-columns:repeat(7,1fr);margin:0;padding:4px;overflow:visible}
   .home-strip button{width:100%;height:84px}
   .home-strip svg{width:58px;height:58px}
 }
@@ -108,7 +108,7 @@
 }
 
 @media (min-width:700px) and (max-width:1200px) and (min-aspect-ratio:1/1){
-  .home-strip{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr))}
+  .home-strip{grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr))}
   .home-strip button{padding:3px 4px;font-size:13px;line-height:1.05}
 }
 

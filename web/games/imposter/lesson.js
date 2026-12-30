@@ -40,8 +40,8 @@ async function clues(s) {
   s.sound('card');
   await s.wait(700);
   says(s, BITTU, 'Nice');
-  s.sound('card');
-  s.write('\u201cNice\u201d? Hmm. The imposter has to make something up. Go round again, and talk about it.');
+  await s.tap('\u201cNice\u201d? Hmm, that could be anything.', 'w3', 'card');
+  s.write('The imposter has to make something up. Go round again, and talk about it.');
 }
 
 async function voting(s) {

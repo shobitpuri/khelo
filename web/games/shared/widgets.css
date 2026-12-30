@@ -52,7 +52,7 @@ khelo-match.wtimer{height:10px;margin:22px 26px 10px 8px}
 .wrole span{font-size:16px;font-weight:600}
 
 /* The card nobody else may see: the face lies under the back until a finger holds it. */
-.wsecret{position:relative;display:grid;width:min(100%,340px);height:var(--card-tall,150px);margin:0 auto;padding:0;border:0;background:none;color:var(--ink);font:600 16px/1.2 var(--text);cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;perspective:800px}
+.wsecret{position:relative;display:grid;width:min(100%,340px);min-height:var(--card-tall,150px);margin:0 auto;padding:0;border:0;background:none;color:var(--ink);font:600 16px/1.2 var(--text);cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;perspective:800px}
 .wsecret > span{grid-area:1/1;display:grid;place-items:center;align-content:center;gap:4px;min-width:0;padding:10px 14px;border:var(--thick) solid var(--rim);border-radius:var(--round);box-shadow:var(--raise);backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform 260ms var(--arrive,ease-out)}
 .wsback{background:repeating-linear-gradient(45deg,rgb(var(--paper-rgb)/.12) 0 10px,transparent 10px 20px),var(--crd-back);color:var(--crd-paper)}
 .wsback svg{width:38px;height:38px}

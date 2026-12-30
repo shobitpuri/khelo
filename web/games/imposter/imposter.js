@@ -96,7 +96,7 @@ export function mount(root, ctx) {
 
   function resultHtml(G) {
     if (G.everybody) return `<div class="imcrowd all" style="--n:${G.players.length}">${G.players.map((_, seat) => `<span>${pawnArt(colour(G, seat), true)}</span>`).join('')}</div>${words('Everybody!', 'There was no word at all.')}`;
-    const figures = `<div class="imfound" style="--n:${Math.max(3, G.imposters.length)}">${G.imposters.map(seat => `<span>${pawnArt(colour(G, seat), true)}<small>${nameHtml(G, seat)}</small></span>`).join('')}</div>`;
+    const figures = `<div class="imfound" style="--n:${G.imposters.length}">${G.imposters.map(seat => `<span>${pawnArt(colour(G, seat), true)}<small>${nameHtml(G, seat)}</small></span>`).join('')}</div>`;
     const word = `<p class="imword"><small>The word was</small><b>${esc(G.word)}</b></p>`;
     return figures + word + votesHtml(G);
   }
