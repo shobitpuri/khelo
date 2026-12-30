@@ -25,15 +25,15 @@ Asked for by the owner on 30 December 2026. Their conditions:
 
 ## Which results count
 
+Casual, on purpose. The owner said no to ratings, ranks and anything that makes people play too seriously (30 December).
+
 | Result | Runs where | Counts for |
 | --- | --- | --- |
-| A game in a room | On the server | Everything. A rating against other accounts |
-| A challenge alone (Sudoku, Solitaire ...) | On the device, then **played again on the server**: it gave the chance numbers at the start, gets the list of moves, and works out the points and the time itself | Everything, best points and times |
-| Other games on one screen | On the device | Your own numbers and achievements only |
+| A game in a room | On the server | Everything, the boards too |
+| A puzzle alone (Sudoku, Solitaire ...) | On the device | Your own numbers and achievements, and a board among friends |
+| Other games on one screen | On the device | Your own numbers and achievements |
 
-The rating is Elo, pair by pair, only between accounts, from 1000. Beating the same weak player again and again is worth less each time. A board shows people with 5 rated games or more.
-
-A run that was paused for more than 2 minutes, or played without a connection, counts for you but not on a board. This stops made-up scores. It can't stop somebody who copies the puzzle into a program.
+A board shows wins this week or of all time, friends first. A device could make up its own results, so everyone's board only has games from rooms. A seat that a CPU finished never wins.
 
 ## Safety
 
@@ -48,7 +48,7 @@ A run that was paused for more than 2 minutes, or played without a connection, c
 ## How it is built
 
 - Postgres, behind `server/people/database.js`. It makes its own tables (`schema.js`), one server at a time, and never changes a step that has shipped: it adds a new one.
-- `accounts.js` (people, sessions, resets), `results.js` (what was played), `boards.js`, `friends.js`, `keeps.js` (rooms that go on), `saves.js` (solo games, settings), `runs.js` (playing a challenge again), `api.js` (`/me/...`).
+- `accounts.js` (people, sessions, resets), `results.js` (what was played), `boards.js`, `friends.js`, `keeps.js` (rooms that go on), `saves.js` (solo games, settings), `later.js` (what waits for the database), `api.js` and `routes.js` (`/me/...`).
 - `web/engine/awards.js` holds the achievements, for the server and the pages.
 - The room says when a game ends (`onEnd`) or empties (`onKeep`); it doesn't know what an account is beyond a number on a person.
 - Tests run on a real Postgres inside Node (`@electric-sql/pglite`), so nobody needs to install one.

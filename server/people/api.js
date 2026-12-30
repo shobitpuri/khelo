@@ -71,7 +71,7 @@ export function createApi({ accounts, limits, more, log = console }) {
   /* For anybody. */
   const OPEN = {
     async 'POST /me/join'({ req, said, device }) {
-      await allow(`join ${addressOf(req)}`, 10, 60);
+      await allow(`join ${addressOf(req)}`, 20, 60);
       return signedIn(req, await accounts.join({ ...said, device }));
     },
     async 'POST /me/in'({ req, said, device }) {

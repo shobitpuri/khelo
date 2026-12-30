@@ -19,8 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-4.12.1 is on `main` (30 December), with 30 games, a short film behind every ?, themes, fonts, Settings and the back room, the owner's private page. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
-
+5.0.0 (30 December): 30 games, lessons, themes, the back room, and **accounts**, which are optional: friends, boards, achievements, games in rooms that go on another day, saves on every device, and password codes in the back room. Without a database (`DATABASE_URL`) they don't show at all; the homelab has one since 30 December, backed up every night. A push to `main` goes live by itself within minutes: test first.
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
 ## Waiting for the owner
@@ -29,11 +28,9 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - **Five games they asked for on 24 December.** Rules not found, or sources disagree, so not built: Patte pe Patta, Open Seep and Bichaan (no written rules), American Speed (no game by that name; is it plain Speed?), Rummy 21 (sources disagree on scoring). Bhabhi is the same game as our Donkey, almost rule for rule: ask if they want anything different.
 - **A new name for Khelo: parked** (29 December). None of the ideas felt right, and Tapri, Nukkad, Addebaazi and Fursat are crass. They judge a name by three things: a free domain, a cheap one, and creative. Don't bring it up; wait for them.
 - **Look at the back room** (4.8.0, open since 29 December): which numbers are missing, which are noise? Comparisons need a week of play, "came back" two.
-- **Tippy Tippy Top** (4.4.0): is it the one they remember, and are the fortunes and dares funny? Easy to change.
-- **Look at Kulfi and Slate again** (4.12.0, each with a material of its own now): is this the wow they missed? Also on the TV.
+- **Look and say:** Tippy Tippy Top (is it the one they remember, are the texts funny), Kulfi and Slate since 4.12.0 (the wow they missed? also on the TV), a few lessons (is the pace right), Zindagi with friends (length, about 13 minutes with 3 CPU players, and jokes that fall flat: `zindagi/texts.js`).
 - **Ideas from friends, not decided, don't build yet:** Pinball; and whether the default names (Chachu and the others) should stay.
-- **Watch a few lessons** (4.12.1, the ? in the setup or a game): is the pace right, and is anything explained badly?
-- **Play Zindagi** (4.9.0) with friends: is it the right length (about 13 minutes with 3 CPU players), and which jokes fall flat? All texts are in `zindagi/texts.js`.
+- **Try accounts** (5.0.0) with family: are the pages clear, and are the achievements fun?
 
 ## The owner's bar
 
@@ -92,6 +89,8 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | New games: only build when the rules are certain | Ask instead of guessing |
 | Teen Do Paanch built (Pagat's rules, 3, 6 or 9 deals) | One of seven games they asked for |
 | The ? shows a game as a short film: scenes with the game's own pieces that play by themselves, a finger that shows what to tap, and a pause button. The written rules are the second tab. Design: `docs/superpowers/specs/2026-12-30-lessons-design.md` | They asked for illustrations or interactive buttons, and then found the animation is enough (30 December) |
+| Accounts are optional and only add things. Every game works without one, and without the database | Their first condition (30 December). No email: the owner passes on a code from the back room |
+| Leaderboards stay light: wins of the week, friends first, puzzles only among friends | Casual, not sweaty (30 December) |
 | This file is how sessions stay in step | Nothing may get lost between sessions |
 | Work in this repo goes ahead without asking, pushes included. Hosting belongs to the homelab session and lands in its repo | They said so on 26 December |
 | One site only, no test copy | Their call (26 December). They test on the live site and report glitches |
@@ -113,6 +112,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Memory | Not needed; built on 27 December and taken out the same day |
 | One colour for all games, in Settings | They want the colours varied |
 | Lessons that wait for the player to tap the answer | It forces people to interact (30 December) |
+| Elo, ratings, ranks and matchmaking | They make people try too hard; it is a family site (30 December) |
 | Marbles that jump by themselves when tapped | Felt wild. A tap shows where it can go |
 | Video games (Snake, falling blocks, brick breaker) | Khelo stays with indoor games: boards, cards, pen and paper (26 December) |
 | Sections on the menu | From the first live test, before the redesign |
@@ -121,13 +121,13 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 
 | What | Where |
 | --- | --- |
-| Design, approved | `docs/superpowers/specs/2026-12-24-khelo-redesign-design.md` |
-| Mockups of A, B and C | `docs/superpowers/mockups/2026-12-24-home-and-notebook.html` |
+| Design, approved, and its mockups | `docs/superpowers/specs/2026-12-24-khelo-redesign-design.md`, `docs/superpowers/mockups/2026-12-24-home-and-notebook.html` |
 | Home | `web/app/{home,progress}.js`, `web/app/home.css` |
 | Setup, rules, results | `web/app/sheets.js` wraps every game's own fields, `web/games/shared/{sheets.css,seats.js,results.js}` |
 | A game in play | `web/games/shared/play.css` (page, header, player rows, bottom bar), `shared/die.js`, `kit/table.css` (card table and hand) |
 | Rooms without a big screen | `web/online/device.js` shows the real game, `web/engine/screen.js` plays steps in order |
 | Servers, rooms, the store | `server/`, and "Rooms and servers" in `CLAUDE.md` |
+| Accounts | `server/people/`, `web/app/{account,plays,sync}.js`, `web/app/me/`, "Accounts" in `CLAUDE.md` |
 | Old rules against new ones | `tests/engine/same_as_before.mjs`, `classics_as_before.mjs` |
 | Lobby, join, host list, remotes | `web/online/online.css`, `phone.js`, `tv.js`, `web/games/shared/remote.css`. `wearColour(game)` sets the label colour |
 | Themes, fonts, Settings | `web/app/{themes.css,look.js,settings.js}`, "Themes and fonts" in `CLAUDE.md` |
@@ -162,7 +162,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - `.gamehost[hidden]` must stay `display:none` (`base.css`). Without it, a game left from its setup screen covers Home and blocks every tap.
 - Timing tests lie when many browsers start together. Test an animation's own duration, not the clock. A test that "crashes" the page after exactly your time limit was killed by it: look at the clock first.
 - The first line-up is one person against CPUs. A test that needs two people calls `everyone_plays` from `tests/setup_help.py`. Dice are rolled on the server, so a test can't fix them. For a certain position use `editable_server()` and `edit_game()` in `tests/online/helpers.py`.
-- A `MutationObserver` that sets the attribute it watches runs forever, even when the value is the same. Chrome changes how it draws a canvas after the first few pixel reads. `pixels()` in `tests/ui/parts.py` handles it.
+- A database line that breaks in the middle of a transaction throws outside the promise and stops the server: `together()` in `database.js` listens for it. Two connections at once confuse the pretend database: `DATABASE_LINES=1`. A `MutationObserver` that sets the attribute it watches runs forever, even when the value is the same. Chrome changes how it draws a canvas after the first few pixel reads. `pixels()` in `tests/ui/parts.py` handles it.
 - Browser tests can fake a notch: `Emulation.setSafeAreaInsetsOverride` (`tests/offline/notch.py`). Restarting a test server ends the rooms of any test still using it. Room codes have no vowels, so they can't spell words.
 - SVG with moving text is slow on TVs (8 frames a second). Paint moving things on a canvas, with letters drawn once (`tippy/model.js`: 87). A new game changes every grid that shows all games: Home at each size and the big screen's lobby. Run `home-`, `room_look` and `big_on_phone`.
 - Tests once read Tambola's numbers out loud on the owner's PC: the system voice ignores the browser's mute. `speech.js` keeps quiet in a test browser (`tests/offline/quiet.py`). Never make a test that can be heard.

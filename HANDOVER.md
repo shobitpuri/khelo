@@ -15,7 +15,7 @@ Khelo is a family games web app: twenty-two games (eight board games, seven card
 
 The owner is building a polished, friction-free set of family games:
 
-- **No accounts, no ads, nothing to install.** Anyone should be able to play straight away.
+- **No account needed, no ads, nothing to install.** Anyone should be able to play straight away. An account is optional and only adds things.
 - **Excellent UI and UX**, mobile-first and fully responsive. Every screen has an obvious way back.
 - **Exciting play.** Ludo's dice can be "lucky" to create chaos and cuts (a house rule, off by default since Dec 2026 at the owner's request). Big moments on the TV must be "massive, loud and fun, really visible on the TV".
 - **Online mode is TV mode, Jackbox style.** A browser on a TV or laptop is the shared live feed of the real game board. Phones join by QR code and act as controllers. The owner first chose a TV-only online mode to keep it simple; in Dec 2026 they asked for play with "just a bunch of devices" too (decision 23).

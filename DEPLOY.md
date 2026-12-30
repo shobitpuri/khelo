@@ -6,7 +6,7 @@ This is a short guide for the agent that deploys Khelo to the homelab Kubernetes
 
 ## What runs
 
-One small Node.js container (node:22-alpine with the `ws` and `iovalkey` packages). It does three things on port 8080:
+One small Node.js container (node:22-alpine with the `ws`, `iovalkey` and `pg` packages). It does three things on port 8080:
 
 - `/` and every file under `web/`: the app, as plain ES modules (HTML, CSS and JS are gzipped when the browser accepts it). A missing file with an extension gets 404; any other path redirects to `/` and keeps the query string, so `/?room=ABCD` keeps working.
 - `/healthz`: answers `ok`. The app also uses this to decide whether to show "Play together on a TV".
@@ -23,12 +23,12 @@ Rooms are kept in Valkey when `STORE_URL` is set. Then running games survive upd
 
 1. Build and push the image from the repo root:
    ```sh
-   docker build --tag REGISTRY/khelo:4.12.1 .
-   docker push REGISTRY/khelo:4.12.1
+   docker build --tag REGISTRY/khelo:5.0.0 .
+   docker push REGISTRY/khelo:5.0.0
    ```
    For a single-node homelab without a registry, import the image into the node instead (for example `k3s ctr images import`, or `kind load docker-image`) and set `imagePullPolicy: IfNotPresent`.
 2. In `k8s/`, replace these placeholders:
-   - `REGISTRY/khelo:4.12.1` in `deployment.yaml`.
+   - `REGISTRY/khelo:5.0.0` in `deployment.yaml`.
    - `INGRESS_CLASS` in `ingress.yaml`: use the class the cluster's other `*.shobitpuri.com` apps use (`kubectl get ingressclass`).
    - `CLUSTER_ISSUER` in `ingress.yaml`: use the cert-manager issuer those apps use (`kubectl get clusterissuer`). If TLS ends at Cloudflare or a wildcard certificate is already in place, drop the annotation and the `tls` block, or point `secretName` at the existing wildcard secret, matching how the other apps do it.
 3. Apply:
@@ -75,6 +75,20 @@ The owner's private page: who plays now, how long, which games, and who comes ba
 
 Counting starts with the update, not with the password. Until Valkey has a disk, the page warns that the numbers can be lost.
 
+## Accounts
+
+Optional. Without a database there is no trace of accounts, and everything else works. When the database is away, people play as guests, and results wait until it is back.
+
+1. A Postgres 16 or 17 with an empty database and a user that may make tables in it. Khelo makes and updates its own tables. 2 GB is plenty.
+2. Put its address in a secret, read by `deployment.yaml` as `DATABASE_URL`:
+   ```sh
+   kubectl --namespace khelo create secret generic khelo-database --from-literal=url='postgres://khelo:...@khelo-postgres:5432/khelo'
+   ```
+3. **Back it up every day, and try to restore it once.** Accounts can't be made again like rooms can.
+4. Only Khelo should reach it. Give the container 384 MB: checking a password takes 32 MB for a moment.
+
+Forgotten passwords: the back room shows who asked for help, and makes a code to pass on.
+
 ## Updating
 
 There is no build step. The image copies `web/` as it is. After a change, build and push a new image tag and update `deployment.yaml`.
@@ -86,6 +100,8 @@ There is no build step. The image copies `web/` as it is. After a change, build 
 | `PORT` | `8080` | HTTP and WebSocket port |
 | `STORE_URL` | none | Valkey, for example `redis://khelo-valkey:6379`. Rooms outlive the server |
 | `ADDRESS` | `127.0.0.1:PORT` | Where other servers reach this one: the pod's IP and port |
+| `DATABASE_URL` | none | Postgres for accounts. Without it there are none |
+| `DATABASE_LINES` | `5` | Connections to it, for each server |
 | `BACK_ROOM_PASSWORD` | none | Opens the back room. 12 characters or more |
 | `BACK_ROOM_PATH` | `/back-room` | Its address |
 | `TIME_ZONE` | `Asia/Kolkata` | Where a day starts, for the numbers |

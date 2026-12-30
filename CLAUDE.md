@@ -1,6 +1,6 @@
 # Khelo
 
-Family games web app: 30 games, played on one screen, in **big picture mode** (a TV or laptop shows the live board and phones are the controllers), or **on our phones** (no TV: one phone hosts, everyone plays on their own phone). No accounts, no ads, no build step. Live at https://khelo.shobitpuri.com on the owner's Kubernetes homelab behind Cloudflare.
+Family games web app: 30 games, played on one screen, in **big picture mode** (a TV or laptop shows the live board and phones are the controllers), or **on our phones** (no TV: one phone hosts, everyone plays on their own phone). No account needed, no ads, no build step. Live at https://khelo.shobitpuri.com on the owner's Kubernetes homelab behind Cloudflare.
 
 Read `HANDOVER.md` for product decisions and history, `DEPLOY.md` for shipping.
 
@@ -31,7 +31,7 @@ Plain ES modules, served as files. `server/server.js` loads every file under `we
 server/                 server.js (start), site.js (files), gateway.js (connections), rooms.js (every room here),
                         room.js, lobby.js, engines.js, thinkers.js (CPU players think in worker threads),
                         store.js (keeps rooms outside the server), pipe.js (a line to a room on another server),
-                        report.js, counts.js, summary.js, calendar.js, shelf.js (anonymous counts), backroom.js, backroom/ (the owner's page)
+                        people/ (accounts and all they bring), report.js, counts.js, summary.js, calendar.js, shelf.js (anonymous counts), backroom.js, backroom/ (the owner's page)
 web/
   index.html            menu markup, one card per game, big picture screens
   favicon.svg
@@ -47,6 +47,7 @@ web/
     count.js            tells the server what is played here and for how long; playing.js knows what that is
     look.js             this device's theme and font; settings.js, settings.css: the page
     sheets.js, about.js  dressSheets(root, id): the setup box, rules and results around every game's own fields
+    account.js          who is logged in; me/ (the account pages), plays.js (results of one screen), sync.js (saves on every device)
     howto.js            the window behind the ?: the lesson, and all the rules
     base.css, fonts.css
     splash.css          splash screen: the page stays hidden (html.booting) until the server check and fonts are ready
@@ -219,11 +220,25 @@ Without `STORE_URL`, rooms live in one server's memory: keep one replica, and a 
 - On SIGTERM a server saves and frees its rooms, and devices find them on the next server. After a crash another server takes over when the lease ends.
 - `tests/server/many_servers.mjs` updates and kills servers in the middle of a game.
 
+## Accounts
+
+The design is `docs/superpowers/specs/2026-12-30-accounts-design.md`. Optional for players and for the server.
+
+- **Nothing waits for the database.** Without `DATABASE_URL` there is no trace of accounts. When it is away, `database.js` throws `Away` at once, people play as guests, and results wait in `later.js`. No game, room or page may fail because of accounts.
+- **Keep it casual:** no ratings, no ranks, no matchmaking. Boards count wins of the week, friends first.
+- `server/people/`: `schema.js` holds the tables step by step. Never change a step that has shipped, add one.
+- A room only knows an account as a number on a person (`person.account`), and never sends it to anybody. It tells `onEnd` when a game ends and `onKeep` when it goes on another day.
+- A kept game (`keeps`) needs the same engine `version`: raising it ends kept games too. `placesOf` in `engine/glance.js` says who came where; a new game needs a line there unless it has a podium.
+- Results from one screen are a device's own word: they count for the person and friends, never on the board for everyone.
+- `engine/awards.js` is the list of achievements, for the server and the pages.
+- Games keep reading and writing `localStorage`. `sync.js` copies it, and a game that changed elsewhere is mounted again (`forgetGame`).
+- Try it here: `node tests/server/pretend_database.mjs 5433`, then start the server with `DATABASE_URL` as printed and `DATABASE_LINES=1`. Tests: `tests/server/{accounts,together}.mjs`, `tests/online/accounts.py`.
+
 ## Counting, and the back room
 
 The owner sees how Khelo is played on a private page (`server/backroom.js`), which only exists when `BACK_ROOM_PASSWORD` is set. Devices report what they play every 30 seconds to `/tally` (`app/count.js`).
 
-- **Anonymous, always.** A random number per device, the game, the time, and a city or country from Cloudflare. Never a name, message, address or room code, and never joined to a person. Settings can turn it off.
+- **Anonymous, always.** A random number per device, the game, the time, and a city or country from Cloudflare. Never a name, message, address or room code, and never joined to a person or an account. Settings can turn it off.
 - Anyone can send reports, so `report.js` only lets known words and small numbers in, and every set in `counts.js` has a limit: rooms share the same store.
 - **Only the server's own games can be trusted.** A room's result is certain (`winnerOf` in `engine/glance.js`). A one-screen result comes from the browser and can be made up: fine for counting, not for anything people compete over.
 - Valkey is for rooms and counts. Anything that must never be lost belongs in a real database, behind one module, like `store.js`.
