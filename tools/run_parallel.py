@@ -44,9 +44,9 @@ def all_jobs():
         jobs[f"layout_audit-{n}"] = python("ui/layout_audit", *GAMES[n::5])
     for n in range(10):
         jobs[f"midgame-{n}"] = ["env", "SITUATIONS=6", "SECONDS=60", *python("ui/midgame", *GAMES[n::10])]
-    jobs["layout_kulfi"] = audit_in("kulfi", "round", "ludo", "business", "poker", "npat", "sudoku", "solitaire")
+    jobs["layout_kulfi"] = audit_in("kulfi", "round", "ludo", "business", "poker", "npat", "sudoku", "solitaire", "connect4", "bluff")
     jobs["layout_easy"] = audit_in("matchbox", "easy", "ludo", "business", "bluff", "npat", "tippy", "crossword", "hangman", "zindagi")
-    jobs["layout_slate"] = audit_in("slate", "clean", "snakes", "chess", "teenpatti", "wordtiles", "mahjong", "queens", "crossword", "tippy", "zindagi")
+    jobs["layout_slate"] = audit_in("slate", "clean", "snakes", "chess", "teenpatti", "wordtiles", "mahjong", "queens", "crossword", "tippy", "zindagi", "tambola")
     for n in range(10):
         jobs[f"lessons-{n}"] = python("ui/lessons", *GAMES[n::10])
     for part in ("lobby", "remote"):

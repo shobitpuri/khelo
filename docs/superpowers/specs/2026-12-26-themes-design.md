@@ -4,6 +4,14 @@
 
 Why: some players find the matchbox colours too bold, and don't like the lettering. The owner likes the colours, so every player chooses. Three themes in total, done as carefully as the redesign.
 
+## A material for each theme (4.12.0)
+
+On 30 December 2026 the owner said Slate and Kulfi lacked the polish and wow of the default. They were right: both were Matchbox with other colours. A theme is now a material, with its own corners, edges, light, page and ornament. The colours below are the old ones; `web/app/themes.css` has today's.
+
+- **Matchbox:** printed card. Ink outlines, a double line, flat colour. Unchanged, to the pixel.
+- **Kulfi:** ice cream. Rose, mango, pista, mint, blueberry and jamun, a glossy light from the top left, cream dripping over the label, sprinkles on the page, white edges with a soft shadow in place of outlines, plump raspberry buttons.
+- **Slate:** Bidri, the metalwork of Bidar: brass laid into black. Jewel enamel labels lit from the middle, brass frames with leaves in the corners, a faint inlay pattern on the page, a glow around whoever's turn it is.
+
 ## Themes
 
 - **Matchbox:** today's colours, unchanged.

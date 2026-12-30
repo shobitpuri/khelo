@@ -19,7 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-4.11.0 is on `main` (30 December), with 30 games, a playable lesson behind every ?, themes, fonts, Settings and the back room, the owner's private page. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
+4.12.0 is on `main` (30 December), with 30 games, a playable lesson behind every ?, themes, fonts, Settings and the back room, the owner's private page. Every game runs on the online engine, on one screen, in rooms and on the big screen, plus Chess 960 and Crazyhouse from a friend's pull request. A push to `main` goes live by itself within minutes: test first.
 
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
@@ -30,7 +30,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - **A new name for Khelo: parked** (29 December). None of the ideas felt right, and Tapri, Nukkad, Addebaazi and Fursat are crass. They judge a name by three things: a free domain, a cheap one, and creative. Don't bring it up; wait for them.
 - **Look at the back room** (4.8.0, open since 29 December): which numbers are missing, which are noise? Comparisons need a week of play, "came back" two.
 - **Tippy Tippy Top** (4.4.0): is it the one they remember, and are the fortunes and dares funny? Easy to change.
-- **Try the themes and fonts** (4.1.0) on a phone, a laptop and the TV, and say what looks off.
+- **Look at Kulfi and Slate again** (4.12.0, each with a material of its own now): is this the wow they missed? Also on the TV.
 - **Ideas from friends, not decided, don't build yet:** Pinball; and whether the default names (Chachu and the others) should stay.
 - **Try a few lessons** (4.11.0, the ? in the setup or a game): is the pace right, and is anything explained badly?
 - **Play Zindagi** (4.9.0) with friends: is it the right length (about 13 minutes with 3 CPU players), and which jokes fall flat? All texts are in `zindagi/texts.js`.
@@ -68,6 +68,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | With a game in progress, Home shows Continue, New game and Play together. The old game is only lost when the new one starts | Nobody should have to continue first (26 December) |
 | In the list, a tap on a game opens it. A game in progress asks on the spot: Continue or New game. A tap on the big label opens it too | A tap that only marks a game looks broken (27 December) |
 | Three themes: Matchbox (today's), Kulfi (soft and light), Slate (dark). Each has its own font: Painted, Round, Clean. Players can also pick Arial, Segoe or Easy to read | Some players find the colours too bold and the lettering hard to like; the owner likes them (27 December) |
+| Kulfi is an ice cream parlour and Slate is Bidri, brass laid into black metal. A theme is a material with its own corners, edges, light and ornament, not Matchbox in other colours | They said both lacked the polish and wow of the default (30 December) |
 | Games to play alone have no CPU players. Together: the same challenge at once on own devices, in turns with a fresh one on one screen, most points win | Their idea was turns and points; the rest was left to us (27 December) |
 | Home on a phone is a box or a list, and the button for it stays on Home, not in Settings | Nobody would look for it in Settings (27 December) |
 | Real assets, never stand-ins: Mahjong uses the full 42 tiles drawn by Cangjie6 (CC BY-SA 4.0, credited in the rules) | They saw made-up tiles and borrowed pictures and called it a shortcut (27 December) |
@@ -120,7 +121,6 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | What | Where |
 | --- | --- |
 | Design, approved | `docs/superpowers/specs/2026-12-24-khelo-redesign-design.md` |
-| Step 1 plan and its decisions | `docs/superpowers/plans/2026-12-24-design-system.md` |
 | Mockups of A, B and C | `docs/superpowers/mockups/2026-12-24-home-and-notebook.html` |
 | Home | `web/app/{home,progress}.js`, `web/app/home.css` |
 | Setup, rules, results | `web/app/sheets.js` wraps every game's own fields, `web/games/shared/{sheets.css,seats.js,results.js}` |
