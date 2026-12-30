@@ -209,7 +209,7 @@ export function createStage(box, caption, sounds, clock) {
   }
 
   return {
-    add, remove, el, move, hop, card, flip, die, face, roll, write, say, note, stamp, mark, dim, tap, wait, finish, hurry, freeze, pace, stop, box,
+    add, remove, el, move, hop, card, flip, die, face, roll, write, read, say, note, stamp, mark, dim, tap, wait, finish, hurry, freeze, pace, stop, box,
     atEnd: clean => cleanups.push(clean),
     html: (name, html) => { el(name).innerHTML = html; },
     sound: play,

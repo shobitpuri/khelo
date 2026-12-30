@@ -76,3 +76,8 @@ khelo-match.wtimer{height:10px;margin:22px 26px 10px 8px}
 @keyframes wrole{from{transform:scaleY(.1)}}
 @keyframes pencil{from{stroke-dashoffset:1}}
 @keyframes dinit{from{opacity:0}}
+.shape{display:grid;grid-template-columns:repeat(var(--across),var(--dot,5px));justify-content:center;align-content:center;gap:1px;min-height:calc(3*var(--dot,5px) + 2px)}
+.shape i{width:var(--dot,5px);height:var(--dot,5px)}
+.shape .other{background:var(--faint)}
+.shape .need{background:var(--ink)}
+.shape .done{background:var(--red)}

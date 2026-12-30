@@ -2,7 +2,7 @@ import { SUIT_NAME, blank, cardName, fullDeck, rankOf, sortBySuit, stdFace, suit
 import { finish, moment, ordinal } from '../shared/ending.js';
 import { colourOf } from '../shared/people.js';
 
-/* Donkey without a screen. */
+/* Bhabhi without a screen. The folder has its first name: saves and rooms know it by that. */
 
 const THINK_MS = 800;
 const TRICK_STAYS_MS = 1600;
@@ -94,14 +94,14 @@ function resolveTrick(G, tools) {
   G.msg = kind === 'cut' ? `${nameOf(G, who)} picked up the cards and leads.` : `${nameOf(G, G.turn)} leads.`;
 }
 
-function endGame(G, donkey, tools) {
-  const { id, name } = G.players[donkey];
-  G.msg = `${name} is the Donkey!`;
-  moment(G, donkey, 'Donkey!');
-  tools.step({ big: 'DONKEY!', text: `${name} is left holding the cards \uD83E\uDECF`, color: BROWN, ids: [id], win: true });
-  const safe = G.out.filter(pi => pi !== donkey);
-  const others = G.players.map((_, pi) => pi).filter(pi => pi !== donkey && !safe.includes(pi));
-  finish(G, [...safe, ...others, donkey], `${name} is the Donkey!`, pi => (pi === donkey ? `${G.hands[pi].length} cards left` : 'Safe'));
+function endGame(G, bhabhi, tools) {
+  const { id, name } = G.players[bhabhi];
+  G.msg = `${name} is the Bhabhi!`;
+  moment(G, bhabhi, 'Bhabhi!');
+  tools.step({ big: 'BHABHI!', text: `${name} is left holding the cards`, color: BROWN, ids: [id], win: true });
+  const safe = G.out.filter(pi => pi !== bhabhi);
+  const others = G.players.map((_, pi) => pi).filter(pi => pi !== bhabhi && !safe.includes(pi));
+  finish(G, [...safe, ...others, bhabhi], `${name} is the Bhabhi!`, pi => (pi === bhabhi ? `${G.hands[pi].length} cards left` : 'Safe'));
 }
 
 /* ---------- CPU players ---------- */

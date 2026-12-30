@@ -20,7 +20,7 @@ for spec in "clash 3" "bluff 2" "donkey 3" "tambola 3" "seep 1" "seep 3"; do
   python3 tests/offline/cards.py $spec
 done
 sh tests/online/run_all.sh
-for spec in "clash|Colour Clash|1" "bluff|Bluff|1" "donkey|Donkey|1" "seep|Seep|2"; do
+for spec in "clash|Colour Clash|1" "bluff|Bluff|1" "donkey|Bhabhi|1" "seep|Seep|2"; do
   game=${spec%%|*}; rest=${spec#*|}; title=${rest%%|*}; cpus=${rest##*|}
   echo "== online $game"
   python3 tests/online/cards_online.py "$game" "$title" "$cpus"

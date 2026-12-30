@@ -90,7 +90,7 @@ const GAMES = {
   atlas: { players: [2, 3, 8], actions: G => [...placesStartingWith(G.letter).map(text => ({ a: 'say', text })), { a: 'pass' }, { a: 'pass' }] },
   rmcs: { players: [4], wrong: G => G.round !== 8 },
   npat: { players: [2, 3, 8], actions: G => G.players.flatMap((_, as) => [...['name', 'place', 'animal', 'thing'].flatMap(cat => ['ab', '', G.letter + 'xy', G.letter + 'ab'].map(value => ({ a: 'answer', cat, value, as }))), { a: 'stop', as }, { a: 'ready', as }, { a: 'ready', as }, { a: 'challenge', target: 0, cat: 'name', as }]), wrong: G => G.round !== 5 },
-  tambola: { players: [2, 5, 12], actions: G => G.players.flatMap((_, as) => [...G.tickets[as].filter(Boolean).map(n => ({ a: 'mark', n, as })), { a: 'claim', prize: 'full', as }, { a: 'claim', prize: 'top', as }]) }
+  tambola: { players: [2, 5, 12], actions: G => G.players.flatMap((_, as) => [...G.tickets[as].filter(Boolean).map(n => ({ a: 'mark', n, as })), ...['full', 'second', 'top', 'star', 'ladoo', 'dinner'].map(prize => ({ a: 'claim', prize, as }))]) }
 };
 const SECRET_LISTS = ['deck', 'stock', 'fan', 'pile', 'bag', 'hunt', 'cpuStops', 'claims', 'used'];
 const PUBLIC_PILES = ['teenpatti', 'poker'];

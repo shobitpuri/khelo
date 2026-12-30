@@ -150,6 +150,8 @@ const kit = createKit(root, ctx, { GAME, STORE_KEY, engine, renderCenter, seatIn
 - `renderCenter(G)` draws the table, `seatInfo(G, pi)` the line under a name. Everything a player can do comes from `engine.remote(G, seat, busy)`: it drives the panel on one screen and the phone, so each decision is written once.
 - `renderCenter` may include `data-act='{"a":…}'` elements: tapping them sends that action. The kit fixes "You starts" into "You start".
 - CPU speed is Normal (the default), Quick or Turbo (`engine/speeds.js`): `pace` multiplies every CPU wait, `hurry` shows the moves of CPU players faster. The loader adds the choice to every setup and the arrows to every header; in a room only the host has them. All of it is hidden while no CPU plays.
+- A button may have a `shape`: squares that show what it needs (`shapeHtml` in `shared/widgets.js`, Tambola's small tickets), with a `short` name.
+- The game with the id `donkey` is called Bhabhi.
 - `finish`, `moment` and `winsText` live in `shared/ending.js`. `moment(G, seat, text)` stamps the best moments.
 
 ### Games to play alone, or together
@@ -180,7 +182,7 @@ The look is Indian matchbox labels; the design is `docs/superpowers/specs/2026-1
 The ? shows a game as a short film that plays by itself, with nothing to tap: `docs/superpowers/specs/2026-12-30-lessons-design.md`. `games/<id>/lesson.js` exports `scenes`, 3 to 6 async functions that get a stage `s`, 100 wide and 62 high on every screen (`shared/lessonstage.js`). `shared/lesson.js` is the player around it: a bar with a part for every scene, 5 seconds back and on, speed.
 
 - **A film has its own time** (`shared/film.js`), so it can be paused, hurried and searched. In a scene only wait with `s.wait`: never `setTimeout`, a promise of your own, or anything by chance.
-- `await s.say(text)`, then show it (`s.add`, `s.card`, `s.move`, `s.hop`, `s.roll`), then `await s.tap(text, name)`: a finger taps that piece while the words say why. End with `s.write(text)`. Never make the viewer answer or tap. Pieces that several games use are in `shared/lessonparts.js`.
+- `await s.say(text)`, then show it (`s.add`, `s.card`, `s.move`, `s.hop`, `s.roll`), then `await s.tap(text, name)`. The next words wait until the last ones are read, a picture doesn't: `await s.read()` before changing what they are about. `tap`: a finger taps that piece while the words say why. End with `s.write(text)`. Never make the viewer answer or tap. Pieces that several games use are in `shared/lessonparts.js`.
 - Draw with the game's own art: put drawings in a file of their own (`ludo/art.js`), so the game and the lesson share them.
 - When a rule changes, change the lesson too, and `tests/rules/lessons.mjs`. `python3 tests/ui/lessons.py [game]` goes through a lesson moment by moment and measures it at 8 sizes. Keep it under 75 seconds, most take 40.
 

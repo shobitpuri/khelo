@@ -35,7 +35,7 @@ def all_jobs():
     jobs = {script.split("/")[1]: python(script) for script in SCRIPTS}
     jobs["cardsonline-bluff"] = python("online/cards_online", "bluff", "Bluff", "1")
     jobs["cardsonline-clash"] = python("online/cards_online", "clash", "Colour Clash", "1")
-    jobs["cardsonline-donkey"] = python("online/cards_online", "donkey", "Donkey", "1")
+    jobs["cardsonline-donkey"] = python("online/cards_online", "donkey", "Bhabhi", "1")
     jobs["cardsonline-seep"] = python("online/cards_online", "seep", "Seep", "2")
     jobs["business_trade"] = python("online/business_trade")
     for n in range(4):
@@ -49,7 +49,7 @@ def all_jobs():
     jobs["layout_slate"] = audit_in("slate", "clean", "snakes", "chess", "teenpatti", "wordtiles", "mahjong", "queens", "crossword", "tippy", "zindagi", "tambola")
     for n in range(10):
         jobs[f"lessons-{n}"] = python("ui/lessons", *GAMES[n::10])
-    for part in ("lobby", "remote"):
+    for part in ("lobby", "remote", "air"):
         jobs[f"lessons_rooms-{part}"] = python("online/lesson_rooms", part)
     for n in range(3):
         jobs[f"new_games_online-{n}"] = python("online/new_games_online", *PARTY[n::3])

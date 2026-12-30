@@ -15,10 +15,10 @@ import { inNumbers } from './old_colours.mjs';
 const OLD = '84e4512';
 const ROUNDS = Number(process.env.ROUNDS) || 40;
 const MOST_STEPS = 1500;
-const PLAYERS = { bluff: [2, 4, 6], donkey: [3, 4, 6], teendopaanch: [3], seep: [2, 4], teenpatti: [2, 4, 6], poker: [2, 4, 6], tictactoe: [2], dots: [2, 3, 4], hangman: [2, 3, 8], atlas: [2, 3, 8], rmcs: [4], npat: [2, 3, 8], tambola: [2, 5, 12] };
+const PLAYERS = { bluff: [2, 4, 6], donkey: [3, 4, 6], teendopaanch: [3], seep: [2, 4], teenpatti: [2, 4, 6], poker: [2, 4, 6], tictactoe: [2], dots: [2, 3, 4], hangman: [2, 3, 8], atlas: [2, 3, 8], rmcs: [4], npat: [2, 3, 8] };
+/* Tambola is not here: it has more prizes since 5.5.0. Donkey is called Bhabhi. */
 /* What changed its shape on purpose. */
 const RENAMED = ['timer', 'window', 'deadline', 'nextCall', 'cpuStops', 'moment', 'note', 'started', 'lastBet', 'suspects'];
-const NO_CPU = ['tambola'];
 const SLOW = ['tictactoe', 'dots'];
 const JUNK = [{ a: 'nonsense' }, { a: 'play' }, { a: 'play', i: 99 }, { a: 'play', id: 'S1' }, { a: 'play', cards: 'x', rank: 3 }, { a: 'play', cards: ['S1'], rank: 'x' }, { a: 'raise', total: 1e9 }, { a: 'raise', total: '5' }, { a: 'move', card: 'S1', index: 99 }, { a: 'claim', prize: 'full' }, { a: 'mark', n: 5 }, { a: 'line', d: '__proto__', i: 0 }, { a: 'accuse', target: 0 }, { a: 'solve', text: 'wrong' }, { a: 'say', text: 'nowhere' }, { a: 'trump', suit: 'X' }, { a: 'take', k: -1 }, { a: 'challenge', target: 0, cat: 'name' }];
 const TYPED = { hangman: () => ({ a: 'guess', letter: 'abcdefghijklmnopqrstuvwxyz'[dice(26)] }), npat: G => ({ a: 'answer', cat: ['name', 'place', 'animal', 'thing', 'food'][dice(5)], value: G.letter + ['pple', 'nt', '', 'ba'][dice(4)] }) };
@@ -39,7 +39,10 @@ for (const [id, sort] of Object.entries(SORTED)) {
     .replace(/(function sortHand\(hand\) \{\n).*\n/, `$1    ${sort};\n`)
     .replace(/G\.hands\[pi\] = G\.hands\[pi\]\.filter\(card => card !== id\);/g, '$& sortHand(G.hands[pi]);')
     .replace('shuffle(G.hands[debt.from])', 'shuffle([...G.hands[debt.from]])')
-    .replace('G.hands[from] = G.hands[from].filter(id => id !== G.taken);', '$& sortHand(G.hands[from]);');
+    .replace('G.hands[from] = G.hands[from].filter(id => id !== G.taken);', '$& sortHand(G.hands[from]);')
+    .replace(/ (\\uD83E\\uDECF|\u{1FACF})/gu, '')
+    .replaceAll('Donkey', 'Bhabhi')
+    .replaceAll('DONKEY', 'BHABHI');
   writeFileSync(file, `import { sortByRank, sortBySuit } from '${DECK}';\n${source}`);
 }
 
@@ -144,7 +147,7 @@ function playBoth(id, engine, seed) {
   const count = counts[seed % counts.length];
   const level = 1 + seed % 3;
   const rules = Object.fromEntries((engine.options || []).map(({ key, choices }) => [key, choices[dice(choices.length)][1]]));
-  const cpus = NO_CPU.includes(id) ? 0 : dice(count + 1);
+  const cpus = dice(count + 1);
   const players = Array.from({ length: count }, (_, i) => ({ id: 'p' + i, name: 'Player ' + i, cpu: i >= count - cpus, color: undefined }));
   let G = null;
   Object.assign(world, { now: 1e12, waiting: [], events: [] });

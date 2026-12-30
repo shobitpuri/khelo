@@ -8,7 +8,7 @@ import { keepOnScreen } from '../shared/stamps.js';
 import { createToast } from '../shared/toast.js';
 import { createOverlays } from '../shared/overlays.js';
 import { countUp } from '../shared/remote.js';
-import { WIDGET_KINDS, keepFocus, restoreFocus, watchInputs, widgetHtml } from '../shared/widgets.js';
+import { WIDGET_KINDS, keepFocus, restoreFocus, shapeHtml, watchInputs, widgetHtml } from '../shared/widgets.js';
 import { youGrammar } from '../shared/wording.js';
 import { showResults } from '../shared/results.js';
 import { manyButtons, toggled } from '../shared/choices.js';
@@ -345,11 +345,12 @@ export function createKit(root, ctx, { engine, GAME, STORE_KEY, renderCenter, dr
   }
 
   function actButton(b, extraAct) {
-    const classes = ['act', b.alt ? 'alt' : '', b.warn ? 'warn' : '', b.paint ? 'paint' : ''].join(' ');
-    const paint = b.paint ? ` style="--c:${b.paint}" aria-label="${esc(b.label)}"` : '';
+    const classes = ['act', b.alt ? 'alt' : '', b.warn ? 'warn' : '', b.paint ? 'paint' : '', b.shape ? 'shaped' : ''].join(' ');
+    const paint = b.paint ? ` style="--c:${b.paint}"` : '';
+    const name = b.paint || b.shape ? ` aria-label="${esc(b.label)}"` : '';
     const act = () => table.act({ ...b.act, ...(extraAct || {}) });
     const run = b.confirm ? () => ask(b.confirm, '', [{ label: b.label, primary: true, run: act }, { label: 'Keep playing' }]) : act;
-    return `<button type="button" class="${classes}"${paint} ${b.off ? 'disabled' : ''} ${panelHandler(run)}>${esc(b.short || b.label)}</button>`;
+    return `<button type="button" class="${classes}"${paint}${name} ${b.off ? 'disabled' : ''} ${panelHandler(run)}>${b.shape ? shapeHtml(b.shape) : ''}${esc(b.short || b.label)}</button>`;
   }
 
   function handHtml(hand, live) {

@@ -7,7 +7,7 @@ import { engine, highestOfSuit, ledSuit } from './engine.js';
 
 export function mount(root, ctx) {
   const GAME = {
-    title: 'Donkey',
+    title: 'Bhabhi',
     min: 3,
     max: 6,
     defaultCpus: 3,
@@ -17,7 +17,7 @@ export function mount(root, ctx) {
       <li>Everyone must play a card of the suit that was led, if they have one. Aces are high.</li>
       <li>If everyone follows suit, the cards are thrown away and the highest card leads the next round.</li>
       <li>If you can't follow suit, play any card: a <b>cut</b>. The round stops at once, and whoever played the highest card of the led suit <b>picks up every card</b> in the round, then leads next.</li>
-      <li>Get rid of all your cards and you're safe. The last player left holding cards is the <b>Donkey</b>!</li>
+      <li>Get rid of all your cards and you're safe. The last player left holding cards is the <b>Bhabhi</b>!</li>
     </ul>`
   };
   const kit = createKit(root, ctx, { GAME, STORE_KEY: 'donkey-v1', engine, renderCenter, seatInfo });

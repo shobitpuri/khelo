@@ -51,24 +51,40 @@ async function lines(s) {
   s.write('Each prize goes to the first one who <b>claims</b> it. But claim too early, and everyone sees a big BOGEY!');
 }
 
-async function prizes(s) {
-  const names = ['Early Five', 'Top Line', 'Middle Line', 'Bottom Line', 'Full House'];
-  const mark = ticket(s);
-  names.forEach((name, k) => s.note(`p${k}`, name, k < 3 ? 18 + k * 32 : 34 + (k - 3) * 32, k < 3 ? 8 : 20, 'small'));
-  await s.say('Five prizes: the first five numbers anywhere, each of the three lines, and all 15.');
-  for (const n of [4, 23, 41, 65, 88]) {
-    mark(n);
-    await s.wait(170);
-  }
-  s.mark('p1');
-  await s.say('That was the top line. And with every number marked\u2026');
-  for (const n of [11, 36, 48, 72, 90, 7, 29, 52, 60, 77]) {
-    mark(n);
-    await s.wait(110);
-  }
-  s.mark('p4');
-  s.sound('win');
-  s.write('<b>Full House!</b> It is the biggest prize, and it ends the game.');
+const CORNERS = [4, 88, 7, 77];
+const CENTRE = 48;
+const PYRAMID = [41, 36, 72, 7, 52, 77];
+
+/* What the prizes look like on a ticket. */
+async function shapes(s) {
+  ticket(s);
+  const all = TICKET.flat().filter(Boolean);
+  const show = async (name, numbers, text) => {
+    await s.read();
+    s.mark(all.map(n => `n${n}`), false);
+    s.note('shape', name, 50, 14, 'plain big');
+    s.mark(numbers.map(n => `n${n}`));
+    s.sound('tick');
+    await s.say(text);
+  };
+  await s.say('As at every kitty party, there are more prizes to win than lines.');
+  await show('Star', [...CORNERS, CENTRE], 'A <b>Star</b> is the four corners and the number in the middle.');
+  await show('Pyramid', PYRAMID, 'A <b>Pyramid</b> is 1, 2 and 3 numbers, from top to bottom.');
+  await show('Temperature', [4, 90], 'The <b>Temperature</b> is your smallest and your biggest number.');
+  await show('Breakfast', all.filter(n => n < 30), '<b>Breakfast</b> is everything up to 29. Lunch goes to 59, and Dinner to 90.');
+  s.write('The small ticket on every button shows what a prize needs. It turns red as you mark your numbers.');
 }
 
-export const scenes = [marking, lines, prizes];
+async function house(s) {
+  const mark = ticket(s, [4, 23, 41, 65, 88, 11, 36, 48, 7, 29]);
+  await s.say('The biggest prize is the <b>Full House</b>: all 15 numbers.');
+  for (const n of [72, 90, 52, 60, 77]) {
+    mark(n);
+    await s.wait(260);
+  }
+  s.sound('win');
+  await s.stamp('Full House!', 50, 14);
+  s.write('With 3 players or more there is a <b>second</b> Full House, so it isn\u2019t over yet.');
+}
+
+export const scenes = [marking, lines, shapes, house];

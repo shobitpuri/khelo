@@ -9,7 +9,7 @@ export const GAMES = {
   connect4: { title: 'Connect 4', key: 'connect4-v1', kinds: ['board'] },
   clash: { title: 'Colour Clash', key: 'clash-v1', kinds: ['cards'], kit: true, own: true },
   bluff: { title: 'Bluff', key: 'bluff-v1', kinds: ['cards'], kit: true, own: true },
-  donkey: { title: 'Donkey', key: 'donkey-v1', kinds: ['cards'], kit: true, own: true },
+  donkey: { title: 'Bhabhi', key: 'donkey-v1', kinds: ['cards'], kit: true, own: true },
   tambola: { title: 'Tambola', key: 'tambola-v1', kinds: ['paper'], kit: true, own: true },
   seep: { title: 'Seep', key: 'seep-v1', kinds: ['cards'], kit: true, own: true },
   teendopaanch: { title: 'Teen Do Paanch', key: 'teendopaanch-v1', kinds: ['cards'], kit: true, own: true },

@@ -286,7 +286,7 @@ def clash(browser):
     check("Colour Clash: losing the host doesn't stop the game, the next player leads", in_game(guest, hand) != [])
 
 
-TITLES = {"bluff": "Bluff", "donkey": "Donkey", "seep": "Seep", "teendopaanch": "Teen Do Paanch", "teenpatti": "Teen Patti", "poker": "Poker", "tambola": "Tambola", "rmcs": "Raja Mantri Chor Sipahi", "npat": "Name Place Animal Thing", "tictactoe": "Tic Tac Toe", "dots": "Dots and Boxes", "hangman": "Hangman", "atlas": "Atlas"}
+TITLES = {"bluff": "Bluff", "donkey": "Bhabhi", "seep": "Seep", "teendopaanch": "Teen Do Paanch", "teenpatti": "Teen Patti", "poker": "Poker", "tambola": "Tambola", "rmcs": "Raja Mantri Chor Sipahi", "npat": "Name Place Animal Thing", "tictactoe": "Tic Tac Toe", "dots": "Dots and Boxes", "hangman": "Hangman", "atlas": "Atlas"}
 WHOLE = {"tictactoe", "dots"}
 
 

@@ -44,8 +44,8 @@ async function winning(s) {
   await s.move('D2', 50, 14, { sound: 'card' });
   s.sound('win');
   await s.stamp('Safe!', 50, 32);
-  await s.tap('Pinky has no cards left either. So the Donkey is… Chachu!', 'b');
-  s.write('The last one holding cards loses. In Hindi the game is called <b>Gadha</b>: donkey.');
+  await s.tap('Pinky has no cards left either. So the Bhabhi is… Chachu!', 'b');
+  s.write('The last one holding cards loses, and is the <b>Bhabhi</b> until the next game.');
 }
 
 export const scenes = [following, cutting, winning];

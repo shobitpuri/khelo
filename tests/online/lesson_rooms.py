@@ -68,6 +68,35 @@ def lobby(browser):
     check("it closes by itself when the game starts", not is_open(guest))
 
 
+def air(browser):
+    """A room without a big screen, as friends far away see it: nothing sticks to the next thing."""
+    host, guest = [browser.new_page(viewport={"width": 412, "height": 915}) for _ in range(2)]
+    host.goto(BASE + "/#table")
+    host.wait_for_selector("#phName")
+    host.fill("#phName", "Asha")
+    host.click("text=Host >> nth=-1")
+    host.wait_for_selector(".phgames")
+    guest.goto(f"{BASE}/?room={host.locator('.phinvite > b').inner_text()}")
+    guest.wait_for_selector("#phName")
+    guest.fill("#phName", "Ravi")
+    guest.click("text=Join and play")
+    guest.wait_for_selector(".phwho li >> nth=1")
+    host.click(".phgame:has-text('Ludo')")
+    guest.wait_for_selector(".phcard > h2")
+    for look in ("matchbox", "kulfi", "slate"):
+        guest.evaluate("theme => { document.documentElement.dataset.theme = theme; }", look)
+        gaps = guest.evaluate("""() => {
+          const box = selector => document.querySelector(selector).getBoundingClientRect();
+          const [title, button, names] = ['.phcard > h2', '.phcard .phbtns', '.phwho'].map(box);
+          const [code, share] = ['.phinvite > b', '.phinvite .phbtn'].map(box);
+          const word = document.createRange();
+          word.selectNodeContents(document.querySelector('.phwho li'));
+          const chip = box('.phwho li');
+          return { title: button.top - title.bottom, names: names.top - button.bottom, code: share.top - code.bottom, chip: chip.right - word.getBoundingClientRect().right };
+        }""")
+        check(f"the lobby has air between its parts ({look})", gaps["title"] >= 8 and gaps["names"] >= 14 and gaps["code"] >= 8 and gaps["chip"] >= 15, gaps)
+
+
 def remote(browser):
     _, host, guest = a_room(browser)
     tap(host, "Start Colour Clash")
@@ -85,8 +114,8 @@ def remote(browser):
 if __name__ == "__main__":
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.environ.get("CHROME"))
-        for part in sys.argv[1:] or ["lobby", "remote"]:
-            {"lobby": lobby, "remote": remote}[part](browser)
+        for part in sys.argv[1:] or ["lobby", "remote", "air"]:
+            {"lobby": lobby, "remote": remote, "air": air}[part](browser)
         browser.close()
     print(f"{problems} problems")
     sys.exit(1 if problems else 0)

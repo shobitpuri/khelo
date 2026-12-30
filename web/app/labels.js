@@ -139,11 +139,15 @@ export const LABELS = {
   },
   donkey: {
     colour: 'teal',
-    art: `<path d="M40 46C22 38 18 18 24 6c14 4 24 18 26 34ZM80 46c18-8 22-28 16-40-14 4-24 18-26 34Z" fill="${PAPER}" ${LINE}/>
-      <path d="M36 48c4-16 44-16 48 0 2 16-4 30-6 42-2 16-34 16-36 0-2-12-8-26-6-42Z" fill="${PAPER}" ${LINE}/>
-      <path d="M42 84c4-8 32-8 36 0 2 26-38 26-36 0Z" fill="${ACCENT}" ${LINE}/>
-      <path d="M52 24c4 8 12 8 16 0l-2 22H54Z" fill="${INK}"/>
-      <g fill="${INK}"><circle cx="48" cy="60" r="4.5"/><circle cx="72" cy="60" r="4.5"/><circle cx="53" cy="88" r="3"/><circle cx="67" cy="88" r="3"/></g>`
+    art: `<path d="M60 6C28 6 17 32 17 58c0 22-5 38-11 54h108c-6-16-11-32-11-54C103 32 92 6 60 6Z" fill="var(--art-rani)" ${LINE}/>
+      <path d="M20 112c6-16 11-32 11-52 0-26 10-41 29-41s29 15 29 41c0 20 5 36 11 52" fill="none" stroke="${ACCENT}" stroke-width="5"/>
+      <path d="M50 80h20v14c0 8-20 8-20 0Z" fill="var(--art-skin-2)" ${LINE}/>
+      <path d="M60 28c-17 0-22 14-22 29 0 18 11 31 22 31s22-13 22-31c0-15-5-29-22-29Z" fill="var(--art-skin-2)" ${LINE}/>
+      <path d="M60 24c-20 0-26 15-25 38 8-6 14-14 17-24 4 3 12 3 16 0 3 10 9 18 17 24 1-23-5-38-25-38Z" fill="${INK}"/>
+      <circle cx="60" cy="48" r="3.8" fill="var(--art-red)"/>
+      <path d="M45 59c3-4 8-4 11 0M64 59c3-4 8-4 11 0M52 72c4 5 12 5 16 0" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/>
+      <g fill="${ACCENT}" ${LINE}><circle cx="36" cy="75" r="4.6"/><circle cx="84" cy="75" r="4.6"/></g>
+      <path d="M43 98c8 10 26 10 34 0" fill="none" stroke="${ACCENT}" stroke-width="5" stroke-linecap="round"/>`
   },
   tambola: {
     colour: 'gold',

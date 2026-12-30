@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 BASE = os.environ.get("KHELO_URL", "http://127.0.0.1:8080")
 TITLES = {
     "ludo": "Ludo", "snakes": "Snakes & Ladders", "business": "Business", "chess": "Chess", "partychess": "Party Chess", "wordtiles": "Word Tiles",
-    "checkers": "Chinese Checkers", "connect4": "Connect 4", "clash": "Colour Clash", "bluff": "Bluff", "donkey": "Donkey", "teendopaanch": "Teen Do Paanch", "teenpatti": "Teen Patti", "poker": "Poker", "tambola": "Tambola",
+    "checkers": "Chinese Checkers", "connect4": "Connect 4", "clash": "Colour Clash", "bluff": "Bluff", "donkey": "Bhabhi", "teendopaanch": "Teen Do Paanch", "teenpatti": "Teen Patti", "poker": "Poker", "tambola": "Tambola",
     "seep": "Seep", "npat": "Name Place Animal Thing", "tictactoe": "Tic Tac Toe", "rmcs": "Raja Mantri Chor Sipahi", "dots": "Dots and Boxes",
     "hangman": "Hangman", "atlas": "Atlas", "mahjong": "Mahjong Tiles", "solitaire": "Solitaire", "marbles": "Marble Solitaire", "sudoku": "Sudoku", "queens": "Queens", "crossword": "Crossword", "tippy": "Tippy Tippy Top", "zindagi": "Zindagi", "imposter": "Imposter"}
 SIZES = [(360, 640), (390, 844), (844, 390), (768, 1024), (1440, 900), (2560, 1440)]

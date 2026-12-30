@@ -16,22 +16,21 @@
 .ticket .tc.blank{background:var(--blank);cursor:default}
 .ticket .tc.cl{box-shadow:inset 0 0 0 3px var(--leaf)}
 .ticket .tc.mk{box-shadow:none;background:var(--red);color:var(--on-red)}
-.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35em}
-.act{min-height:44px;padding:.1em .3em;font-size:max(14px,.9em)}
-@container play (max-aspect-ratio:1/1){.prizes{display:none}}
+.panel .acts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.3em}
+.panel .act{display:grid;align-content:center;justify-items:center;gap:3px;min-height:46px;padding:2px 1px;font-size:max(13px,.82em);line-height:1.05}
+@container play (max-aspect-ratio:1/1){.prizes{display:none}:host(:not(.online)) .nums{width:min(94cqw,215cqh)}:host(:not(.online)) .nums span{aspect-ratio:1.8}}
 @container play (max-aspect-ratio:1/1) and (max-height:800px){.nums{width:94cqw}.nums span{aspect-ratio:1.9}.ball{width:min(18cqw,24cqh)}}
-@container play (min-aspect-ratio:1/1){.acts{grid-template-columns:repeat(6,minmax(0,1fr));max-width:60em;margin:0 auto}.nums{width:min(92cqw,120cqh)}.nums span{aspect-ratio:1.5}}
+@container play (min-aspect-ratio:1/1){.panel .acts{grid-template-columns:repeat(7,minmax(0,1fr));width:min(100%,56em);margin:0 auto}.nums{width:min(92cqw,120cqh)}.nums span{aspect-ratio:1.5}}
 /* On a laptop the numbers stand beside the ball. */
 @container play (min-aspect-ratio:1/1) and (min-height:460.1px){
-  :host(:not(.online)) .center{grid-template:"call nums" auto "prizes prizes" auto/auto minmax(0,1fr);align-content:center;align-items:center;gap:.7em 1.4em;padding:2.3em 1.2em .6em}
+  :host(:not(.online)) .center{grid-template:"call nums" auto "prizes prizes" auto/auto minmax(0,1fr);align-content:center;align-items:center;gap:.7em 1.4em;padding:2.7em 1.2em .6em}
   :host(:not(.online)) .callrow{grid-area:call}
   :host(:not(.online)) .ball{width:min(9cqw,34cqh);font-size:min(4.4cqw,16cqh)}
   :host(:not(.online)) .phrase{max-width:8em}
   :host(:not(.online)) .nums{grid-area:nums;width:100%}
   :host(:not(.online)) .nums span{aspect-ratio:auto;height:max(18px,11.5cqh);font-size:clamp(12px,7cqh,22px)}
   :host(:not(.online)) .prizes{grid-area:prizes}
-  .acts{display:flex}
-  .act{min-width:9.5em}
+  .panel .act{--dot:6px;min-height:52px;font-size:15px}
 }
 @container play (min-aspect-ratio:1/1) and (max-height:460px){
   .center{padding-top:1.6em}
@@ -39,7 +38,11 @@
   .ball{width:22cqh;font-size:10cqh}
   .nums{width:96cqw}
   .nums span{aspect-ratio:auto;height:9cqh;font-size:12px}
-  .panel{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
-  .acts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .panel{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
+  .panel .acts{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+  .panel .act{--dot:4px;min-height:44px;font-size:12px}
 }
+/* Your own claims are in the panel. A low screen has no room to say it twice. */
+@container play (max-height:600px){.prizes.own{display:none}}
+@container play (max-width:379px){.panel .act{font-size:calc(12.5px*var(--narrow));letter-spacing:-.03em}:host(:not(.online)) .nums span{aspect-ratio:1.9;font-size:11px;letter-spacing:-.04em}}
 @keyframes drop{from{opacity:0;transform:translateY(-60%) rotate(-140deg)}}

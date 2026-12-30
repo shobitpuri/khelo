@@ -1,6 +1,6 @@
 import { hideLoading, showLoading } from '../app/splash.js';
 import { countUp } from '../games/shared/remote.js';
-import { keepFocus, restoreFocus } from '../games/shared/widgets.js';
+import { keepFocus, restoreFocus, shapeHtml } from '../games/shared/widgets.js';
 import { keepInside } from '../games/shared/fit.js';
 import { loadGame } from '../app/loader.js';
 import { GAMES } from '../app/registry.js';
@@ -520,9 +520,10 @@ export function buttonHtml(b, extraClass) {
     if (b.confirm) confirmSheet(b.confirm, b.label, () => act(b.act));
     else act(b.act);
   };
-  const classes = ['phbtn', b.alt ? 'alt' : '', b.warn ? 'warn' : '', extraClass || ''].join(' ');
+  const classes = ['phbtn', b.alt ? 'alt' : '', b.warn ? 'warn' : '', b.shape ? 'shaped' : '', extraClass || ''].join(' ');
   const disc = b.disc ? `<span class="phdisc" style="--d:${b.disc}"></span>` : '';
-  return `<button class="${classes}" type="button" ${b.off ? 'disabled' : ''} ${handler(run)}>${disc}${esc(b.label)}${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</button>`;
+  const text = b.shape ? `${shapeHtml(b.shape)}${esc(b.short)}` : esc(b.label);
+  return `<button class="${classes}" type="button" ${b.shape ? `aria-label="${esc(b.label)}"` : ''} ${b.off ? 'disabled' : ''} ${handler(run)}>${disc}${text}${b.sub ? `<small>${esc(b.sub)}</small>` : ''}</button>`;
 }
 
 function playHtml(v) {

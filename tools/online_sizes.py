@@ -32,7 +32,7 @@ def host(b,title,slug):
     p.context.close(); return out,errs
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.environ["CHROME"])
-    for a in sys.argv[1:] or ["Ludo","Snakes & Ladders","Business","Chess","Party Chess","Word Tiles","Chinese Checkers","Connect 4","Colour Clash","Bluff","Donkey","Tambola","Seep", "Teen Do Paanch", "Teen Patti", "Poker","Name Place Animal Thing","Tic Tac Toe","Raja Mantri Chor Sipahi","Dots and Boxes","Hangman","Atlas"]:
+    for a in sys.argv[1:] or ["Ludo","Snakes & Ladders","Business","Chess","Party Chess","Word Tiles","Chinese Checkers","Connect 4","Colour Clash","Bluff","Bhabhi","Tambola","Seep", "Teen Do Paanch", "Teen Patti", "Poker","Name Place Animal Thing","Tic Tac Toe","Raja Mantri Chor Sipahi","Dots and Boxes","Hangman","Atlas"]:
         slug=a.split()[0].lower()+("-t" if a=="Tic Tac Toe" else "")
         try:
             o,e=host(b,a,slug); print(json.dumps({"game":a,"r":o,"errs":e}),flush=True)

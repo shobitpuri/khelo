@@ -10,6 +10,15 @@ let autofocused = '';
 
 export const WIDGET_KINDS = ['grid', 'dots', 'keys', 'form', 'text', 'role', 'secret', 'picks', ...REMOTE_KINDS];
 
+/* A button's picture made of squares: x is done, o is still needed, a dot is there but not needed. */
+const SQUARE = { x: 'done', o: 'need', '.': 'other', ' ': '' };
+const SHAPE_WIDE = 9;
+
+export function shapeHtml(shape) {
+  const squares = [...shape].map(sign => `<i class="${SQUARE[sign]}"></i>`).join('');
+  return `<span class="shape" style="--across:${Math.min(SHAPE_WIDE, shape.length)}" aria-hidden="true">${squares}</span>`;
+}
+
 export function widgetHtml(board, bind, send) {
   return timerHtml(board.timer) + bodyHtml(board, bind, send);
 }

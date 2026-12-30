@@ -1,19 +1,37 @@
 import { finish, moment, winsText } from '../shared/ending.js';
 import { colourOf } from '../shared/people.js';
-import { hasPrize, makeTicket } from './ticket.js';
+import { hasPrize, makeTicket, shapeOf } from './ticket.js';
 
 /* Tambola without a screen. */
 
 const FIRST_CALL_S = 2.5;
 const RED = 'var(--p-red)';
 
+/* As at a kitty party. `text` tells the rules page what it takes. */
 export const PRIZES = [
-  { key: 'early', label: 'Early Five', worth: 1 },
-  { key: 'top', label: 'Top Line', worth: 1 },
-  { key: 'middle', label: 'Middle Line', worth: 1 },
-  { key: 'bottom', label: 'Bottom Line', worth: 1 },
-  { key: 'full', label: 'Full House', worth: 2 }
+  { key: 'early', label: 'Early Five', short: 'Early 5', worth: 1, text: 'any 5 numbers' },
+  { key: 'top', label: 'Top Line', short: 'Top', worth: 1, text: 'the first row' },
+  { key: 'middle', label: 'Middle Line', short: 'Middle', worth: 1, text: 'the second row' },
+  { key: 'bottom', label: 'Bottom Line', short: 'Bottom', worth: 1, text: 'the third row' },
+  { key: 'corners', label: 'Four Corners', short: 'Corners', worth: 1, text: 'the first and last numbers of the top and bottom rows' },
+  { key: 'star', label: 'Star', worth: 1, text: 'the four corners and the number in the very middle' },
+  { key: 'ladoo', label: 'Ladoo', worth: 1, text: 'only the number in the very middle' },
+  { key: 'pyramid', label: 'Pyramid', worth: 1, text: '1, 2 and 3 numbers from top to bottom, like a pyramid' },
+  { key: 'temperature', label: 'Temperature', short: 'Temp.', worth: 1, text: 'your smallest and your biggest number' },
+  { key: 'breakfast', label: 'Breakfast', worth: 1, text: 'all your numbers from 1 to 29' },
+  { key: 'lunch', label: 'Lunch', worth: 1, text: 'all your numbers from 30 to 59' },
+  { key: 'dinner', label: 'Dinner', worth: 1, text: 'all your numbers from 60 to 90' },
+  { key: 'full', label: 'Full House', short: 'House', worth: 2, text: 'all 15 numbers' },
+  { key: 'second', label: 'Second Full House', short: '2nd house', worth: 1, text: 'the next player with all 15, when 3 or more play' }
 ];
+/* What people can switch on and off, in the order of its bits. Full House is always there. */
+const CHOICES = [
+  ['Early Five', ['early']], ['Top Line', ['top']], ['Middle Line', ['middle']], ['Bottom Line', ['bottom']], ['Four Corners', ['corners']], ['Star', ['star']],
+  ['Ladoo', ['ladoo']], ['Pyramid', ['pyramid']], ['Temperature', ['temperature']], ['Breakfast, Lunch, Dinner', ['breakfast', 'lunch', 'dinner']], ['Second Full House', ['second']]
+];
+const EVERY_PRIZE = 2 ** CHOICES.length - 1;
+/* Games from before there were more. */
+const FIRST_FIVE = ['early', 'top', 'middle', 'bottom', 'full'];
 export const CALLS = {
   1: 'Kelly\u2019s eye', 2: 'One little duck', 3: 'Cup of tea', 4: 'Knock at the door', 5: 'Man alive', 6: 'Half a dozen', 7: 'Lucky seven', 8: 'One fat lady',
   9: 'Doctor\u2019s orders', 10: 'Cock and hen', 11: 'Legs eleven', 12: 'One dozen', 13: 'Unlucky for some', 16: 'Sweet sixteen', 18: 'Coming of age', 20: 'One score',
@@ -25,6 +43,17 @@ export const CALLS = {
 
 const nameOf = (G, pi) => G.players[pi].name;
 const lastCall = G => G.called[G.called.length - 1];
+
+function chosenPrizes(bits = EVERY_PRIZE, people) {
+  const on = CHOICES.flatMap(([, keys], k) => (bits & 2 ** k ? keys : []));
+  return PRIZES.map(({ key }) => key).filter(key => key === 'full' || (on.includes(key) && (key !== 'second' || people > 2)));
+}
+
+export const prizesIn = G => PRIZES.filter(({ key }) => (G.prizes || FIRST_FIVE).includes(key));
+
+/* The second house is for somebody else, once there was a first. */
+const isOpen = (G, pi, key) => G.won[key] === undefined && (key !== 'second' || (G.won.full !== undefined && G.won.full !== pi));
+const earned = (G, pi, key) => isOpen(G, pi, key) && hasPrize(G.tickets[pi], G.marked[pi], key);
 
 /* ---------- rules ---------- */
 
@@ -59,12 +88,13 @@ function mark(G, pi, n, tools) {
 }
 
 function claim(G, pi, key, tools) {
-  const prize = PRIZES.find(({ key: other }) => other === key);
+  const prize = prizesIn(G).find(({ key: other }) => other === key);
   if (!prize) return false;
   const { id, name } = G.players[pi];
   if (G.won[key] !== undefined) return `${prize.label} has already gone to ${nameOf(G, G.won[key])}`;
+  if (!isOpen(G, pi, key)) return false;
   tools.race();
-  if (!hasPrize(G.tickets[pi], G.marked[pi], key)) {
+  if (!earned(G, pi, key)) {
     tools.step({ big: 'BOGEY!', mood: 'bad', text: `${name}'s ${prize.label} claim doesn't add up`, color: RED, ids: [id] });
     G.msg = `Bogey! ${name} claimed ${prize.label} too early.`;
     moment(G, pi, 'Bogey!');
@@ -72,17 +102,17 @@ function claim(G, pi, key, tools) {
   }
   G.won[key] = pi;
   G.points[pi] += prize.worth;
-  tools.step({ big: prize.label.toUpperCase() + '!', mood: 'good', text: `${name} wins ${prize.label}`, color: colourOf(G, pi), ids: [id], win: key === 'full' });
+  tools.step({ big: prize.label.toUpperCase() + '!', mood: 'good', text: `${name} wins ${prize.label}`, color: colourOf(G, pi), ids: [id], win: key === 'full' || key === 'second' });
   G.msg = `${name} wins ${prize.label}!`;
   moment(G, pi, `${prize.label}!`);
-  if (key === 'full') endGame(G, `${name} got Full House.`);
+  if (key === 'second' || (key === 'full' && !prizesIn(G).some(other => other.key === 'second'))) endGame(G, `${name} got ${prize.label}.`);
   return true;
 }
 
 function endGame(G, text) {
   const order = G.players.map((_, pi) => pi).sort((a, b) => G.points[b] - G.points[a] || G.marked[b].length - G.marked[a].length);
   const [leader] = order;
-  const prizesOf = pi => PRIZES.filter(({ key }) => G.won[key] === pi).map(({ label }) => label).join(', ');
+  const prizesOf = pi => prizesIn(G).filter(({ key }) => G.won[key] === pi).map(({ label }) => label).join(', ');
   G.msg = text;
   G.claims = [];
   finish(G, order, G.points[leader] ? winsText(nameOf(G, leader)) : 'Game over', pi => prizesOf(pi) || 'No prizes');
@@ -95,8 +125,8 @@ const waitingFor = (G, seat, key) => G.claims.some(planned => planned.seat === s
 function planClaims(G, tools) {
   G.players.forEach((player, seat) => {
     if (!player.cpu) return;
-    for (const { key } of PRIZES) {
-      if (G.won[key] !== undefined || waitingFor(G, seat, key) || !hasPrize(G.tickets[seat], G.marked[seat], key)) continue;
+    for (const { key } of prizesIn(G)) {
+      if (waitingFor(G, seat, key) || !earned(G, seat, key)) continue;
       G.claims.push({ seat, key, at: tools.later((1200 + tools.below(2500)) * tools.pace) });
     }
   });
@@ -105,22 +135,24 @@ function planClaims(G, tools) {
 
 function cpuClaim(G, tools) {
   const { seat, key } = G.claims.shift();
-  if (G.players[seat].cpu && G.won[key] === undefined) claim(G, seat, key, tools);
+  if (G.players[seat].cpu && isOpen(G, seat, key)) claim(G, seat, key, tools);
 }
 
 /* ---------- what a player sees ---------- */
 
 function claimButtons(G, seat) {
   if (G.over) return [];
-  return PRIZES.filter(({ key }) => G.won[key] === undefined).map(({ key, label }) => ({
+  return prizesIn(G).filter(({ key }) => isOpen(G, seat, key)).map(({ key, label, short }) => ({
     label: `Claim ${label}`,
-    alt: !hasPrize(G.tickets[seat], G.marked[seat], key),
+    short: short || label,
+    shape: shapeOf(G.tickets[seat], G.marked[seat], key),
+    alt: !earned(G, seat, key),
     act: { a: 'claim', prize: key }
   }));
 }
 
 function prizesWon(G) {
-  return PRIZES.filter(({ key }) => G.won[key] !== undefined).map(({ key, label }) => {
+  return prizesIn(G).filter(({ key }) => G.won[key] !== undefined).map(({ key, label }) => {
     const winner = G.won[key];
     return { key, label, sub: nameOf(G, winner), color: colourOf(G, winner), buttons: [] };
   });
@@ -135,7 +167,10 @@ function promptFor(G) {
 /* ---------- the engine ---------- */
 
 export const engine = {
-  options: [{ key: 'pace', label: 'Calling speed', sub: 'Seconds between numbers', choices: [['9 seconds', 9], ['6 seconds', 6], ['4 seconds', 4]], value: 6 }],
+  options: [
+    { key: 'pace', label: 'Calling speed', sub: 'Seconds between numbers', choices: [['9 seconds', 9], ['6 seconds', 6], ['4 seconds', 4]], value: 6 },
+    { key: 'prizes', label: 'Prizes', sub: 'Full House is always one of them', many: true, choices: CHOICES.map(([label], k) => [label, 2 ** k]), value: EVERY_PRIZE }
+  ],
   turnOf: G => (G.over ? -1 : 0),
   anytime: () => true,
 
@@ -144,7 +179,7 @@ export const engine = {
     const tickets = players.map(() => makeTicket(tools));
     const bag = tools.shuffle(Array.from({ length: 90 }, (_, k) => k + 1));
     tools.step({ sound: 'card' });
-    return { players, level, rules, turn: 0, over: false, tickets, marked: players.map(() => []), bag, called: [], won: {}, points: none(0), claims: [], timer: tools.timer(FIRST_CALL_S), msg: 'Tickets are out. The first number is coming up!' };
+    return { players, level, rules, prizes: chosenPrizes(rules.prizes, players.length), turn: 0, over: false, tickets, marked: players.map(() => []), bag, called: [], won: {}, points: none(0), claims: [], timer: tools.timer(FIRST_CALL_S), msg: 'Tickets are out. The first number is coming up!' };
   },
 
   act(G, seat, { a, n, prize }, tools) {
@@ -173,7 +208,7 @@ export const engine = {
       me: { name: nameOf(G, seat), color: colourOf(G, seat), sub: `${G.points[seat]} prize points` },
       turn: false,
       status: '',
-      columns: 2,
+      columns: 5,
       prompt: promptFor(G),
       board: { kind: 'ticket', cells: G.tickets[seat], marked: G.marked[seat], called: G.called, last: lastCall(G) || 0 },
       buttons: claimButtons(G, seat),

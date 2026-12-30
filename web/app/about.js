@@ -9,7 +9,7 @@ export const ABOUT = {
   connect4: 'Drop red and yellow discs and be first to line up four in a row, across, down or diagonally.',
   clash: 'Match colour or number, slam down Skip, Reverse, +2 and Wild +4, and be first to empty your hand.',
   bluff: 'Play cards face down and say what they are. Lie if you dare, and call out anyone you think is bluffing.',
-  donkey: "The Indian card game Gadha. Follow suit, cut when you can't, and don't be the last one holding cards.",
+  donkey: "The Punjabi card game, also called Gadha or Get Away. Follow suit, cut when you can't, and don't be the last one holding cards.",
   tambola: 'Housie! The numbers are called out loud, you mark your ticket and race to claim lines and Full House.',
   seep: 'The Punjabi fishing game. Capture by value, build houses from 9 to 13, and sweep the floor for 50.',
   teendopaanch: 'The 3-2-5 card game. Name trump from five cards, win the tricks you need, and collect cards from anyone who falls short.',
