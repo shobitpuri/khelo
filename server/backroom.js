@@ -30,6 +30,7 @@ const HTML = 'text/html; charset=utf-8';
 const FILES = {
   '/page.js': ['page.js', 'text/javascript; charset=utf-8'],
   '/charts.js': ['charts.js', 'text/javascript; charset=utf-8'],
+  '/people.js': ['people.js', 'text/javascript; charset=utf-8'],
   '/page.css': ['page.css', 'text/css; charset=utf-8']
 };
 

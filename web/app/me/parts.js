@@ -1,0 +1,34 @@
+import { esc } from '../../games/shared/util.js';
+import { pictureHtml } from '../../games/zindagi/pictures.js';
+import { FACES } from '../faces.js';
+
+/* What the account pages are made of. */
+
+export const faceHtml = face => `<span class="meface">${pictureHtml(FACES.includes(face) ? face : FACES[0])}</span>`;
+
+export const panel = (title, inside, extra = '') => `<section class="mepanel ${extra}">${title ? `<h2>${title}</h2>` : ''}${inside}</section>`;
+
+export const folded = (title, inside) => `<details class="mepanel"><summary>${title}</summary>${inside}</details>`;
+
+export const link = (to, text, extra = '') => `<a class="melink ${extra}" href="#me${to ? `/${to}` : ''}">${text}</a>`;
+
+export const form = (name, inside, button, extra = '') => `<form data-form="${name}" novalidate>${inside}<p class="meproblem" role="alert" hidden></p><button class="m-go ${extra}" type="submit">${button}</button></form>`;
+
+export const field = ({ label, name, value = '', note = '', auto = 'off', most = 100 }) => `<label class="mefield"><b>${label}</b><input name="${name}" value="${esc(value)}" maxlength="${most}" autocomplete="${auto}" autocapitalize="off" autocorrect="off" spellcheck="false">${note ? `<small>${note}</small>` : ''}</label>`;
+
+export const passwordField = ({ label, name = 'password', note = '', fresh = false }) => `<div class="mefield"><label for="me-${name}"><b>${label}</b></label><span class="mesecret"><input id="me-${name}" name="${name}" type="password" maxlength="200" autocomplete="${fresh ? 'new-password' : 'current-password'}" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" data-do="peek" aria-pressed="false">Show</button></span>${note ? `<small>${note}</small>` : ''}</div>`;
+
+export const facesHtml = chosen => `<fieldset class="mefield"><legend><b>Picture</b></legend><div class="mefaces">${FACES.map(face => `<label><input type="radio" name="face" value="${face}" aria-label="${face}"${face === chosen ? ' checked' : ''}>${pictureHtml(face)}</label>`).join('')}</div></fieldset>`;
+
+export const segHtml = (what, choices, chosen) => `<div class="meseg" role="group">${choices.map(([value, text]) => `<button type="button" data-do="${what}" data-value="${value}" aria-pressed="${value === chosen}">${text}</button>`).join('')}</div>`;
+
+const DAY = 24 * 60 * 60 * 1000;
+
+export function whenText(at) {
+  const day = value => Math.floor((value - new Date().getTimezoneOffset() * 60000) / DAY);
+  const days = day(Date.now()) - day(new Date(at).getTime());
+  if (days <= 0) return 'today';
+  if (days === 1) return 'yesterday';
+  if (days < 7) return `${days} days ago`;
+  return new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: days > 300 ? 'numeric' : undefined });
+}

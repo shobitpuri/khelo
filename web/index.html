@@ -30,6 +30,7 @@
 <link rel="stylesheet" href="app/splash.css">
 <link rel="stylesheet" href="app/home.css">
 <link rel="stylesheet" href="app/settings.css">
+<link rel="stylesheet" href="app/me/me.css">
 <link rel="stylesheet" href="app/bigscreen.css">
 <link rel="stylesheet" href="online/online.css">
 <link rel="stylesheet" href="games/shared/widgets.css">
@@ -60,6 +61,7 @@
   <header class="home-top">
     <h1 class="m-display">Khelo</h1>
     <button class="soundbtn" id="homeSound" type="button"></button>
+    <a class="soundbtn" id="homeMe" href="#me" hidden></a>
     <a class="soundbtn" href="#settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.7"/><circle cx="8" cy="17" r="2.7"/></svg></a>
     <a class="home-join" href="#join" aria-label="Join a game" data-online hidden>Join</a>
   </header>
@@ -95,6 +97,13 @@
   <div role="group" aria-labelledby="themeTitle"><h2 id="themeTitle">Theme</h2><div class="setthemes"></div></div>
   <div role="group" aria-labelledby="fontTitle"><h2 id="fontTitle">Font</h2><div class="setfonts"></div></div>
   <div role="group" aria-labelledby="countTitle"><div class="infohead"><h2 id="countTitle">Anonymous counts</h2><span class="info" tabindex="0" aria-label="Khelo counts which games are played and for how long, to make them better. Never names or messages.">i<span class="tip">Khelo counts which games are played and for how long, to make them better. Never names or messages.</span></span></div><div class="setfonts setcount"></div></div>
+</section>
+
+<section class="settings me on-red" id="me" aria-labelledby="meTitle" hidden>
+  <header><button id="meBack" type="button" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 class="m-display" id="meTitle"></h1></header>
+  <nav class="metabs" aria-label="Your pages" hidden></nav>
+  <p class="menote" role="alert" hidden></p>
+  <div class="mebody"></div>
 </section>
 
 <section class="askbig on-navy" id="askBig" role="dialog" aria-modal="true" aria-labelledby="askTitle" aria-describedby="askText" hidden>
