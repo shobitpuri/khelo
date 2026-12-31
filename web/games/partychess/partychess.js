@@ -4,7 +4,7 @@ import { badgeFor } from '../shared/players.js';
 import { createSounds } from '../shared/sounds.js';
 import { createOverlays } from '../shared/overlays.js';
 import { turnBoard } from '../shared/turn.js';
-import { pieceArt } from '../shared/chesspieces.js';
+import { PIECE_VIEW, pieceArt } from '../shared/chesspieces.js';
 import { showResults } from '../shared/results.js';
 import { bindSeats, seatRowsHtml, seatedPlayers } from '../shared/seats.js';
 import { ARRIVE_MS, COLOURS, DRAW_REASONS, engine, resultTitle, statusOf, colorOf as colourIn, nameOf as nameIn } from './engine.js';
@@ -98,7 +98,7 @@ export function mount(root, ctx) {
   function pieceSvg(piece) {
     const owner = ownerOf(piece);
     const color = game().pos.alive[owner] ? colorOf(owner) : { c: '#a39a8d', d: '#6f675c' };
-    return `<svg viewBox="0 0 45 45" class="pc" style="--c:${color.c};--d:${color.d}" aria-hidden="true">${pieceArt(ART[kindOf(piece)])}</svg>`;
+    return `<svg viewBox="${PIECE_VIEW}" class="pc" style="--pc:${color.c};--pc-deep:${color.d}" aria-hidden="true">${pieceArt(ART[kindOf(piece)])}</svg>`;
   }
 
   function cellLabel(piece, row, col) {

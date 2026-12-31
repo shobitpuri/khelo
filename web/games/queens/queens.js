@@ -1,5 +1,5 @@
 import { createKit } from '../kit/kit.js';
-import { pieceArt } from '../shared/chesspieces.js';
+import { PIECE_VIEW, pieceArt } from '../shared/chesspieces.js';
 import { shake } from '../shared/pieces.js';
 import { contestRules, contestSeat, createSolo } from '../shared/solo.js';
 import { CROSS, CROWN, EMPTY, badQueens, engine, queensOn } from './engine.js';
@@ -115,7 +115,7 @@ export function mount(root, ctx) {
       const el = box.children[i];
       const ruled = board.crosses && mark === EMPTY && queens.some(queen => clash(i, queen, board.areas, board.size));
       const shown = ruled ? CROSS : mark;
-      const html = shown === CROWN ? `<svg viewBox="0 0 45 45" aria-hidden="true">${pieceArt('q')}</svg>` : shown === CROSS ? CROSS_SVG : '';
+      const html = shown === CROWN ? `<svg viewBox="${PIECE_VIEW}" aria-hidden="true">${pieceArt('q')}</svg>` : shown === CROSS ? CROSS_SVG : '';
       if (el.dataset.shown !== String(shown)) {
         el.dataset.shown = shown;
         el.firstElementChild.innerHTML = html;

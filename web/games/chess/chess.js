@@ -7,7 +7,7 @@ import { createOverlays } from '../shared/overlays.js';
 import { showResults } from '../shared/results.js';
 import { kindHtml, seatName } from '../shared/seats.js';
 import { turnBoard } from '../shared/turn.js';
-import { pieceArt } from '../shared/chesspieces.js';
+import { PIECE_VIEW, pieceArt } from '../shared/chesspieces.js';
 import { ARRIVE_MS, NAMES, agree, engine, nameOf, resign, resultText, statusOf } from './engine.js';
 import { DROPPABLE, FILES, START_COUNT, VALUES, colorOf, kingInCheck, legalMoves, opponent, squareName, startPosition } from './rules.js';
 
@@ -19,7 +19,7 @@ export function mount(root, ctx) {
   function pieceSvg(p) {
     const kind = p.toLowerCase();
     const side = colorOf(p);
-    return `<svg viewBox="0 0 45 45" class="pc ${side}" aria-hidden="true">${pieceArt(kind)}</svg>`;
+    return `<svg viewBox="${PIECE_VIEW}" class="pc ${side}" aria-hidden="true">${pieceArt(kind)}</svg>`;
   }
 
   /* ---------- app state ---------- */

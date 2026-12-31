@@ -1,4 +1,4 @@
-import { pieceArt } from './chesspieces.js';
+import { PIECE_VIEW, pieceArt } from './chesspieces.js';
 import { pawnHtml } from './players.js';
 import { cardHtml } from './cards.js';
 import { stdFace } from './deck.js';
@@ -60,5 +60,5 @@ export function chessBoard(s, options) {
 }
 
 export function chessPiece(s, name, side, kind, [x, y], w, label = '', style = '') {
-  s.add(name, `<svg viewBox="0 0 45 45" class="pc ${side}" style="width:100%;height:auto;${style}" aria-hidden="true">${pieceArt(kind)}</svg>`, x, y, { w, cls: 'over', label });
+  s.add(name, `<svg viewBox="${PIECE_VIEW}" class="pc ${side}" style="width:100%;height:auto;${style}" aria-hidden="true">${pieceArt(kind)}</svg>`, x, y, { w, cls: 'over', label });
 }

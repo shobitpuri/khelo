@@ -10,11 +10,9 @@
 .qnboard .ruled .qncross{opacity:.34}
 .qnboard .drawn::after{content:'';width:22%;height:22%;border-radius:50%;background:var(--ink);opacity:.5;position:absolute}
 .qnboard .queen svg{animation:crowned 260ms var(--bounce)}
-.qnboard .body{fill:var(--piece-paper);stroke:var(--piece-ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.qnboard .d{fill:var(--piece-ink)}
-.qnboard .ds{fill:none;stroke:var(--piece-ink);stroke-width:1.7;stroke-linecap:round}
-.qnboard .fixed .body{fill:var(--gold)}
-.qnboard .bad .body{fill:var(--danger)}
+.qnboard svg{--pc:var(--piece-paper);--pc-deep:var(--piece-paper-2)}
+.qnboard .fixed svg{--pc:var(--gold)}
+.qnboard .bad svg{--pc:var(--danger)}
 .qnboard .bad::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(45deg,var(--red) 0 3px,transparent 3px 9px);opacity:.6}
 .qnboard .bad span{position:relative}
 .qnboard button:focus-visible{outline:3px solid var(--ink);outline-offset:-5px}

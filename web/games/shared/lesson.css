@@ -107,9 +107,7 @@
 .l-number{box-shadow:inset 0 0 0 .2cqw var(--faint);font-size:6cqw;font-weight:800;line-height:1}
 .l-gap{background:var(--paper-2)}
 .l-area{box-shadow:inset 0 0 0 .2cqw var(--ink)}
-.l-crown .body{fill:var(--piece-paper);stroke:var(--piece-ink);stroke-width:2;stroke-linejoin:round}
-.l-crown .d{fill:var(--piece-ink)}
-.l-crown .ds{fill:none;stroke:var(--piece-ink);stroke-width:1.7}
+.l-crown{--pc:var(--piece-paper);--pc-deep:var(--piece-paper-2)}
 .l-cross{opacity:.7}
 .l-white{background:var(--paper);box-shadow:inset 0 0 0 .3cqw var(--ink)}
 .l-black{background:var(--paper-2)}

@@ -1,0 +1,8 @@
+/* Four tones of one colour: --pc and --pc-deep, for whoever plays. */
+.p-line{fill:var(--piece-ink)}
+.p-body{fill:var(--pc)}
+.p-shade{fill:var(--pc-shade,rgb(28 19 54/.16))}
+.p-deep{fill:var(--pc-deep)}
+.p-mark{fill:var(--pc-mark,var(--pc-deep))}
+.pc.w{--pc:var(--piece-paper);--pc-deep:var(--piece-paper-2);--pc-mark:var(--piece-ink)}
+.pc.b{--pc:var(--piece-black);--pc-deep:var(--piece-black-2);--pc-mark:var(--piece-paper)}

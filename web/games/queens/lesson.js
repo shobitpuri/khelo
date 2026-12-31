@@ -1,11 +1,11 @@
-import { pieceArt } from '../shared/chesspieces.js';
+import { PIECE_VIEW, pieceArt } from '../shared/chesspieces.js';
 import { spot, squares } from '../shared/lessonparts.js';
 
 const SIZE = 11.5;
 const COUNT = 5;
 const AREAS = ['abbbc', 'dbbbc', 'dbbec', 'dddee', 'dddee'];
 const COLOURS = { a: 'var(--area-1)', b: 'var(--area-5)', c: 'var(--area-3)', d: 'var(--area-2)', e: 'var(--area-6)' };
-const CROWN = `<svg viewBox="0 0 45 45" class="l-crown">${pieceArt('q')}</svg>`;
+const CROWN = `<svg viewBox="${PIECE_VIEW}" class="l-crown">${pieceArt('q')}</svg>`;
 const CROSS = '<svg viewBox="0 0 24 24" class="l-cross"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
 
 /* A small board with exactly one answer. */
