@@ -90,12 +90,21 @@ export function createGateway({ server, rooms, people }) {
     room.enterScreen(line, { id: line.screen, page: text(message.page, 32), k: message.k || 0 });
   }
 
+  /* Not in a room: a page of somebody who is logged in. */
+  async function helloMe(line) {
+    const account = await line.account;
+    if (line.closed) return;
+    if (!account) return refuse(line, 'guest');
+    await people.live.join(line, account.id);
+    if (line.closed) people.live.leave(line);
+  }
+
   /* ---------- messages ---------- */
 
   function hello(line, message, raw) {
     if (line.greeted) return undefined;
     line.greeted = true;
-    const answer = message.role === 'screen' ? helloScreen : helloPerson;
+    const answer = { screen: helloScreen, me: helloMe }[message.role] || helloPerson;
     return answer(line, message, raw).catch(error => dropped(line.socket, error));
   }
 
@@ -108,6 +117,7 @@ export function createGateway({ server, rooms, people }) {
     const { room, person } = line;
     if (message.t === 'ping') return line.post({ t: 'pong', now: Date.now(), sent: message.sent });
     if (message.t === 'hello') return hello(line, message, raw);
+    if (line.me && message.t === 'doing') return people.live.doing(line, text(message.game, 20));
     if (!room) return undefined;
     if (line.screen && message.t === 'bye') return room.closeScreen(line.screen);
     if (!person) return undefined;
@@ -141,6 +151,7 @@ export function createGateway({ server, rooms, people }) {
 
   function gone(line) {
     line.closed = true;
+    if (line.me) people.live.leave(line);
     if (!line.room) return;
     if (line.screen) line.room.leaveScreen(line.screen, line);
     else line.room.leave(line.person, line);

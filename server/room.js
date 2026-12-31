@@ -417,7 +417,7 @@ export function createRoom({ code, engines, think, version = () => '', saved = n
       person.pid = 'p' + lastPid;
     });
     [...present(), ...people.filter(person => !person.left && !person.online)].forEach(claim);
-    accounts.onKeepAt(kept.id, code);
+    accounts.onKeepAt(kept.id, code, [leader.account, ...present().map(({ account }) => account)].filter(Boolean));
     tell();
     return undefined;
   }

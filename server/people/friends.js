@@ -10,7 +10,7 @@ export function createFriends({ db }) {
 
   async function ask(person, { name, id }) {
     const found = id
-      ? await db.one('select o.id, o.name from people o where o.id = $2 and exists (select 1 from plays a join plays b on a.match = b.match where a.person = $1 and b.person = o.id)', [person.id, Number(id) || 0])
+      ? await db.one('select o.id, o.name from people o where o.id = $2 and (exists (select 1 from plays a join plays b on a.match = b.match where a.person = $1 and b.person = o.id) or (o.shown = \'everyone\' and o.online is not null and not o.blocked))', [person.id, Number(id) || 0])
       : await db.one('select id, name from people where key = $1 and not blocked', [keyOf(name ?? '')]);
     if (!found) throw new Refusal('Nobody has that name.', 404);
     if (found.id === person.id) throw new Refusal('That\u2019s you.');
@@ -18,11 +18,11 @@ export function createFriends({ db }) {
     if (count >= MOST) throw new Refusal(`${MOST} friends is the most you can have.`);
     /* Both asked: that is a yes. */
     const yes = await db.one('update friends set agreed = coalesce(agreed, now()) where asker = $2 and friend = $1 returning asker', [person.id, found.id]);
-    if (!yes) await db.query('insert into friends (asker, friend) values ($1, $2) on conflict do nothing', [person.id, found.id]);
-    return { asked: found.name, friends: !!yes };
+    const fresh = yes ? [] : await db.query('insert into friends (asker, friend) values ($1, $2) on conflict do nothing returning asker', [person.id, found.id]);
+    return { id: found.id, asked: found.name, friends: !!yes, again: !yes && !fresh.length };
   }
 
-  const agree = (person, id) => db.query('update friends set agreed = now() where asker = $2 and friend = $1 and agreed is null', [person.id, id]);
+  const agree = (person, id) => db.query('update friends set agreed = now() where asker = $2 and friend = $1 and agreed is null returning asker', [person.id, id]);
   const end = (person, id) => db.query('delete from friends where (asker = $1 and friend = $2) or (asker = $2 and friend = $1)', [person.id, id]);
 
   /* With each: how often together, and who came out ahead. */
@@ -42,7 +42,5 @@ export function createFriends({ db }) {
     return { friends, asking: waiting.filter(({ forme }) => forme), asked: waiting.filter(({ forme }) => !forme), recent };
   }
 
-  const waitingFor = async person => (await db.one('select count(*) as count from friends where friend = $1 and agreed is null', [person.id])).count;
-
-  return { MINE, ask, agree, end, list, waitingFor };
+  return { MINE, ask, agree, end, list };
 }

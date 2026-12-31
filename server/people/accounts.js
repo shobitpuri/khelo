@@ -6,6 +6,7 @@ import { codeDigest, digest, fitsPassword, hashPassword, newCode, newToken, pass
 const NAME = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._-]{0,14}[\p{L}\p{M}\p{N}.]$/u;
 const TAKEN = new Set(['khelo', 'admin', 'owner', 'moderator', 'support', 'help', 'cpu', 'computer', 'player', 'you', 'guest', 'host', 'nobody', 'everyone']);
 const SEES = ['everyone', 'friends', 'me'];
+const SHOWN = ['everyone', 'friends', 'nobody'];
 const SESSION_DAYS = 180;
 const MOST_CODE_TRIES = 5;
 const MOST_DEVICES = 30;
@@ -31,7 +32,7 @@ export function cleanName(name) {
   return clean;
 }
 
-export const asMe = ({ id, name, face, sees, joined }) => ({ id, name, face, sees, joined });
+export const asMe = ({ id, name, face, sees, shown, joined }) => ({ id, name, face, sees, shown, joined });
 
 export function createAccounts({ db }) {
   const byName = name => db.one('select * from people where key = $1', [keyOf(name)]);
@@ -64,7 +65,7 @@ export function createAccounts({ db }) {
       await db.query('select 1');
       return null;
     }
-    const found = await db.one(`select p.id, p.name, p.face, p.sees, p.joined, s.id as session, s.seen < now() - interval '1 hour' as stale
+    const found = await db.one(`select p.id, p.name, p.face, p.sees, p.shown, p.joined, s.id as session, s.seen < now() - interval '1 hour' as stale
       from sessions s join people p on p.id = s.person
       where s.token = $1 and not p.blocked and s.seen > now() - make_interval(days => $2)`, [digest(token), SESSION_DAYS]);
     if (found && found.stale) {
@@ -129,13 +130,14 @@ export function createAccounts({ db }) {
 
   /* ---------- my account ---------- */
 
-  async function change(person, { name, face, sees }) {
-    const next = { name: name === undefined ? person.name : cleanName(name), face: person.face, sees: person.sees };
+  async function change(person, { name, face, sees, shown }) {
+    const next = { name: name === undefined ? person.name : cleanName(name), face: person.face, sees: person.sees, shown: person.shown };
     if (FACES.includes(face)) next.face = face;
     if (SEES.includes(sees)) next.sees = sees;
+    if (SHOWN.includes(shown)) next.shown = shown;
     const taken = await db.one('select 1 as taken from people where key = $1 and id <> $2', [keyOf(next.name), person.id]);
     if (taken) throw new Refusal('Somebody has that name already. Try another one.', 409);
-    return asMe(await db.one('update people set name = $2, key = $3, face = $4, sees = $5 where id = $1 returning *', [person.id, next.name, keyOf(next.name), next.face, next.sees]));
+    return asMe(await db.one('update people set name = $2, key = $3, face = $4, sees = $5, shown = $6 where id = $1 returning *', [person.id, next.name, keyOf(next.name), next.face, next.sees, next.shown]));
   }
 
   async function changePassword(person, { old, password }) {

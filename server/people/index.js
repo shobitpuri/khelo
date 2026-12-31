@@ -6,6 +6,8 @@ import { createFriends } from './friends.js';
 import { createKeeps } from './keeps.js';
 import { createLater } from './later.js';
 import { createLimits } from './limits.js';
+import { createLive } from './live.js';
+import { createNotices } from './notices.js';
 import { createOwner } from './owner.js';
 import { createResults } from './results.js';
 import { createSaves } from './saves.js';
@@ -18,6 +20,7 @@ const NOTHING = {
   takes: () => false,
   hasToken: () => false,
   whoIs: async () => null,
+  live: { async join() {}, leave() {}, async doing() {} },
   forOwner: null,
   onEnd() {},
   onKeep: async () => false,
@@ -40,13 +43,16 @@ export function createPeople({ url, most, zone, places }) {
   const boards = createBoards({ db, friends, zone });
   const keeps = createKeeps({ db });
   const saves = createSaves({ db });
+  const live = createLive({ db, friends });
+  const notices = createNotices({ db, live });
   const later = createLater();
-  const api = createApi({ accounts, limits, more: { results, friends, boards, keeps, saves, places } });
-  const tidying = setInterval(() => Promise.all([limits.tidy(), keeps.tidy()]).catch(() => {}), TIDY_MS);
+  const api = createApi({ accounts, limits, more: { results, friends, boards, keeps, saves, places, notices, live } });
+  const tidying = setInterval(() => Promise.all([limits.tidy(), keeps.tidy(), notices.tidy()]).catch(() => {}), TIDY_MS);
   tidying.unref();
 
   return {
     db,
+    live,
     takes(req, res) {
       if (!isMine(req.url)) return false;
       api.handle(req, res);
@@ -72,12 +78,17 @@ export function createPeople({ url, most, zone, places }) {
         return false;
       }
     },
-    onKeepAt: (id, code) => { later.add(() => keeps.at(id, code)); },
+    /* `there`: the accounts that are in the room already. */
+    onKeepAt(id, code, there = []) {
+      later.add(() => keeps.at(id, code));
+      if (code) notices.goesOn(id, code, there).catch(() => {});
+    },
     onKeepGone: id => { later.add(() => keeps.forget(id)); },
     findKeep: (ids, id) => (ids.length && /^[0-9a-f-]{36}$/.test(id) ? keeps.open(ids, id).catch(() => null) : null),
 
     async close() {
       clearInterval(tidying);
+      live.close();
       await later.go();
       await db.close();
     }

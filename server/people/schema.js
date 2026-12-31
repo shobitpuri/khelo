@@ -117,5 +117,21 @@ export const STEPS = [
     detail text not null default ''
   );
   create index owner_log_person on owner_log (person);
-  alter table resets alter column asked drop not null;`
+  alter table resets alter column asked drop not null;`,
+
+  `alter table people add column online timestamptz,
+    add column doing text not null default '',
+    add column shown text not null default 'everyone' check (shown in ('everyone', 'friends', 'nobody'));
+  create table notices (
+    id bigint generated always as identity primary key,
+    person bigint not null references people on delete cascade,
+    kind text not null,
+    by bigint references people on delete cascade,
+    game text not null default '',
+    room text not null default '',
+    at timestamptz not null default now(),
+    read boolean not null default false
+  );
+  create index notices_person on notices (person, id desc);
+  insert into notices (person, kind, by, at) select friend, 'ask', asker, asked from friends where agreed is null;`
 ];

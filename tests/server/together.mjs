@@ -99,7 +99,7 @@ try {
   check('a friend is asked by name', (await ask('Asha', '/friends', { ask: 'ravi' })).body.asked[0].name === 'Ravi');
   check('nobody becomes a friend without saying yes', (await get('Asha', '/friends')).friends.length === 0);
   const { asking } = await get('Ravi', '/friends');
-  check('the other one sees it, also as news', asking[0].name === 'Asha' && (await get('Ravi', '/news')).asking === 1);
+  check('the other one sees it, also as news', asking[0].name === 'Asha' && (await get('Ravi', '/news')).unread === 1);
   await ask('Ravi', '/friends', { agree: asking[0].id });
   check('after a yes they are friends', (await get('Asha', '/friends')).friends[0].name === 'Ravi' && (await get('Ravi', '/friends')).friends[0].name === 'Asha');
   const strange = await Promise.all([{ ask: 'Asha' }, { ask: 'Nobody Here' }, { ask: { a: 1 } }, { askId: 999 }].map(said => ask('Asha', '/friends', said)));
@@ -270,7 +270,7 @@ try {
 
   const copy = await get('Ravi', '/copy');
   check('a copy has everything about me and no secrets', copy.account.name === 'Ravi' && copy.friends[0] === 'Asha' && !/scrypt|password|recovery|token/.test(JSON.stringify(copy)), Object.keys(copy));
-  check('a guest gets none of it', (await Promise.all(['/scores', '/friends', '/keeps', '/saves', '/copy', '/news', '/board'].map(url => ask('', url)))).every(({ status }) => status === 401));
+  check('a guest gets none of it', (await Promise.all(['/scores', '/friends', '/keeps', '/saves', '/copy', '/news', '/board', '/online', '/notices'].map(url => ask('', url)))).every(({ status }) => status === 401));
 
   /* ---------- gone ---------- */
   await ask('Ravi', '/delete', { password: GOOD });
