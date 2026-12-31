@@ -52,7 +52,7 @@
 :host(.device) #flipBtn{display:none}
 
 @container play (min-aspect-ratio:1/1){
-  .table{grid-template:"board side" minmax(0,1fr)/min(100cqh - 4.6em,100cqw - 19em) minmax(16em,22em)}
+  .table{grid-template:"board side" minmax(0,1fr)/min(100cqh - 4.6em,100cqw - 20.7em) minmax(17.7em,22em)}
   .side{justify-content:center;gap:.8em}
   .side .pbar:not(.off){grid-area:auto}
   .moves{display:block;flex:0 1 14em;min-height:0;margin:0;padding:.3em;border:var(--thick) solid var(--rim);border-radius:var(--round);overflow:auto;background:var(--paper);color:var(--ink);list-style:none;scrollbar-width:thin;box-shadow:var(--raise)}

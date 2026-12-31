@@ -86,6 +86,26 @@ def the_cards(browser):
     ravi.page.wait_for_selector(f"[data-do=play][data-id='{asha.id}']")
     check("answered is gone", "wants to be friends" not in ravi.page.inner_text(".mebody"))
 
+    # a finger, unlike a mouse, sends no click after a swipe: the next card must still hear a tap
+    ravi.page.evaluate("""async () => {
+      const { showNotice } = await import('/app/notices.js');
+      window.joined = 0;
+      const card = title => showNotice({ picture: '', title, text: 'invites you', urgent: true, buttons: [{ label: 'Join', main: true, run: () => { window.joined += 1; } }] });
+      card('First');
+      card('Second');
+      const at = (type, x) => document.querySelector('.nowords').dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: 30 }));
+      at('pointerdown', 60);
+      at('pointermove', 180);
+      at('pointerup', 180);
+    }""")
+    ravi.card("Second")
+    ravi.page.evaluate("dispatchEvent(new PointerEvent('pointercancel'))")
+    ravi.page.wait_for_timeout(700)
+    check("an old swipe doesn't take the next card away", ravi.has_card())
+    ravi.page.evaluate("(() => { const join = document.querySelector('.nobtns .main'); join.click(); join.click(); })()")
+    check("after a swipe the next card hears a tap, and two taps count once", ravi.page.evaluate("joined") == 1, ravi.page.evaluate("joined"))
+    ravi.no_card()
+
     # it fits everywhere
     for width, height in SIZES:
         ravi.page.set_viewport_size({"width": width, "height": height})

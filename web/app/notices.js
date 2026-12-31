@@ -86,7 +86,7 @@ function away(notice) {
 }
 
 function tap(event) {
-  if (!shown) return;
+  if (!shown || box.classList.contains('gone')) return;
   const notice = shown;
   const button = event.target.closest('button');
   away(notice);
@@ -102,23 +102,21 @@ function swipe(start) {
   const card = box.firstElementChild;
   if (!card || start.target.closest('button')) return;
   let far = false;
+  const finger = new AbortController();
+  const { signal } = finger;
   const follow = move => {
     const [x, y] = [move.clientX - start.clientX, Math.min(0, move.clientY - start.clientY)];
     card.style.translate = `${x}px ${y}px`;
     far = Math.abs(x) > FAR_ENOUGH || y < -FAR_ENOUGH;
   };
   const letGo = () => {
-    removeEventListener('pointermove', follow);
-    if (!far) {
-      card.style.translate = '';
-      return;
-    }
-    box.addEventListener('click', event => event.stopPropagation(), { capture: true, once: true });
-    if (shown) away(shown);
+    finger.abort();
+    if (far && shown) away(shown);
+    else card.style.translate = '';
   };
-  addEventListener('pointermove', follow);
-  addEventListener('pointerup', letGo, { once: true });
-  addEventListener('pointercancel', letGo, { once: true });
+  addEventListener('pointermove', follow, { signal });
+  addEventListener('pointerup', letGo, { signal });
+  addEventListener('pointercancel', letGo, { signal });
 }
 
 /* { picture, title, text, buttons: [{ label, main, run }], open, urgent }. Title and text are safe html. */
@@ -126,12 +124,6 @@ export function showNotice(notice) {
   if (!noticeSettings().on) return;
   line.push(notice);
   next();
-}
-
-/* An invitation that was answered somewhere else doesn't need to come any more. */
-export function forgetNotices(test) {
-  for (let k = line.length - 1; k >= 0; k--) if (test(line[k])) line.splice(k, 1);
-  if (shown && test(shown)) away(shown);
 }
 
 export function startNotices({ playing, quiet }) {
