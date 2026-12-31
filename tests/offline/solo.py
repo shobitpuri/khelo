@@ -308,7 +308,7 @@ def queens(browser):
     square(answer[0]).click()
     check("queens: the first tap is a cross", state(page, "queens", f"G.boards[0].marks[{answer[0]}]") == 1)
     square(answer[0]).click()
-    check("queens: the second is a queen", square(answer[0]).locator(".body").count() == 1 and "10 points" in page.inner_text("#game-queens .sotext"))
+    check("queens: the second is a queen", square(answer[0]).locator(".p-body").count() >= 1 and "10 points" in page.inner_text("#game-queens .sotext"))
     row = [i for i in range(42, 49) if i not in answer][:4]
     first, last = square(42).bounding_box(), square(45).bounding_box()
     page.mouse.move(first["x"] + 9, first["y"] + 9)

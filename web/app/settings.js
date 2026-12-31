@@ -2,7 +2,7 @@ import { bySteps } from './arrows.js';
 import { isCounting, setCounting } from './count.js';
 import { labelArt } from './labels.js';
 import { FONTS, THEMES, changeLook, fontNow, themeNow } from './look.js';
-import { me } from './account.js';
+import { followAccount, me } from './account.js';
 import { NOTES, WHEN, changeNotices, noticeSettings } from './notices.js';
 import { playNote } from '../games/shared/sounds.js';
 
@@ -28,8 +28,8 @@ const YES_NO = { true: 'On', false: 'Off' };
 
 function choiceHtml(name, title, choices) {
   const now = String(noticeSettings()[name]);
-  const buttons = Object.entries(choices).map(([value, text]) => `<button type="button" data-notice="${name}" data-value="${value}" aria-pressed="${value === now}">${text}</button>`);
-  return `<h3>${title}</h3><div class="setfonts setwords">${buttons.join('')}</div>`;
+  const buttons = Object.entries(choices).map(([value, text]) => `<button type="button" data-notice="${name}" data-value="${value}" aria-label="${title}: ${text}" aria-pressed="${value === now}">${text}</button>`);
+  return `<div class="setnotice"><h3>${title}</h3><div class="setfonts setwords">${buttons.join('')}</div></div>`;
 }
 
 /* They come with an account. */
@@ -82,6 +82,7 @@ export function showSettings() {
 page.addEventListener('click', choose);
 page.addEventListener('click', chooseCounting);
 page.addEventListener('click', chooseNotice);
+followAccount(() => page.hidden || render());
 document.addEventListener('keydown', event => {
   if (page.hidden) return;
   if (event.key === 'Escape') document.getElementById('settingsBack').click();

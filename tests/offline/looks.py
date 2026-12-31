@@ -48,7 +48,7 @@ def choosing(browser):
     pick(page, "font", "easy")
     pick(page, "theme", "slate")
     check("a font you chose stays when the theme changes", page.evaluate(NOW)["font"] == "easy")
-    check("there is no colour setting: every game keeps its own", page.locator("#settings [role=group] h2").all_inner_texts() == ["Theme", "Font", "Anonymous counts"])
+    check("there is no colour setting: every game keeps its own", page.locator("#settings [role=group]:not([hidden]) h2").all_inner_texts() == ["Theme", "Font", "Anonymous counts"])
     page.click("#settingsBack")
     page.wait_for_selector("#menu:not([hidden])")
     worn = page.evaluate("[...document.querySelectorAll('#strip button')].map(b => b.className)")

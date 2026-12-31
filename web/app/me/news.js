@@ -18,11 +18,11 @@ let waiting = NOTHING;
 
 function dressHome() {
   const person = me();
-  const count = person ? waiting.unread : 0;
+  const count = person ? waiting.keeps + waiting.unread : 0;
   button.hidden = !accountsOn();
   button.classList.toggle('worn', !!person);
   button.innerHTML = (person ? faceHtml(person.face) : DOOR_ICON) + (count ? `<b class="menews">${count}</b>` : '');
-  button.href = count ? '#me/now' : '#me';
+  button.href = person && waiting.unread ? '#me/now' : '#me';
   document.title = document.title.replace(/^\(\d+\) /, '');
   if (count && document.visibilityState === 'hidden') document.title = `(${count}) ${document.title}`;
   button.setAttribute('aria-label', person ? `${person.name}, your account${count ? `, ${count} new` : ''}` : 'Log in or make an account');

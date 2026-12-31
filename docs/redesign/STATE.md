@@ -139,7 +139,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - Set up a Git Bash shell: `. tools/env.sh`. Start or restart the server on 8080: `sh tools/serve.sh`. Windows has no SIGHUP, so restart after changing `web/`.
 - Full suite, side by side, about 15 minutes: `python3 tools/run_parallel.py`. Part of it: `python3 tools/run_parallel.py parts labels`. Run the full one before handing over a step.
 - Phone on the same Wi-Fi: this PC's address, port 8080 (`ipconfig` shows it).
-- Last full run: 255 of 257 on 30 December, for 5.5.0; the other two were fixed and passed. 5.6.0 ran the parts it touches. A game running on this PC takes 8 cores and makes timing tests slip: check that before blaming the code.
+- Last full run: 258 of 263 on 31 December, for 5.7.0; the rest were fixed and passed. A game running on this PC, or other browser tests beside the suite, makes timing and layout tests slip: check that before blaming the code.
 
 ## Traps
 
@@ -156,7 +156,7 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 - Passing tests hid silent card games on the big screen and silent rooms. After changing a game, run `python3 tools/same_feel.py <game>`: it plays every mode and lists the sounds, banners and animations one of them lacks.
 - Sounds and big moments are steps (`tools.step({ big, text })`, `{ sound }`, `{ toast }`), so every screen gets them. In a step, `set` goes to every device: never put cards or racks in it.
 - A tap right after the other side's move must count: don't ask `table.busy()` before letting someone pick a piece.
-- Look at the pictures. The first devices test passed while the phone board was broken, because it only looked for things cut off. A new test proves nothing until you have seen it fail with the fix removed.
+- Look at the pictures. The first devices test passed while the phone board was broken, because it only looked for things cut off. A new test proves nothing until you have seen it fail with the fix removed. What needs an account must draw again when it arrives (`followAccount`): Settings opened first showed no notifications (5.7.0).
 - Phone browsers' bars come and go. On the owner's phone Brave has 730 px with its bars and 858 without, and once told us about 802 with both showing. Use `--screen` for full height and `--below` for things fixed to the bottom, never `100vh`, `100dvh` or `bottom:0`. Home must not scroll as a page: that moves the bars. Never guess a bar's size (4.3.1 did, and left a gap): `/screen.html` shows what a browser reports. A scrolling box as big as the screen counts as the page in Chrome on phones and slides its bars away, while fixed things stay behind: keep it 1px smaller, and put bars in rows, not `position: fixed` (4.8.1). `nitpicks.py nothing_moves_the_browser_bars`.
 - A container no longer traps `position: fixed` children by itself. `.gamebody` needs `contain: layout`. `minmax(0,100cqw - 1.5em)` is invalid without `calc()`, and the whole grid is dropped silently.
 - `.gamehost[hidden]` must stay `display:none` (`base.css`). Without it, a game left from its setup screen covers Home and blocks every tap.

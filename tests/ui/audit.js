@@ -210,7 +210,7 @@
   const labels = {};
   for (const el of controls.filter(c => c.matches('button, [role=button], a[href]'))) {
     const label = (el.textContent || '').trim().replace(/\s+/g, ' ');
-    if (label.length < 3 || inGrid(el) || el.closest('.seg, .kind, .sw, .hand, .phhand')) continue;
+    if (label.length < 3 || inGrid(el) || el.closest('.seg, .setwords, .kind, .sw, .hand, .phhand')) continue;
     const scope = el.getRootNode();
     const key = label.toLowerCase();
     labels[key] = labels[key] || [];

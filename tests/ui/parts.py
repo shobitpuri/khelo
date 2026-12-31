@@ -253,7 +253,7 @@ MOMENTS = """async () => {
 def sounds_play(browser):
     page = open_parts(browser, 390, 844)
     recordings = page.evaluate(RECORDINGS)
-    check("every recording opens", len(recordings) == 17, recordings)
+    check("every recording opens", len(recordings) == 21, recordings)
     check("every recording starts within 60 ms", all(r["start"] <= 0.06 for r in recordings), recordings)
     check("every recording is loud enough and not clipped", all(0.5 <= r["peak"] <= 1 for r in recordings), recordings)
     check("each sound plays, and one that is missing is skipped", page.evaluate(PLAYED, True) == [True] * 11 + [False])

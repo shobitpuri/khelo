@@ -121,8 +121,8 @@ def scores(browser):
     page.locator("#game-sudoku #setupForm button[type=submit]").click()
     page.wait_for_timeout(2500)
     page.evaluate("window.__khelo.ctx('sudoku').table.act({ a: 'stop' })")
-    page.wait_for_selector(".metoast.shown")
-    check("an achievement comes down when a game ends", "First of many" in page.inner_text("#meToast"), page.inner_text("#meToast"))
+    page.wait_for_selector(".notice.shown")
+    check("an achievement comes down when a game ends", "First of many" in page.inner_text("#notice"), page.inner_text("#notice"))
     mine = ask(page, "/scores")
     check("a game on one screen counts once", mine["numbers"]["plays"] == 1 and mine["bests"][0]["game"] == "sudoku" and mine["history"][0]["seconds"] >= 1, mine["history"])
     page.context.set_offline(True)
@@ -442,15 +442,17 @@ def layout(browser, part, parts):
         page.reload()
         page.wait_for_function(SEEN)
         page.wait_for_selector(".menews")
-        page.wait_for_function("!document.querySelector('.metoast.shown')")
+        page.wait_for_function("!document.querySelector('.notice.shown')")
         audit(page, f"{label} Home")
         page.click("#together")
         page.wait_for_timeout(450)
         audit(page, f"{label} Home, together")
-        for where, sign in (("me", ".meawards"), ("me/games", ".megames"), ("me/boards", ".mepanel select"), ("me/friends", "[data-do=agree]"), ("me/account", "[data-do=out]")):
+        for where, sign in (("me", ".meawards"), ("me/games", ".megames"), ("me/now", ".menotices li"), ("me/boards", ".mepanel select"), ("me/friends", "[data-do=agree]"), ("me/account", "[data-do=out]")):
             open_part(page, where, sign)
             page.evaluate("document.querySelectorAll('#me details').forEach(one => { one.open = true; })")
             audit(page, f"{label} {where}")
+        open_part(page, "settings", "[data-notice=note]")
+        audit(page, f"{label} settings")
         page.close()
 
 

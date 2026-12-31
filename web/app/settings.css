@@ -25,11 +25,11 @@
 .setfonts small{font-size:14px;font-weight:600}
 .setcount{grid-template-columns:repeat(2,minmax(0,1fr));max-width:16em}
 .settings .setcount button{min-height:48px}
-.setwords{display:flex;flex-wrap:wrap}
+.setwords{display:flex;flex-wrap:wrap;gap:8px 4px}
 .settings .setwords button{flex:1 1 auto;min-width:4.6em;min-height:48px;padding:4px 12px}
-.setnotices{display:grid;gap:6px}
-.settings h3{margin:8px 0 0;font-size:15px;font-weight:600}
-.settings h3:first-child{margin-top:0}
+.setnotices{display:grid;gap:16px}
+.settings .setnotice h3{margin:0 0 10px;font-size:max(15px,.85em);font-weight:600;line-height:1.2}
+@media (max-width:599px){.settings .setwords button{flex-basis:30%}}
 .settings .infohead{margin-bottom:8px}
 .settings .infohead h2{margin:0}
 .settings .setfonts button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
