@@ -311,13 +311,14 @@
 html:has(.ol:not([hidden]) .phmain.inplay){overscroll-behavior:none}
 
 /* ---------- the real game on every device ---------- */
-.device{position:fixed;inset:0 0 auto;height:var(--screen);z-index:6;display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--label)}
+.device{position:fixed;inset:0 0 auto;height:var(--screen);z-index:6;display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--field-art),var(--page)}
 .devicegame{isolation:isolate;position:relative;min-height:0}
 .devicegame .gamehost{position:absolute;inset:0;height:100%}
 .devicenote{position:absolute;left:50%;top:60px;z-index:3;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100% - 24px);padding:0 6px 0 14px;border:var(--thick) solid var(--rim);border-radius:var(--round);background:var(--paper);color:var(--ink);font:600 16px/1.25 var(--text);transform:translateX(-50%);box-shadow:var(--raise)}
 .devicenote p{margin:0;padding:10px 8px 10px 0}
 .devicenote button{min-height:44px;padding:0 14px;border:0;border-radius:var(--round);background:var(--gloss),var(--gold);color:var(--on-gold);font:800 16px/1.1 var(--text);cursor:pointer}
-.devicereacts{padding:6px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+/* A layer of its own, so a game's moves never repaint it. */
+.devicereacts{position:relative;z-index:1;will-change:transform;padding:6px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 .devicefloat{position:fixed;inset:0 0 auto;height:var(--screen);z-index:7;overflow:hidden;pointer-events:none}
 .devicefloat div{position:absolute;bottom:56px;display:grid;justify-items:center;animation:devicefloat 2.6s cubic-bezier(.23,1,.32,1) both}
 .devicefloat b,.tvreact b{display:grid;place-items:center;width:1.7em;aspect-ratio:1;border:.09em solid var(--line);border-radius:50%;background:var(--paper);line-height:1;color:var(--ink)}

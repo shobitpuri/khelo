@@ -120,6 +120,8 @@ def all_jobs():
         jobs[f"counting-{part}"] = python("online/counting", part)
     jobs["backroom"] = ["node", "tests/server/backroom.mjs"]
     jobs["accounts"] = ["node", "tests/server/accounts.mjs"]
+    for theme in ("matchbox", "kulfi", "slate"):
+        jobs[f"emoji_bar-{theme}"] = python("online/emoji_bar", theme)
     jobs["accounts_live"] = ["node", "tests/server/live.mjs"]
     for part in ("the_cards", "while_playing", "settings"):
         jobs[f"notices-{part}"] = python("online/notices", part)
