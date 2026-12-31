@@ -49,6 +49,7 @@ web/
     look.js             this device's theme and font; settings.js, settings.css: the page
     sheets.js, about.js  dressSheets(root, id): the setup box, rules and results around every game's own fields
     account.js          who is logged in; me/ (the account pages), plays.js (results of one screen), sync.js (saves on every device)
+    live.js             the quiet line of whoever is logged in; notices.js, notices.css: Khelo's own notifications
     howto.js            the window behind the ?: the lesson, and all the rules
     base.css, fonts.css
     splash.css          splash screen: the page stays hidden (html.booting) until the server check and fonts are ready
@@ -238,6 +239,7 @@ The design is `docs/superpowers/specs/2026-12-30-accounts-design.md`. Optional f
 - Results from one screen are a device's own word: they count for the person and friends, never on the board for everyone.
 - The owner looks after accounts at `/back-room/people` (`server/people/owner.js`, `server/backroom/people.*`). It never shows a password, or what somebody plays and with whom. Everything done there is written down.
 - `engine/awards.js` is the list of achievements, for the server and the pages.
+- **Notifications and who is online:** `docs/superpowers/specs/2026-12-31-notifications-design.md`. Never the browser's own. Tell something with `showNotice` in `app/notices.js`; a kind that the server sends needs a line in `app/me/told.js`.
 - Games keep reading and writing `localStorage`. `sync.js` copies it, and a game that changed elsewhere is mounted again (`forgetGame`).
 - Try it here: `node tests/server/pretend_database.mjs 5433`, then start the server with `DATABASE_URL` as printed and `DATABASE_LINES=1`. Tests: `tests/server/{accounts,together}.mjs`, `tests/online/accounts.py`.
 

@@ -2,7 +2,7 @@
 
 This file is the memory between sessions. It loads by itself through `CLAUDE.md`. If it disagrees with a conversation summary, this file wins. If it disagrees with git, git wins.
 
-**Last updated:** 30 December 2026
+**Last updated:** 31 December 2026
 
 ## Start here
 
@@ -19,7 +19,7 @@ Update it in the same commit as the work, every time one of these changes: what 
 
 The redesign (design system, home, setup, all games, big screen, remotes) is done and went out with 3.0.0. Plans: `docs/superpowers/plans/2026-12-24-*.md`. `web/parts.html` stays: the sound, match and moment tests use it.
 
-5.6.0 (30 December): 31 games (the newest is Imposter), lessons, themes, the back room, and **accounts**, which are optional: friends, boards, achievements, games in rooms that go on another day, saves on every device, and a page for people in the back room (`/back-room/people`). Without a database (`DATABASE_URL`) they don't show at all; the homelab has one since 30 December, backed up every night. A push to `main` goes live by itself within minutes: test first.
+5.7.0 (31 December): 31 games (the newest is Imposter), lessons, themes, the back room, and **accounts**, which are optional: friends, boards, achievements, games in rooms that go on another day, saves on every device, and a page for people in the back room (`/back-room/people`). Without a database (`DATABASE_URL`) they don't show at all; the homelab has one since 30 December, backed up every night. A push to `main` goes live by itself within minutes: test first.
 The live site keeps its rooms in Valkey (26 December), so an update no longer ends a game: tried on the live site, with a push in the middle of a game. `server/store.js` was checked against a real Valkey 8. A server that can't reach the store at the start plays on in memory: keep it that way. A push is live in about a minute, during games too, so raise an engine's `version` when its saved state changes shape. The owner doesn't want a second (test) site.
 
 ## Waiting for the owner
@@ -84,17 +84,17 @@ The live site keeps its rooms in Valkey (26 December), so an update no longer en
 | Poker (Texas Hold'em) and Teen Patti use play chips, never money. Pagat's rules | They asked for both on 25 December |
 | One sound switch per device, shared by Home, every game and the big screen (`shared/mute.js`). M toggles it. Guests start quiet until they choose. The host can mute the big screen | So people can mute as they please |
 | Swiping through games is heard: a tick per label, a flick per game. Poker and Teen Patti: chips and stakes are game options | They asked |
-| New games: only build when the rules are certain. Tambola has 14 prizes, those that at least two kitty party sites explain the same way; King's Corner, Bamboo and Lucky Seven mean something else on each (5.5.0) | Ask instead of guessing |
-| Teen Do Paanch built (Pagat's rules, 3, 6 or 9 deals) | One of seven games they asked for |
+| New games: only build when the rules are certain. Tambola has 14 prizes, those that at least two kitty party sites explain the same way; King's Corner, Bamboo and Lucky Seven mean something else on each (5.5.0)  Teen Do Paanch has 3, 6 or 9 deals, by Pagat | Ask instead of guessing |
 | The ? shows a game as a short film: scenes with the game's own pieces that play by themselves, a finger that shows what to tap, in a real player: a bar to drag, pause, 5 seconds back or on, speed, no Next button (5.3.0). The written rules are the second tab. Design: `docs/superpowers/specs/2026-12-30-lessons-design.md` | They asked for illustrations or interactive buttons, then found the animation is enough, then that a film without a player is slow and confusing (30 December) |
 | Imposter: the party game from an app they showed, by its own rules, with our words. The vote, the points and the last guess are ours, from how such games are usually played. Passed round on one screen, or on own devices | They asked for it (30 December) |
 | Pictures are our own: 18 animals and 23 characters in the matchbox style (`web/app/portraits.js`), for accounts and achievements | They asked for exactly this (30 December). Zindagi's 97 are OpenMoji drawings (flat, ink outline) in our colours: `tools/zindagi_pictures.py` (5.4.0). New pictures follow it: ink 3.6 wide, flat colours by name, one big shape |
 | Accounts are optional and only add things. Every game works without one, and without the database | Their first condition (30 December). No email: the owner passes on a code from the back room, which has a proper page to manage people, as they asked |
+| Notifications are Khelo's own, like on a console: a card with a sound of your choice, and a page (Now) with who is online and what you missed. Never the browser's. Design: `docs/superpowers/specs/2026-12-31-notifications-design.md` | They find Chrome's annoying (31 December) |
+| Chess pieces: RhosGFX's set (CC0) in our colours, `shared/chesspieces.{js,css}`. The ones before were home-made | They asked for better art (31 December) |
 | Leaderboards stay light: wins of the week, friends first, puzzles only among friends | Casual, not sweaty (30 December) |
 | This file is how sessions stay in step | Nothing may get lost between sessions |
 | Work in this repo goes ahead without asking, pushes included. Hosting belongs to the homelab session and lands in its repo | They said so on 26 December |
-| One site only, no test copy | Their call (26 December). They test on the live site and report glitches |
-| Claude runs this project | Handed over on 24 December |
+| One site only, no test copy. Claude runs this project | Their call (26 and 24 December). They test on the live site and report glitches |
 
 ## Rejected
 

@@ -120,6 +120,9 @@ def all_jobs():
         jobs[f"counting-{part}"] = python("online/counting", part)
     jobs["backroom"] = ["node", "tests/server/backroom.mjs"]
     jobs["accounts"] = ["node", "tests/server/accounts.mjs"]
+    jobs["accounts_live"] = ["node", "tests/server/live.mjs"]
+    for part in ("the_cards", "while_playing", "settings"):
+        jobs[f"notices-{part}"] = python("online/notices", part)
     jobs["accounts_upgrade"] = ["node", "tests/server/upgrade.mjs"]
     jobs["accounts_together"] = ["node", "tests/server/together.mjs"]
     for part in ("signing_up", "scores", "every_device", "guests_keep_theirs", "another_day", "big_screen", "back_room"):
