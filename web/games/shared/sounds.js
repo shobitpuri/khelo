@@ -8,7 +8,12 @@ const ECHO_MS = 600;
 
 const takesOf = name => Array.from({ length: TAKES[name] || 0 }, (_, i) => new URL(`../../sounds/${name}-${i + 1}.mp3`, import.meta.url).href);
 
-export const SOUND_URLS = Object.keys(TAKES).flatMap(takesOf);
+/* For notifications: everybody picks one. */
+const NOTES = ['bell', 'kartal', 'kalimba', 'knock'];
+const noteUrl = name => new URL(`../../sounds/note-${name}.mp3`, import.meta.url).href;
+const AGAIN_S = 0.24;
+
+export const SOUND_URLS = [...Object.keys(TAKES).flatMap(takesOf), ...NOTES.map(noteUrl)];
 
 /* One player for the whole page, so no game starts silent. */
 
@@ -53,6 +58,23 @@ function isEcho(name) {
   const echo = name !== 'win' && now - lastMoment < ECHO_MS;
   if (!echo) lastMoment = now;
   return echo;
+}
+
+/* A notification. What can't wait is heard twice, a bit higher the second time. */
+export async function playNote(name, urgent = false) {
+  if (isMuted() || !NOTES.includes(name)) return;
+  wakeAudio();
+  if (!audio || audio.state !== 'running') return;
+  recordings[`note-${name}`] = recordings[`note-${name}`] || fetch(noteUrl(name)).then(response => response.arrayBuffer()).then(file => audio.decodeAudioData(file));
+  const buffer = await recordings[`note-${name}`].catch(() => null);
+  if (!buffer) return;
+  for (const [after, rate] of urgent ? [[0, 1], [AGAIN_S, 1.26]] : [[0, 1]]) {
+    const source = audio.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = rate;
+    source.connect(audio.destination);
+    source.start(audio.currentTime + after);
+  }
 }
 
 export function createSounds(isOn = () => true) {

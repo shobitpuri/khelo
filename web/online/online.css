@@ -181,6 +181,9 @@
 .phseats :is(span b,span small){display:block;overflow-wrap:anywhere}
 .phseats small{color:var(--muted);font-size:15px}
 .phseats .off b{color:var(--muted)}
+.phfriends li{--face:44px}
+.phfriends li > span:nth-child(2){flex:1}
+.phfriends .phseats{margin-bottom:0}
 .phmini{flex:none;min-height:44px;padding:0 14px;border:0;border-radius:var(--round-b);box-shadow:var(--press);background:var(--gloss),var(--main);color:var(--on-main);font:700 16px/1 var(--text);cursor:pointer}
 .phwho li.off{background:var(--faint-2)}
 .phwho li.off::after{background:var(--faint-3)}

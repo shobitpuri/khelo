@@ -33,6 +33,7 @@ performance.setResourceTimingBufferSize(2000);
 <link rel="stylesheet" href="app/home.css">
 <link rel="stylesheet" href="app/settings.css">
 <link rel="stylesheet" href="app/me/me.css">
+<link rel="stylesheet" href="app/notices.css">
 <link rel="stylesheet" href="app/bigscreen.css">
 <link rel="stylesheet" href="online/online.css">
 <link rel="stylesheet" href="games/shared/widgets.css">
@@ -99,6 +100,7 @@ performance.setResourceTimingBufferSize(2000);
   <header><button id="settingsBack" type="button" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 class="m-display" id="settingsTitle">Settings</h1></header>
   <div role="group" aria-labelledby="themeTitle"><h2 id="themeTitle">Theme</h2><div class="setthemes"></div></div>
   <div role="group" aria-labelledby="fontTitle"><h2 id="fontTitle">Font</h2><div class="setfonts"></div></div>
+  <div role="group" aria-labelledby="noticeTitle" id="setNotices" hidden><div class="infohead"><h2 id="noticeTitle">Notifications</h2><span class="info" tabindex="0" aria-label="Khelo shows them itself, only while it is open. Never through your browser.">i<span class="tip">Khelo shows them itself, only while it is open. Never through your browser.</span></span></div><div class="setnotices"></div></div>
   <div role="group" aria-labelledby="countTitle"><div class="infohead"><h2 id="countTitle">Anonymous counts</h2><span class="info" tabindex="0" aria-label="Khelo counts which games are played and for how long, to make them better. Never names or messages.">i<span class="tip">Khelo counts which games are played and for how long, to make them better. Never names or messages.</span></span></div><div class="setfonts setcount"></div></div>
 </section>
 
@@ -115,7 +117,7 @@ performance.setResourceTimingBufferSize(2000);
   <p id="askText">The game shows here, and everyone plays on their own device.</p>
   <div><button type="button" id="askYes">Yes, start</button><button type="button" id="askNo">No, thanks</button></div>
 </section>
-<div class="metoast" id="meToast" role="status"></div>
+<div class="notice" id="notice" role="status"></div>
 <div id="stage"></div>
 <section class="ol on-navy" id="online" hidden>
   <div class="tv" id="tv" hidden>

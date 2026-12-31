@@ -1,34 +1,16 @@
-import { createSounds } from '../../games/shared/sounds.js';
-import { esc } from '../../games/shared/util.js';
 import { AWARDS } from '../../engine/awards.js';
+import { esc } from '../../games/shared/util.js';
+import { showNotice } from '../notices.js';
 import { labelHtml } from './parts.js';
 
-/* A small label comes down from the top: an achievement, one after another. Nothing waits for it. */
-
-const SHOWN_MS = 3600;
-const box = document.getElementById('meToast');
-const sounds = createSounds();
-const line = [];
-let showing = false;
-
-const wait = ms => new Promise(done => setTimeout(done, ms));
-
-async function show() {
-  if (showing) return;
-  showing = true;
-  while (line.length) {
-    const [{ title, label }, ...more] = line.splice(0);
-    box.innerHTML = `${labelHtml(label)}<span><small>${more.length ? `${more.length + 1} achievements` : 'Achievement'}</small><b>${esc(title)}${more.length ? ' and more' : ''}</b></span>`;
-    box.classList.add('shown');
-    sounds.play('stamp', 0.7);
-    await wait(SHOWN_MS);
-    box.classList.remove('shown');
-    await wait(400);
-  }
-  showing = false;
-}
-
+/* Achievements that are new, on one card. */
 export function showAwards(ids) {
-  line.push(...ids.map(id => AWARDS.find(award => award.id === id)).filter(Boolean));
-  show();
+  const [first, ...more] = ids.map(id => AWARDS.find(award => award.id === id)).filter(Boolean);
+  if (!first) return;
+  showNotice({
+    picture: labelHtml(first.label),
+    title: `${esc(first.title)}${more.length ? ` and ${more.length} more` : ''}`,
+    text: more.length ? 'New achievements' : 'New achievement',
+    open: () => { location.hash = '#me'; }
+  });
 }

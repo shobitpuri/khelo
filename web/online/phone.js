@@ -20,7 +20,9 @@ import { dressGame, followGame, isRemote, refused, remoteAct, remoteView, stopGa
 import { leave } from './routing.js';
 import { ask, me } from '../app/account.js';
 import { askNews } from '../app/me/news.js';
-import { whenText } from '../app/me/parts.js';
+import { followLive, friendsAround } from '../app/live.js';
+import { doingText } from '../app/me/told.js';
+import { faceHtml, whenText } from '../app/me/parts.js';
 
 /* ---------- phone ---------- */
 
@@ -160,6 +162,7 @@ function onState(state, message) {
   else stopGame();
   renderPhone();
   startWithWantedGame();
+  inviteWanted();
   if (state.settings.game) loadGame(state.settings.game).catch(() => {});
   doneLoading();
   holdAwake();
@@ -269,7 +272,7 @@ export function startTable() {
   phone.name = saved.name || myName();
   phone.watch = false;
   savePhone();
-  if (app.wantedKeep && phone.name) hostTable();
+  if ((app.wantedKeep || app.wantedFriend) && phone.name) hostTable();
   else renderTableStart();
 }
 
@@ -317,6 +320,40 @@ function inviteHtml(s) {
   if (!s.table) return '';
   return `<div class="phcard phinvite"><div class="infohead"><small>Room code</small><span class="info" tabindex="0" aria-label="Others open ${esc(location.host)} and enter this code.">i<span class="tip">Others open ${esc(location.host)} and enter this code.</span></span></div><b>${esc(phone.code)}</b><button class="phbtn" type="button" ${handler(shareInvite)}>Share invite</button></div>`;
 }
+
+/* ---------- friends who are online ---------- */
+
+const invited = new Set();
+
+async function invite(id) {
+  const key = `${phone.code} ${id}`;
+  invited.add(key);
+  renderPhone();
+  try {
+    await ask('/invite', { id, code: phone.code, game: phone.state.settings.game });
+  } catch (error) {
+    invited.delete(key);
+    flash({ big: 'Not sent', text: error.message });
+    renderPhone();
+  }
+}
+
+function friendsHtml() {
+  const friends = friendsAround().filter(({ name }) => !phone.state.players.some(player => player.name === name));
+  if (!friends.length) return '';
+  const rows = friends.map(({ id, name, face, doing }) => `<li>${faceHtml(face)}<span><b>${esc(name)}</b><small>${doingText(doing)}</small></span>${invited.has(`${phone.code} ${id}`) ? '<small>Invited</small>' : `<button class="phmini" type="button" aria-label="Invite ${esc(name)}" ${handler(() => invite(id))}>Invite</button>`}</li>`);
+  return `<div class="phcard phfriends"><h2>Friends online</h2><ul class="phseats">${rows.join('')}</ul></div>`;
+}
+
+/* Who tapped Invite on the page of friends gets a room, and the friend hears it. */
+function inviteWanted() {
+  if (!app.wantedFriend || !phone.state) return;
+  const id = app.wantedFriend;
+  app.wantedFriend = 0;
+  invite(id);
+}
+
+followLive(({ t }) => t === 'around' && phone.state && phone.state.phase === 'lobby' && renderPhone());
 
 async function shareInvite() {
   const url = joinUrl(phone.code);
@@ -383,7 +420,7 @@ export function renderPhone() {
     parts.push(`<div class="phcard phwait"><h2>Joining…</h2><p>Hold on a moment.</p></div>`);
   } else {
     if (phone.lost) parts.push('<div class="phask"><h2>Reconnecting…</h2><p>Your seat is saved.</p></div>');
-    if (s.phase === 'lobby') parts.push(inviteHtml(s) + lobbyHtml(s));
+    if (s.phase === 'lobby') parts.push(inviteHtml(s) + (s.host ? '' : lobbyHtml(s)) + friendsHtml() + (s.host ? lobbyHtml(s) : ''));
     else if (!s.seated) parts.push(watchHtml(s));
     else parts.push(controllerHtml(s));
   }

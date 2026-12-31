@@ -114,5 +114,8 @@ export function createLive({ db, friends }) {
     return { friends: near, others };
   }
 
-  return { join, leave, doing, look, online, close: () => timers.forEach(clearInterval) };
+  /* Friends since now, or no longer. */
+  const changed = accounts => accounts.forEach(account => tell(account, { t: 'around' }));
+
+  return { join, leave, doing, look, changed, online, close: () => timers.forEach(clearInterval) };
 }

@@ -5,6 +5,7 @@ import { code, forgot, join, logIn, newCode, welcome } from './door.js';
 import { boards } from './boards.js';
 import { friends } from './friends.js';
 import { account } from './mine.js';
+import { now } from './now.js';
 import { faceHtml } from './parts.js';
 import { games, scores } from './scores.js';
 
@@ -14,7 +15,7 @@ import { games, scores } from './scores.js';
  */
 
 const DOOR = { '': welcome, join, in: logIn, forgot };
-const INSIDE = { '': scores, boards, friends, account };
+const INSIDE = { '': scores, now, boards, friends, account };
 const DEEPER = { games };
 const SLOW_MS = 250;
 
@@ -76,6 +77,11 @@ function go(next) {
   if (location.hash === address) return draw();
   location.hash = address;
   return undefined;
+}
+
+/* Who is online changed: the page that shows it changes too. */
+export function refreshNow() {
+  if (!page.hidden && open === now && !body.querySelector(':focus-visible')) draw();
 }
 
 export async function showMe(address) {

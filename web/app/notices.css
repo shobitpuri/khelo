@@ -1,0 +1,27 @@
+/* A card like a console's: the picture comes first, then it opens. */
+.notice{position:fixed;z-index:70;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:none;width:min(27em,100vw - 24px);font:500 16px/1.25 var(--text);-webkit-user-select:none;user-select:none}
+.notice.shown{display:block}
+.nocard{--face:52px;position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 12px;padding:10px 6px 13px 12px;border:var(--thick) solid var(--rim);border-radius:var(--round);background:var(--sheen),var(--paper);color:var(--ink);box-shadow:var(--raise),0 10px 28px rgb(0 0 0/.28);overflow:hidden;touch-action:none;animation:nocome 320ms var(--arrive) backwards,noopen 380ms 300ms var(--arrive) backwards}
+.nocard.opens{cursor:pointer}
+.nocard .melabel{width:var(--face);height:var(--face);border-radius:var(--round-s);animation:nopop 420ms 60ms var(--bounce) backwards}
+.nowords :is(b,small){display:block;overflow-wrap:anywhere}
+.nowords b{font-size:18px;font-weight:800;line-height:1.15}
+.nowords small{margin-top:2px;color:var(--muted);font-size:16px}
+.nobtns{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin:10px 6px 2px 0}
+.notice button{font-family:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
+.nobtns button{min-height:46px;padding:0 12px;border:2px solid var(--line);border-radius:var(--round-b);background:var(--paper);font-size:17px;font-weight:800;transition:transform 160ms var(--arrive)}
+.nobtns .main{border-color:transparent;background:var(--gloss),var(--main);color:var(--on-main)}
+.nobtns button:active{transform:scale(.97)}
+.noclose{grid-area:1/3;align-self:start;width:44px;height:44px;margin:-6px 0 0;padding:0;border:0;background:none;font-size:26px;line-height:1}
+.notime{position:absolute;inset:auto 0 0;height:4px;background:var(--red);transform-origin:0 50%;animation:notime var(--shown,6000ms) linear forwards}
+.notice :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.notice.gone .nocard{opacity:0;transform:translateY(-14px);transition:opacity 220ms ease,transform 220ms ease}
+.notice:focus-within .notime{animation-play-state:paused}
+@keyframes nocome{from{opacity:0;transform:translateX(60px)}}
+@keyframes noopen{from{clip-path:inset(0 calc(100% - 80px) 0 0 round var(--round))}to{clip-path:inset(0 0 0 0 round var(--round))}}
+@keyframes nopop{from{scale:.4}}
+@keyframes notime{to{transform:scaleX(0)}}
+@media (hover:hover) and (pointer:fine){.notice:hover .notime{animation-play-state:paused}.nobtns button:hover{transform:translateY(-2px)}}
+@media (max-width:599px){.notice{left:12px;width:auto}@keyframes nocome{from{opacity:0;transform:translateY(-40px)}}}
+@media (min-width:1500px) and (min-height:800px){.notice{font-size:19px}.nocard{--face:64px}.nowords b{font-size:22px}.nowords small{font-size:18px}}
+@media (prefers-reduced-motion:reduce){.nocard,.nocard .melabel{animation:none}}

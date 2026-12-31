@@ -106,12 +106,12 @@ details.mepanel > summary + *{margin-top:2px}
 .mequiet{color:var(--muted)}
 .mepanel select{width:100%;height:50px;padding:0 10px;border:2px solid var(--line);border-radius:var(--round-b);background:var(--paper);color:var(--ink);font:700 18px var(--text)}
 
-.metoast{position:fixed;z-index:60;top:max(10px,env(safe-area-inset-top));left:50%;display:flex;align-items:center;gap:12px;max-width:92vw;padding:8px 18px 8px 10px;border:var(--thick) solid var(--rim);border-radius:var(--round);box-shadow:var(--raise);background:var(--sheen),var(--paper);color:var(--ink);font:500 16px/1.2 var(--text);pointer-events:none;visibility:hidden;transform:translate(-50%,-140%);transition:transform 380ms var(--arrive),visibility 0s 380ms}
-.metoast.shown{visibility:visible;transform:translate(-50%,0);transition:transform 380ms var(--arrive),visibility 0s}
-.metoast :is(b,small){display:block}
-.metoast b{font-size:18px;font-weight:800}
-.metoast small{color:var(--muted);font-size:15px}
-@media (prefers-reduced-motion:reduce){.metoast,.metoast.shown{transition:none}}
+.mepanel h3{margin:2px 0 -6px;color:var(--muted);font-size:15px;font-weight:700}
+.meonline{position:relative;flex:none}
+.meonline::after{content:'';position:absolute;right:-4px;bottom:-4px;width:15px;height:15px;border:3px solid var(--paper);border-radius:50%;background:var(--online)}
+.menotices li{flex-wrap:wrap}
+.menotices li > span:nth-child(2){flex:1 1 9em}
+.menotices .fresh{margin:0 -8px;padding-inline:8px;border-radius:var(--round-b);background:var(--glow)}
 @media (max-width:399px) and (max-aspect-ratio:1/1){
   .home-top:has(#homeMe:not([hidden])){--tall:44px}
   .home-top:has(#homeMe:not([hidden])) h1{font-size:clamp(23px,7.4vw,30px)}

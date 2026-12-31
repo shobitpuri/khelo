@@ -3,10 +3,14 @@ import { checked, route } from '../online/routing.js';
 import { checkAccount } from './account.js';
 import { askBigPicture, shouldAsk } from './bigscreen.js';
 import { startCounting } from './count.js';
+import { followLive, startLive } from './live.js';
+import { startNotices } from './notices.js';
 import { readLayout, refreshHome, startHome } from './home.js';
 import { loadAllGames } from './loader.js';
 import { watchKeyboard } from './keyboard.js';
 import { askNews, startNews } from './me/news.js';
+import { refreshNow } from './me/page.js';
+import { phone } from '../online/phone.js';
 import { registerOffline, saveForOffline } from './offline.js';
 import { readLook } from './look.js';
 import { playingNow } from './playing.js';
@@ -80,4 +84,16 @@ if (!route()) showView(location.hash.slice(1));
 if (new URLSearchParams(location.search).has('test')) exposeTestHook();
 registerOffline();
 startCounting(playingNow);
+
+const busy = () => {
+  const now = playingNow();
+  return !!now && !now.over;
+};
+const besideBigScreen = () => app.mode === 'phone' && !!phone.state && !phone.state.table;
+if (window.parent === window) {
+  startNotices({ playing: busy, quiet: besideBigScreen });
+  followLive(({ t }) => t === 'around' && refreshNow());
+  known.then(() => startLive(playingNow));
+}
+
 startPlays(playingNow, () => (gameHere() || {}).engine);

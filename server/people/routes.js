@@ -61,6 +61,7 @@ export function createRoutes({ allow, results, friends, boards, keeps, saves, pl
       if (said.agree && (await friends.agree(person, number(said.agree))).length) await notices.add([number(said.agree)], { kind: 'yes', by: person.id });
       if (said.end) await friends.end(person, number(said.end));
       if (said.agree || said.end || asked) await notices.answered(person, number(said.agree || said.end || asked.id));
+      live.changed([person.id, number(said.agree || said.end || (asked && asked.id))]);
       if (said.agree || (asked && asked.friends)) await results.giveAwards(person.id);
       return { body: { ...await friends.list(person), told: asked } };
     },

@@ -42,6 +42,15 @@ export function whenText(at) {
   return new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: days > 300 ? 'numeric' : undefined });
 }
 
+const MINUTE = 60 * 1000;
+
+export function agoText(at) {
+  const minutes = Math.floor((Date.now() - new Date(at).getTime()) / MINUTE);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  return minutes < 12 * 60 ? `${Math.floor(minutes / 60)} h ago` : whenText(at);
+}
+
 export const clockText = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
 export function timeText(seconds) {
